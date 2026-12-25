@@ -243,9 +243,7 @@ For this subset, an `exact-resolved-map-capacity` input binds an immutable
 complete-container source space at the resolved map capacity. A canonical
 `source-view-coverage` section input binds its immutable execution space to the
 maximum end-exclusive selected read; it never pads, truncates, or grants access
-to bytes outside that snapshot. The compatibility `tp-maximum-256k` token
-currently lowers only a restricted subset of that behavior and is removed by
-the ADR 0045 migration.
+to bytes outside that snapshot.
 
 Every mutable space has exactly one engine-owned `blank` or immutable-slot `clone` initializer.
 `clone.sourceSlotId` cannot reference a mutable space, which removes mutable initializer cycles by
@@ -360,14 +358,8 @@ writes without exposing those ranges as user mapping targets. Schema 2.9 adds co
 authority only; it does not register a UI/CLI route, promote support, or replace Legacy Combiner golden
 and firmware-owner review.
 
-Schema 2.10 keeps every 2.9 execution and processor contract and adds the generic
-`declared-prefix-with-warning` immutable Merge-source length rule. The declaration carries a positive
-`requiredEndExclusive`, one to eight strictly ascending `expectedOuterLengths` that each cover that end,
-a blocking `shortInputIssueCode`, and a non-blocking `unexpectedOuterLengthIssueCode`. The compiler binds
-the accepted execution snapshot to `[0, requiredEndExclusive)`, rejects padding and non-Merge, reference,
-or CtrlRAM use, and retains the complete policy in `CompiledInputContract` and its fingerprint. Every
-source view and processor read must remain within the declared prefix. This contract does not admit an AB
-route, change a profile promotion stage, or connect Application Build/report behavior by itself.
+Schema 2.10 keeps every 2.9 execution and processor contract. The input length rule it originally
+added was unused and has been removed, so 2.10 now declares the same input rules as 2.9.
 
 Schema 2.11 keeps every 2.10 execution, input, and processor constraint and
 adds a strict successor shape for metadata bindings. A binding uses exactly
@@ -504,32 +496,16 @@ the same source views; outer length does not change source coordinates or grant
 write/processor authority. Application technical file ceilings remain
 resource policy rather than firmware length rules.
 
-The current `tp-maximum-256k` and `normal-dp-extract-with-warning` wire tokens
-are migration aliases for subsets of source-view coverage and accept no new
-profile authority. They are deleted after ADR 0045 profiles, compiled
-requirements, CLI/report consumers, and tests converge. `exact-bytes` and
-`bounded` remain available only where owner policy explicitly requires a
-payload/container bound.
+`exact-bytes` and `bounded` remain available only where owner policy explicitly
+requires a payload/container bound.
 
 A complete-container flow uses `exact-resolved-map-capacity` or another closed
 declared-capacity variant and fails on mismatch. This includes Replace
 Reference and a complete DP AB seed. A section input must not use whole-map
 capacity merely because its range is inside that map.
 
-`declared-prefix-with-warning` is a compatibility form available only to unnormalized immutable Merge sources with artifact
-class `dp-firmware`, `tp-firmware`, or `auxiliary`. A source shorter than `requiredEndExclusive` is
-blocking and receives no accepted execution snapshot. An accepted source exposes exactly the half-open
-prefix `[0, requiredEndExclusive)`; bytes after that end remain immutable, are ignored by execution, and
-must be retained as actual-source identity plus an ignored trailing range by the Application/report
-integration. A supplied length absent from `expectedOuterLengths` emits the declared warning without
-granting padding or changing any operation, metadata, or processor range. ADR
-0045 migrates TPA/TPB to generic address-bearing section coverage and the
-complete DP AB seed to an exact declared container variant; built-in profile
-wiring and firmware-owner/golden approval remain separate R3 gates.
-
-`pad-shorter` and `truncate-ctrlram` require evidence and mutate only a transient input buffer.
-Padding is limited to a typed `dp-firmware` Replace source and is forbidden when any
-processor/integrity stage exists. Truncation requires a typed `ctrlram-replacement` Replace source
+`truncate-ctrlram` requires evidence and mutates only a transient input buffer.
+Truncation requires a typed `ctrlram-replacement` Replace source
 and is valid only when every affected operation target resolves to a physical TP `ctrlram` region;
 it always emits the declared warning. These target-kind and capacity
 checks are mandatory compiler semantic validation because they cross-reference the resolved family

@@ -25,19 +25,6 @@ public sealed partial class CompiledCompositionTests
         Assert.NotEqual(shortSpan.CompilationFingerprint, discontiguousSpan.CompilationFingerprint);
     }
 
-    /// <summary>Verifies the fixed TP upper boundary remains valid when the resolved source view ends exactly at 256 KiB.</summary>
-    [Fact]
-    public void V2PlanArtifactAcceptsTpInputAtExact256KiBBoundary()
-    {
-        CompiledComposition composition = CreateTpComposition(
-            sourceLength: InputLengthPolicyLimits.MaximumTpFirmwareBytes,
-            outputCapacity: InputLengthPolicyLimits.MaximumTpFirmwareBytes,
-            sourceRanges: [new ByteRange(0, InputLengthPolicyLimits.MaximumTpFirmwareBytes)]);
-
-        AddressSpace input = Assert.Single(composition.Plan.AddressSpaces, space => space.AddressSpaceId == "input");
-        Assert.Equal(InputLengthPolicyLimits.MaximumTpFirmwareBytes, input.Length);
-    }
-
     /// <summary>Verifies source-view coverage retains its declared span, expected containers, warning code, and distinct compilation identity.</summary>
     [Fact]
     public void V2PlanArtifactBindsSourceViewGeometryAndWarningCode()
@@ -56,57 +43,6 @@ public sealed partial class CompiledCompositionTests
         Assert.Equal("DP_SIZE_WARNING", input.UnexpectedInputLengthIssueCode);
         Assert.NotEqual(baseline.CompilationFingerprint, changedWarning.CompilationFingerprint);
         Assert.NotEqual(baseline.CompilationFingerprint, changedContainers.CompilationFingerprint);
-    }
-
-    /// <summary>Verifies declared-prefix authority binds its exact half-open snapshot, issue codes, and fingerprint.</summary>
-    [Fact]
-    public void V2PlanArtifactBindsDeclaredPrefixGeometryAndDiagnostics()
-    {
-        CompiledComposition baseline = CreateDeclaredPrefixComposition();
-        CompiledComposition changedRequiredEnd = CreateDeclaredPrefixComposition(requiredEndExclusive: 9);
-        CompiledComposition changedExpectedOuterLength = CreateDeclaredPrefixComposition(expectedOuterLengths: [8, 16]);
-        CompiledComposition changedShortCode = CreateDeclaredPrefixComposition(shortInputIssueCode: "INPUT_TOO_SHORT");
-        CompiledComposition changedOuterCode = CreateDeclaredPrefixComposition(
-            unexpectedOuterLengthIssueCode: "INPUT_OUTER_SIZE");
-
-        AddressSpace input = Assert.Single(baseline.Plan.AddressSpaces, space => space.AddressSpaceId == "input");
-        CompiledSourceViewCoverageInputLengthRequirement requirement = Assert.IsType<
-            CompiledSourceViewCoverageInputLengthRequirement>(
-                Assert.Single(baseline.V2Details.InputContract.Slots).LengthRequirement);
-        Assert.Equal(new ByteRange(0, 8), new ByteRange(0, input.Length));
-        Assert.Null(input.InputPaddingByte);
-        Assert.Empty(input.AllowedInputLengths);
-        Assert.Equal([8L], input.ExpectedInputLengths);
-        Assert.Equal(InputOversizePolicy.ExtractDeclaredRange, input.InputOversizePolicy);
-        Assert.Equal("INPUT_OUTER_LENGTH", input.UnexpectedInputLengthIssueCode);
-        Assert.Equal(8, requirement.RequiredEndExclusive);
-        Assert.Equal([8L], requirement.ExpectedOuterLengths);
-        Assert.Equal("INPUT_SHORT", requirement.ShortInputIssueCode);
-        Assert.Equal("INPUT_OUTER_LENGTH", requirement.UnexpectedOuterLengthIssueCode);
-        Assert.All(
-            [changedRequiredEnd, changedExpectedOuterLength, changedShortCode, changedOuterCode],
-            variant => Assert.NotEqual(baseline.CompilationFingerprint, variant.CompilationFingerprint));
-    }
-
-    /// <summary>Verifies declared-prefix values reject invalid half-open bounds and ordering.</summary>
-    [Fact]
-    public void DeclaredPrefixRequirementRejectsInvalidBoundaries()
-    {
-        _ = Assert.Throws<ArgumentException>(() => new CompiledSourceViewCoverageInputLengthRequirement(
-            [7],
-            "INPUT_OUTER_LENGTH",
-            requiredEndExclusive: 8,
-            shortInputIssueCode: "INPUT_SHORT"));
-        _ = Assert.Throws<ArgumentException>(() => new CompiledSourceViewCoverageInputLengthRequirement(
-            [16, 8],
-            "INPUT_OUTER_LENGTH",
-            requiredEndExclusive: 8,
-            shortInputIssueCode: "INPUT_SHORT"));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new CompiledSourceViewCoverageInputLengthRequirement(
-            [(long)int.MaxValue + 1],
-            "INPUT_OUTER_LENGTH",
-            requiredEndExclusive: (long)int.MaxValue + 1,
-            shortInputIssueCode: "INPUT_SHORT"));
     }
 
     /// <summary>Source-view diagnostics are immutable, paired, ordered, and optional.</summary>
@@ -133,16 +69,6 @@ public sealed partial class CompiledCompositionTests
             new CompiledSourceViewCoverageInputLengthRequirement([0], "INPUT_OUTER_LENGTH"));
         _ = Assert.Throws<ArgumentException>(() =>
             new CompiledSourceViewCoverageInputLengthRequirement([16, 8], "INPUT_OUTER_LENGTH"));
-    }
-
-    /// <summary>A maximum-only compatibility requirement cannot hide diagnostics from its fingerprint.</summary>
-    [Fact]
-    public void SourceViewMaximumRejectsAdditionalCoveragePolicy()
-    {
-        _ = Assert.Throws<ArgumentException>(() => new CompiledSourceViewCoverageInputLengthRequirement(
-            [8],
-            "INPUT_OUTER_LENGTH",
-            maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes));
     }
 
     /// <summary>Verifies a V2 Replace artifact can use an exact reference clone and one declared padded DP source.</summary>
@@ -185,8 +111,7 @@ public sealed partial class CompiledCompositionTests
                     required: true,
                     CompiledInputSlotCardinality.ExactlyOne,
                     [".bin"],
-                    new CompiledSourceViewCoverageInputLengthRequirement(
-                        maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes),
+                    new CompiledSourceViewCoverageInputLengthRequirement(),
                     new CompiledNoInputNormalization())],
                 [new CompiledInputSpaceBinding("input", "tp-slot", CompiledInputInstancePolicy.Singleton)]),
             regionAccessContract: CreateTpRegionAccessContract(
@@ -247,61 +172,6 @@ public sealed partial class CompiledCompositionTests
                     "copy one synthetic DP byte")]));
     }
 
-    private static CompiledComposition CreateDeclaredPrefixComposition(
-        long requiredEndExclusive = 8,
-        IReadOnlyList<long>? expectedOuterLengths = null,
-        string shortInputIssueCode = "INPUT_SHORT",
-        string unexpectedOuterLengthIssueCode = "INPUT_OUTER_LENGTH")
-    {
-        expectedOuterLengths ??= [requiredEndExclusive];
-        long outputCapacity = Math.Max(requiredEndExclusive, 16);
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap = CreateResolvedMap(
-            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-            outputCapacity);
-        return CreateV2(
-            inputContract: new CompiledInputContract(
-                [CompiledInputSlotTestFactory.Create(
-                    "source-slot",
-                    "source",
-                    CompiledInputArtifactClass.Auxiliary,
-                    required: true,
-                    CompiledInputSlotCardinality.ExactlyOne,
-                    [".bin"],
-                    new CompiledSourceViewCoverageInputLengthRequirement(
-                        expectedOuterLengths,
-                        unexpectedOuterLengthIssueCode,
-                        requiredEndExclusive,
-                        shortInputIssueCode),
-                    new CompiledNoInputNormalization())],
-                [new CompiledInputSpaceBinding("input", "source-slot", CompiledInputInstancePolicy.Singleton)]),
-            regionAccessContract: CreateTpRegionAccessContract(
-                [new ByteRange(0, 1)],
-                new ByteRange(0, outputCapacity),
-                resolvedMap),
-            resolvedMap: resolvedMap,
-            plan: new CompositionPlan(
-                ImageInitialization.Blank("output-image", outputCapacity, 0),
-                [
-                    new AddressSpace(
-                        "input",
-                        requiredEndExclusive,
-                        AddressSpaceMutability.Immutable,
-                        inputOversizePolicy: InputOversizePolicy.ExtractDeclaredRange,
-                        expectedInputLengths: expectedOuterLengths,
-                        unexpectedInputLengthIssueCode: unexpectedOuterLengthIssueCode),
-                    new AddressSpace("output-image", outputCapacity, AddressSpaceMutability.Mutable),
-                ],
-                [CompositionOperation.CopyRange(
-                    "copy-input",
-                    10,
-                    "input",
-                    new ByteRange(0, 1),
-                    "output-image",
-                    new ByteRange(0, 1),
-                    OverlapPolicy.Reject,
-                "copy one synthetic declared-prefix byte")]));
-    }
-
     private static CompiledComposition CreateDpReplaceComposition()
     {
         const long capacity = 16;
@@ -328,7 +198,7 @@ public sealed partial class CompiledCompositionTests
                     CompiledInputSlotCardinality.ExactlyOne,
                     [".bin"],
                     new CompiledExactResolvedMapCapacityInputLengthRequirement(capacity),
-                    new CompiledPadShorterInputNormalization(0, "synthetic-dp-padding")),
+                    new CompiledNoInputNormalization()),
             ],
             [
                 new CompiledInputSpaceBinding(

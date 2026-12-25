@@ -323,7 +323,7 @@ public sealed partial class CompositionRunRequestV2Tests
                     "dp",
                     "dp-artifact",
                     "dp.bin",
-                    CompiledInputArtifactClass.DpFirmware),
+                    CompiledInputArtifactClass.Auxiliary),
             ],
             "v2-output.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
@@ -420,12 +420,12 @@ public sealed partial class CompositionRunRequestV2Tests
                     CompiledInputSlotTestFactory.Create(
                         "dp-slot",
                         "dp",
-                        CompiledInputArtifactClass.DpFirmware,
+                        CompiledInputArtifactClass.Auxiliary,
                         required: true,
                         CompiledInputSlotCardinality.ExactlyOne,
                         [".bin"],
-                        new CompiledExactResolvedMapCapacityInputLengthRequirement(4),
-                        new CompiledPadShorterInputNormalization(0, "synthetic-dp-padding")),
+                        new CompiledBoundedInputLengthRequirement(1, 4),
+                        new CompiledNoInputNormalization()),
                 ],
                 [
                     new CompiledInputSpaceBinding(

@@ -135,22 +135,18 @@ internal static class CompiledCompositionTestFactory
         if (inputLengthRequirement is not null)
         {
             return (
-                nonReferenceArtifactClass ?? (inputLengthRequirement is
-                    CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: not null }
-                    ? CompiledInputArtifactClass.TpFirmware
-                    : CompiledInputArtifactClass.Auxiliary),
+                nonReferenceArtifactClass ?? CompiledInputArtifactClass.Auxiliary,
                 inputLengthRequirement,
                 new CompiledNoInputNormalization());
         }
 
-        if (space.InputPaddingByte is byte fillByte)
+        if (space.InputPaddingByte is not null)
         {
+            // The address space owns padding; the slot only has to admit a shorter source.
             return (
-                CompiledInputArtifactClass.DpFirmware,
-                new CompiledExactResolvedMapCapacityInputLengthRequirement(space.Length),
-                new CompiledPadShorterInputNormalization(
-                    fillByte,
-                    "application-test-evidence"));
+                CompiledInputArtifactClass.Auxiliary,
+                new CompiledBoundedInputLengthRequirement(1, space.Length),
+                new CompiledNoInputNormalization());
         }
 
         if (space.InputOversizePolicy == InputOversizePolicy.TruncateWithWarning &&

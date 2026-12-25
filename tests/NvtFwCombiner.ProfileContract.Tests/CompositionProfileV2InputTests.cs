@@ -17,13 +17,6 @@ public sealed class CompositionProfileV2InputTests
         var sourceViewWithContainers = new SourceViewCoverageInputLengthDefinition(
             [0x80000, 0x200000],
             "DP_SIZE_WARNING");
-        _ = new SourceViewCoverageInputLengthDefinition(
-            maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes);
-        var declaredPrefix = new SourceViewCoverageInputLengthDefinition(
-            [0x80000],
-            "INPUT_OUTER_LENGTH",
-            0x80000,
-            "INPUT_SHORT");
 
         Assert.Equal(16, exact.Bytes);
         _ = Assert.IsType<ResolvedMapCapacityInputLengthDefinition>(map);
@@ -32,10 +25,6 @@ public sealed class CompositionProfileV2InputTests
         Assert.Equal("DP_SIZE_WARNING", sourceViewWithResolvedContainer.UnexpectedOuterLengthIssueCode);
         Assert.Empty(sourceViewWithResolvedContainer.ExpectedOuterLengths);
         Assert.Equal([0x80000L, 0x200000L], sourceViewWithContainers.ExpectedOuterLengths);
-        Assert.Equal(0x80000, declaredPrefix.RequiredEndExclusive);
-        Assert.Equal([0x80000L], declaredPrefix.ExpectedOuterLengths);
-        Assert.Equal("INPUT_SHORT", declaredPrefix.ShortInputIssueCode);
-        Assert.Equal("INPUT_OUTER_LENGTH", declaredPrefix.UnexpectedOuterLengthIssueCode);
     }
 
     /// <summary>Verifies invalid lengths and issue codes never enter normalized rules.</summary>
@@ -45,12 +34,6 @@ public sealed class CompositionProfileV2InputTests
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => new CompiledExactBytesInputLengthRequirement(0));
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => new CompiledBoundedInputLengthRequirement(0, 4));
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => new CompiledBoundedInputLengthRequirement(8, 4));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new CompiledSourceViewCoverageInputLengthRequirement(
-                [16],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: 0,
-                shortInputIssueCode: "INPUT_SHORT"));
         _ = Assert.Throws<ArgumentException>(() => new SourceViewCoverageInputLengthDefinition([], "DP_SIZE_WARNING"));
         _ = Assert.Throws<ArgumentException>(() => new SourceViewCoverageInputLengthDefinition([0], "DP_SIZE_WARNING"));
         _ = Assert.Throws<ArgumentException>(() => new SourceViewCoverageInputLengthDefinition([8, 8], "DP_SIZE_WARNING"));
@@ -58,18 +41,6 @@ public sealed class CompositionProfileV2InputTests
         _ = Assert.Throws<ArgumentException>(() => new SourceViewCoverageInputLengthDefinition(
             [.. Enumerable.Range(1, InputLengthPolicyLimits.MaximumExpectedInputLengths + 1).Select(static value => (long)value)],
             "DP_SIZE_WARNING"));
-        _ = Assert.Throws<ArgumentException>(() =>
-            new CompiledSourceViewCoverageInputLengthRequirement(
-                [15],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: 16,
-                shortInputIssueCode: "INPUT_SHORT"));
-        _ = Assert.Throws<ArgumentException>(() =>
-            new CompiledSourceViewCoverageInputLengthRequirement(
-                [32, 16],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: 16,
-                shortInputIssueCode: "INPUT_SHORT"));
     }
 
     /// <summary>Verifies canonical compiled normalization values retain exact byte and issue policy.</summary>
@@ -77,19 +48,16 @@ public sealed class CompositionProfileV2InputTests
     public void NormalizationValuesRetainExactPolicy()
     {
         _ = new CompiledNoInputNormalization();
-        var padding = new CompiledPadShorterInputNormalization(0xFF, "padding-evidence");
         var truncation = new CompiledTruncateCtrlRamInputNormalization(
             "CTRLRAM_TRUNCATED",
             "truncation-evidence");
 
-        Assert.Equal(0xFF, padding.FillByte);
-        Assert.Equal("padding-evidence", padding.EvidenceRef);
         Assert.Equal("CTRLRAM_TRUNCATED", truncation.WarningIssueCode);
         Assert.Equal("truncation-evidence", truncation.EvidenceRef);
         _ = Assert.Throws<ArgumentException>(() => Slot(
-            CompiledInputArtifactClass.DpFirmware,
-            new ResolvedMapCapacityInputLengthDefinition(),
-            new CompiledPadShorterInputNormalization(0, "Evidence")));
+            CompiledInputArtifactClass.CtrlRamReplacement,
+            new CompiledBoundedInputLengthRequirement(1, 16),
+            new CompiledTruncateCtrlRamInputNormalization("CTRLRAM_TRUNCATED", "Evidence")));
         _ = Assert.Throws<ArgumentException>(() => Slot(
             CompiledInputArtifactClass.CtrlRamReplacement,
             new CompiledBoundedInputLengthRequirement(1, 16),
@@ -102,8 +70,7 @@ public sealed class CompositionProfileV2InputTests
     {
         CompositionInputSlotDefinition tp = Slot(
             CompiledInputArtifactClass.TpFirmware,
-            new SourceViewCoverageInputLengthDefinition(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes),
+            new SourceViewCoverageInputLengthDefinition(),
             new CompiledNoInputNormalization());
         CompositionInputSlotDefinition exactTp = Slot(
             CompiledInputArtifactClass.TpFirmware,
@@ -113,10 +80,10 @@ public sealed class CompositionProfileV2InputTests
             CompiledInputArtifactClass.DpFirmware,
             new SourceViewCoverageInputLengthDefinition(unexpectedOuterLengthIssueCode: "DP_SIZE_WARNING"),
             new CompiledNoInputNormalization());
-        CompositionInputSlotDefinition paddedDp = Slot(
+        CompositionInputSlotDefinition mappedDp = Slot(
             CompiledInputArtifactClass.DpFirmware,
             new ResolvedMapCapacityInputLengthDefinition(),
-            new CompiledPadShorterInputNormalization(0xFF, "padding-evidence"));
+            new CompiledNoInputNormalization());
         CompositionInputSlotDefinition reference = Slot(
             CompiledInputArtifactClass.ReferenceImage,
             new ResolvedMapCapacityInputLengthDefinition(),
@@ -131,13 +98,9 @@ public sealed class CompositionProfileV2InputTests
             new CompiledNoInputNormalization(),
             required: false,
             cardinality: CompiledInputSlotCardinality.OneOrMore);
-        CompositionInputSlotDefinition declaredPrefix = Slot(
+        CompositionInputSlotDefinition auxiliaryView = Slot(
             CompiledInputArtifactClass.Auxiliary,
-            new SourceViewCoverageInputLengthDefinition(
-                [16],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: 16,
-                shortInputIssueCode: "INPUT_SHORT"),
+            new SourceViewCoverageInputLengthDefinition([16], "INPUT_OUTER_LENGTH"),
             new CompiledNoInputNormalization());
 
         Assert.Equal(CompiledInputArtifactClass.TpFirmware, tp.ArtifactClass);
@@ -145,13 +108,13 @@ public sealed class CompositionProfileV2InputTests
             InputLengthPolicyLimits.MaximumTpFirmwareBytes,
             Assert.IsType<CompiledExactBytesInputLengthRequirement>(exactTp.LengthRequirement).Bytes);
         _ = Assert.IsType<SourceViewCoverageInputLengthDefinition>(sourceView.LengthRequirement);
-        _ = Assert.IsType<CompiledPadShorterInputNormalization>(paddedDp.Normalization);
+        _ = Assert.IsType<ResolvedMapCapacityInputLengthDefinition>(mappedDp.LengthRequirement);
         Assert.Equal(CompiledInputArtifactClass.ReferenceImage, reference.ArtifactClass);
         _ = Assert.IsType<CompiledTruncateCtrlRamInputNormalization>(ctrlRam.Normalization);
         Assert.False(auxiliary.Required);
         Assert.Equal(CompiledInputSlotCardinality.OneOrMore, auxiliary.Cardinality);
         _ = Assert.IsType<SourceViewCoverageInputLengthDefinition>(
-            declaredPrefix.LengthRequirement);
+            auxiliaryView.LengthRequirement);
     }
 
     /// <summary>Verifies firmware-specific size and normalization policy fails closed.</summary>
@@ -167,14 +130,6 @@ public sealed class CompositionProfileV2InputTests
             new CompiledExactBytesInputLengthRequirement(InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1),
             new CompiledNoInputNormalization()));
         _ = Assert.Throws<ArgumentException>(() => Slot(
-            CompiledInputArtifactClass.TpFirmware,
-            new SourceViewCoverageInputLengthDefinition(
-                [InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1,
-                shortInputIssueCode: "INPUT_SHORT"),
-            new CompiledNoInputNormalization()));
-        _ = Assert.Throws<ArgumentException>(() => Slot(
             CompiledInputArtifactClass.DpFirmware,
             new CompiledExactBytesInputLengthRequirement(16),
             new CompiledNoInputNormalization()));
@@ -183,33 +138,17 @@ public sealed class CompositionProfileV2InputTests
             new CompiledBoundedInputLengthRequirement(1, 16),
             new CompiledNoInputNormalization()));
         _ = Assert.Throws<ArgumentException>(() => Slot(
-            CompiledInputArtifactClass.Auxiliary,
-            new CompiledExactBytesInputLengthRequirement(16),
-            new CompiledPadShorterInputNormalization(0xFF, "padding-evidence")));
-        _ = Assert.Throws<ArgumentException>(() => Slot(
-            CompiledInputArtifactClass.DpFirmware,
-            new SourceViewCoverageInputLengthDefinition(unexpectedOuterLengthIssueCode: "DP_SIZE_WARNING"),
-            new CompiledPadShorterInputNormalization(0xFF, "padding-evidence")));
-        _ = Assert.Throws<ArgumentException>(() => Slot(
             CompiledInputArtifactClass.DpFirmware,
             new ResolvedMapCapacityInputLengthDefinition(),
             new CompiledTruncateCtrlRamInputNormalization("CTRLRAM_TRUNCATED", "truncation-evidence")));
         _ = Assert.Throws<ArgumentException>(() => Slot(
             CompiledInputArtifactClass.ReferenceImage,
-            new SourceViewCoverageInputLengthDefinition(
-                [16],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: 16,
-                shortInputIssueCode: "INPUT_SHORT"),
+            new SourceViewCoverageInputLengthDefinition([16], "INPUT_OUTER_LENGTH"),
             new CompiledNoInputNormalization()));
         _ = Assert.Throws<ArgumentException>(() => Slot(
-            CompiledInputArtifactClass.DpFirmware,
-            new SourceViewCoverageInputLengthDefinition(
-                [16],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: 16,
-                shortInputIssueCode: "INPUT_SHORT"),
-            new CompiledPadShorterInputNormalization(0xFF, "padding-evidence")));
+            CompiledInputArtifactClass.CtrlRamReplacement,
+            new SourceViewCoverageInputLengthDefinition(),
+            new CompiledNoInputNormalization()));
     }
 
     /// <summary>Verifies slot cardinality, extensions, and caller collections stay canonical and immutable.</summary>

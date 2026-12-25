@@ -540,17 +540,8 @@ def _validate_composition_profile(profile: dict[str, Any], errors: list[str]) ->
     if "artifactClass" not in set(input_slot.get("required", [])):
         errors.append("composition-profile-v2 input slots must require artifactClass")
     length_kinds = _discriminator_values(definitions.get("lengthRule", {}), "kind")
-    firmware_length_kinds = {
-        "exact-resolved-map-capacity",
-        "normal-dp-extract-with-warning",
-        "tp-maximum-256k",
-    }
-    for kind in firmware_length_kinds - length_kinds:
+    for kind in {"exact-resolved-map-capacity"} - length_kinds:
         errors.append(f"composition-profile-v2 is missing firmware length policy: {kind}")
-    tp_length = _variant_with_const(definitions.get("lengthRule", {}), "kind", "tp-maximum-256k")
-    tp_maximum = tp_length.get("properties", {}).get("maximumBytes", {}).get("const")
-    if tp_maximum != 262144:
-        errors.append("composition-profile-v2 TP maximum must be exactly 256 KiB")
 
     space_kinds = _discriminator_values(definitions.get("space", {}), "kind")
     if space_kinds != {"input-artifact", "work-buffer", "output-image"}:
@@ -569,13 +560,6 @@ def _validate_composition_profile(profile: dict[str, Any], errors: list[str]) ->
         errors.append("composition-profile-v2 output naming must not select another space")
 
     root_conditions = profile.get("allOf", [])
-    pad_condition = next(
-        (item for item in root_conditions if _contains_const(item.get("if", {}), "pad-shorter")),
-        {},
-    )
-    pad_then = pad_condition.get("then", {}).get("properties", {})
-    if pad_then.get("processorStages", {}).get("maxItems") != 0:
-        errors.append("composition-profile-v2 padding must forbid processor stages")
     truncate_condition = next(
         (
             item

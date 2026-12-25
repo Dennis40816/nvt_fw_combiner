@@ -52,19 +52,6 @@ public sealed partial class CompositionIssueSnapshotTests
             CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength, ["input.envelope"]);
     }
 
-    /// <summary>Trailing bytes after a declared prefix are what the operator is asked to review.</summary>
-    [Fact]
-    public void TrailingBytesAfterADeclaredPrefixAreTheReviewedFinding()
-    {
-        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge,
-            inputLengthRequirement: DeclaredPrefixRequirement());
-
-        AuthoringInputSlotStatus slot = InspectSlot(capability, [0x10, 0x20, 0x30, 0x40, 0x50]);
-
-        AssertAdmission(slot, CompiledInputArtifactInspectionSeverity.Warning, "TEST_OUTER_LENGTH",
-            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes, ["TEST_OUTER_LENGTH"]);
-    }
-
     /// <summary>A load warning on an otherwise valid source is published once, as the primary finding.</summary>
     [Fact]
     public void LoadWarningIsThePrimaryFindingOfAnOtherwiseValidSource()
@@ -109,7 +96,8 @@ public sealed partial class CompositionIssueSnapshotTests
     public void TpChipCountRefusalTakesOverFromAnOuterLengthWarningAndBlocksBuild()
     {
         ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge,
-            inputLengthRequirement: DeclaredPrefixRequirement(), artifactClass: CompiledInputArtifactClass.TpFirmware);
+            inputLengthRequirement: new CompiledSourceViewCoverageInputLengthRequirement([4], "TEST_OUTER_LENGTH"),
+            artifactClass: CompiledInputArtifactClass.TpFirmware);
 
         AuthoringInputSlotStatus slot = InspectSlot(capability, [0x10, 0x20, 0x30, 0x40, 0x50]);
 
@@ -158,11 +146,6 @@ public sealed partial class CompositionIssueSnapshotTests
             [new(SourceSpace, SourceSlot, sourceRange: new ByteRange(0, 4)),
                 new(SourceSpace, SourceSlot, sourceRange: new ByteRange(3, VendorFooterReader.Length))],
             Assert.Single(ProjectSlot(slot).Occurrences).Locations);
-    }
-
-    private static CompiledSourceViewCoverageInputLengthRequirement DeclaredPrefixRequirement()
-    {
-        return new CompiledSourceViewCoverageInputLengthRequirement([4], "TEST_OUTER_LENGTH", 4, "TEST_SHORT_INPUT");
     }
 
     private static AuthoringInputSlotStatus InspectSlot(ResolvedCapability capability, byte[] bytes)

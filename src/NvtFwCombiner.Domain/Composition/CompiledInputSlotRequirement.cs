@@ -105,29 +105,11 @@ public sealed record CompiledSourceViewCoverageInputLengthRequirement :
     /// <summary>Creates one checked source-view coverage requirement.</summary>
     public CompiledSourceViewCoverageInputLengthRequirement(
         IReadOnlyList<long>? expectedOuterLengths = null,
-        string? unexpectedOuterLengthIssueCode = null,
-        long? requiredEndExclusive = null,
-        string? shortInputIssueCode = null,
-        long? maximumBytes = null)
+        string? unexpectedOuterLengthIssueCode = null)
     {
-        if (requiredEndExclusive is <= 0 or > int.MaxValue)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(requiredEndExclusive),
-                requiredEndExclusive,
-                "Required end must fit the in-memory execution snapshot limit.");
-        }
-
         DomainInvariant.Reject(
             (expectedOuterLengths is null) != (unexpectedOuterLengthIssueCode is null),
             "Expected outer lengths and their warning issue code must be declared together.");
-        DomainInvariant.Reject(
-            (requiredEndExclusive is null) != (shortInputIssueCode is null),
-            "An explicit required end and its blocking issue code must be declared together within the in-memory limit.");
-        DomainInvariant.Reject(
-            maximumBytes is <= 0 or > int.MaxValue ||
-            (maximumBytes is not null && (requiredEndExclusive is not null || expectedOuterLengths is not null)),
-            "Source-view maximum length must fit the in-memory limit and cannot carry another coverage policy.");
 
         _expectedOuterLengths = expectedOuterLengths is null
             ? []
@@ -138,17 +120,9 @@ public sealed record CompiledSourceViewCoverageInputLengthRequirement :
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(unexpectedOuterLengthIssueCode);
         }
-        if (shortInputIssueCode is not null)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(shortInputIssueCode);
-        }
-        InputLengthPolicyLimits.ValidateExpectedOuterLengthCoverage(_expectedOuterLengths, requiredEndExclusive);
 
         ExpectedOuterLengths = Array.AsReadOnly(_expectedOuterLengths);
         UnexpectedOuterLengthIssueCode = unexpectedOuterLengthIssueCode;
-        RequiredEndExclusive = requiredEndExclusive;
-        ShortInputIssueCode = shortInputIssueCode;
-        MaximumBytes = maximumBytes;
     }
 
     /// <summary>Known complete-container lengths that suppress an optional warning.</summary>
@@ -156,15 +130,6 @@ public sealed record CompiledSourceViewCoverageInputLengthRequirement :
 
     /// <summary>Optional stable warning code for an unexpected complete-container length.</summary>
     public string? UnexpectedOuterLengthIssueCode { get; }
-
-    /// <summary>Optional first unavailable byte that makes a shorter source blocking.</summary>
-    public long? RequiredEndExclusive { get; }
-
-    /// <summary>Blocking issue code paired with an explicit required end.</summary>
-    public string? ShortInputIssueCode { get; }
-
-    /// <summary>Optional inclusive maximum accepted complete source length.</summary>
-    public long? MaximumBytes { get; }
 }
 
 /// <summary>Base value for one immutable compiled input-normalization policy.</summary>
@@ -172,23 +137,6 @@ public abstract record CompiledInputNormalization;
 
 /// <summary>Preserves immutable source bytes without normalization.</summary>
 public sealed record CompiledNoInputNormalization : CompiledInputNormalization;
-
-/// <summary>Pads a shorter DP source with one evidenced byte.</summary>
-public sealed record CompiledPadShorterInputNormalization : CompiledInputNormalization
-{
-    /// <summary>Creates a checked short-input padding policy.</summary>
-    public CompiledPadShorterInputNormalization(byte fillByte, string evidenceRef)
-    {
-        EvidenceRef = RequiredValue.NotBlank(evidenceRef);
-        FillByte = fillByte;
-    }
-
-    /// <summary>Byte appended to a shorter transient input.</summary>
-    public byte FillByte { get; }
-
-    /// <summary>Evidence binding authorizing the padding behavior.</summary>
-    public string EvidenceRef { get; }
-}
 
 /// <summary>Truncates only an evidenced CtrlRAM replacement source and records a warning.</summary>
 public sealed record CompiledTruncateCtrlRamInputNormalization : CompiledInputNormalization

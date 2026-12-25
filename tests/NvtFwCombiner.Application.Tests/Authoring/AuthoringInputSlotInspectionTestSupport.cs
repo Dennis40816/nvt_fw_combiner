@@ -22,7 +22,7 @@ internal static class AuthoringInputSlotInspectionTestSupport
         CompiledValidationRequirement? validationRequirement = null,
         bool observeAbVersion = false,
         bool includeExternalProcessor = false,
-        bool tpMaximum = false,
+        bool tpSourceView = false,
         MetadataPlanDefinition? metadataPlan = null,
         IReadOnlyList<CompiledValidationRequirement>? validationRequirements = null,
         string sourceSpaceId = SourceSpace,
@@ -121,11 +121,10 @@ internal static class AuthoringInputSlotInspectionTestSupport
                 ? ["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"]
                 : null,
             allowOutputOverride: false,
-            inputLengthRequirement: inputLengthRequirement ?? (tpMaximum
-                ? new CompiledSourceViewCoverageInputLengthRequirement(
-                    maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes)
+            inputLengthRequirement: inputLengthRequirement ?? (tpSourceView
+                ? new CompiledSourceViewCoverageInputLengthRequirement()
                 : null),
-            nonReferenceArtifactClass: artifactClass);
+            nonReferenceArtifactClass: artifactClass ?? (tpSourceView ? CompiledInputArtifactClass.TpFirmware : null));
         // An IC metadata plan is admitted only beside the exact IC context its entries were declared from.
         if (metadataPlan?.Entries is [{ IcContext: { } context }, ..])
         {

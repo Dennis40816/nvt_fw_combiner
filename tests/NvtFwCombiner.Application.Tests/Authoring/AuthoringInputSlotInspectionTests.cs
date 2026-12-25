@@ -123,18 +123,17 @@ public sealed partial class AuthoringInputSlotInspectionTests
         Assert.NotNull(result.Inspection);
     }
 
-    /// <summary>The retained TP maximum alias reaches terminal shared source-view health without throwing.</summary>
+    /// <summary>A TP source view reaches terminal shared health without throwing.</summary>
     [Theory]
     [InlineData(3, AuthoringSlotLifecycle.Error, CompositionIssueCodes.InputSourceViewIncomplete)]
     [InlineData(4, AuthoringSlotLifecycle.Error, "firmware-config.chip-count-unreadable")]
     [InlineData(8, AuthoringSlotLifecycle.Error, "firmware-config.chip-count-unreadable")]
-    [InlineData(262145, AuthoringSlotLifecycle.Error, CompositionIssueCodes.InputAddressSpaceLengthMismatch)]
-    public void TpMaximumCompatibilityPublishesTerminalCompiledInspection(
+    public void TpSourceViewPublishesTerminalCompiledInspection(
         int sourceLength,
         AuthoringSlotLifecycle expectedLifecycle,
         string expectedIssueCode)
     {
-        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge, tpMaximum: true);
+        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge, tpSourceView: true);
 
         AuthoringInputSlotStatus result = AuthoringInputSlotInspectionService.Inspect(
             capability,

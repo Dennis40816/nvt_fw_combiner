@@ -155,10 +155,6 @@ public sealed partial class CompositionRunService
                     $"Input bytes for address space '{id}' must exactly match the compiled length (actual {actual} bytes, expected {end} bytes).",
                 CompiledExactResolvedMapCapacityInputLengthRequirement =>
                     $"Input bytes for address space '{id}' must exactly match the resolved-map capacity (actual {actual} bytes, expected {end} bytes).",
-                CompiledSourceViewCoverageInputLengthRequirement { RequiredEndExclusive: not null } =>
-                    $"Input bytes for address space '{id}' end at 0x{actual:X}, before required end 0x{end:X}; no padding is authorized.",
-                CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: { } maximum } when inspection.DiagnosticEvidence is null =>
-                    $"Input bytes for address space '{id}' exceed the 256 KiB maximum (actual {actual} bytes, maximum {maximum} bytes).",
                 _ => $"Input bytes for address space '{id}' end at 0x{actual:X}, before the final compiled source read at " +
                     $"0x{end:X}; select a section or compatible FlashCode that covers the complete source view.",
             };

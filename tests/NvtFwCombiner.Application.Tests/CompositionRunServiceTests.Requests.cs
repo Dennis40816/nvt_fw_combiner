@@ -296,9 +296,7 @@ public sealed partial class CompositionRunServiceTests
                     "short-safe",
                     artifactId,
                     "short-input.bin",
-                    inputPaddingByte is null
-                        ? CompiledInputArtifactClass.Auxiliary
-                        : CompiledInputArtifactClass.DpFirmware),
+                    CompiledInputArtifactClass.Auxiliary),
             ],
             "padded.bin",
             icNumberSelection: new IcNumberSelection(
@@ -458,10 +456,10 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.ReferenceImage),
             new InputArtifactBinding(
                 "dp-replacement", "dp-safe", "dp-artifact", "dp-replacement.bin",
-                CompiledInputArtifactClass.DpFirmware),
+                CompiledInputArtifactClass.Auxiliary),
             new InputArtifactBinding(
                 "ldc-replacement", "ldc-safe", "ldc-artifact", "ldc-replacement.bin",
-                CompiledInputArtifactClass.DpFirmware),
+                CompiledInputArtifactClass.Auxiliary),
         ];
     }
 }

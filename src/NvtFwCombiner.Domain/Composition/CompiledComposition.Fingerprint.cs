@@ -518,13 +518,12 @@ public sealed partial class CompiledComposition
         string prefix,
         CompiledInputLengthRequirement requirement)
     {
+        // Wire codes are permanent: retired length codes 3-5 are never reused.
         AppendInteger(builder, $"{prefix}.kind", requirement switch
         {
             CompiledExactBytesInputLengthRequirement => 0,
             CompiledExactResolvedMapCapacityInputLengthRequirement => 1,
             CompiledBoundedInputLengthRequirement => 2,
-            CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: not null } => 4,
-            CompiledSourceViewCoverageInputLengthRequirement { RequiredEndExclusive: not null } => 5,
             CompiledSourceViewCoverageInputLengthRequirement => 6,
             _ => throw new InvalidOperationException("Unknown compiled input length requirement."),
         });
@@ -539,18 +538,6 @@ public sealed partial class CompiledComposition
             case CompiledBoundedInputLengthRequirement bounded:
                 AppendInteger(builder, $"{prefix}.minimum-bytes", bounded.MinimumBytes);
                 AppendInteger(builder, $"{prefix}.maximum-bytes", bounded.MaximumBytes);
-                break;
-            case CompiledSourceViewCoverageInputLengthRequirement { RequiredEndExclusive: { } requiredEnd } sourceView:
-                AppendInteger(builder, $"{prefix}.required-end-exclusive", requiredEnd);
-                AppendIntegerList(builder, $"{prefix}.expected-outer-length", sourceView.ExpectedOuterLengths);
-                AppendField(builder, $"{prefix}.short-input-issue-code", sourceView.ShortInputIssueCode!);
-                AppendField(
-                    builder,
-                    $"{prefix}.unexpected-outer-length-issue-code",
-                    sourceView.UnexpectedOuterLengthIssueCode!);
-                break;
-            case CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: { } maximumBytes }:
-                AppendInteger(builder, $"{prefix}.maximum-bytes", maximumBytes);
                 break;
             case CompiledSourceViewCoverageInputLengthRequirement sourceView:
                 AppendIntegerList(
@@ -575,20 +562,16 @@ public sealed partial class CompiledComposition
         string prefix,
         CompiledInputNormalization normalization)
     {
+        // Wire codes are permanent: retired normalization code 1 is never reused.
         AppendInteger(builder, $"{prefix}.kind", normalization switch
         {
             CompiledNoInputNormalization => 0,
-            CompiledPadShorterInputNormalization => 1,
             CompiledTruncateCtrlRamInputNormalization => 2,
             _ => throw new InvalidOperationException("Unknown compiled input normalization."),
         });
         switch (normalization)
         {
             case CompiledNoInputNormalization:
-                return;
-            case CompiledPadShorterInputNormalization padded:
-                AppendInteger(builder, $"{prefix}.fill-byte", padded.FillByte);
-                AppendField(builder, $"{prefix}.evidence", padded.EvidenceRef);
                 return;
             case CompiledTruncateCtrlRamInputNormalization truncated:
                 AppendField(builder, $"{prefix}.warning-issue-code", truncated.WarningIssueCode);

@@ -103,7 +103,7 @@ public sealed class IcInputSlotBindingTests
             "bounded" => Line("bounded", Number(Text(rule, "minimum-bytes")), Number(Text(rule, "maximum-bytes"))),
             "source-view-coverage" => Line("source-view-coverage",
                 string.Join(',', Strings(rule, "expected-outer-lengths").Select(Number)),
-                OptionalText(rule, "unexpected-outer-length-issue-code"), null, null, null),
+                OptionalText(rule, "unexpected-outer-length-issue-code")),
             _ => throw new InvalidOperationException($"Unpinned length rule '{Text(rule, "kind")}'."),
         };
     }
@@ -143,8 +143,7 @@ public sealed class IcInputSlotBindingTests
             ResolvedMapCapacityInputLengthDefinition => "exact-resolved-map-capacity",
             CompiledBoundedInputLengthRequirement bounded => Line("bounded", bounded.MinimumBytes, bounded.MaximumBytes),
             SourceViewCoverageInputLengthDefinition view => Line("source-view-coverage",
-                string.Join(',', view.ExpectedOuterLengths), view.UnexpectedOuterLengthIssueCode,
-                view.RequiredEndExclusive, view.ShortInputIssueCode, view.MaximumBytes),
+                string.Join(',', view.ExpectedOuterLengths), view.UnexpectedOuterLengthIssueCode),
             _ => throw new InvalidOperationException($"Unpinned length requirement '{slot.LengthRequirement}'."),
         };
         string normalization = slot.Normalization switch

@@ -18,15 +18,6 @@ public sealed partial class CompiledCompositionTests
             (new CompiledExactResolvedMapCapacityInputLengthRequirement(4), "1", "10:input.kind=1:1\n11:input.bytes=1:4\n"),
             (new CompiledBoundedInputLengthRequirement(1, 4), "2",
                 "10:input.kind=1:2\n19:input.minimum-bytes=1:1\n19:input.maximum-bytes=1:4\n"),
-            (new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes), "4",
-                "10:input.kind=1:4\n19:input.maximum-bytes=6:262144\n"),
-            (new CompiledSourceViewCoverageInputLengthRequirement(
-                [4], "OUTER", requiredEndExclusive: 4, shortInputIssueCode: "SHORT"), "5",
-                "10:input.kind=1:5\n28:input.required-end-exclusive=1:4\n" +
-                "33:input.expected-outer-length.count=1:1\n29:input.expected-outer-length.0=1:4\n" +
-                "28:input.short-input-issue-code=5:SHORT\n" +
-                "40:input.unexpected-outer-length-issue-code=5:OUTER\n"),
             (new CompiledSourceViewCoverageInputLengthRequirement([4], "OUTER"), "6",
                 "10:input.kind=1:6\n33:input.expected-outer-length.count=1:1\n" +
                 "29:input.expected-outer-length.0=1:4\n" +
@@ -42,12 +33,11 @@ public sealed partial class CompiledCompositionTests
             Assert.Equal(expectedPayload, payload);
         }
 
-        Assert.DoesNotContain(lengths, static item => item.Code == "3");
+        Assert.DoesNotContain(lengths, static item => item.Code is "3" or "4" or "5");
 
         (CompiledInputNormalization Normalization, string Code)[] normalizations =
         [
             (new CompiledNoInputNormalization(), "0"),
-            (new CompiledPadShorterInputNormalization(0xFF, "padding-evidence"), "1"),
             (new CompiledTruncateCtrlRamInputNormalization("TRUNCATED", "truncation-evidence"), "2"),
         ];
         foreach ((CompiledInputNormalization normalization, string code) in normalizations)
@@ -58,6 +48,8 @@ public sealed partial class CompiledCompositionTests
                 normalization);
             Assert.Equal(code, ReadFingerprintField(payload, "input.kind"));
         }
+
+        Assert.DoesNotContain(normalizations, static item => item.Code == "1");
     }
 
     /// <summary>Every closed validation shape retains its established fingerprint wire discriminator.</summary>

@@ -78,16 +78,11 @@ public sealed partial class CompiledCompositionTests
             [".bin"], new CompiledSourceViewCoverageInputLengthRequirement([12, 16], "DP_SIZE"), new CompiledNoInputNormalization());
         CompiledInputSlotRequirement tp = CompiledInputSlotTestFactory.Create(
             "tp", "tp", CompiledInputArtifactClass.TpFirmware, true, CompiledInputSlotCardinality.ExactlyOne,
-            [".bin"], new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes), new CompiledNoInputNormalization());
+            [".bin"], new CompiledSourceViewCoverageInputLengthRequirement(), new CompiledNoInputNormalization());
         CompiledInputSlotRequirement exactTp = CompiledInputSlotTestFactory.Create(
             "tp-exact", "tp", CompiledInputArtifactClass.TpFirmware, true, CompiledInputSlotCardinality.ExactlyOne,
             [".bin"], new CompiledExactBytesInputLengthRequirement(InputLengthPolicyLimits.MaximumTpFirmwareBytes),
             new CompiledNoInputNormalization());
-        CompiledInputSlotRequirement padded = CompiledInputSlotTestFactory.Create(
-            "dp-padded", "dp", CompiledInputArtifactClass.DpFirmware, true, CompiledInputSlotCardinality.ExactlyOne,
-            [".bin"], new CompiledExactResolvedMapCapacityInputLengthRequirement(16),
-            new CompiledPadShorterInputNormalization(0xFF, "pad-evidence"));
         CompiledInputSlotRequirement truncated = CompiledInputSlotTestFactory.Create(
             "ctrlram", "ctrlram", CompiledInputArtifactClass.CtrlRamReplacement, true,
             CompiledInputSlotCardinality.ExactlyOne, [".bin"], new CompiledExactBytesInputLengthRequirement(16),
@@ -101,14 +96,11 @@ public sealed partial class CompiledCompositionTests
             Assert.IsType<CompiledSourceViewCoverageInputLengthRequirement>(sourceView.LengthRequirement);
         Assert.Equal("DP_SIZE", sourceViewLength.UnexpectedOuterLengthIssueCode);
         Assert.Equal([12L, 16L], sourceViewLength.ExpectedOuterLengths);
-        Assert.Equal(
-            InputLengthPolicyLimits.MaximumTpFirmwareBytes,
-            Assert.IsType<CompiledSourceViewCoverageInputLengthRequirement>(tp.LengthRequirement).MaximumBytes);
+        _ = Assert.IsType<CompiledSourceViewCoverageInputLengthRequirement>(tp.LengthRequirement);
         Assert.Equal(
             InputLengthPolicyLimits.MaximumTpFirmwareBytes,
             Assert.IsType<CompiledExactBytesInputLengthRequirement>(exactTp.LengthRequirement).Bytes);
         Assert.Equal(262144, InputLengthPolicyLimits.MaximumTpFirmwareBytes);
-        Assert.Equal((byte)0xFF, Assert.IsType<CompiledPadShorterInputNormalization>(padded.Normalization).FillByte);
         Assert.Equal(
             "CTRLRAM_TRUNCATED",
             Assert.IsType<CompiledTruncateCtrlRamInputNormalization>(truncated.Normalization).WarningIssueCode);
@@ -117,33 +109,9 @@ public sealed partial class CompiledCompositionTests
             [".bin"], new CompiledExactBytesInputLengthRequirement(
                 InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1), new CompiledNoInputNormalization()));
         _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-tp-prefix", "tp", CompiledInputArtifactClass.TpFirmware, true, CompiledInputSlotCardinality.ExactlyOne,
-            [".bin"], new CompiledSourceViewCoverageInputLengthRequirement(
-                [InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1,
-                shortInputIssueCode: "INPUT_SHORT"),
-            new CompiledNoInputNormalization()));
-        _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-pad", "reference", CompiledInputArtifactClass.ReferenceImage, true,
+            "bad-ctrlram-view", "ctrlram", CompiledInputArtifactClass.CtrlRamReplacement, true,
             CompiledInputSlotCardinality.ExactlyOne, [".bin"],
-            new CompiledExactResolvedMapCapacityInputLengthRequirement(16),
-            new CompiledPadShorterInputNormalization(0xFF, "evidence")));
-        _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-pad-length", "dp", CompiledInputArtifactClass.DpFirmware, true,
-            CompiledInputSlotCardinality.ExactlyOne, [".bin"],
-            new CompiledSourceViewCoverageInputLengthRequirement([16], "DP_SIZE"),
-            new CompiledPadShorterInputNormalization(0xFF, "evidence")));
-        _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-aux-tp", "aux", CompiledInputArtifactClass.Auxiliary, true,
-            CompiledInputSlotCardinality.ExactlyOne, [".bin"],
-            new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes), new CompiledNoInputNormalization()));
-        _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-ctrlram-tp", "ctrlram", CompiledInputArtifactClass.CtrlRamReplacement, true,
-            CompiledInputSlotCardinality.ExactlyOne, [".bin"],
-            new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes), new CompiledNoInputNormalization()));
+            new CompiledSourceViewCoverageInputLengthRequirement(), new CompiledNoInputNormalization()));
     }
 
     /// <summary>Verifies complete typed input and capability admission policy participates in V2 compilation identity.</summary>

@@ -189,7 +189,6 @@ public static class CompiledInputArtifactInspectionService
             CompiledExactBytesInputLengthRequirement exact => exact.Bytes,
             CompiledExactResolvedMapCapacityInputLengthRequirement exact => exact.Bytes,
             CompiledBoundedInputLengthRequirement bounded => bounded.MaximumBytes,
-            CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: { } maximum } => maximum,
             CompiledSourceViewCoverageInputLengthRequirement => MaximumContentReadBytes,
             _ => throw new InvalidOperationException(
                 "Unknown compiled input length requirement for content-read admission."),
@@ -327,8 +326,7 @@ public static class CompiledInputArtifactInspectionService
         {
             CompiledExactBytesInputLengthRequirement exact => (exact.Bytes, [exact.Bytes], exact.Bytes),
             CompiledExactResolvedMapCapacityInputLengthRequirement exact => (exact.Bytes, [exact.Bytes], exact.Bytes),
-            CompiledSourceViewCoverageInputLengthRequirement view =>
-                (view.RequiredEndExclusive ?? space.Length, view.ExpectedOuterLengths, view.MaximumBytes),
+            CompiledSourceViewCoverageInputLengthRequirement view => (space.Length, view.ExpectedOuterLengths, null),
             _ => throw new ArgumentException(
                 $"Compiled input address space '{addressSpaceId}' has no supported inspection projection.", nameof(addressSpaceId)),
         };
@@ -359,7 +357,7 @@ public static class CompiledInputArtifactInspectionService
         if (AcceptedPrefixLength(end, maximum, actual) is not { } length)
         {
             string code = actual < end && view is not null
-                ? view.ShortInputIssueCode ?? CompositionIssueCodes.InputSourceViewIncomplete
+                ? CompositionIssueCodes.InputSourceViewIncomplete
                 : CompositionIssueCodes.InputAddressSpaceLengthMismatch;
             return WithPrimaryFinding(new CompiledInputArtifactInspectionResult(
                 id, slot.SlotId, actual, sha256, end, expected, null, null, null)
@@ -373,7 +371,6 @@ public static class CompiledInputArtifactInspectionService
         string acceptedSha256 = tail is null ? sha256 : Convert.ToHexStringLower(SHA256.HashData(sourceBytes.Span[..length]));
         CompiledTruncateCtrlRamInputNormalization? truncation = slot.Normalization as CompiledTruncateCtrlRamInputNormalization;
         bool unexpected = expected.Count > 0 && !expected.Contains(actual);
-        bool declaredPrefix = truncation is not null || view?.RequiredEndExclusive is not null;
         CompiledInputArtifactInspectionResult inspection = new(
             id, slot.SlotId, actual, sha256, end, expected, new ByteRange(0, end), acceptedSha256, tail)
         {
@@ -383,7 +380,7 @@ public static class CompiledInputArtifactInspectionService
             ? ApplySourceEnvelopeWarning(composition.V2Details, slot, inspection)
             : WithPrimaryFinding(inspection, truncation?.WarningIssueCode ?? view!.UnexpectedOuterLengthIssueCode!,
                 CompositionIssueSeverity.Warning,
-                declaredPrefix && tail is not null ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
+                truncation is not null && tail is not null ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
                     : CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength);
     }
 

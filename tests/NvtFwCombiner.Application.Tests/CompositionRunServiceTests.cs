@@ -201,12 +201,12 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal([1, 2, 3, 4, 9, 8, 7, 6], writer.OutputBytes);
     }
 
-    /// <summary>A TP maximum compatibility source reuses source-view snapshots through Preview and Build.</summary>
+    /// <summary>A TP source view reuses source-view snapshots through Preview and Build.</summary>
     [Fact]
-    public async Task TpMaximumCompatibilityPreviewAndBuildUseAcceptedSourceView()
+    public async Task TpSourceViewPreviewAndBuildUseAcceptedPrefix()
     {
         (CompositionRunService service, CompositionRunRequest request, FakeOutputWriter writer) =
-            CreateTpMaximumRun(sourceLength: 0x1004);
+            CreateTpSourceViewRun(sourceLength: 0x1004);
 
         CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None));
         CompositionRunResult build = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
@@ -223,35 +223,26 @@ public sealed partial class CompositionRunServiceTests
         Assert.DoesNotContain(build.Report.Issues, issue => issue.Code == "input.artifact.read-failed");
     }
 
-    /// <summary>TP maximum compatibility failures retain typed length issues instead of read failures.</summary>
-    [Theory]
-    [InlineData(0xFFF, CompositionIssueCodes.InputSourceViewIncomplete)]
-    [InlineData(0x40001, CompositionIssueCodes.InputAddressSpaceLengthMismatch)]
-    public async Task TpMaximumCompatibilityPreviewReportsTypedLengthIssue(
-        int sourceLength,
-        string expectedIssueCode)
+    /// <summary>A short TP source view retains a typed length issue instead of a read failure.</summary>
+    [Fact]
+    public async Task TpSourceViewPreviewReportsTypedShortSourceIssue()
     {
-        (CompositionRunService service, CompositionRunRequest request, _) = CreateTpMaximumRun(sourceLength);
+        const int sourceLength = 0xFFF;
+        (CompositionRunService service, CompositionRunRequest request, _) = CreateTpSourceViewRun(sourceLength);
 
         CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
-        CompositionIssue issue = Assert.Single(result.Report.Issues, issue => issue.Code == expectedIssueCode);
-        if (expectedIssueCode == CompositionIssueCodes.InputSourceViewIncomplete)
-        {
-            InputDiagnosticSummary diagnostic = Assert.Single(result.Report.InputDiagnostics!);
-            Assert.Equal(Array.FindIndex([.. result.Report.Issues], candidate => ReferenceEquals(candidate, issue)), diagnostic.IssueIndex);
-            Assert.Equal("tp-input-slot", diagnostic.SlotId);
-            Assert.Equal("tp-input", diagnostic.Evidence.AddressSpaceId);
-            Assert.Equal(sourceLength, diagnostic.Evidence.ActualLength);
-            Assert.Equal(0x1000, diagnostic.Evidence.RequiredEndExclusive);
-            Assert.Equal(new ByteRange(0, 0x1000), diagnostic.Evidence.SourceRange);
-            Assert.Null(diagnostic.Evidence.RepeatedByte);
-        }
-        else
-        {
-            Assert.Null(result.Report.InputDiagnostics);
-        }
+        CompositionIssue issue = Assert.Single(result.Report.Issues,
+            issue => issue.Code == CompositionIssueCodes.InputSourceViewIncomplete);
+        InputDiagnosticSummary diagnostic = Assert.Single(result.Report.InputDiagnostics!);
+        Assert.Equal(Array.FindIndex([.. result.Report.Issues], candidate => ReferenceEquals(candidate, issue)), diagnostic.IssueIndex);
+        Assert.Equal("tp-input-slot", diagnostic.SlotId);
+        Assert.Equal("tp-input", diagnostic.Evidence.AddressSpaceId);
+        Assert.Equal(sourceLength, diagnostic.Evidence.ActualLength);
+        Assert.Equal(0x1000, diagnostic.Evidence.RequiredEndExclusive);
+        Assert.Equal(new ByteRange(0, 0x1000), diagnostic.Evidence.SourceRange);
+        Assert.Null(diagnostic.Evidence.RepeatedByte);
         Assert.DoesNotContain(result.Report.Issues, issue => issue.Code == "input.artifact.read-failed");
     }
 
