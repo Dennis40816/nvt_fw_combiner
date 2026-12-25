@@ -84,17 +84,4 @@ public sealed class PlainFlowMessageTests
             Assert.Equal(3, words.Unverified("crc32").Split('\n').Length);
         }
     }
-
-    /// <summary>Memory conflicts retain the address space, exact half-open range and contributing mappings.</summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void MemoryConflictIncludesExistingFacts(bool chinese)
-    {
-        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
-        string message = text.FormatMemoryLayoutConflictDetail("output", new ByteRange(0xA, 0x10), ["first", "second"]);
-        Assert.Equal(text.Format("MemoryMappingConflict", "output", 0xA, 0x1A, "first, second"), message);
-        Assert.Contains("[0xA, 0x1A)", message, StringComparison.Ordinal);
-        Assert.Equal(3, message.Split('\n').Length);
-    }
 }

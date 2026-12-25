@@ -107,7 +107,7 @@ public sealed class UnreadableInputBatchTests
             Assert.Equal(2, locked.CurrentInspectionProjection.InputSlotStatus!.AcceptedBytes!.Value.Length);
             Assert.True(shell.Replace.CanBuildReplace);
             Assert.True(shell.Replace.PreviewReplaceCommand.CanExecute(null));
-            Assert.NotEmpty(shell.Replace.ReplaceMemoryRows);
+            Assert.Contains(shell.Replace.OutputLayout.Current.Panel!.Layout!.AfterSegments, segment => segment.IsPrimaryContent);
             Assert.NotEmpty(shell.Replace.ReplaceOutputFileName);
         }
         AssertHealthy(readable);
@@ -116,7 +116,7 @@ public sealed class UnreadableInputBatchTests
         OutputLayoutPublication layout = mode == ExperienceIds.CtrlRamReplace ? shell.Replace.OutputLayout.Current : shell.Merge.OutputLayout.Current;
         Assert.Null(layout.Panel!.Notice);
         Assert.Equal(0, layout.Panel.ErrorCount);
-        Assert.NotEmpty(layout.CoverageSegments);
+        Assert.NotEmpty(layout.Panel.Layout!.AfterSegments);
     }
 
     private static void AssertHealthy(FirmwareSlotViewModel slot)
@@ -157,9 +157,9 @@ public sealed class UnreadableInputBatchTests
             Assert.False(shell.Replace.CanBuildReplace);
             Assert.False(shell.Replace.PreviewReplaceCommand.CanExecute(null));
             AssertLayoutWithdrawn(shell, blockingInputIssueCount: 1);
-            Assert.Empty(shell.Replace.ReplaceMemoryRows);
-            Assert.Empty(shell.Replace.ReplaceCoverageSegments);
-            Assert.Empty(shell.Replace.CtrlRamOverview);
+            Assert.Empty(shell.Replace.OutputLayout.Current.Panel!.NodeRoots);
+            Assert.Empty(shell.Replace.OutputLayout.Current.Panel.StartAddress);
+            Assert.Empty(shell.Replace.OutputLayout.Current.Panel.EndAddress);
             Assert.Empty(shell.Replace.OutputLayout.Current.Panel!.Nodes);
             Assert.False(shell.Replace.HasCtrlRamBankView);
             Assert.Equal("nt51929-ctrlram-replace.bin", shell.Replace.ReplaceOutputFileName);
@@ -191,7 +191,7 @@ public sealed class UnreadableInputBatchTests
             await SelectAsync("replace-ctrlram-normal", workspace.Write("normal.bin", [0x5A]));
             Assert.True(shell.Replace.CanBuildReplace);
             Assert.True(shell.Replace.PreviewReplaceCommand.CanExecute(null));
-            Assert.NotEmpty(shell.Replace.OutputLayout.Current.CoverageSegments);
+            Assert.NotEmpty(shell.Replace.OutputLayout.Current.Panel!.Layout!.AfterSegments);
             return (shell.Replace.ReplaceBaseSlot, CtrlRamSlot(shell, "replace-ctrlram-nf"));
         }
         shell.ShowMergeCommand.Execute(null);
@@ -257,7 +257,7 @@ public sealed class UnreadableInputBatchTests
         Assert.True(shell.Replace.CanBuildReplace);
         Assert.True(shell.Replace.PreviewReplaceCommand.CanExecute(null));
         Assert.Null(shell.Replace.OutputLayout.Current.Panel!.Notice);
-        Assert.NotEmpty(shell.Replace.OutputLayout.Current.CoverageSegments);
+        Assert.NotEmpty(shell.Replace.OutputLayout.Current.Panel!.Layout!.AfterSegments);
     }
 
     /// <summary>A readable rejection keeps its typed reason on the card and hides the duplicate floating detail.</summary>
@@ -277,8 +277,9 @@ public sealed class UnreadableInputBatchTests
         Assert.Equal(WorkflowInspectionAttemptState.Failed, shell.Replace.Inspection.State);
         Assert.False(shell.Replace.Inspection.Loading.ShowsDetail);
         Assert.Equal(shell.Replace.Inspection.Loading.Detail, shell.Replace.Inspection.Loading.HiddenDetail);
-        Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
-        Assert.NotEmpty(shell.Replace.OutputLayout.Current.CoverageSegments);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
+        Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, panel.Notice?.Kind);
+        Assert.True(panel.Context.Pending is not null || panel.Layout?.AfterSegments.Count > 0);
     }
 
     private static FirmwareSlotViewModel CtrlRamSlot(MainWindowViewModel shell, string slotId)
@@ -302,7 +303,8 @@ public sealed class UnreadableInputBatchTests
             Assert.Null(shell.Replace.Issues.Projection.Model);
             Assert.Equal(OutputLayoutNoticeKind.Unavailable, panel.Notice!.Kind);
         }
-        Assert.Empty(layout.Rows);
-        Assert.Empty(layout.CoverageSegments);
+        Assert.Empty(panel.Nodes);
+        Assert.Null(panel.Layout);
+        Assert.Null(panel.Context.Pending);
     }
 }

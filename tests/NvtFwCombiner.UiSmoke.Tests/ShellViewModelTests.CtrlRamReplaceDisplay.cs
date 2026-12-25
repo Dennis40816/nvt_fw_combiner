@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
@@ -59,9 +60,9 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(panel.Nodes.Count, panel.Nodes.Select(node => node.Id).Distinct(StringComparer.Ordinal).Count());
     }
 
-    /// <summary>Partial NT51923 replacement keeps subtype hue and base-owned customer information.</summary>
+    /// <summary>NT51923 shows only selected replacements, each with its own color.</summary>
     [Fact]
-    public async Task Nt51923CtrlRamCustomerInformationUsesBaseFirmwarePresentation()
+    public async Task Nt51923CtrlRamShowsOnlySelectedReplacements()
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nt51923-customer-info-memory");
@@ -83,24 +84,16 @@ public sealed partial class CtrlRamWorkflowTests
             normalSlot.SlotId,
             workspace.Write($"{normalSlot.SlotId}.bin", new byte[checked((int)normalLength)]),
             TestContext.Current.CancellationToken);
-        MemoryCoverageSegmentViewModel keptNf = Assert.Single(
-            viewModel.Replace.ReplaceCoverageSegments,
-            segment => segment.RegionId is { } regionId &&
-                DynamicCtrlRamReplacementIds.GetRegionFamilyToken(regionId) == "NF");
-        Assert.Equal(MemoryCoverageFillRole.CtrlRamNf, keptNf.FillRole);
-        Assert.True(keptNf.UsesKeptPattern);
-        Assert.False(keptNf.IsChanged);
-        Assert.Equal("Kept", keptNf.ChangeLabel);
-        Assert.Equal("Base flash", keptNf.SourceLabel);
-        Assert.Equal("Source", keptNf.SourceFieldLabel);
-        Assert.Equal("NF CtrlRAM", keptNf.DisplayTitle);
-        Assert.Equal(
-            "Output range keeps bytes from the base firmware.",
-            keptNf.CompactDetail);
-        Assert.Contains("NF CtrlRAM", keptNf.AccessibleDetail, StringComparison.Ordinal);
-        Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Nodes);
-        Assert.Contains(viewModel.Replace.OutputLayout.Current.Panel!.Nodes,
-            node => node.Node.Coverage.Any(segment => segment.IsPlannedWrite));
+        OutputLayoutPanelModel initial = Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel);
+        OutputLayoutNodeViewModel normal = Assert.Single(initial.Nodes);
+        Assert.Equal("Normal CtrlRAM", normal.DisplayName);
+        Assert.Equal("NfcMemoryCtrlRamNormalFillBrush", normal.FillBrushKey);
+        Assert.Contains(new MemoryRegionFact("Result", "Replaced"), normal.Facts);
+        MemoryLayoutSegment keptNf = Assert.Single(initial.Layout!.AfterSegments,
+            static segment => DynamicCtrlRamReplacementIds.GetRegionFamilyToken(segment.RegionId) == "NF");
+        Assert.False(keptNf.IsPlannedWrite);
+        Assert.True(keptNf.IsReferenceContent);
+
         (string SlotId, long MaximumLength)[] replacements =
         [
             .. viewModel.Replace.ReplaceSlots
@@ -127,38 +120,26 @@ public sealed partial class CtrlRamWorkflowTests
             Assert.Equal(FirmwareSlotSemanticState.Verified, inspectedSlot.SemanticState);
         }
 
-        MemoryCoverageSegmentViewModel customerInformation = Assert.Single(
-            viewModel.Replace.ReplaceCoverageSegments,
-            segment => segment.RegionId == "customer-info");
-        Assert.Equal("0x3D000-0x3DFFF", customerInformation.AddressRangeLabel);
-        Assert.Equal("Base flash", customerInformation.SourceLabel);
-        Assert.Equal(MemoryCoverageFillRole.Kept, customerInformation.FillRole);
-        Assert.True(customerInformation.UsesKeptPattern);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel);
         Assert.Equal(
-            "Output range keeps bytes from the base firmware.",
-            customerInformation.CompactDetail);
-        MemoryMapRowViewModel customerInformationRow = Assert.Single(
-            viewModel.Replace.ReplaceMemoryRows,
-            row => row.RangeLabel.StartsWith("0x3D000-0x3DFFF", StringComparison.Ordinal));
-        Assert.Equal("Preserve", customerInformationRow.ActionLabel);
-        Assert.Equal("Base flash", customerInformationRow.AfterSource);
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.FillRole == MemoryCoverageFillRole.CtrlRamNf);
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.FillRole == MemoryCoverageFillRole.CtrlRamNormal);
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.FillRole == MemoryCoverageFillRole.CtrlRamMp);
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.FillRole == MemoryCoverageFillRole.CtrlRamVn);
-        MemoryCoverageSegmentViewModel plannedNf = Assert.Single(
-            viewModel.Replace.ReplaceCoverageSegments,
-            segment => segment.RegionId is { } regionId &&
-                DynamicCtrlRamReplacementIds.GetRegionFamilyToken(regionId) == "NF");
-        Assert.False(plannedNf.IsChanged);
-        Assert.Equal("Will replace", plannedNf.ChangeLabel);
-        Assert.Equal(
-            "Output range will be written from NF CtrlRAM.",
-            plannedNf.CompactDetail);
+            [
+                ("MP CtrlRAM", "NfcMemoryCtrlRamMpFillBrush"),
+                ("NF CtrlRAM", "NfcMemoryCtrlRamNfFillBrush"),
+                ("Normal CtrlRAM", "NfcMemoryCtrlRamNormalFillBrush"),
+                ("VN CtrlRAM", "NfcMemoryCtrlRamVnFillBrush"),
+            ],
+            panel.Nodes.OrderBy(node => node.DisplayName, StringComparer.Ordinal)
+                .Select(node => (node.DisplayName, node.FillBrushKey)));
+        Assert.All(panel.Nodes, node =>
+        {
+            Assert.Contains(new MemoryRegionFact("Result", "Replaced"), node.Facts);
+            Assert.StartsWith(node.DisplayName + ", ", node.AccessibleName, StringComparison.Ordinal);
+        });
+        MemoryLayoutSegment customerInformation = Assert.Single(panel.Layout!.AfterSegments,
+            static segment => segment.RegionId == "customer-info");
+        Assert.Equal(ByteRange.FromStartEndExclusive(0x3D000, 0x3E000), customerInformation.Range);
+        Assert.False(customerInformation.IsPlannedWrite);
+        Assert.True(customerInformation.IsReferenceContent);
     }
 
     /// <summary>Verifies CtrlRAM slots refresh to the FWConfig-selected postbuild category after base load.</summary>
@@ -197,11 +178,10 @@ public sealed partial class CtrlRamWorkflowTests
             slot.SlotId == "replace-ctrlram-vn" &&
             !slot.Description.Contains("VN_Ctrlram.bin", StringComparison.Ordinal) &&
             slot.Description.Contains("Max Size: 5,728\u00a0B", StringComparison.Ordinal));
-        Assert.Equal("Waiting for CtrlRAM replacement", viewModel.Replace.ReplaceMemoryRangeLabel);
-        MemoryCoverageSegmentViewModel pendingCoverage = Assert.Single(
-            viewModel.Replace.ReplaceCoverageSegments);
-        Assert.Equal("Waiting for CtrlRAM replacement", pendingCoverage.SourceLabel);
-        Assert.Contains("at least one CtrlRAM region BIN", pendingCoverage.Detail, StringComparison.Ordinal);
+        Assert.Equal("Waiting for CtrlRAM replacement", viewModel.Replace.OutputLayout.Current.RangeLabel);
+        OutputLayoutNotice pending = Assert.IsType<OutputLayoutNotice>(viewModel.Replace.OutputLayout.Current.Panel!.Notice);
+        Assert.Equal("Waiting for CtrlRAM replacement", pending.Title);
+        Assert.Contains("at least one CtrlRAM region BIN", pending.Reason, StringComparison.Ordinal);
 
         FirmwareSlotViewModel inputSlot = viewModel.Replace.ReplaceSlots.Single(slot =>
             slot.SlotId == "replace-ctrlram-vn");
@@ -221,9 +201,9 @@ public sealed partial class CtrlRamWorkflowTests
             slot.SlotId == "replace-ctrlram-vn"));
         Assert.Same(inspection, inputSlot.CurrentInspectionProjection);
         Assert.Equal(FirmwareInputInspectionSeverity.Valid, inputSlot.InputInspectionSeverity);
-        pendingCoverage = Assert.Single(viewModel.Replace.ReplaceCoverageSegments);
-        Assert.Equal("等待 CtrlRAM 替換輸入", pendingCoverage.SourceLabel);
-        Assert.Contains("至少一個 CtrlRAM 區域 BIN", pendingCoverage.Detail, StringComparison.Ordinal);
+        pending = Assert.IsType<OutputLayoutNotice>(viewModel.Replace.OutputLayout.Current.Panel!.Notice);
+        Assert.Equal("等待 CtrlRAM 替換輸入", pending.Title);
+        Assert.Contains("至少一個 CtrlRAM 區域 BIN", pending.Reason, StringComparison.Ordinal);
         Assert.Same(cascadeGroup, viewModel.Replace.ReplaceSlotGroups.Single(group => group.Title == "串接"));
         Assert.False(cascadeGroup.IsExpanded);
         Assert.Equal("1 個區域，尚未選擇。", cascadeGroup.SelectionSummary);
@@ -307,8 +287,8 @@ public sealed partial class CtrlRamWorkflowTests
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
 
-        Assert.Equal("Waiting for Base BIN", viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceMemoryRows).AfterSource);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.RangeLabel);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.Panel!.Notice!.Title);
         Assert.Contains(viewModel.Replace.ReplaceSlots, slot => slot.Title.StartsWith("NF CtrlRAM", StringComparison.Ordinal));
         Assert.Contains(viewModel.Replace.ReplaceSlots, slot => slot.Title.StartsWith("Normal CtrlRAM", StringComparison.Ordinal));
         Assert.Contains(viewModel.Replace.ReplaceSlots, slot => slot.Title.StartsWith("VN CtrlRAM", StringComparison.Ordinal));
@@ -335,8 +315,8 @@ public sealed partial class CtrlRamWorkflowTests
         FirmwareSlotGroupViewModel common = viewModel.Replace.ReplaceSlotGroups[1];
         Assert.Contains(cascade.Slots, slot => slot.Title == "DiffDLM");
         Assert.DoesNotContain(common.Slots, slot => slot.Title == "DiffDLM");
-        Assert.Equal("Waiting for Base BIN", viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.RangeLabel);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.Panel!.Notice!.Title);
         Assert.DoesNotContain(viewModel.Replace.ReplaceSlotGroups, group => group.Title == "Single IC");
 
         viewModel.WorkflowSession.SelectedNumber = "single";
@@ -372,25 +352,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(
             ["Common", "Master", "Slave R", "Slave L"],
             viewModel.Replace.ReplaceSlotGroups.Select(group => group.Title));
-        Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Segments);
-        Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
-    }
-
-    /// <summary>Verifies coverage summaries describe unchanged areas without presenting a Preserve region.</summary>
-    [Fact]
-    public void CtrlRamReplaceCoverageUsesBaseFirmwareAndChangedAreaWording()
-    {
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.WorkflowSession.SelectedIc = "NT51927";
-        viewModel.WorkflowSession.SelectedNumber = "3";
-        OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
-
-        Assert.Equal("Waiting for Base BIN", viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.SourceLabel.Contains("Base flash", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(viewModel.Replace.ReplaceMemoryRows, row =>
-            row.BeforeSource.Contains("Base flash", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
+        Assert.NotNull(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Context.Pending);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.Panel!.Notice!.Title);
     }
 
     /// <summary>Verifies the Replace selection overview keeps collapsed CtrlRAM choices discoverable.</summary>
@@ -404,8 +367,8 @@ public sealed partial class CtrlRamWorkflowTests
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
 
         Assert.Equal("0 / 8 targets selected", viewModel.Replace.ReplaceSelectionCountLabel);
-        Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, static segment => segment.IsChanged);
-        Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
+        Assert.Null(viewModel.Replace.OutputLayout.Current.Panel!.Layout);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.Panel!.Notice!.Title);
         Assert.Equal(viewModel.Text.Format("CtrlRamNotReady", "NT51927", "DP/CtrlRAM"),
             viewModel.Replace.ReplaceSelectionStatusLabel);
         Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionBaseMissing").Split('\n')[0]);
@@ -421,7 +384,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(3, vn.CtrlRamDescriptionFacts!.TargetRegionCount);
         viewModel.SetSlotFile(vn.SlotId, workspace.Write("vn.bin", [0x00]));
 
-        Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.Panel!.Notice!.Title);
 
         viewModel.SetSlotFile("replace-base", workspace.PathFor("base.bin"));
 

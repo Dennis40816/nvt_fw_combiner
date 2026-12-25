@@ -52,11 +52,11 @@ public sealed class MergeOutputLayoutInspectionTests
         Assert.Same(completed.Panel, host.Model);
         Assert.Equal(1, host.Model.ErrorCount);
         Assert.Null(host.Model.Notice);
-        Assert.Equal(completed.CoverageSegments, host.Model.Segments);
-        Assert.NotEmpty(completed.Rows);
+        Assert.Same(completed.Layout, host.Model.Layout);
+        Assert.Contains(completed.Layout!.AfterSegments, static segment => segment.IsPrimaryContent);
         Assert.NotEmpty(host.Model.Nodes);
-        Assert.Equal(pending.CoverageSegments.Select(static segment => (segment.RangeStart, segment.RangeEndExclusive)),
-            completed.CoverageSegments.Select(static segment => (segment.RangeStart, segment.RangeEndExclusive)));
+        Assert.Equal(pending.Layout!.AfterSegments.Select(static segment => segment.Range),
+            completed.Layout!.AfterSegments.Select(static segment => segment.Range));
         Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);
         Assert.False(host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!.IsVisible);
         // Issues lists this error, so the layout does not carry its reason.

@@ -38,44 +38,9 @@ internal sealed partial class ShellTextResources
         return Format("CtrlRamBaseReferenceRangeValue", range);
     }
 
-    public string FormatDiffDlmPreservationSummary(int count)
-    {
-        return Format("DiffDlmPreservationSummary", count);
-    }
-
-    public string FormatEntireDiffDlmSummary()
-    {
-        return Get("EntireDiffDlmSummary");
-    }
-
     public string FormatDiffDlmDetailsLabel()
     {
         return Get("DiffDlmDetailsLabel");
-    }
-
-    public string FormatDiffDlmIcLabel(int zeroBasedBlock)
-    {
-        return Format("DiffDlmIcLabel", zeroBasedBlock + 1);
-    }
-
-    public string FormatDiffDlmBlockLabel(int zeroBasedBlock)
-    {
-        return Format("DiffDlmBlockLabel", zeroBasedBlock);
-    }
-
-    public string FormatDiffDlmArtifactRangeLabel(string sourceSpaceId, string range)
-    {
-        return Format("DiffDlmArtifactRangeLabel", sourceSpaceId, range);
-    }
-
-    public string FormatDiffDlmFlashRangeLabel(string range)
-    {
-        return Format("DiffDlmFlashRangeLabel", range);
-    }
-
-    public string FormatDiffDlmKeptDisposition()
-    {
-        return Get("DiffDlmKeptDisposition");
     }
 
     public string GetReplaceModeDescription(string mode)

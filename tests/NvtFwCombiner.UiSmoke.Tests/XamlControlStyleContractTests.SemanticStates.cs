@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -226,79 +225,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("SlotIconTooltip", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("Avalonia.Media", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("Brush.Parse", viewModel, StringComparison.Ordinal);
-    }
-
-
-
-    /// <summary>Keeps changed/kept meaning while XAML resolves theme-specific segment colors.</summary>
-    [Fact]
-    public void MemoryCoverageRetainsStateAndThemeNeutralFillRole()
-    {
-        MemoryCoverageSegmentViewModel kept = new(
-            "0x0000-0x0010",
-            "Base flash",
-            "Kept bytes",
-            MemoryCoverageFillRole.Kept,
-            disposition: MemoryWorkflowDisposition.Kept,
-            usesBaseFirmwarePattern: true,
-            regionGroup: ReplaceRegionGroup.Common,
-            logicalCoverageGroupId: "slot:reference-base");
-        MemoryCoverageSegmentViewModel changed = new(
-            "0x0010-0x0020",
-            "TP input",
-            "Written bytes",
-            MemoryCoverageFillRole.Tp,
-            disposition: MemoryWorkflowDisposition.WillWrite,
-            observedChange: MemoryObservedChange.Changed);
-        MemoryCoverageSegmentViewModel planned = new(
-            "0x0010-0x0020",
-            "TP input",
-            "Planned bytes",
-            MemoryCoverageFillRole.Tp,
-            disposition: MemoryWorkflowDisposition.WillReplace,
-            text: ShellTextResources.For(ShellLanguage.ChineseTraditional),
-            regionGroup: ReplaceRegionGroup.SlaveLeft,
-            logicalCoverageGroupId: "slot:planned");
-        MemoryCoverageSegmentViewModel unchanged = new(
-            "0x0010-0x0020",
-            "TP input",
-            "Compared bytes",
-            MemoryCoverageFillRole.Tp,
-            disposition: MemoryWorkflowDisposition.WillReplace,
-            observedChange: MemoryObservedChange.Unchanged,
-            text: ShellTextResources.For(ShellLanguage.ChineseTraditional));
-        MemoryCoverageSegmentViewModel reserved = new(
-            "0x0020-0x0030",
-            "Reserved",
-            "Protected bytes",
-            MemoryCoverageFillRole.Neutral,
-            regionId: "customer-info");
-        MemoryCoverageSegmentViewModel pendingConflict = new(
-            "Pending",
-            "Base BIN needs attention",
-            "Fix the selected base BIN.",
-            MemoryCoverageFillRole.Conflict);
-
-        Assert.False(kept.IsChanged);
-        Assert.True(kept.UsesKeptPattern);
-        Assert.Equal("Kept", kept.ChangeLabel);
-        Assert.True(kept.HasChangeState);
-        Assert.Equal(MemoryCoverageFillRole.Kept, kept.FillRole);
-        Assert.True(changed.IsChanged);
-        Assert.False(changed.UsesKeptPattern);
-        Assert.Equal("Changed", changed.ChangeLabel);
-        Assert.True(changed.HasChangeState);
-        Assert.Contains("Changed", changed.AccessibleDetail, StringComparison.Ordinal);
-        Assert.Equal(MemoryCoverageFillRole.Tp, changed.FillRole);
-        Assert.False(planned.IsChanged);
-        Assert.Equal("將替換", planned.ChangeLabel);
-        Assert.True(planned.HasChangeState);
-        Assert.False(unchanged.IsChanged);
-        Assert.Equal("未變更", unchanged.ChangeLabel);
-        Assert.True(unchanged.HasChangeState);
-        Assert.False(reserved.UsesKeptPattern);
-        Assert.False(reserved.HasChangeState);
-        Assert.False(pendingConflict.HasChangeState);
     }
 
     private static string ExtractDataTemplate(string xaml, string key)

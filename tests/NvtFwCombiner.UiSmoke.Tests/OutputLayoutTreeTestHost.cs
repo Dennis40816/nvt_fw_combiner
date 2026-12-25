@@ -111,6 +111,27 @@ internal sealed class OutputLayoutTreeTestHost : IDisposable
                 null, [], children);
     }
 
+    // Pass droppedFileName for a rejected typed value only: the panel then shows a General source without it.
+    internal static void AssertSameCoverage(OutputLayoutPublication expected, OutputLayoutPublication actual,
+        string? droppedFileName = null)
+    {
+        OutputLayoutPanelModel before = Assert.IsType<OutputLayoutPanelModel>(expected.Panel);
+        OutputLayoutPanelModel after = Assert.IsType<OutputLayoutPanelModel>(actual.Panel);
+        Assert.Equal(before.Context.Notice, after.Context.Notice);
+        Assert.Equal(before.Context.Pending?.Severity, after.Context.Pending?.Severity);
+        Assert.Equal(expected.RangeLabel, actual.RangeLabel);
+        Assert.Equal(before.Nodes.Select(node => (Shown(node.DisplayName), node.AddressText, node.HexLength, node.FillBrushKey)),
+            after.Nodes.Select(node => (Shown(node.DisplayName), node.AddressText, node.HexLength, node.FillBrushKey)));
+        Assert.Equal(before.Nodes.SelectMany(node => node.Facts).Select(fact => fact with { Value = Shown(fact.Value) }),
+            after.Nodes.SelectMany(node => node.Facts).Select(fact => fact with { Value = Shown(fact.Value) }));
+        Assert.Equal(before.Nodes.SelectMany(node => node.Ranges), after.Nodes.SelectMany(node => node.Ranges));
+
+        string Shown(string value)
+        {
+            return droppedFileName is null ? value : value.Replace(droppedFileName, string.Empty, StringComparison.Ordinal);
+        }
+    }
+
     internal static IReadOnlyList<MemoryLayoutNode> Example()
     {
         MemoryLayoutNode initial = Node("initial", MemoryLayoutNodeKind.Region, 0, 0xA000, name: "Initial Code", children:

@@ -1,6 +1,6 @@
-using System.Collections.Specialized;
 using System.Text.Json;
 using Avalonia.Headless.XUnit;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -8,19 +8,12 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>
-/// Merge publishes the complete <see cref="OutputLayoutPublication"/> once.
-/// Board decision 112: <see cref="ReplacePresentationViewModel.ReplaceCoverageSegments"/> and
-/// <see cref="ReplacePresentationViewModel.CtrlRamOverview"/> publish with one collection Reset instead of a
-/// Clear followed by one Add per segment.
-/// </summary>
+/// <summary>Merge and Replace publish complete displays without per-segment notifications.</summary>
 public sealed class MemoryCoveragePublicationTests
 {
-    /// <summary>Setting one CtrlRAM slot, and separately switching language, each publish
-    /// <c>ReplaceCoverageSegments</c> and <c>CtrlRamOverview</c> with a small, bounded number of Resets
-    /// (never a per-item Add) even though the pending/inspected lifecycle republishes more than once.</summary>
+    /// <summary>Setting a CtrlRAM slot or switching language publishes at most two complete displays.</summary>
     [Fact]
-    public async Task CtrlRamReplacePublicationReplacesCoverageWithOneReset()
+    public async Task CtrlRamReplacePublicationReplacesCompleteDisplayPerLifecycleTransition()
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("ctrlram-replace-coverage-publication");
@@ -40,32 +33,35 @@ public sealed class MemoryCoveragePublicationTests
                 slot.CtrlRamDescriptionFacts?.TitleStem == "Normal CtrlRAM");
         long normalLength = Assert.Single(normalSlot.CtrlRamDescriptionFacts!.Sections).MaximumLength;
 
-        List<NotifyCollectionChangedAction> coverageActions = [];
-        List<NotifyCollectionChangedAction> overviewActions = [];
-        viewModel.Replace.ReplaceCoverageSegments.CollectionChanged += (_, e) => coverageActions.Add(e.Action);
-        viewModel.Replace.CtrlRamOverview.CollectionChanged += (_, e) => overviewActions.Add(e.Action);
+        OutputLayoutPresentationViewModel output = viewModel.Replace.OutputLayout;
+        List<OutputLayoutPublication> publications = [];
+        output.PropertyChanged += (_, args) =>
+        {
+            Assert.Equal(nameof(OutputLayoutPresentationViewModel.Current), args.PropertyName);
+            publications.Add(output.Current);
+        };
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
             normalSlot.SlotId,
             workspace.Write($"{normalSlot.SlotId}.bin", new byte[checked((int)normalLength)]),
             TestContext.Current.CancellationToken);
 
-        // Setting one slot republishes through the pending/inspected lifecycle (measured: 2 Resets for
-        // ReplaceCoverageSegments); the bound stays far below the segment count so per-item Add fan-out
-        // (one notification per segment) would still fail it.
-        AssertOnlyResetsWithinBounds(coverageActions, maxNotifications: 2);
-        AssertOnlyResetsWithinBounds(overviewActions, maxNotifications: 2);
-        Assert.True(
-            viewModel.Replace.ReplaceCoverageSegments.Count > 2,
+        AssertBoundedPublications();
+        Assert.True(output.Current.Panel!.Layout!.AfterSegments.Count > 2,
             "The fixture must keep enough segments that per-item Add fan-out would be detected.");
 
-        coverageActions.Clear();
-        overviewActions.Clear();
-
+        publications.Clear();
         viewModel.SelectedLanguage = "Traditional Chinese";
 
-        AssertOnlyResetsWithinBounds(coverageActions, maxNotifications: 2);
-        AssertOnlyResetsWithinBounds(overviewActions, maxNotifications: 2);
+        AssertBoundedPublications();
+
+        void AssertBoundedPublications()
+        {
+            Assert.InRange(publications.Count, 1, 2);
+            Assert.Same(publications[^1], output.Current);
+            Assert.All(publications, AssertCompletePanel);
+            Assert.NotEmpty(output.Current.Panel!.Layout!.SectionLocators);
+        }
     }
 
     /// <summary>Standard Merge with DP, TP and LDC inputs publishes complete displays with a
@@ -106,7 +102,7 @@ public sealed class MemoryCoveragePublicationTests
         Assert.Same(publications[^1], viewModel.Merge.OutputLayout.Current);
         AssertCompletePanel(publications[^1]);
         Assert.True(
-            viewModel.Merge.OutputLayout.Current.CoverageSegments.Count > 2,
+            viewModel.Merge.OutputLayout.Current.Layout!.AfterSegments.Count > 2,
             "The fixture must keep enough segments that per-item Add fan-out would be detected.");
 
         publications.Clear();
@@ -132,27 +128,27 @@ public sealed class MemoryCoveragePublicationTests
         Assert.Same(panel, host.Panel);
         Assert.Same(host.Shell.Merge.OutputLayout.Current.Panel, panel.Model);
         Assert.Equal("等待來源對應", host.Model.Notice!.Title);
-        Assert.Equal(Assert.Single(host.Shell.Merge.OutputLayout.Current.Rows).Detail, host.Model.Notice.Reason);
+        Assert.Equal(host.Shell.Text.GetPendingInputText(MemoryPendingPrerequisite.GeneralMergeSourceMapping).Detail,
+            host.Model.Notice.Reason);
         AssertCompletePanel(host.Shell.Merge.OutputLayout.Current);
     }
 
     private static void AssertCompletePanel(OutputLayoutPublication publication)
     {
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(publication.Panel);
-        Assert.Equal(publication.CoverageSegments, panel.Segments);
+        if (panel.Layout is { } layout)
+        {
+            Assert.Equal(publication.Revision, layout.AuthoringRevision);
+            Assert.Equal(panel.NodeRoots, panel.Nodes.Select(node => node.Node));
+            Assert.NotEmpty(layout.AfterSegments);
+        }
+        else
+        {
+            Assert.Empty(panel.Nodes);
+            Assert.Empty(panel.NodeRoots);
+        }
         Assert.Equal(publication.RangeLabel, panel.RangeLabel);
         Assert.Equal(publication.StartAddress, panel.StartAddress);
         Assert.Equal(publication.EndAddress, panel.EndAddress);
-    }
-
-    private static void AssertOnlyResetsWithinBounds(
-        List<NotifyCollectionChangedAction> actions,
-        int maxNotifications)
-    {
-        Assert.NotEmpty(actions);
-        Assert.All(actions, action => Assert.Equal(NotifyCollectionChangedAction.Reset, action));
-        Assert.True(
-            actions.Count <= maxNotifications,
-            $"Expected at most {maxNotifications} Reset notification(s), observed {actions.Count}.");
     }
 }

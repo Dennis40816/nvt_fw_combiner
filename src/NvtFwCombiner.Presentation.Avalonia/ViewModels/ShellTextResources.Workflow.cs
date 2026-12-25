@@ -13,8 +13,6 @@ internal sealed partial class ShellTextResources
 
     public string ReviewReplacementInputsTooltip => Get(nameof(ReviewReplacementInputsTooltip));
     public string InputFilesTitle => Get(nameof(InputFilesTitle));
-    public string OutputLayoutChangedStateLabel => Get(nameof(OutputLayoutChangedStateLabel));
-    public string OutputLayoutKeptStateLabel => Get(nameof(OutputLayoutKeptStateLabel));
     public string GeneralMergeMappingTitle => Get("OutputLabel");
     public string StartLabel => Get(nameof(StartLabel));
     public string EndLabel => Get(nameof(EndLabel));
