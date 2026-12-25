@@ -583,7 +583,7 @@ class VariantFamily(Family):
                     else facts["region-sets"][own_set],
                 }
                 if self.target.tp_size and facts.get("tp-read-area", True):
-                    area ={"addressSpaceId": "flash", "start": 0, "length": self.target.tp_size}
+                    area = {"addressSpaceId": "flash", "start": 0, "length": self.target.tp_size}
                     record["tpReadArea"] = area
                 maps.append(record)
         stated = [item["evidenceRefs"] for item in region_sets + maps + metadata_sets]
