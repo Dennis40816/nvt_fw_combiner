@@ -2775,13 +2775,14 @@ the typed fail-closed result. Installed inventory independently enforces the
 same ceiling over actual manifest, checksum, and payload bytes.
 
 Launcher/update state is a separate versioned local document under the existing
-per-user application-data root. A portable (unmanaged) application folder uses
-its own copy of that document, keyed by the normalized folder path. It owns the configured source, active-version
-reference, admitted installed-version inventory, and recovery journal. Those
-fields must not be added to the existing cross-version
-`preferences.v1.json` or `report-history.v1.json` documents: switching to an
-older application must not erase or reinterpret launcher state. Existing shell
-preference and report-history formats remain unchanged by the updater.
+per-user application-data root. It owns the configured source, active-version
+reference, admitted installed-version inventory, and recovery journal. A
+portable (unmanaged) application folder uses its own copy of that document,
+keyed by the normalized folder path. Those fields must not be added to the
+existing cross-version `preferences.v1.json` or `report-history.v1.json`
+documents: switching to an older application must not erase or reinterpret
+launcher state. Existing shell preference and report-history formats remain
+unchanged by the updater.
 
 The owner approved installed-version integrity inventory and explicit damaged
 cleanup on 2026-08-21. The Version page summarizes healthy and damaged installed
