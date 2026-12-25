@@ -196,27 +196,26 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             installed.Admission!,
             TestContext.Current.CancellationToken);
         Assert.True(acquired.IsAcquired, acquired.Issue.ToString());
-        string? previousBehavior = Environment.GetEnvironmentVariable("NVT_READY_PROBE_BEHAVIOR");
+        string statePath = workspace.PathFor("state/version-manager.v1.json");
         string executable = acquired.Lease!.ExecutablePath;
         string displaced = executable + ".displaced";
         try
         {
-            Environment.SetEnvironmentVariable("NVT_READY_PROBE_BEHAVIOR", "ready");
-            ManagedProcessStartResult started = await new AnonymousPipeManagedApplicationProcess(
-                    workspace.PathFor("state/version-manager.v1.json"))
-                .StartUntilReadyAsync(
+            ManagedProcessStartResult started = await RunWithProbeBehaviorAsync(
+                "ready",
+                statePath,
+                token => new AnonymousPipeManagedApplicationProcess(statePath).StartUntilReadyAsync(
                     managedRoot,
                     installed.Admission!.Version,
                     acquired.Lease,
                     TimeSpan.FromSeconds(5),
-                    TestContext.Current.CancellationToken);
+                    token));
 
             Assert.Equal(ManagedProcessStartOutcome.Ready, started.Outcome);
             _ = Assert.Throws<IOException>(() => File.Move(executable, displaced));
         }
         finally
         {
-            Environment.SetEnvironmentVariable("NVT_READY_PROBE_BEHAVIOR", previousBehavior);
             acquired.Lease.Dispose();
         }
         long releaseDeadline = Environment.TickCount64 + 5_000;

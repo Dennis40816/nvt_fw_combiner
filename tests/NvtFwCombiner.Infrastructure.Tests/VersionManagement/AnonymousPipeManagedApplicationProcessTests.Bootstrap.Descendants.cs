@@ -14,6 +14,7 @@ using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBoots
 using InheritedManagedProcessLifetimeOutcome = Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetimeOutcome;
 using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
 using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
+using static NvtFwCombiner.Infrastructure.Tests.VersionManagement.ReadyProbeProcessWaits;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
