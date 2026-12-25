@@ -1,6 +1,6 @@
 # BUG-20261225-hex-read-overwrites-edits: A pending Hex load discards newer edits
 
-Status: fixing
+Status: fixed
 Severity: P1
 Found: 2026-12-25, Commander review, checked by Codex (GPT-6) on `feature/1.3.x/pending-read-and-exit@981f2d336e75`
 Where: `RawBinaryEditorFileSession.cs:85-97`
@@ -9,5 +9,4 @@ Expected: Keep the current document, load receipt and history when the document 
 Evidence: Source inspection. On the base, `EditDuringPendingReadPreservesDocumentAndUndoHistory` should fail at `Assert.False(result.Succeeded)`. Execution is pending.
 Owner: Codex, `feature/1.3.x/pending-read-and-exit`
 Resolution: R1, extend-owner. The local patch checks `RawBinaryEditorSession.WorkingRevision` inside the load gate on the caller's context. A failed `RawBinaryEditorFileResult` reaches `HexEditorWorkspaceViewModel.LoadAsync` without replacing the receipt. The existing `HexEditorFileOperationFailedContextDetail` and `HexEditorRetryOpenAction` describe the incomplete operation.
-Pending: The Git index was read-only. Commit and test execution remain with the caller.
-Next in a reserved slot with the test area set: `dotnet test tests/NvtFwCombiner.Bootstrap.Tests/NvtFwCombiner.Bootstrap.Tests.csproj --no-restore --filter "FullyQualifiedName~WorkbenchRawBinaryEditorLoadTests"`
+Test evidence: fixed by nfc#1392. On 2026-12-25 the `FullyQualifiedName~RawBinaryEditor` Bootstrap filter passed 15 cases, including `EditDuringPendingReadPreservesDocumentAndUndoHistory`.
