@@ -37,6 +37,8 @@ class Proof(NamedTuple):
     hand_written: set[str]
     # a contract no rule names, although the file calls it the default; the switch removes it
     dead_contract: str | None = None
+    # (fact set, list, id) of a part-file record no layout includes; the switch removes it
+    dead_facts: frozenset[tuple[str, str, str]] = frozenset()
 
     @property
     def ic(self) -> str:
@@ -83,6 +85,23 @@ PROOFS = [
             "logical-output",
         ],
         {"definitions/nt51923-normal-tp-fw-header.yaml"},
+    ),
+    Proof(
+        "nt51925",
+        [
+            "nt51925-standard-merge-256k",
+            "nt51925-standard-merge-fw2-256k",
+            "nt51925-ctrlram-fw141-cascade-tp-work-192k",
+            "nt51925-ctrlram-fw141-cascade-full-flash-256k-ctrlram-replace",
+            "nt51925-ctrlram-fw141-single-tp-work-192k",
+            "nt51925-ctrlram-fw141-single-full-flash-256k-ctrlram-replace",
+            "nt51925-ctrlram-fw200-cascade-tp-work-192k",
+            "nt51925-ctrlram-fw200-cascade-full-flash-256k-ctrlram-replace",
+            "nt51925-ctrlram-fw200-single-tp-work-192k",
+            "nt51925-ctrlram-fw200-single-full-flash-256k-ctrlram-replace",
+        ],
+        {"definitions/nt51925-fwconfig-backup-envelope.yaml"},
+        dead_facts=frozenset({("shared-regions-nf-ctrlram", "regions", "normal-slave-ctrlram")}),
     ),
 ]
 
@@ -255,4 +274,5 @@ def test_every_fact_of_the_part_reaches_a_layout(proof, tree):
         for group in GROUP_REFS
         for record in fact_set.get(group, [])
     }
-    assert declared == used
+    assert not proof.dead_facts & used
+    assert declared - proof.dead_facts == used
