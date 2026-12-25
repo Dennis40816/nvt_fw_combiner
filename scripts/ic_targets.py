@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Iterator, NamedTuple, NoReturn, Sequence
 
-from scripts.ic_files import YamlDocument, expand_sources, node_from
+from scripts.ic_files import GROUP_REFS, YamlDocument, expand_sources, node_from
 from scripts.ic_metadata_documents import MetadataDocument, document_text
 
 
@@ -3804,6 +3804,7 @@ def header(relative: str) -> bytes:
     """The comment lines on top of a built document."""
     source = "# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.\n"
     second = {
+        "parts": "# Shared records. Includes select named records; no override or deep merge.\n",
         "rules": "# Plans are complete named rule declarations; IC variants return layout names only.\n",
         "definitions": "# Local $self space is rebound to the located field id; no IC addresses are stored here.\n",
     }
@@ -3813,10 +3814,10 @@ def header(relative: str) -> bytes:
     return (source + second.get(folder, "")).encode("utf-8")
 
 
-def render_built_documents(tree: Path, targets: Path = ROOT) -> dict[str, bytes]:
+def render_built_documents(tree: Path, targets: Path = ROOT, shared: bool = True) -> dict[str, bytes]:
     """The files a build writes into ``tree``. Only the tool file has an authored copy."""
     rendered = {}
-    for relative, value in built_documents(tree, targets).items():
+    for relative, value in built_documents(tree, targets, shared).items():
         path = tree / relative
         if relative == TOOL_FILE:  # keeps its authored header lines
             start = path.read_bytes()
@@ -3858,10 +3859,46 @@ def load_family(
     return Family.load(name, root, definitions)
 
 
-def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any]]:
+def _share_layout_records(family: str, documents: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Write each layout record of one family once; its layouts include it by id.
+
+    The loader parses a part file once and reuses the records. A fact set holds one content per id,
+    so a second content of the same id goes into another set.
+    """
+    part = f"parts/{family}.facts.yaml"
+    sets: list[dict[str, dict[str, Any]]] = []  # for each fact set: group -> record id -> record
+
+    def set_of(group: str, record: dict[str, Any]) -> str:
+        for number, records in enumerate(sets, 1):
+            if records.setdefault(group, {}).setdefault(record["id"], record) == record:
+                return f"records-{number}"
+        sets.append({group: {record["id"]: record}})
+        return f"records-{len(sets)}"
+
+    def shared(layout: dict[str, Any]) -> dict[str, Any]:
+        includes: list[dict[str, Any]] = []
+        for group, refs in GROUP_REFS.items():
+            for record in layout.get(group, []):
+                name = set_of(group, record)
+                # the loader appends include by include, so a new entry at each change of set keeps the order
+                if not includes or includes[-1]["fact-set"] != name:
+                    includes.append({"file": part, "fact-set": name})
+                includes[-1].setdefault(refs, []).append(record["id"])
+        emptied = {group: [] for group in GROUP_REFS if group in layout}  # the schema asks for the keys
+        return layout | emptied | {"include": includes + layout.get("include", [])}
+
+    built = {path: document | {"layouts": [shared(layout) for layout in document["layouts"]]}
+             for path, document in documents.items()}
+    facts = [{"id": f"records-{number}"} | {group: list(rows.values()) for group, rows in records.items()}
+             for number, records in enumerate(sets, 1)]
+    return built | {part: {"schema-version": 1, "part": f"{family}.facts", "fact-sets": facts}}
+
+
+def built_documents(tree: Path, targets: Path = ROOT, shared: bool = True) -> dict[str, dict[str, Any]]:
     """The documents a build takes from the target files, by path in the built tree.
 
     ``tree`` is the authored tree: it supplies the tool file and the structure definitions.
+    A build writes each layout record once; ``shared=False`` leaves the records in their layouts.
     """
     # a target file is built once it is listed; until then its hand-written files still serve
     names = read(targets / "shared.compat.yaml")["built-families"]
@@ -3878,15 +3915,17 @@ def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any
         stated = read(targets / f"{name}.target.yaml")
         # a target with an NF file per chip gives one IC file for each of its ICs
         others = stated["ics"][1:] if "nf-file" in stated.get("postbuild", {}) else []
+        ics = {}
         for member in ["", *others]:
             family = load_family(name, targets, tree / "definitions", member=member)
             family.siblings = siblings
             ic = (member or name).lower()
             tool["invocations"] = _with_family_runs(tool["invocations"], ic, *family.invocations())
+            ics[f"ic/{ic}.yaml"] = family.ic_file()
             built |= {
-                f"ic/{ic}.yaml": family.ic_file(),
                 **family.rule_documents(),
                 **family.route_documents(),
                 **family.definition_documents(),
             }
+        built |= _share_layout_records(name.lower(), ics) if shared else ics
     return built

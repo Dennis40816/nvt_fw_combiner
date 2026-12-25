@@ -63,14 +63,14 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 
     def test_the_built_tree_keeps_its_digest(self):
-        # The one pin of the shipped IC data: it moves only with an intended data or expansion change.
+        # The one pin of the shipped IC data: it moves only with an intended data, expansion or spelling change.
         from scripts import ic_targets
 
         embedded = Path(self.workspace.name) / "embedded"
         receipt = build_receipt.generate(self.root, self.output, embedded)
         built = {entry["Path"]: entry["RawSha256"] for entry in receipt["Files"]}
         with_targets = sorted(ic_targets.built_documents(self.root, self.targets))
-        self.assertEqual("4abae96816eeec827cbc76b4930581a722e44fbb8c56ed4cc4efd0cf5a72b425",
+        self.assertEqual("e777546f7c2c580d75180bbb964755743fc850ab1be6b43ae9dc51d6482bb296",
                          receipt["TreeDigest"],
                          "documents built from profiles/ic-targets are now:\n"
                          + "\n".join(f"  {built[path]}  {path}" for path in with_targets))
