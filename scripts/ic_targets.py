@@ -12,6 +12,7 @@ import json
 import re
 from collections import Counter
 from copy import copy as shallow_copy
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Iterator, NamedTuple, NoReturn, Sequence
 
@@ -159,6 +160,12 @@ def parse(text: str, name: str = "<target>") -> Any:
 
 def read(path: Path) -> Any:
     return parse(path.read_text(encoding="utf-8"), path.name)
+
+
+@lru_cache(maxsize=None)
+def _definition(path: Path, raw: bytes) -> YamlDocument:
+    """One parse per content. ``root.plain()`` gives each caller its own copy."""
+    return YamlDocument(path, raw)
 
 
 # ---------------------------------------------------------------- shapes of the input files
@@ -734,11 +741,11 @@ class Family:
         return refs[shape] if shape and isinstance(refs, dict) else refs
 
     @classmethod
-    def load(
+    def load(  # every family, and every sibling it asks for, reads the same definition files
         cls, name: str, root: Path = ROOT, definitions: Path = DEFINITIONS, **options: Any
     ) -> Family:
         documents = [
-            YamlDocument(path, path.read_bytes()).root.plain()
+            _definition(path, path.read_bytes()).root.plain()
             for path in sorted(definitions.glob("*.yaml"))
         ]
         shared_compat = read(root / "shared.compat.yaml")
