@@ -154,7 +154,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ? Text.RefreshingDiagnosticsLabel
         : Text.FormatSystemDiagnosticAnnouncement(ActiveBadgeCount);
 
-    /// <summary>Visible refresh action progress without requiring animation.</summary>
+    /// <summary>Localized tooltip and accessible name for the refresh action.</summary>
     public string RefreshActionLabel => IsRefreshInProgress
         ? Text.RefreshingDiagnosticsLabel
         : Text.RefreshDiagnosticsLabel;
@@ -605,11 +605,21 @@ internal sealed record MessageCenterActivityItem(
 
     public bool IsError => Severity == SystemActivitySeverity.Error;
 
-    /// <summary>The detail part of the second line, with its separator when a source precedes it.</summary>
-    public string DetailSuffix => Category.Length == 0 || Detail.Length == 0 ? Detail : $" · {Detail}";
+    /// <summary>Only the first line of the localized message is emphasized.</summary>
+    public string Headline { get; } = Title.Split('\n', 2)[0];
 
-    /// <summary>The second line of a row has the source, then the detail; both are empty outside Debug activity.</summary>
-    public bool HasDetailLine => Category.Length > 0 || Detail.Length > 0;
+    /// <summary>Keeps the remaining guidance ahead of the source and detail, when present.</summary>
+    public string DetailLine
+    {
+        get
+        {
+            string context = Category.Length > 0 && Detail.Length > 0 ? $"{Category} · {Detail}" : Category + Detail;
+            return $"{Title[Headline.Length..]}\n{context}".Trim('\n');
+        }
+    }
+
+    /// <summary>Reserves space only when the row has supporting text.</summary>
+    public bool HasDetailLine => DetailLine.Length > 0;
 
     public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}. {ToolTip}";
 }

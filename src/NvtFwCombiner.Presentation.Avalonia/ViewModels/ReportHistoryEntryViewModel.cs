@@ -88,6 +88,9 @@ internal sealed class ReportHistoryEntryViewModel
 
     public string Issues => _issues.Count?.ToString(CultureInfo.InvariantCulture) ?? "—";
 
+    /// <summary>Only a known zero count is muted in the Issues column.</summary>
+    public bool HasZeroIssues => _issues.Count == 0;
+
     public bool IsSuccess => _issues is (_, false, false);
     public bool IsWarning => _issues is (_, false, true);
     public bool IsError => _issues.Blocking == true;

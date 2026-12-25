@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
@@ -73,6 +74,10 @@ public sealed partial class ShellNavigationSystemTests
             Assert.Equal(SystemActivitySeverity.Error, Assert.Single(center.ActivityItems, row => row.Title == title).Severity);
         }
         host.Render();
+        foreach (string title in failureTitles)
+        {
+            AssertActivityLines(host.Window, title);
+        }
         string capture = $"message-center-completion-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}";
         host.Capture(capture + "-default");
         center.ToggleDebugActivityCommand.Execute(null);
@@ -94,6 +99,24 @@ public sealed partial class ShellNavigationSystemTests
             // The same saved entries must acquire the other language's approved sentences.
             _ = Assert.Single(center.ActivityItems, row => row.Title == title);
         }
+    }
+
+    private static void AssertActivityLines(Window window, string message)
+    {
+        Border row = Assert.Single(window.GetVisualDescendants().OfType<Border>(), border =>
+            border.IsEffectivelyVisible && border.Classes.Contains("activityRow") &&
+            border.DataContext is MessageCenterActivityItem item && item.Title == message);
+        TextBlock title = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && block.Classes.Contains("activityTitle"));
+        TextBlock detail = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && block.Classes.Contains("activityDetail"));
+        string[] expected = message.Split('\n', 2);
+        Assert.Equal(expected[0], title.Text);
+        Assert.Equal(expected[1], detail.Text);
+        Assert.Equal(FontWeight.Bold, title.FontWeight);
+        Assert.Equal(FontWeight.Normal, detail.FontWeight);
+        Assert.True(window.TryFindResource("NfcTextMutedBrush", window.ActualThemeVariant, out object? muted));
+        Assert.Equal(muted, detail.Foreground);
     }
 
     /// <summary>Active warning text is visible in System activity and follows the current snapshot.</summary>
@@ -177,7 +200,7 @@ public sealed partial class ShellNavigationSystemTests
         {
             // The previous long copy cannot satisfy the exact row or rendered-title checks.
             MessageCenterActivityItem row = Assert.Single(center.ActivityItems, item => item.Title == message);
-            Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == message);
+            AssertActivityLines(host.Window, message);
             bool isError = errorMessages.Contains(message, StringComparer.Ordinal);
             Assert.Equal(isError ? SystemActivitySeverity.Error : SystemActivitySeverity.Warning, row.Severity);
             Assert.Equal(isError ? (chinese ? "錯誤" : "Error") : (chinese ? "警告" : "Warning"), row.Status);

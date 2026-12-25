@@ -22,6 +22,10 @@ public sealed partial class RunReportsListTests
     [AvaloniaTheory]
     [InlineData(1635, 962, false, false)]
     [InlineData(1024, 768, true, true)]
+    [InlineData(1440, 900, false, false)]
+    [InlineData(1440, 900, true, false)]
+    [InlineData(980, 640, false, false)]
+    [InlineData(980, 640, true, true)]
     public async Task RunReportsShowsDirectListAndFullWidthNavigation(int width, int height, bool dark, bool chinese)
     {
         using var workspace = TempWorkspace.Create("run-reports-list");
@@ -70,31 +74,49 @@ public sealed partial class RunReportsListTests
                 text.Classes.Contains("pageTitle") && text.IsEffectivelyVisible && text.Text == shell.Text.RunReportsLabel);
             Border surface = window.GetVisualDescendants().OfType<Border>().Single(border =>
                 border.Name == "RunReportsTableSurface" && border.IsEffectivelyVisible);
+            Assert.Equal(shell.Reports.ReportHistoryStorageSummary, ToolTip.GetTip(title));
             Assert.Equal(title.TranslatePoint(default, window)!.Value.X, surface.TranslatePoint(default, window)!.Value.X, 0.5);
+            Assert.Equal(40, Assert.IsType<Border>(headers.Parent).Bounds.Height);
+            Assert.Equal(new Thickness(1), surface.BorderThickness);
+            if (width == 1440)
+            {
+                Assert.InRange(surface.TranslatePoint(default, window)!.Value.Y, 152, 154);
+                Assert.InRange(surface.Bounds.Width, 1029, 1031);
+            }
             Button row = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("reportListRow") && button.IsEffectivelyVisible);
+            Assert.Equal(48, row.Bounds.Height);
+            Border dot = Assert.Single(row.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("activityDot"));
+            Assert.Equal(new Size(8, 8), dot.Bounds.Size);
             ReportTableText[] cells = [.. row.GetVisualDescendants().OfType<ReportTableText>()];
             ReportTableText[] labels = [.. headers.Children.OfType<ReportTableText>()];
             Assert.Equal(5, cells.Length);
             Assert.Equal(5, labels.Length);
+            double[] referenceColumns = [370, 586, 722, 938, 1090];
             for (int i = 0; i < cells.Length; i++)
             {
                 Assert.Equal(FontWeight.Bold, labels[i].FontWeight);
                 var headerTypeface = new Typeface(labels[i].FontFamily, labels[i].FontStyle, labels[i].FontWeight);
                 Assert.Equal("Inter", headerTypeface.GlyphTypeface.FamilyName);
-                // The result badge (the fourth column) is medium, as the design draws it.
-                Assert.Equal(i == 3 ? FontWeight.Medium : FontWeight.Normal, cells[i].FontWeight);
-                // Columns are left aligned: each value, or the result badge, starts where its header starts.
+                Assert.Equal(i == 3 ? FontWeight.Bold : FontWeight.Normal, cells[i].FontWeight);
                 Assert.Equal(TextAlignment.Start, cells[i].TextAlignment);
-                Control column = cells[i].Parent as Border ?? (Control)cells[i];
+                Control column = i == 3 ? dot : cells[i];
                 double left = column.TranslatePoint(default, window)!.Value.X;
                 double headerLeft = labels[i].TranslatePoint(default, window)!.Value.X;
                 Assert.InRange(Math.Abs(left - headerLeft), 0, 1);
+                if (width == 1440)
+                {
+                    Assert.InRange(Math.Abs(left - referenceColumns[i]), 0, 2);
+                }
+                Assert.DoesNotContain(labels[i].TextLayout.TextLines, line => line.HasCollapsed);
+                Assert.DoesNotContain(cells[i].TextLayout.TextLines, line => line.HasCollapsed);
                 Assert.InRange(cells[i].Bounds.Width, 0, 280);
             }
             Assert.Equal("NT51929", cells[1].Text);
             Assert.Equal("Standard Merge", cells[2].Text);
             Assert.Equal("0", cells[4].Text);
-            Assert.DoesNotContain(row.GetVisualDescendants().OfType<Border>(), border => border.BorderThickness.Left > 0 && !border.Classes.Contains("reportResult"));
+            Assert.True(window.TryFindResource("NfcTextMutedBrush", window.ActualThemeVariant, out object? muted));
+            Assert.Equal(muted, cells[4].Foreground);
+            Assert.DoesNotContain(row.GetVisualDescendants().OfType<Border>(), border => border.BorderThickness.Left > 0);
             string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
             if (!string.IsNullOrWhiteSpace(directory))
             {
@@ -160,10 +182,17 @@ public sealed partial class RunReportsListTests
             Render();
             RunReportsTable table = window.GetVisualDescendants().OfType<RunReportsTable>().Single();
             MergeOutputLayoutTestHost.Capture(window, $"run-reports-warning-{(dark ? "dark" : "light")}", Render);
-            Border result = table.GetVisualDescendants().OfType<Border>().Single(border =>
-                border.Classes.Contains("reportResult") && border.Classes.Contains("warning"));
+            Grid result = Assert.Single(table.GetVisualDescendants().OfType<Grid>(), grid =>
+                grid.Classes.Contains("activitySeverity") && grid.Classes.Contains("warning"));
             Color text = Assert.IsType<ISolidColorBrush>(
                 result.GetVisualDescendants().OfType<ReportTableText>().Single().Foreground, exactMatch: false).Color;
+            Border dot = Assert.Single(result.Children.OfType<Border>());
+            Assert.Equal(text, Assert.IsType<ISolidColorBrush>(dot.Background, exactMatch: false).Color);
+            Button row = Assert.Single(table.GetVisualDescendants().OfType<Button>(), button => button.Classes.Contains("reportListRow"));
+            ReportTableText issues = Assert.Single(row.GetVisualDescendants().OfType<ReportTableText>(), cell => Grid.GetColumn(cell) == 4);
+            Assert.Equal("1", issues.Text);
+            Assert.True(window.TryFindResource("NfcTextMutedBrush", window.ActualThemeVariant, out object? muted));
+            Assert.NotEqual(muted, issues.Foreground);
             // A near-white tint has almost no channel spread and cannot be told apart from body text.
             int spread = Math.Max(text.R, Math.Max(text.G, text.B)) - Math.Min(text.R, Math.Min(text.G, text.B));
             Assert.True(spread >= 128, $"Warning result {text} has channel spread {spread}.");
@@ -211,6 +240,10 @@ public sealed partial class RunReportsListTests
             ReportHistoryEntryViewModel entry = shell.Reports.RunReportEntries[3];
             Button row = table.GetVisualDescendants().OfType<Button>().Single(button =>
                 button.Classes.Contains("reportListRow") && ReferenceEquals(button.DataContext, entry));
+            Grid headers = table.FindControl<Grid>("ReportColumnHeaders")!;
+            ReportTableText issuesHeader = Assert.Single(headers.Children.OfType<ReportTableText>(), cell => Grid.GetColumn(cell) == 4);
+            ReportTableText issues = Assert.Single(row.GetVisualDescendants().OfType<ReportTableText>(), cell => Grid.GetColumn(cell) == 4);
+            Assert.Equal(issuesHeader.TranslatePoint(default, table)!.Value.X, issues.TranslatePoint(default, table)!.Value.X, 1.0);
             _ = row.Focus(NavigationMethod.Tab);
             Render();
             Vector before = scroll.Offset;

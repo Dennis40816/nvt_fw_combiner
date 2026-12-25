@@ -8,11 +8,12 @@
     </ResourceDictionary.MergedDictionaries></ResourceDictionary>
   </UserControl.Resources>
   <UserControl.Styles>
-    <Style Selector="views|ReportTableText">
+    <Style Selector="views|ReportTableText.bodyText, views|ReportTableText.sectionLabel">
       <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
       <Setter Property="FontWeight" Value="Normal" />
     </Style>
     <Style Selector="Grid#ReportColumnHeaders views|ReportTableText"><Setter Property="FontWeight" Value="Bold" /></Style>
+    <Style Selector="views|ReportTableText.zeroIssues"><Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}" /></Style>
     <Style Selector="Button.reportListRow /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="0" />
@@ -21,14 +22,6 @@
     <Style Selector="Button.reportListRow:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
     </Style>
-    <Style Selector="Border.reportResult.success">
-      <Setter Property="Background" Value="{DynamicResource NfcSuccessSurfaceBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource NfcSuccessAccentBrush}" />
-    </Style>
-    <Style Selector="Border.reportResult views|ReportTableText"><Setter Property="FontWeight" Value="Medium" /></Style>
-    <Style Selector="Border.reportResult.success views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" /></Style>
-    <Style Selector="Border.reportResult.warning views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
-    <Style Selector="Border.reportResult.error views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
   </UserControl.Styles>
   <!-- A stretched element with MaxWidth is centred; the capped column keeps the table left aligned with the page title. -->
   <Grid VerticalAlignment="Top">
@@ -36,11 +29,12 @@
       <ColumnDefinition Width="100000*" MaxWidth="1152" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
-    <Border x:Name="RunReportsTableSurface" VerticalAlignment="Top"
-        BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="1" CornerRadius="{DynamicResource NfcSurfaceCornerRadius}" ClipToBounds="True">
-      <Grid RowDefinitions="48,Auto">
-        <Border Background="{DynamicResource NfcSurfaceSubtleBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
-          <Grid x:Name="ReportColumnHeaders" Margin="20,0" ColumnDefinitions="200*,110*,210*,150*,90*,228*">
+    <Border x:Name="RunReportsTableSurface" Classes="messageCenterList">
+      <Grid RowDefinitions="40,Auto">
+        <!-- Size the header columns against the same viewport as rows when the scrollbar takes space. -->
+        <Border Width="{Binding #ReportListScroll.Viewport.Width}" HorizontalAlignment="Left"
+            Background="{DynamicResource NfcSurfaceSubtleBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
+          <Grid x:Name="ReportColumnHeaders" Margin="16,0" ColumnDefinitions="216*,136*,216*,152*,188*,88">
             <views:ReportTableText Classes="sectionLabel" Text="{Binding Text.RunDateColumn}" />
             <views:ReportTableText Grid.Column="1" Classes="sectionLabel" Text="IC" />
             <views:ReportTableText Grid.Column="2" Classes="sectionLabel" Text="{Binding Text.RunTypeColumn}" />

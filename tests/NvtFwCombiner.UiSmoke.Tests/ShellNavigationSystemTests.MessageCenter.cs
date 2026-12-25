@@ -1,5 +1,11 @@
 using System.Text.Json;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
@@ -552,7 +558,55 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
     }
 
-    /// <summary>Refresh exposes a visible progress label while the catalog source is busy.</summary>
+    /// <summary>The icon rotates while the catalog is busy. Reduced motion keeps the same accessible progress.</summary>
+    [AvaloniaFact]
+    public async Task MessageCenterRefreshAnimatesOnlyWhileBusyAndMotionIsEnabled()
+    {
+        var catalog = new BlockingReloadCatalog();
+        MainWindowViewModel shell = await Task.Run(() => CreateDiagnosticsViewModel(catalog, null), TestContext.Current.CancellationToken);
+        shell.IsReducedMotionEnabled = false;
+        MessageCenterViewModel center = shell.MessageCenter;
+        center.OpenCommand.Execute(null);
+        var modal = new MessageCenterModal { DataContext = center };
+        var window = new Window { DataContext = shell, Content = modal, Width = 980, Height = 640 };
+        window.Show();
+        try
+        {
+            Button button = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), item => item.Command == center.RefreshCommand);
+            Avalonia.Controls.Shapes.Path icon = Assert.IsType<Avalonia.Controls.Shapes.Path>(button.Content);
+            RotateTransform rotation = Assert.IsType<RotateTransform>(icon.RenderTransform);
+            Task refresh = center.RefreshCommand.ExecuteAsync(null);
+            try
+            {
+                await catalog.ReloadEntered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                for (int tick = 0; tick < 40 && rotation.Angle == 0; tick++)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                    Dispatcher.UIThread.RunJobs();
+                }
+                Assert.NotEqual(0, rotation.Angle);
+                shell.IsReducedMotionEnabled = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(0, rotation.Angle);
+                Assert.Equal(shell.Text.RefreshingDiagnosticsLabel, AutomationProperties.GetName(button));
+                Assert.Equal(shell.Text.RefreshingDiagnosticsLabel, ToolTip.GetTip(button));
+                Assert.DoesNotContain(modal.GetVisualDescendants().OfType<TextBlock>(),
+                    block => block.IsEffectivelyVisible && block.Text == shell.Text.RefreshingDiagnosticsLabel);
+                shell.IsReducedMotionEnabled = false;
+            }
+            finally
+            {
+                catalog.ReleaseReload.SetResult();
+                await refresh;
+            }
+            Assert.Equal(shell.Text.RefreshDiagnosticsLabel, AutomationProperties.GetName(button));
+            Assert.Equal(0, rotation.Angle);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>Refresh publishes the localized action name even when an observer fails.</summary>
     [Fact]
     public async Task RefreshCommandPublishesVisibleProgressUntilReloadCompletes()
     {

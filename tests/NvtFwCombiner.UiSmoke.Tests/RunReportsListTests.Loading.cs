@@ -357,11 +357,11 @@ public sealed partial class RunReportsListTests
         Assert.Null(succeeded.ResultDetail);
     }
 
-    /// <summary>A long history with expanded failure details scrolls as one page, so the summary stays reachable.</summary>
+    /// <summary>Expanded failure details leave the last table row reachable and storage on the fixed title.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(true, true)]
-    public async Task LongHistoryWithFailureDetailsKeepsTheSummaryReachable(bool chinese, bool dark)
+    public async Task LongHistoryWithFailureDetailsKeepsTheTableAndStorageReachable(bool chinese, bool dark)
     {
         using TempWorkspace workspace = TempWorkspace.Create("report-load-failure-long-history");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 980, 640, dark, chinese);
@@ -378,18 +378,24 @@ public sealed partial class RunReportsListTests
         Expander details = host.Window.GetVisualDescendants().OfType<Expander>().Single(control => control.Name == "ReportLoadFailureDetails");
         details.IsExpanded = true;
         host.Render();
-        TextBlock summary = Assert.Single(host.Window.GetVisualDescendants().OfType<TextBlock>(), block =>
+        Control content = host.Window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == "MessageCenterContent");
+        TextBlock title = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block =>
+            block.IsEffectivelyVisible && block.Text == host.Shell.Text.RunReportsLabel);
+        Assert.DoesNotContain(content.GetVisualDescendants().OfType<TextBlock>(), block =>
             block.IsEffectivelyVisible && block.Text == host.Shell.Reports.RunReportSummary);
-        ScrollViewer? page = summary.FindAncestorOfType<ScrollViewer>();
-        page?.ScrollToEnd();
+        RunReportsTable table = Assert.Single(content.GetVisualDescendants().OfType<RunReportsTable>());
+        ScrollViewer? page = table.FindAncestorOfType<ScrollViewer>();
+        Assert.NotNull(page);
+        page.ScrollToEnd();
+        table.FindControl<ScrollViewer>("ReportListScroll")!.ScrollToEnd();
         host.Render();
         host.Capture($"report-load-failed-long-history-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
 
-        // Previously no page viewport existed: the details and the history pushed the summary below the window.
-        Assert.NotNull(page);
         Assert.True(page.Extent.Height > page.Viewport.Height);
-        Control content = host.Window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == "MessageCenterContent");
-        Point bottom = summary.TranslatePoint(new Point(0, summary.Bounds.Height), content)!.Value;
+        Assert.Equal(host.Shell.Reports.ReportHistoryStorageSummary, ToolTip.GetTip(title));
+        Button last = Assert.Single(table.GetVisualDescendants().OfType<Button>(), button =>
+            button.Classes.Contains("reportListRow") && ReferenceEquals(button.DataContext, host.Shell.Reports.RunReportEntries[^1]));
+        Point bottom = last.TranslatePoint(new Point(0, last.Bounds.Height), content)!.Value;
         Assert.InRange(bottom.Y, 0, content.Bounds.Height);
     }
 

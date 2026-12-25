@@ -54,6 +54,16 @@
       Classes="surface"
       Margin="16,14,16,0"
       Padding="16">
+    <!-- The separate Report history panel retains its badge on the shared row. -->
+    <Border.Styles>
+      <Style Selector="Border.reportResult">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+      </Style>
+    </Border.Styles>
     <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
         <StackPanel Spacing="3">

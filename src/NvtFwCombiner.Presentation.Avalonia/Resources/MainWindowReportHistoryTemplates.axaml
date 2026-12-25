@@ -17,22 +17,24 @@
             <Binding Path="RunDate" /><Binding Path="RunType" /><Binding Path="Status" /><Binding Path="Issues" />
           </MultiBinding>
         </AutomationProperties.Name>
-        <Grid Margin="20,0" ColumnDefinitions="200*,110*,210*,150*,90*,228*">
+        <Grid Margin="16,0" ColumnDefinitions="216*,136*,216*,152*,188*,88">
           <views:ReportTableText Classes="bodyText" Text="{Binding RunDate}" />
           <views:ReportTableText Grid.Column="1" Classes="bodyText" Text="{Binding Ic}" />
           <views:ReportTableText Grid.Column="2" Classes="bodyText" Text="{Binding RunType}" />
-          <Border Grid.Column="3" Classes="reportResult" Classes.success="{Binding IsSuccess}" Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}"
-              HorizontalAlignment="Left" VerticalAlignment="Center" Padding="8,3" CornerRadius="4"
-              BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="1">
-            <views:ReportTableText Classes="bodyText" Text="{Binding ResultLabel}" FullText="{Binding ResultDetail}" />
+          <Border Grid.Column="3" Classes="reportResult" VerticalAlignment="Center">
+            <Grid Classes="activitySeverity" ColumnDefinitions="Auto,*"
+                Classes.success="{Binding IsSuccess}" Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}">
+              <Border Classes="activityDot" />
+              <views:ReportTableText Grid.Column="1" Classes="activityStatus" Text="{Binding ResultLabel}" FullText="{Binding ResultDetail}" />
+            </Grid>
           </Border>
-          <views:ReportTableText Grid.Column="4" Classes="bodyText" Text="{Binding Issues}" />
-          <Path Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0" Width="4" Height="8"
+          <views:ReportTableText Grid.Column="4" Classes="bodyText" Classes.zeroIssues="{Binding HasZeroIssues}" Text="{Binding Issues}" />
+          <Path Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0" Width="4" Height="8"
               Data="M1 1L7 7L1 13" Stretch="Uniform" Stroke="{DynamicResource NfcTextStrongBrush}" StrokeThickness="1.6" />
         </Grid>
       </Button>
       <Button Classes="semanticAction iconButton danger slotClearAction"
-          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,39,0"
+          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,54,0"
           Command="{ReflectionBinding $parent[Window].DataContext.Reports.RequestReportHistoryDeletionCommand}" CommandParameter="{Binding}">
         <AutomationProperties.Name>
           <MultiBinding StringFormat="{}{0} {1} — {2}">

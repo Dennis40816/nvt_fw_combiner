@@ -75,10 +75,11 @@
             </StackPanel>
           </Border>
 
-          <Grid x:Name="MessageCenterContent" Grid.Column="1" Margin="32,24">
+          <Grid x:Name="MessageCenterContent" Grid.Column="1">
             <Grid IsVisible="{Binding IsRunReportsSelected}" RowDefinitions="Auto,*" RowSpacing="{DynamicResource NfcSpace16}">
               <Grid Height="32" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-                <TextBlock Classes="pageTitle modalPageTitle" VerticalAlignment="Center" Text="{Binding Text.RunReportsLabel}" />
+                <TextBlock Classes="pageTitle modalPageTitle" VerticalAlignment="Center" Text="{Binding Text.RunReportsLabel}"
+                    ToolTip.Tip="{Binding Reports.ReportHistoryStorageSummary}" AutomationProperties.HelpText="{Binding Reports.ReportHistoryStorageSummary}" />
                 <Button x:Name="LoadRunReportButton" Grid.Column="1" Classes="semanticAction secondary messageCenterAction"
                     Click="LoadReportButton_OnClick"
                     AutomationProperties.Name="{Binding Text.LoadRunReportLabel}" ToolTip.Tip="{Binding Text.LoadJsonTooltip}">
@@ -101,8 +102,6 @@
                     </Expander>
                   </StackPanel>
                   <views:RunReportsTable x:Name="RunReportsList" DataContext="{Binding Reports}" ToolTip.Tip="{ReflectionBinding Text.RunReportsSelectHint}" />
-                  <TextBlock Classes="captionText" FontSize="{DynamicResource NfcFontSize13}"
-                      Text="{Binding Reports.RunReportSummary}" ToolTip.Tip="{Binding Reports.ReportHistoryStorageSummary}" />
                 </StackPanel>
               </ScrollViewer>
             </Grid>
@@ -110,72 +109,67 @@
             <Grid
                 x:Name="SystemActivityRoot"
                 IsVisible="{Binding IsSystemInformationSelected}"
-                RowDefinitions="Auto,Auto,*,Auto">
-              <Grid Height="32" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
+                RowDefinitions="Auto,*,Auto">
+              <Grid RowDefinitions="32,32" RowSpacing="{DynamicResource NfcSpace16}" Margin="0,0,0,16"
+                  ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
                 <TextBlock Classes="pageTitle modalPageTitle" VerticalAlignment="Center" Text="{Binding Text.SystemActivityTitle}"
-                    ToolTip.Tip="{Binding Text.SystemActivitySubtitle}" />
-                <TextBlock Grid.Column="1" Classes="captionText" VerticalAlignment="Center"
+                    ToolTip.Tip="{Binding Text.SystemActivitySubtitle}" AutomationProperties.HelpText="{Binding Text.SystemActivitySubtitle}" />
+                <!-- Keep the filter group before Debug, Export and Refresh in the keyboard order. -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}">
+                  <RadioButton Classes="activityFilter" GroupName="SystemActivityFilter" Command="{Binding ShowImportantActivityCommand}"
+                      Content="{Binding Text.ImportantActivityLabel}" IsChecked="{Binding IsImportantActivitySelected, Mode=OneWay}" />
+                  <RadioButton Classes="activityFilter" GroupName="SystemActivityFilter" Command="{Binding ShowWarningActivityCommand}"
+                      Content="{Binding Text.WarningActivityLabel}" IsChecked="{Binding IsWarningActivitySelected, Mode=OneWay}" />
+                  <RadioButton Classes="activityFilter" GroupName="SystemActivityFilter" Command="{Binding ShowErrorActivityCommand}"
+                      Content="{Binding Text.ErrorActivityLabel}" IsChecked="{Binding IsErrorActivitySelected, Mode=OneWay}" />
+                </StackPanel>
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="captionText" HorizontalAlignment="Right" VerticalAlignment="Center"
                     IsVisible="{Binding IsDebugActivityExpanded}" Text="{Binding SessionActivitySummary}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace12}">
+                  <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" Margin="0,0,6,0">
+                    <TextBlock x:Name="DebugActivitySwitchText" Classes="activitySwitchLabel" VerticalAlignment="Center"
+                        Text="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
+                        PointerReleased="DebugActivitySwitchText_OnPointerReleased" />
+                    <ToggleSwitch x:Name="DebugActivitySwitch" Width="42" MinHeight="24" VerticalAlignment="Center"
+                        OnContent="{x:Null}" OffContent="{x:Null}"
+                        AutomationProperties.Name="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
+                        IsChecked="{Binding IsDebugActivityExpanded, Mode=TwoWay}" />
+                  </StackPanel>
+                  <Button x:Name="ExportActivityButton" Classes="semanticAction browseAction" Click="ExportDiagnosticsButton_OnClick"
+                      AutomationProperties.Name="{Binding Text.ExportActivityLabel}" ToolTip.Tip="{Binding Text.ExportActivityLabel}">
+                    <Path Width="14" Height="14" Data="M9 1V12 M4 7L9 12L14 7 M1 12V17H17V12" Stretch="Uniform"
+                        Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" />
+                  </Button>
+                  <Button Classes="semanticAction browseAction" Command="{Binding RefreshCommand}"
+                      AutomationProperties.Name="{Binding RefreshActionLabel}" AutomationProperties.LiveSetting="Polite"
+                      ToolTip.Tip="{Binding RefreshActionLabel}" ToolTip.ShowOnDisabled="True">
+                    <Path Width="12" Height="13" Data="{StaticResource NfcRefreshIconGeometry}" Stretch="Uniform"
+                        Classes.refreshing="{Binding IsRefreshInProgress}"
+                        Classes.reducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}"
+                        Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6">
+                      <Path.RenderTransform><RotateTransform /></Path.RenderTransform>
+                    </Path>
+                  </Button>
+                </StackPanel>
               </Grid>
 
-              <StackPanel Grid.Row="1" Margin="0,16,0,14">
-                <Grid Height="36" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-                  <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                    <RadioButton Classes="activityFilter" GroupName="SystemActivityFilter" Command="{Binding ShowImportantActivityCommand}"
-                        Content="{Binding Text.ImportantActivityLabel}" IsChecked="{Binding IsImportantActivitySelected, Mode=OneWay}" />
-                    <RadioButton Classes="activityFilter" GroupName="SystemActivityFilter" Command="{Binding ShowWarningActivityCommand}"
-                        Content="{Binding Text.WarningActivityLabel}" IsChecked="{Binding IsWarningActivitySelected, Mode=OneWay}" />
-                    <RadioButton Classes="activityFilter" GroupName="SystemActivityFilter" Command="{Binding ShowErrorActivityCommand}"
-                        Content="{Binding Text.ErrorActivityLabel}" IsChecked="{Binding IsErrorActivitySelected, Mode=OneWay}" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace12}">
-                    <TextBlock Classes="captionText" VerticalAlignment="Center" IsVisible="{Binding IsRefreshInProgress}"
-                        Text="{Binding RefreshActionLabel}" />
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" Margin="0,0,1,0">
-                      <TextBlock x:Name="DebugActivitySwitchText" Classes="activitySwitchLabel" VerticalAlignment="Center"
-                          Text="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
-                          PointerReleased="DebugActivitySwitchText_OnPointerReleased" />
-                      <!-- The name stays the same in both states. The switch itself reports on or off. -->
-                      <ToggleSwitch x:Name="DebugActivitySwitch" Classes="activityDebugSwitch" Width="42" MinHeight="24" VerticalAlignment="Center"
-                          OnContent="{x:Null}" OffContent="{x:Null}"
-                          AutomationProperties.Name="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
-                          IsChecked="{Binding IsDebugActivityExpanded, Mode=TwoWay}" />
-                    </StackPanel>
-                    <Button x:Name="ExportActivityButton" Classes="semanticAction browseAction" Click="ExportDiagnosticsButton_OnClick"
-                        AutomationProperties.Name="{Binding Text.ExportActivityLabel}" ToolTip.Tip="{Binding Text.ExportActivityLabel}">
-                      <Path Width="14" Height="14" Data="M9 1V12 M4 7L9 12L14 7 M1 12V17H17V12" Stretch="Uniform"
-                          Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" />
-                    </Button>
-                    <Button Classes="semanticAction browseAction" Command="{Binding RefreshCommand}"
-                        AutomationProperties.Name="{Binding RefreshActionLabel}" ToolTip.Tip="{Binding RefreshActionLabel}">
-                      <Path Width="11" Height="12" Data="{StaticResource NfcRefreshIconGeometry}" Stretch="Uniform"
-                          Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" />
-                    </Button>
-                  </StackPanel>
-                </Grid>
-                <Border Classes="messageCenterDivider" Margin="0,14,0,0" />
-              </StackPanel>
-
-              <Grid Grid.Row="2">
+              <Border Grid.Row="1" Classes="messageCenterList" IsVisible="{Binding HasActivityItems}">
                 <ScrollViewer x:Name="SystemActivityTimelineViewport" Classes="contentScrollSurface" HorizontalScrollBarVisibility="Disabled">
                   <ItemsControl AutomationProperties.LiveSetting="Polite" ItemsSource="{Binding ActivityItems}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:MessageCenterActivityItem">
                         <Border Classes="activityRow" AutomationProperties.Name="{Binding AccessibleText}" ToolTip.Tip="{Binding ToolTip}" Focusable="True">
-                          <Grid ColumnDefinitions="72,92,*" ColumnSpacing="{DynamicResource NfcSpace16}">
+                          <Grid ColumnDefinitions="96,120,*" VerticalAlignment="Center">
                             <TextBlock Classes="captionText monoText activityTime" Text="{Binding Time}" />
-                            <StackPanel Grid.Column="1" Classes="activitySeverity" Orientation="Horizontal" Spacing="6"
+                            <Grid Grid.Column="1" Classes="activitySeverity" ColumnDefinitions="Auto,*"
                                 Classes.info="{Binding IsInformation}" Classes.success="{Binding IsSuccess}"
                                 Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}">
                               <Border Classes="activityDot" />
-                              <TextBlock Classes="activityStatus" Text="{Binding Status}" />
-                            </StackPanel>
+                              <TextBlock Grid.Column="1" Classes="activityStatus" Text="{Binding Status}" />
+                            </Grid>
                             <StackPanel Grid.Column="2">
-                              <TextBlock Classes="bodyStrongText activityTitle" Text="{Binding Title}" TextWrapping="Wrap" />
-                              <TextBlock Classes="detailText activityDetail" TextWrapping="Wrap" IsVisible="{Binding HasDetailLine}">
-                                <!-- The two runs stay on one line: a line break between them would add a space. -->
-                                <Run Text="{Binding Category}" Foreground="{DynamicResource NfcTextMutedBrush}" /><Run Text="{Binding DetailSuffix}" />
-                              </TextBlock>
+                              <TextBlock Classes="bodyStrongText activityTitle" Text="{Binding Headline}" TextWrapping="Wrap" />
+                              <TextBlock Classes="detailText activityDetail" Text="{Binding DetailLine}" TextWrapping="Wrap" IsVisible="{Binding HasDetailLine}" />
                             </StackPanel>
                           </Grid>
                         </Border>
@@ -183,11 +177,11 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </ScrollViewer>
-                <TextBlock Classes="mutedText" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    IsVisible="{Binding HasNoActivityItems}" Text="{Binding Text.NoActivityLabel}" />
-              </Grid>
+              </Border>
+              <TextBlock Grid.Row="1" Classes="mutedText" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                  IsVisible="{Binding HasNoActivityItems}" Text="{Binding Text.NoActivityLabel}" />
 
-              <TextBlock Grid.Row="3" Margin="0,8,0,0" Classes="infoText" Classes.exportFailureStatus="{Binding HasExportFailure}"
+              <TextBlock Grid.Row="2" Margin="0,8,0,0" Classes="infoText" Classes.exportFailureStatus="{Binding HasExportFailure}"
                   AutomationProperties.LiveSetting="Polite" Text="{Binding ExportStatus}" IsVisible="{Binding IsExportStatusVisible}"
                   TextAlignment="Right" HorizontalAlignment="Right" />
             </Grid>
