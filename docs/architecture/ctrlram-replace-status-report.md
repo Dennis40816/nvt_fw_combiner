@@ -127,7 +127,8 @@ Primary code and evidence identifiers (the latter resolve through the
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
 - `flash-maps` declarations in `profiles/ic-files/ic/`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
-- `src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs`
+- `src/NvtFwCombiner.Infrastructure/ExternalTools/StagedExternalProcessorHost.cs`
+- `src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerProcessorAdapter.Postbuild.cs`
 - `external-tools/legacy-combiner/1.14.0/Combiner.exe`
 - `postbuild-*` entries for command evidence
 - `mmap-*` entries for address and header evidence

@@ -44,10 +44,7 @@ For per-IC Merge/Replace flowcharts, see [`ic-workflow-flowcharts.md`](ic-workfl
 - `LegacyCombinerPostbuildCatalogTests.Nt51927ResolvesExplicitNumericIcCountBranches` verifies 927 single/2IC/3IC branch selection.
 - `LegacyCombinerPostbuildCatalogTests.Nt51927PostbuildKeepsDifferentRightNfOffsetsByIcCount` locks the 927 2IC vs 3IC `NF_Ctrlram.bin` split offset difference.
 - `LegacyCombinerPostbuildCatalogTests.Nt51917AliasesNt51927PostbuildFlow`, `Nt51919AliasesNt51929PostbuildFlow`, `Nt51928AliasesNt51927PostbuildFlow`, `Nt51929AliasesNt51932PostbuildFlow`, and `Nt51951AliasesNt51950PostbuildFlow` lock owner-approved alias behavior.
-- `LegacyCombinerPostbuildCatalogTests.Nt51926CommonFw141SelectsLegacyHeaderCopyTarget` locks Common FW `1.4.1` selection to the `0x32F50` header-copy target and archived `1.4.1` command sizes.
-- `LegacyCombinerPostbuildCatalogTests.Nt51930CommonFw1xSelectsSingleLegacyHeaderCommand` locks Common FW `1.x.x` selection to the `1.4.0` command shape with one header-copy command and MP input.
-- `LegacyCombinerPostbuildCatalogVersionTests.Nt51930CountsTwoThroughThirteenUseSameCascadeCommands` locks the complete admitted `2..13` range to one cascade command plan and rejects count 14.
-- `LegacyCombinerPostbuildCatalogTests.Nt51930CascadeUsesLessOrEqual13IcDiffDlmLength` locks current NT51930 Common FW `1.x.x` cascade behavior to the approved `0xFE00` branch.
+- `LegacyCombinerPostbuildCatalogTests.Nt51926CommonFw1xSelectsFirstRuntimeProfile` locks Common FW `1.x.x`, including `1.4.1`, to the first NT51926 runtime profile, its `0x32F50` header-copy target and its 5728-byte `VN_Ctrlram.bin` block.
 - `LegacyCombinerPostbuildProcessorTests.TransformRunsNt51927TwoChipMergeAndCrcSequence` verifies the staged processor actually invokes the 927 2IC `MERGE_MODE` and CRC-only sequence.
 - `LegacyCombinerPostbuildProcessorTests.TransformStagesBinFilesAndAcceptsDeclaredChanges` verifies the staged processor creates an empty `output/map.txt` for normal-mode real-tool runs.
 - `LegacyCombinerPostbuildProcessorTests.TransformUsesStagedSourceOverridesWithoutPrePaste` verifies selected replacement bytes are staged for `BIN/*.bin` without pre-writing them into the firmware image before `Combiner.exe` runs.

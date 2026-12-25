@@ -50,7 +50,7 @@ mirror below.
 ### Deferred mirror until the 1.3.0 release
 
 Owner decision C (2026-12-10) runs the 17 nvt-testdata mirror jobs after merge
-only, until the NFC 1.3.0 release on 2026-12-18. Until then a PR runs the mirror
+only, until NFC 1.3.0 is released (first planned for 2026-12-18). Until then a PR runs the mirror
 only when it changes the test-data pointer (`testdata`), `.gitmodules`,
 `scripts/testdata_mirror_check.py` or `.github/actions/checkout-testdata/**`.
 For those changes the mirror is the only check of the pinned test data. Every
