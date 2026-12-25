@@ -52,6 +52,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.True(primary.IsEnabled);
         Assert.Equal(prepared.Plan!.Candidate.Package.Version.ToString(), version.Text);
         Assert.True(badge.IsVisible);
+        Assert.True(window.FindControl<Border>("SetupBenefitsPanel")!.IsVisible);
 
         primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
@@ -115,6 +116,8 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.True(outcome.Bounds.Right <= window.FindControl<Button>("CancelButton")!.Bounds.Left);
         Assert.True(outcome.TranslatePoint(default, window)!.Value.Y + outcome.Bounds.Height <= window.ClientSize.Height);
         Assert.False(window.FindControl<Border>("VerifiedBadge")!.IsVisible);
+        Assert.False(window.FindControl<Border>("SetupBenefitsPanel")!.IsVisible);
+        Assert.Equal("●  Location in use", window.FindControl<TextBlock>("SourceStatusText")!.Text);
         primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(2, setup.PrepareCount);

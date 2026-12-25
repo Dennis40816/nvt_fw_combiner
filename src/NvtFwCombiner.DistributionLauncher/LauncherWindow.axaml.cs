@@ -117,7 +117,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         else
         {
             VersionText.Text = "Unavailable";
-            SourceStatusText.Text = "●  Update source not ready";
+            SourceStatusText.Text = locationInUse ? "●  Location in use" : "●  Update source not ready";
             OutcomeText.Text = locationInUse
                 ? "This location is in use. Choose another location. To finish an earlier setup here, copy this Launcher next to the NvtFwCombiner folder and open it there."
                 : Describe(prepared.Outcome);
