@@ -195,7 +195,7 @@ public sealed class VersionPageTests
         await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
         Assert.Equal(expectedDelete, settings.VersionOperationStatus);
-        Assert.Single(experience.Installations);
+        _ = Assert.Single(experience.Installations);
         Assert.Equal([false], experience.DeleteConfirmations);
     }
 

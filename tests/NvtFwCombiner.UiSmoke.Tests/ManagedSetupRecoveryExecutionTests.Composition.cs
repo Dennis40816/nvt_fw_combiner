@@ -72,7 +72,7 @@ public sealed partial class DistributionLauncherLayoutTests
         ManagedDistributionLauncherHostResult entry = await host.RunAsync(token);
         using LauncherWindow window = new(entry, host.ManagedRoot, static _ => { });
         Button primary = await WaitForActionAsync(window, window.Show);
-        using var writer = await new JsonVersionManagerStateStore(host.StatePath).TryAcquireWriteLeaseAsync(TimeSpan.Zero, token);
+        using Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult writer = await new JsonVersionManagerStateStore(host.StatePath).TryAcquireWriteLeaseAsync(TimeSpan.Zero, token);
         Assert.True(writer.IsAcquired);
 
         _ = await WaitForActionAsync(window, () => primary.RaiseEvent(new(Button.ClickEvent)));
