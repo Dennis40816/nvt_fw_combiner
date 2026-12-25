@@ -366,7 +366,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             ManagedFirstInstallationOutcome.Busy => "Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
             ManagedFirstInstallationOutcome.RecoveryRequired => "Setup could not finish. Close NVT FW Combiner and Setup, then reopen the Launcher for recovery.",
             ManagedFirstInstallationOutcome.InstalledButLaunchFailed => "Installation completed, but the application did not report ready.",
-            ManagedFirstInstallationOutcome.StateUnavailable => "Installation state is temporarily unavailable. Try again in a moment.",
+            ManagedFirstInstallationOutcome.StateUnavailable => "Installation state is temporarily unavailable. Close Setup and reopen the Launcher.",
             ManagedFirstInstallationOutcome.Cancelled => "The operation was cancelled.",
             _ => throw new InvalidOperationException("Setup returned an undefined outcome."),
         };
