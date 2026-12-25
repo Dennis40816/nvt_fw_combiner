@@ -73,7 +73,7 @@ internal static partial class IcContractProjector
                 geometry = physicalFacts?.ImageMap.Geometry ?? geometry;
                 bool runtimeReference = selection.Plan.Traits.IsReference;
                 bool conditional = runtimeReference && (selection.Plan.AllSteps.Any(static step => step.Kind == IcStepKind.Integrity) ||
-                    selection.Plan.Settings.Any(static setting => setting.Id == "recompute-header-crc" && setting.Type == "boolean"));
+                    selection.Plan.Settings.Any(static setting => setting is IcSetting.Toggle { Id: "recompute-header-crc" }));
                 string[] writeViews = runtimeReference ? ProjectProcessorWriteViews(catalog, selection, access,
                     geometry.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal)) : [];
                 context = new IcPhysicalMapCompilationContext(identity, selection.Plan.Kind, mapId,
