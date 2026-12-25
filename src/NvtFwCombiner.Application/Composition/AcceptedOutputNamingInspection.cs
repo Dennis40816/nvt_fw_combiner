@@ -111,13 +111,8 @@ public sealed class AcceptedOutputNamingInspection
         ResolvedCapability capability = session.ExactCapability ??
             throw new InvalidOperationException(
                 "Output naming requires one exact session capability.");
-        CompiledOutputNameRendererKind renderer = capability.CompiledComposition
-            .V2Details.OutputNamingRequirement.RendererKind;
-        bool usesLdc = renderer == CompiledOutputNameRendererKind.AbCodeV1 &&
-            session.InputSlotStatuses.Any(static status => status.AddressSpaceId == CompositionAddressSpaceIds.LdcInput);
-        if (!usesLdc && renderer is not (
-            CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-            CompiledOutputNameRendererKind.TpFirmwareV1))
+        CompiledOutputNamingRequirement naming = capability.CompiledComposition.V2Details.OutputNamingRequirement;
+        if (!naming.RequiresAcceptedInspection(session.InputSlotStatuses.Select(static status => status.AddressSpaceId)))
         {
             return null;
         }
