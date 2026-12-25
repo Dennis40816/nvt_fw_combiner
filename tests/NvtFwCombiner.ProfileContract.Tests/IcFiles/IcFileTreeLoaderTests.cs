@@ -19,7 +19,7 @@ public sealed class IcFileTreeLoaderTests
 
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
 
-        Assert.Equal(69, sources.Length);
+        Assert.Equal(58, sources.Length);
         Assert.Equal(10, catalog.Ics.Count);
         Assert.Equal("ic/nt51950.yaml", catalog.Ics["ic/nt51950.yaml"].SourcePath);
         Assert.Contains("NT51950", catalog.Ics["ic/nt51950.yaml"].IcIds);
@@ -78,10 +78,6 @@ public sealed class IcFileTreeLoaderTests
 
     /// <summary>Verifies source admission rejects missing references and identifies the referenced subject.</summary>
     [Theory]
-    [InlineData("ic/nt51917.yaml", "file: \"parts/nt51917.facts.yaml\"",
-        "file: \"parts/missing.facts.yaml\"", "parts/missing.facts.yaml")]
-    [InlineData("ic/nt51917.yaml", "fact-set: \"shared-regions-and-fields-mp-master\"",
-        "fact-set: \"missing-fact-set\"", "missing-fact-set")]
     [InlineData("ic/nt51950.yaml", "rule: \"ab-merge.nt51950\"",
         "rule: \"missing-rule\"", "missing-rule")]
     [InlineData("ic/nt51950.yaml", "plan: \"ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks\"",
@@ -98,6 +94,27 @@ public sealed class IcFileTreeLoaderTests
     {
         ArgumentNullException.ThrowIfNull(before);
         IcFileSource[] sources = ReplaceOnce(path, before, after);
+
+        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
+            IcFileErrorCode.DanglingReference);
+
+        Assert.Equal(expectedSubject, error.Subject);
+    }
+
+    /// <summary>A missing included file or fact set is refused. Only the synthetic tree still includes parts.</summary>
+    [Theory]
+    [InlineData("\"file\":\"parts/common.yaml\"", "\"file\":\"parts/missing.yaml\"", "parts/missing.yaml")]
+    [InlineData("\"fact-set\":\"shared\"", "\"fact-set\":\"missing-fact-set\"", "missing-fact-set")]
+    public void MissingPartOrFactSetFailsAdmission(string before, string after, string expectedSubject)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        IcFileSource[] sources = IcLoaderTestData.Sources();
+        IcFileSource source = Assert.Single(sources, static item => item.Path == "ic/a.yaml");
+        Assert.Contains(before, source.Text, StringComparison.Ordinal);
+        sources[Array.IndexOf(sources, source)] = source with
+        {
+            Text = source.Text.Replace(before, after, StringComparison.Ordinal),
+        };
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
             IcFileErrorCode.DanglingReference);
@@ -122,7 +139,7 @@ public sealed class IcFileTreeLoaderTests
     [Fact]
     public void EmptyRegionRangeFailsAdmission()
     {
-        IcFileSource[] sources = ReplaceOnce("parts/nt51950.facts.yaml", "end: \"0x100000\"",
+        IcFileSource[] sources = ReplaceOnce("ic/nt51950.yaml", "end: \"0x100000\"",
             "end: \"0x0\"");
 
         _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.EmptyRange);

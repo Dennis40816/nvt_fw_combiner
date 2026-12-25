@@ -271,7 +271,7 @@ public sealed class IcFileTreeLoaderAdmissionTests
     [Fact]
     public void NonUniquePlacedMarkerIsRejected()
     {
-        _ = Reject("parts/nt51950.facts.yaml", "id: \"nt51950-fwconfig-backup-envelope\"",
+        _ = Reject("ic/nt51950.yaml", "id: \"nt51950-fwconfig-backup-envelope\"",
             "match: \"unique\"", "match: \"lowest\"", IcFileErrorCode.InvalidField);
     }
 

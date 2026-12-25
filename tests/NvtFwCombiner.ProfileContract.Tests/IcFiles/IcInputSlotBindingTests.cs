@@ -35,7 +35,7 @@ public sealed class IcInputSlotBindingTests
         }
 
         Assert.Equal(declared, bound);
-        Assert.Equal(119, bound.Count);
+        Assert.Equal(113, bound.Count);
     }
 
     /// <summary>A misspelled or unknown field at any depth of an input is refused by schema admission.</summary>

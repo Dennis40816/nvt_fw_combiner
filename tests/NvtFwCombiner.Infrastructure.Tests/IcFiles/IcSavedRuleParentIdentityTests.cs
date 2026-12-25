@@ -32,7 +32,7 @@ public sealed class IcSavedRuleParentIdentityTests
             ? changed.Replace("\"0x5019\"", "\"0x501A\"", StringComparison.Ordinal)
             : changed;
         Assert.NotEqual(file.Text, changed);
-        ReplaceCoveredContent(resources, capture, path, changed);
+        resources.ReplaceAndResealTree(path, changed);
         IcBuiltInFirmwareSource updated = new(resources.Source());
 
         SavedRuleParentIdentity current = updated.ReadGeneralMergeSavedRuleParents().Require()["NT51950"].ParentBinding;
@@ -53,7 +53,7 @@ public sealed class IcSavedRuleParentIdentityTests
         IcTreeResourceFixture resources = new();
         BuiltInIcTreeCapture capture = IcTreeResourceFixture.Success(resources.Source().Capture());
         IcFileSource file = Assert.Single(capture.Files, static candidate => candidate.Path == "ic/nt51950.yaml");
-        ReplaceCoveredContent(resources, capture, file.Path,
+        resources.ReplaceAndResealTree(file.Path,
             file.Text.Replace("\"0x5016\"", "\"0x5017\"", StringComparison.Ordinal));
         IcBuiltInFirmwareSource source = new(resources.Source());
 
@@ -69,21 +69,5 @@ public sealed class IcSavedRuleParentIdentityTests
         Assert.Equal(refusal, Assert.IsType<BuiltInFirmwareSourceResult<
             ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Refused>(
             source.ReadGeneralMergeSavedRuleParents()).Refusal);
-    }
-
-    private static void ReplaceCoveredContent(IcTreeResourceFixture resources,
-        BuiltInIcTreeCapture capture, string path, string text)
-    {
-        if (path == "ic/nt51950.yaml")
-        {
-            // Included regions share this version position; leave only the caller's local boundary choice.
-            IcFileSource part = Assert.Single(capture.Files,
-                static candidate => candidate.Path == "parts/nt51950.facts.yaml");
-            string changed = part.Text.Replace("\"0x5016\"", "\"0x5017\"", StringComparison.Ordinal)
-                .Replace("\"0x5019\"", "\"0x501A\"", StringComparison.Ordinal);
-            resources.ReplaceAndResealTree(part.Path, changed);
-        }
-
-        resources.ReplaceAndResealTree(path, text);
     }
 }
