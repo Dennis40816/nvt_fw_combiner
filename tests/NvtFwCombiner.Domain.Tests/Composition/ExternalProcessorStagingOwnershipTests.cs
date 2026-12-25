@@ -23,8 +23,6 @@ public sealed class ExternalProcessorStagingOwnershipTests
             $"incremental={incrementalAllocation}");
         Assert.Equal(CompositionExecutionStatus.Succeeded, baseline.Status);
         Assert.Equal(CompositionExecutionStatus.Succeeded, largeArtifact.Status);
-        Assert.Equal(0, baseline.StagedSourceCount);
-        Assert.Equal(0, largeArtifact.StagedSourceCount);
         Assert.Equal(1, baseline.StagedArtifactCount);
         Assert.Equal(1, largeArtifact.StagedArtifactCount);
         Assert.Equal(ArtifactByteCount, largeArtifact.ArtifactLength);
@@ -45,19 +43,13 @@ public sealed class ExternalProcessorStagingOwnershipTests
     public void PublicStagedValuesCopyCallerBytes()
     {
         byte[] artifactCaller = [0x10, 0x20];
-        byte[] sourceCaller = [0x30, 0x40];
         var artifact = new ExternalProcessorStagedArtifact(
             "artifact",
             new ReadOnlyMemory<byte>(artifactCaller));
-        var source = new ExternalProcessorStagedSource(
-            new ByteRange(0, 2),
-            new ReadOnlyMemory<byte>(sourceCaller));
 
         artifactCaller.AsSpan().Fill(0xFF);
-        sourceCaller.AsSpan().Fill(0xEE);
 
         Assert.Equal([0x10, 0x20], artifact.Bytes.ToArray());
-        Assert.Equal([0x30, 0x40], source.Bytes.ToArray());
     }
 
     /// <summary>Public validation retains the original parameter ownership and ordering.</summary>
@@ -66,11 +58,8 @@ public sealed class ExternalProcessorStagingOwnershipTests
     {
         ArgumentException artifactIssue = Assert.Throws<ArgumentException>(() =>
             new ExternalProcessorStagedArtifact("INVALID", ReadOnlyMemory<byte>.Empty));
-        ArgumentException sourceIssue = Assert.Throws<ArgumentException>(() =>
-            new ExternalProcessorStagedSource(new ByteRange(0, 2), ReadOnlyMemory<byte>.Empty));
 
         Assert.Equal("artifactId", artifactIssue.ParamName);
-        Assert.Equal("bytes", sourceIssue.ParamName);
     }
 
     /// <summary>Internal constructors adopt only arrays freshly created by the engine.</summary>
@@ -78,21 +67,16 @@ public sealed class ExternalProcessorStagingOwnershipTests
     public void InternalConstructorsRetainEngineCreatedArrays()
     {
         byte[] artifactBytes = [0x10, 0x20];
-        byte[] sourceBytes = [0x30, 0x40];
         var artifact = new ExternalProcessorStagedArtifact("artifact", artifactBytes);
-        var source = new ExternalProcessorStagedSource(new ByteRange(0, 2), sourceBytes);
 
         Assert.True(MemoryMarshal.TryGetArray(artifact.Bytes, out ArraySegment<byte> artifactBacking));
-        Assert.True(MemoryMarshal.TryGetArray(source.Bytes, out ArraySegment<byte> sourceBacking));
         Assert.Same(artifactBytes, artifactBacking.Array);
-        Assert.Same(sourceBytes, sourceBacking.Array);
     }
 
     private static StagingObservation MeasureStagingAllocation(int artifactByteCount)
     {
         CompositionPlan plan = CreatePlan(artifactByteCount);
         CompositionExecutionInput input = CreateInput(artifactByteCount);
-        int stagedSourceCount = -1;
         int stagedArtifactCount = -1;
         int artifactLength = -1;
         byte firstByte = 0;
@@ -101,13 +85,11 @@ public sealed class ExternalProcessorStagingOwnershipTests
         ValueTask<CompositionExternalProcessorResult> ObserveProcessor(
             CompositionOperation operation,
             ReadOnlyMemory<byte> processorInput,
-            IReadOnlyList<ExternalProcessorStagedSource> stagedSources,
             IReadOnlyList<ExternalProcessorStagedArtifact> stagedArtifacts,
             CancellationToken cancellationToken)
         {
             _ = operation;
             _ = cancellationToken;
-            stagedSourceCount = stagedSources.Count;
             stagedArtifactCount = stagedArtifacts.Count;
             if (stagedArtifacts.Count == 1)
             {
@@ -136,7 +118,6 @@ public sealed class ExternalProcessorStagingOwnershipTests
         return new StagingObservation(
             allocatedBytes,
             result.Status,
-            stagedSourceCount,
             stagedArtifactCount,
             artifactLength,
             firstByte,
@@ -146,7 +127,6 @@ public sealed class ExternalProcessorStagingOwnershipTests
     private readonly record struct StagingObservation(
         long AllocatedBytes,
         CompositionExecutionStatus Status,
-        int StagedSourceCount,
         int StagedArtifactCount,
         int ArtifactLength,
         byte FirstByte,

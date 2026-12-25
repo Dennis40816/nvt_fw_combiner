@@ -41,7 +41,6 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(IcInitialKind.Clone, rule.Plan.Initial.Kind);
             Assert.Empty(rule.Plan.UserMappings);
             Assert.Empty(request.Mappings);
-            Assert.Empty(Assert.Single(baseline.Plan.OrderedOperations).ExternalProcessorInvocation!.StagedSourceBindings);
             IcAddressedRange write = IcRuleRanges.Resolve(rule.Layout, declaration.MayWrite[0]);
             IcStep unrelated = new(IcStepKind.Copy, "another-stage", new IcWhen([]), OverlapPolicy.Reject, integrity.Mark)
             {

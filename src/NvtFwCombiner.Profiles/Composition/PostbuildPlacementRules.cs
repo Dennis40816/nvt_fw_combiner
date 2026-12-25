@@ -97,7 +97,6 @@ internal static class PostbuildPlacementRules
             declared.ToolBindingId,
             declared.AllowedReadRanges,
             allowedWrites,
-            declared.StagedSourceBindings,
             declared.AllowedWriteRangeSections
                 .Concat(postbuildWriteRangeSections)
                 .Where(section =>

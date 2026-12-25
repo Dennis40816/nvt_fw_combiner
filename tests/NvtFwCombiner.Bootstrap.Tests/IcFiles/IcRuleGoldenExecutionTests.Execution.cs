@@ -100,13 +100,13 @@ public sealed partial class IcRuleGoldenExecutionTests
         ExternalProcessorEnvironmentLease lease = ExternalProcessorEnvironmentTestSupport.AcquireCurrent();
         IExternalProcessor processor = Assert.IsType<IExternalProcessor>(lease.Processor, exactMatch: false);
         return await CompositionEngine.ExecuteAsync(plan, input,
-            async (operation, bytes, stagedSources, stagedArtifacts, cancellationToken) =>
+            async (operation, bytes, stagedArtifacts, cancellationToken) =>
             {
                 Assert.True(ExternalProcessorEnvironmentTestSupport.IsCurrent(lease.Generation));
                 ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(operation.ExternalProcessorInvocation);
                 ExternalProcessorResult result = await processor.TransformAsync(new ExternalProcessorRequest(
                     runId, invocation.ProcessorId, invocation.ToolBindingId, bytes,
-                    invocation.AllowedWriteRanges, stagedSources: stagedSources, stagedArtifacts: stagedArtifacts,
+                    invocation.AllowedWriteRanges, stagedArtifacts: stagedArtifacts,
                     resolvedIcCount: count, protocolPlan: invocation.ProtocolPlan), cancellationToken);
                 Assert.NotEmpty(result.ExecutedCommands);
                 AssertManifestExecutedCommand(invocation, result);
