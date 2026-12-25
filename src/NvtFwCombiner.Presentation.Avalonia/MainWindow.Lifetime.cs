@@ -52,6 +52,14 @@ public sealed partial class MainWindow
 
         if (_hasFailedStableLauncherHandoff)
         {
+            // Unsaved Hex edits are the one thing this close still asks about (ADR 0082).
+            if (!_isExitConfirmed && !_restartThroughStableLauncher &&
+                DataContext is MainWindowViewModel { LoadedHexEditorWorkspace: { HasUnsavedChanges: true } hex })
+            {
+                UiEvents.Run(this, async () => { if (await hex.CanDiscardChangesAsync()) { ConfirmExit(); } });
+                base.OnClosing(e);
+                return;
+            }
             _isExitConfirmed = true;
             _closeAfterFailedHandoff = !_restartThroughStableLauncher;
         }

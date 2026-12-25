@@ -1,6 +1,8 @@
 # ADR 0082: Window close, recovery, and publication lifetime
 
 Status: Accepted design (owner decisions 87, 136–139, and 150, 2026-09-28).
+Points 4 and 6 amended by the owner on 2026-12-25: a close after a failed
+handoff asks before unsaved Hex Editor edits are lost.
 Implementation and UI reference evidence remain separate gates.
 
 ## Context
@@ -38,10 +40,11 @@ late composition and view-owned work could publish to a dying window.
    final revocation is reconciled on the dispatcher. Activation during recovery
    is deferred until Open and subject to a fresh durable check. After a failed
    handoff, the next Close wins over any racing activation and is an ordinary
-   exit without any confirmation dialog,
-   including the selected-file exit confirmation. It starts no launcher or new
-   pending clear. The stable launcher starts before final Close; `OnClosed`
-   never starts it.
+   exit without the selected-file exit confirmation. The one question it keeps
+   is the existing Hex Editor discard confirmation, asked only when the loaded
+   document has unsaved edits (owner decision, 2026-12-25); keeping the document
+   keeps the window open. It starts no launcher or new pending clear. The stable
+   launcher starts before final Close; `OnClosed` never starts it.
 5. Both local-state coordinators seal and flush under one further five-second
    deadline. A failed handoff reopens their existing serialized tails and
    generations, then requeues the latest dirty immutable preference and
@@ -55,8 +58,8 @@ late composition and view-owned work could publish to a dying window.
    remain unknown. A Retry command in Settings is available only after a fresh
    durable read confirms pending activation. Unknown status fences Retry and
    new version mutations. Retry alone requests another launcher handoff; a
-   second Close starts no launcher and no new clear. No confirmation dialog is
-   presented.
+   second Close starts no launcher and no new clear. It presents no confirmation
+   dialog other than the Hex Editor discard confirmation of point 4.
 7. Preload admission closes before its accepted task set is frozen.
    `AllUsersSettled`, rather than a bounded drain return, controls release of
    its cancellation sources and session. All late faults and release faults

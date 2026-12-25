@@ -9,6 +9,7 @@ using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
 using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
 using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
@@ -147,6 +148,66 @@ public sealed partial class VersionManagementSettingsTests
         handoff.Release(started: true);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await install.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>After a failed handoff, Close still asks before unsaved Hex edits are lost.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CloseAfterFailedHandoffAsksBeforeUnsavedHexEditsAreLost(bool discard)
+    {
+        using var workspace = TempWorkspace.Create("hex-version-second-close");
+        var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false));
+        _ = await experience.PrepareActivationAsync(ManagedAppVersion.Parse("0.10.4"), CancellationToken.None);
+        var handoff = new RecordingStableLauncherHandoff(started: false);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience, handoff), ShellPreferenceSnapshot.Default);
+        TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => closed.TrySetResult();
+        window.Show();
+        await ReportControlTestHost.AwaitHistoryReadyAsync(window);
+        await window.StartupWork;
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        try
+        {
+            HexEditorWorkspaceViewModel editor = await HexEditorDiscardConfirmationTests.OpenDirtyDocumentAsync(
+                shell, workspace.Write("source.bin", [0x10]));
+            window.RequestStableLauncherRestart();
+            window.Close();
+            await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.Equal(WindowClosePhase.Open, window.ClosePhase);
+
+            window.Close();
+            (Button keep, Button discardEdits) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+            Assert.Equal(shell.Text.HexEditorDiscardTitle, shell.Navigation.ConfirmationTitle);
+            Assert.Equal(WindowClosePhase.Open, window.ClosePhase);
+            HexEditorDiscardConfirmationTests.Press(window, discard ? discardEdits : keep);
+
+            if (discard)
+            {
+                await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            }
+            else
+            {
+                Assert.False(shell.Navigation.IsNavigationClearConfirmationOpen);
+                Assert.Equal(WindowClosePhase.Open, window.ClosePhase);
+                Assert.True(editor.HasUnsavedChanges);
+                Assert.True(shell.Settings.CanRetryPendingActivation);
+            }
+            Assert.Equal(1, handoff.Attempts);
+            Assert.NotNull(experience.Current.State!.PendingActivation);
+        }
+        finally
+        {
+            if (!closed.Task.IsCompleted)
+            {
+                // The edits are still unsaved, so this close asks too.
+                window.Close();
+                (_, Button discardEdits) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+                HexEditorDiscardConfirmationTests.Press(window, discardEdits);
+                await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            }
+        }
     }
 
     /// <summary>Retry after a failed handoff restarts the app, so it asks about unsaved Hex edits too.</summary>
