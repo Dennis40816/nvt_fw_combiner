@@ -154,7 +154,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ? Text.RefreshingDiagnosticsLabel
         : Text.FormatSystemDiagnosticAnnouncement(ActiveBadgeCount);
 
-    /// <summary>Localized tooltip and accessible name for the refresh action.</summary>
+    /// <summary>Refresh tooltip and accessible name, also shown as text when motion is reduced.</summary>
     public string RefreshActionLabel => IsRefreshInProgress
         ? Text.RefreshingDiagnosticsLabel
         : Text.RefreshDiagnosticsLabel;

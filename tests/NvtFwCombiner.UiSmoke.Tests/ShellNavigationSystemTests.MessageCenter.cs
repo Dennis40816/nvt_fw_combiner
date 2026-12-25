@@ -586,12 +586,15 @@ public sealed partial class ShellNavigationSystemTests
                     Dispatcher.UIThread.RunJobs();
                 }
                 Assert.NotEqual(0, rotation.Angle);
+                Assert.DoesNotContain(modal.GetVisualDescendants().OfType<TextBlock>(),
+                    block => block.IsEffectivelyVisible && block.Text == shell.Text.RefreshingDiagnosticsLabel);
                 shell.IsReducedMotionEnabled = true;
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(0, rotation.Angle);
                 Assert.Equal(shell.Text.RefreshingDiagnosticsLabel, AutomationProperties.GetName(button));
                 Assert.Equal(shell.Text.RefreshingDiagnosticsLabel, ToolTip.GetTip(button));
-                Assert.DoesNotContain(modal.GetVisualDescendants().OfType<TextBlock>(),
+                // Without the animation the progress must stay visible as text.
+                _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(),
                     block => block.IsEffectivelyVisible && block.Text == shell.Text.RefreshingDiagnosticsLabel);
                 shell.IsReducedMotionEnabled = false;
             }

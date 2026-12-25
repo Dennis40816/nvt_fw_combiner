@@ -17,6 +17,10 @@
     <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
     <Setter Property="ClipToBounds" Value="True" />
   </Style>
+  <!-- The frame closes the list, so the last row's separator is clipped away. -->
+  <Style Selector="Border.messageCenterList ItemsControl">
+    <Setter Property="Margin" Value="0,0,0,-1" />
+  </Style>
   <Style Selector="Button.browseAction:not(:disabled)">
     <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}" />
   </Style>

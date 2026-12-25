@@ -126,6 +126,11 @@
                 <TextBlock Grid.Row="1" Grid.Column="1" Classes="captionText" HorizontalAlignment="Right" VerticalAlignment="Center"
                     IsVisible="{Binding IsDebugActivityExpanded}" Text="{Binding SessionActivitySummary}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace12}">
+                  <!-- With reduced motion the icon does not turn, so the progress is shown as text. -->
+                  <Panel IsVisible="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}">
+                    <TextBlock Classes="captionText" VerticalAlignment="Center" IsVisible="{Binding IsRefreshInProgress}"
+                        Text="{Binding RefreshActionLabel}" />
+                  </Panel>
                   <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" Margin="0,0,6,0">
                     <TextBlock x:Name="DebugActivitySwitchText" Classes="activitySwitchLabel" VerticalAlignment="Center"
                         Text="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"

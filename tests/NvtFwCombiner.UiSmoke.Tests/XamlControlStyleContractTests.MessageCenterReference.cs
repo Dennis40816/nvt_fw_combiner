@@ -187,7 +187,8 @@ public sealed partial class XamlControlStyleContractTests
             Assert.True(rows.Length >= 3);
             Assert.InRange(rows[^1].Bounds.Height, 47, 49);
             Assert.InRange(rows[^2].Bounds.Height, 60, 62);
-            Assert.Equal(rows.Sum(row => row.Bounds.Height), timeline.Extent.Height, 0.5);
+            // The frame closes the list: the last row's 1 px separator stays outside it.
+            Assert.Equal(rows.Sum(row => row.Bounds.Height) - 1, timeline.Extent.Height, 0.5);
             Assert.InRange(timeline.Bounds.Height, timeline.Extent.Height - 1, timeline.Extent.Height + 1);
             foreach ((string role, double x) in new[] { ("activityTime", 370d), ("activityStatus", 482d), ("activityTitle", 586d) })
             {
