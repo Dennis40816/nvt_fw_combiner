@@ -148,8 +148,9 @@ public sealed class MemoryLayoutStepFactTests
     private static ActiveSessionSnapshot LogicalSession(ResolvedCapability capability)
     {
         CapabilityRouteIdentity route = capability.Identity;
-        return new ActiveSessionSnapshot(route.WorkflowId, Token, new AuthoringRevision(3), route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        return new ActiveSessionSnapshot(route.WorkflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, null, Token, new AuthoringRevision(3)),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant],
             [Slot("source-a", AuthoringSlotLifecycle.Verified, 2), Slot("source-b", AuthoringSlotLifecycle.Verified, 2)],
             null, null, []);

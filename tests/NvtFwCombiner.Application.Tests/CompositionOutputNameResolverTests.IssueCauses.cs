@@ -118,10 +118,9 @@ public sealed partial class CompositionOutputNameResolverTests
             CapabilityFingerprint, fixture.Plan.ResolutionToken);
         CapabilityRouteIdentity route = capability.Identity;
         AuthoringRevision revision = new(1);
-        ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, revision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
-            [route.IcId], [route.IcCountVariant], [], null, null, [],
-            capability.CompiledComposition.CompilationFingerprint, capability);
+        ActiveSessionSnapshot session = new(route.WorkflowId, CapabilityPublicationIdentity.From(capability, revision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
+            [route.IcId], [route.IcCountVariant], [], null, null, [], capability);
         OutputNameResolution resolved = CompiledOutputNameResolver.ResolveNormal("NT51929", NormalFlashCodeOutput(),
             CompiledOutputNamingRequirement.NormalFlashCodeV1Template, false, null, [], RunTime);
         CompositionOutputNamePreview preview = new(resolved.FileName, resolved.Summary, resolved.Issues, resolved.IssueCauses);

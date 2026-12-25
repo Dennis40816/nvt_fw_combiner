@@ -90,8 +90,10 @@ public sealed partial class CompositionIssueSnapshotTests
             new InputSelectionMemberReadiness(binding.SlotId, true, ResolvedChildReadiness.Ready, true, null, null),
             binding.AddressSpaceId, new byte[4], "source.bin");
         CapabilityRouteIdentity route = capability.Identity;
-        return new ActiveSessionSnapshot(workflowId, publication ?? capability.ResolutionToken, currentRevision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        return new ActiveSessionSnapshot(workflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, capability.CompiledComposition.CompilationFingerprint,
+                publication ?? capability.ResolutionToken, currentRevision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant],
             [new AuthoringSlotState(binding.SlotId, "source.bin",
                 new FileStamp(4, "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"),
@@ -101,7 +103,7 @@ public sealed partial class CompositionIssueSnapshotTests
                 acceptedBytes: includeStatuses ? null : new byte[4])], null, null,
             publishInspection ? [new AuthoringDerivedPublication(AuthoringDerivedResultKind.Inspection,
                 "inspection", capability.CompiledComposition.CompilationFingerprint)] : [],
-            capability.CompiledComposition.CompilationFingerprint, capability, includeStatuses ? [status] : []);
+            capability, includeStatuses ? [status] : []);
     }
 
     private static AuthoringInputSlotStatus ForeignTpSvnStatus(ActiveSessionSnapshot original, int field)

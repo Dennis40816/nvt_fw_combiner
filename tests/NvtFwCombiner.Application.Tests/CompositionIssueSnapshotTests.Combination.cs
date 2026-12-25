@@ -209,8 +209,9 @@ public sealed partial class CompositionIssueSnapshotTests
         CapabilityRouteIdentity route = capability.Identity;
         AuthoringSlotState[] slots = [.. capability.CompiledComposition.V2Details.InputContract.Slots.Select(static requirement =>
             new AuthoringSlotState(requirement.SlotId, null, null, AuthoringSlotLifecycle.Empty, null))];
-        ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, revision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        ActiveSessionSnapshot session = new(route.WorkflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, null, capability.ResolutionToken, revision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant], slots, null, null, []);
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(capability, session, null);
         // Published write facts isolate the issue join, as in CompositionIssueCoordinateTests.

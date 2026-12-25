@@ -88,16 +88,13 @@ internal sealed class CompositionOutputBundleAdmission
         AcceptedCapability = session.ExactCapability ?? throw new InvalidOperationException(
             "Bundle preparation requires one exact accepted capability.");
         WorkflowId = session.WorkflowId;
-        SelectedRouteId = session.SelectedRouteId;
-        ResolutionToken = session.ResolutionToken;
-        AuthoringRevision = session.AuthoringRevision;
-        CapabilityFingerprint = session.CapabilityFingerprint;
-        CompilationFingerprint = session.CompilationFingerprint ??
+        PublicationIdentity = session.PublicationIdentity;
+        if (PublicationIdentity.CompilationFingerprint is null)
+        {
             throw new InvalidOperationException(
                 "Bundle preparation requires one exact compilation fingerprint.");
-        if (!StringComparer.Ordinal.Equals(
-                AcceptedCapability.CompiledComposition.CompilationFingerprint,
-                CompilationFingerprint))
+        }
+        if (AcceptedCapability.CompiledComposition.CompilationFingerprint != PublicationIdentity.CompilationFingerprint)
         {
             throw new InvalidOperationException(
                 "Bundle preparation compilation does not match its accepted capability.");
@@ -106,34 +103,17 @@ internal sealed class CompositionOutputBundleAdmission
         ValidateCanonicalOutput(outputPreparation.OutputName);
         OutputPreparation = outputPreparation;
         Sources = Array.AsReadOnly([.. sources]);
-        PublicationIdentity = new CompositionOutputBundleAdmissionIdentity(
-            WorkflowId,
-            SelectedRouteId,
-            ResolutionToken,
-            AuthoringRevision,
-            CapabilityFingerprint,
-            CompilationFingerprint);
     }
 
     internal ResolvedCapability AcceptedCapability { get; }
 
     internal string WorkflowId { get; }
 
-    internal string SelectedRouteId { get; }
-
-    internal ResolutionToken ResolutionToken { get; }
-
-    internal AuthoringRevision AuthoringRevision { get; }
-
-    internal string CapabilityFingerprint { get; }
-
-    internal string CompilationFingerprint { get; }
+    private CapabilityPublicationIdentity PublicationIdentity { get; }
 
     internal CompositionOutputPreparation OutputPreparation { get; }
 
     internal IReadOnlyList<CompositionExecutionBundleSource> Sources { get; }
-
-    internal CompositionOutputBundleAdmissionIdentity PublicationIdentity { get; }
 
     internal OutputNameResolution PreparedOutputName => new(
         OutputPreparation.OutputName.FileName,
@@ -144,15 +124,8 @@ internal sealed class CompositionOutputBundleAdmission
     internal void ValidateSession(ActiveSessionSnapshot session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        if (!PublicationIdentity.Matches(
-                session.WorkflowId,
-                session.SelectedRouteId,
-                session.ResolutionToken,
-                session.AuthoringRevision,
-                session.CapabilityFingerprint,
-                session.CompilationFingerprint,
-                ReferenceEquals(session.ExactCapability, AcceptedCapability),
-                session.ExecutionAdmitted))
+        if (session.WorkflowId != WorkflowId || session.PublicationIdentity != PublicationIdentity ||
+            !ReferenceEquals(session.ExactCapability, AcceptedCapability) || !session.ExecutionAdmitted)
         {
             throw new InvalidOperationException(
                 "Bundle admission does not match the exact accepted session publication.");
@@ -171,36 +144,6 @@ internal sealed class CompositionOutputBundleAdmission
             throw new InvalidOperationException(
                 "Bundle preparation requires one canonical automatic output name.");
         }
-    }
-}
-
-/// <summary>Exact accepted publication coordinates retained independently of host paths.</summary>
-internal sealed record CompositionOutputBundleAdmissionIdentity(
-    string WorkflowId,
-    string SelectedRouteId,
-    ResolutionToken ResolutionToken,
-    AuthoringRevision AuthoringRevision,
-    string CapabilityFingerprint,
-    string CompilationFingerprint)
-{
-    internal bool Matches(
-        string workflowId,
-        string selectedRouteId,
-        ResolutionToken resolutionToken,
-        AuthoringRevision authoringRevision,
-        string capabilityFingerprint,
-        string? compilationFingerprint,
-        bool exactCapabilityMatches,
-        bool executionAdmitted)
-    {
-        return StringComparer.Ordinal.Equals(workflowId, WorkflowId) &&
-            StringComparer.Ordinal.Equals(selectedRouteId, SelectedRouteId) &&
-            resolutionToken == ResolutionToken &&
-            authoringRevision == AuthoringRevision &&
-            StringComparer.Ordinal.Equals(capabilityFingerprint, CapabilityFingerprint) &&
-            StringComparer.Ordinal.Equals(compilationFingerprint, CompilationFingerprint) &&
-            exactCapabilityMatches &&
-            executionAdmitted;
     }
 }
 
