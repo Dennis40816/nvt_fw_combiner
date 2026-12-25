@@ -4135,8 +4135,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionActivationUnavailable" xml:space="preserve">
     <value>無法準備啟用版本。
-版本狀態無法使用或已變更。
-請重新開啟「設定」以確認操作狀態。</value>
+請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionActive" xml:space="preserve">
     <value>使用中</value>
@@ -4173,6 +4172,13 @@ Runtime 選擇已儲存。
   <data name="VersionDeleteInstalled" xml:space="preserve">
     <value>刪除已安裝版本 {0}</value>
   </data>
+  <data name="VersionDeleteLauncherOwner" xml:space="preserve">
+    <value>啟動器仍需要這個版本。
+請透過啟動器重新開啟 NVT FW Combiner。</value>
+  </data>
+  <data name="VersionDeleteLauncherRollbackDetail" xml:space="preserve">
+    <value>刪除後，啟動器將無法回復到版本 {0}。若要保留，請按「取消」。</value>
+  </data>
   <data name="VersionDeleteRollbackDetail" xml:space="preserve">
     <value>版本 {0} 是目前最後正常的回復目標。刪除後，下一次啟用失敗時將無法自動回復到此版本。</value>
   </data>
@@ -4183,9 +4189,8 @@ Runtime 選擇已儲存。
     <value>刪除 {0}？</value>
   </data>
   <data name="VersionDeleteUnavailable" xml:space="preserve">
-    <value>版本無法刪除。
-版本狀態無法使用。
-請重新開啟「設定」以確認操作狀態。</value>
+    <value>無法確認是否已刪除版本。
+請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionDeleted" xml:space="preserve">
     <value>版本 {0} 已刪除。</value>
@@ -4197,9 +4202,8 @@ Runtime 選擇已儲存。
     <value>安裝 {0}？</value>
   </data>
   <data name="VersionInstallUnavailable" xml:space="preserve">
-    <value>版本無法安裝。
-版本狀態無法使用。
-請重新開啟「設定」以確認安裝狀態。</value>
+    <value>無法確認安裝是否完成。
+請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
     <value>已安裝 · 已驗證</value>
@@ -4213,8 +4217,14 @@ Runtime 選擇已儲存。
   <data name="VersionLabel" xml:space="preserve">
     <value>版本</value>
   </data>
+  <data name="VersionManagedElsewhere" xml:space="preserve">
+    <value>由另一份程式管理</value>
+  </data>
   <data name="VersionNeedReview" xml:space="preserve">
     <value> · {0} 個需要復原</value>
+  </data>
+  <data name="VersionOpenOtherLauncher" xml:space="preserve">
+    <value>版本設定屬於另一個資料夾的程式。請改開那一份程式；如果它是安裝版，請開它的啟動器。</value>
   </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>檢查、安裝及切換已驗證的應用程式版本。</value>
@@ -4254,7 +4264,7 @@ Runtime 選擇已儲存。
     <value>正在透過啟動器重新啟動…</value>
   </data>
   <data name="VersionRetentionReminder" xml:space="preserve">
-    <value>已安裝超過 {0} 個正常版本。可在下方逐一刪除非使用中版本，或全部保留。</value>
+    <value>已安裝超過 {0} 個正常版本。請查看下方清單，或全部保留。</value>
   </data>
   <data name="VersionRetentionUnavailable" xml:space="preserve">
     <value>無法清除版本保留提醒。
