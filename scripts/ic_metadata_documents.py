@@ -12,6 +12,7 @@ from typing import Any, NamedTuple
 
 # a layout record states access; a document states what may be written
 WRITE_BY_ACCESS = {"explicit": "explicit-range", "whole": "whole-region", "hidden": "forbidden"}
+WRITE_BY_ACCESS["read-only"] = "forbidden"
 
 
 class MetadataDocument(NamedTuple):
@@ -70,18 +71,23 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
             topology = {"kind": shape}
             if shape == "cascade":
                 topology |= {"minimumChipCount": counts[0], "maximumChipCount": counts[-1]}
-            cases.append((family.map_variant(function, base, shape), ics, name, topology, proof))
+            map_id = family.map_variant(function, base, shape)
+            cases.append((map_id, ics, name, topology, proof, ""))
     elif perfect:  # one map for every IC
         map_id = family.compat["full-image-view"]["map"]
-        cases.append((map_id, ics, names[0], {"kind": "none"}, perfect["evidence"]))
+        cases.append((map_id, ics, names[0], {"kind": "none"}, perfect["evidence"], ""))
     else:
         for ic in ics:
             member = family.member(ic)
             aliased = member.target.chips[ic].alias_of
             name = f"{ic.lower()}-{function}-flash" if aliased else names[0]
-            proof = _union(member.evidence(function, ic), facts.get("also-evidence", []))
-            map_id = member.map_variant(function, ic)
-            cases.append((map_id, [ic], name, {"kind": "none"}, proof))
+            proof = facts.get("map-evidence") or _union(
+                member.evidence(function, ic), facts.get("also-evidence", [])
+            )
+            for fw in member.merge_variants(function):
+                map_id = member.map_variant(function, ic, fw=fw)
+                since = member.target.variants[fw]["from"] if fw else ""
+                cases.append((map_id, [ic], name, {"kind": "none"}, proof, since))
 
     if ab:
         views = [_ab_region_set(target)]
@@ -96,7 +102,7 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
     metadata_sets = [_metadata_set(document, base, row, family) for row in facts["metadata-sets"]]
     capacity = target.image if ab else target.bank
     maps = []
-    for map_id, members, name, topology, proof in cases:
+    for map_id, members, name, topology, proof, since in cases:
         ic = members[0]
         chip = family.member(ic).target.chips[ic]
         skipped = chip.skips if function == "standard-merge" else []
@@ -106,6 +112,8 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
             "topologyRequirement": topology,
             "capacityBytes": capacity,
         }
+        if since:  # the map of one firmware variant
+            applicability["commonFirmwareVersionFrom"] = since
         maps.append(
             {
                 "mapId": map_id,
@@ -271,7 +279,7 @@ def _metadata_set(
     """One field as a document states it: once, or once per bank for AB Merge."""
     set_id, field_name, proof, *stated = row
     member, name = _row_field(field_name)
-    if member:
+    if member and member not in family.target.variants:  # else it names a firmware variant
         family = family.member(member)
     ab = document.function == "ab-merge"
     copy = name.endswith("-header-copy")  # the TP header copy holds the field at its offset
@@ -303,6 +311,9 @@ def _metadata_set(
     structures = []
     for identifier, binding in cases:
         locator = _locator(family.target, field, ab, copy, binding == "reference-base")
+        if document.function == "ctrlram-replace" and locator.get("regionId") == "tp-code":
+            region = family.reference_header_region()  # a reference image names the header itself
+            locator |= {"regionId": region, "allowedResultRegionId": region}
         if field.marker[0] and "marker-result-region" in document.facts:
             locator["allowedResultRegionId"] = document.facts["marker-result-region"]
         record = {"structureId": identifier, "artifactBindingId": binding}
