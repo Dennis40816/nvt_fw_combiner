@@ -1,5 +1,6 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Capabilities;
@@ -235,10 +236,38 @@ public sealed partial class IcCatalogCompatibilityTests
 
         Assert.True(result.Succeeded, string.Join(", ", result.Issues));
         IcCatalogSelectedFacts selection = Assert.Single(Assert.Single(result.Projection!.Routes).Selections);
-        IcCatalogOption option = Assert.Single(selection.Options);
+        IcSetting.Choice option = Assert.IsType<IcSetting.Choice>(Assert.Single(selection.Plan.Settings));
+        Assert.Empty(selection.Plan.OptionDefaults);
+        Assert.Equal("banks", option.Id);
         Assert.Equal(["a", "b", "both"], option.Values);
         Assert.Equal(IcFactValue.String("both"), option.Default);
         Assert.Equal(IcFactValue.String("both"), selection.SelectionFacts["setting.banks"]);
+    }
+
+    /// <summary>Composite bank overrides retain their stale-selection diagnostic for an unlisted choice.</summary>
+    [Fact]
+    public void BankChoiceRefusalDependsOnHowTheRouteAdmitsTheRequest()
+    {
+        const string key = "setting.banks";
+        IcPublishedRoute compositeRoute = fixture.Catalog.PublishedRoutes.First(static row =>
+            row.DynamicPublication is IcReferencePublication { Composite: not null });
+        IcPublishedRoute route = compositeRoute with { RequestFacts = [] };
+        IcCatalogSelectionDeclaration declaration = route.Publication.Selections[0];
+        ImmutableDictionary<string, IcFactValue> valid = ImmutableDictionary<string, IcFactValue>.Empty.Add(key, declaration.Facts[key]);
+        ImmutableDictionary<string, IcFactValue> invalid = valid.SetItem(key, IcFactValue.String("unknown"));
+
+        IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+            IcRuleSelector.SelectPublished(fixture.Catalog, route, declaration, valid)).Value;
+        IcFileError implicitOverride = Assert.IsType<IcFileResult<IcRuleSelection>.Failure>(
+            IcRuleSelector.SelectPublished(fixture.Catalog, route, declaration, invalid)).Error;
+        IcFileError explicitRequest = Assert.IsType<IcFileResult<IcRuleSelection>.Failure>(
+            IcRuleSelector.SelectPublished(fixture.Catalog, route with { RequestFacts = [key] }, declaration, invalid)).Error;
+
+        Assert.Equal(declaration.Facts[key], selected.Facts[key]);
+        Assert.Equal(new IcFileError(IcFileErrorCode.InvalidCompilation,
+            new SourceMark(1, 1, declaration.SourcePath), "profile.v2.selection.stale"), implicitOverride);
+        Assert.Equal(new IcFileError(IcFileErrorCode.InvalidField,
+            fixture.Catalog.Ics[declaration.SourcePath].Bindings[declaration.BindingId].Mark, key), explicitRequest);
     }
 
     /// <summary>Option defaults retain their own scope and scalar type, distinct from settings.</summary>
@@ -250,7 +279,7 @@ public sealed partial class IcCatalogCompatibilityTests
         IcFacts source = fixture.Catalog.Ics[declaration.SourcePath];
         IcRule rule = fixture.Catalog.Rules[source.Bindings[declaration.BindingId].RuleId];
         IcRulePlan plan = rule.Plans[declaration.PlanId];
-        IcSetting option = new("synthetic-toggle", "boolean", IcFactValue.Boolean(false), [], null, null);
+        IcSetting.Toggle option = new("synthetic-toggle", false);
         IcRule changedRule = rule with { Plans = rule.Plans.SetItem(plan.Id, plan with { OptionDefaults = [option] }) };
         IcRuleCatalog changed = fixture.Catalog with { Rules = fixture.Catalog.Rules.SetItem(rule.Id, changedRule) };
 
@@ -258,9 +287,11 @@ public sealed partial class IcCatalogCompatibilityTests
 
         Assert.True(result.Succeeded);
         IcCatalogSelectedFacts selection = Assert.Single(result.Projection!.Routes).Selections[0];
-        IcCatalogOption projected = Assert.Single(selection.Options, static option => option.Id == "synthetic-toggle");
-        Assert.Equal(IcCatalogOptionScope.Option, projected.Scope);
+        IcSetting.Toggle projected = Assert.IsType<IcSetting.Toggle>(Assert.Single(selection.Plan.OptionDefaults));
+        Assert.Equal("synthetic-toggle", projected.Id);
+        Assert.DoesNotContain(selection.Plan.Settings, static setting => setting.Id == "synthetic-toggle");
         Assert.Equal(IcFactValue.Boolean(false), projected.Default);
+        Assert.Equal(IcFactValue.Boolean(false), selection.SelectionFacts["setting.synthetic-toggle"]);
         Assert.Equal(IcFactValue.Boolean(false), selection.SelectionFacts["option.synthetic-toggle"]);
     }
 
