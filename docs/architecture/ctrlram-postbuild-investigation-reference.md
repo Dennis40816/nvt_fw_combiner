@@ -29,7 +29,7 @@ This note does not approve new byte behavior, support exposure, or relaxed write
 
 Repository evidence used:
 
-- [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml`
+- [`disclosure-postbuild.document-json`](../../profiles/ic-targets/documents/nt51950-diffdlm-policies.json) in `profiles/ic-files/ic/nt51950.yaml`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
 - `flash-maps` declarations in `profiles/ic-files/ic/`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
