@@ -261,11 +261,15 @@ internal static class IcRuleBinder
 
     private static IcSetting Setting(YamlNode node)
     {
-        return new IcSetting(Text(node, "id"), Text(node, "type"),
-            Optional(node, "default") is { } value ? Fact(value)
-                : Text(node, "type") == "fill-byte" ? IcFactValue.Integer(GeneralMergeOutputInitializer.DefaultFillByte) : null,
-            Strings(node, "values"), Optional(node, "min-length") is { } minimum ? Hex(minimum) : null,
-            Optional(node, "max-length") is { } maximum ? Hex(maximum) : null);
+        string id = Text(node, "id");
+        return Text(node, "type") switch
+        {
+            "boolean" => new IcSetting.Toggle(id, Boolean(Required(node, "default"))),
+            "choice" => new IcSetting.Choice(id, Text(node, "default"), Strings(node, "values")),
+            "hex-length" => new IcSetting.HexLength(id, Hex(Required(node, "min-length")), Hex(Required(node, "max-length"))),
+            "fill-byte" => new IcSetting.FillByte(id),
+            _ => throw Error(node, IcFileErrorCode.InvalidField, "type"),
+        };
     }
 
     internal static ImmutableDictionary<string, IcRuleBinding> Bindings(YamlMapping document)
