@@ -90,10 +90,11 @@ public sealed class MergeOutputFooterProposalTests
         ActiveSessionSnapshot accepted = Assert.Single(recording.Requests).AcceptedSession;
         Assert.Equal(Checksum, host.CreateVendorOptionsSession(accepted).BaseFooter);
 
-        ActiveSessionSnapshot undeclared = new(accepted.WorkflowId, accepted.ResolutionToken, accepted.AuthoringRevision,
-            "route-without-vendor", accepted.CapabilityFingerprint, accepted.ExecutionAdmitted, accepted.SelectedIc,
+        ActiveSessionSnapshot undeclared = new(accepted.WorkflowId,
+            accepted.PublicationIdentity with { RouteId = "route-without-vendor" },
+            accepted.ExecutionAdmitted, accepted.SelectedIc,
             accepted.SelectedIcCount, accepted.SelectedMapVariant, accepted.IcChoices, accepted.IcCountChoices, accepted.Slots,
-            accepted.DraftState, accepted.DraftCapabilityFingerprint, accepted.DerivedPublications, accepted.CompilationFingerprint,
+            accepted.DraftState, accepted.DraftCapabilityFingerprint, accepted.DerivedPublications,
             accepted.ExactCapability, accepted.InputSlotStatuses, accepted.InputSelectionReadiness, accepted.MetadataInspection);
         IVendorOptionsSession options = host.CreateVendorOptionsSession(undeclared);
         Assert.Equal(Checksum, undeclared.MergeOutputFooter);

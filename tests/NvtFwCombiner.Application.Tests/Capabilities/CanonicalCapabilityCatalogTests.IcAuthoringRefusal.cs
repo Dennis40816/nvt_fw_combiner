@@ -21,10 +21,10 @@ public sealed partial class CanonicalCapabilityCatalogTests
         MetadataPlanDefinition metadata = IcCompilationContractTestFixture.Metadata(composition, map);
         ResolvedCapabilityRoute route = IcCompilationContractTestFixture.Route(composition);
         ResolvedCapability exact = route.BindCompilation(composition, metadata);
-        ActiveSessionSnapshot retained = new(ExperienceIds.AbMerge, exact.ResolutionToken, new AuthoringRevision(0),
-            exact.Identity.RouteId, exact.CapabilityFingerprint, false, exact.Identity.IcId, exact.Identity.IcCountVariant,
-            exact.Identity.MapVariant, [exact.Identity.IcId], [exact.Identity.IcCountVariant], [], null, null, [],
-            exact.CompiledComposition.CompilationFingerprint, exact);
+        ActiveSessionSnapshot retained = new(ExperienceIds.AbMerge,
+            CapabilityPublicationIdentity.From(exact, new AuthoringRevision(0)),
+            false, exact.Identity.IcId, exact.Identity.IcCountVariant,
+            exact.Identity.MapVariant, [exact.Identity.IcId], [exact.Identity.IcCountVariant], [], null, null, [], exact);
 
         CompilationContextRefusalException refusal = Assert.Throws<CompilationContextRefusalException>(() =>
             owner.GetAuthoringSnapshot(exact.Identity.IcId, null, [],

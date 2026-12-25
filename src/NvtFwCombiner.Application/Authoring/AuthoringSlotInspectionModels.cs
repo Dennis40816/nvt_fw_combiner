@@ -10,22 +10,14 @@ public sealed class AuthoringSlotInspectionLease
 {
     internal AuthoringSlotInspectionLease(
         object sessionIdentity,
-        ResolutionToken resolutionToken,
-        AuthoringRevision authoringRevision,
-        string selectedRouteId,
-        string capabilityFingerprint,
-        string? compilationFingerprint,
+        CapabilityPublicationIdentity publicationIdentity,
         ResolvedCapability? exactCapability,
         ReviewedDiscoveryTransition? discoveryTransition,
         string definitionId,
         string selectedPath)
     {
         SessionIdentity = sessionIdentity;
-        ResolutionToken = resolutionToken;
-        AuthoringRevision = authoringRevision;
-        SelectedRouteId = selectedRouteId;
-        CapabilityFingerprint = capabilityFingerprint;
-        CompilationFingerprint = compilationFingerprint;
+        PublicationIdentity = publicationIdentity;
         ExactCapability = exactCapability;
         DiscoveryTransition = discoveryTransition;
         DefinitionId = definitionId;
@@ -35,22 +27,21 @@ public sealed class AuthoringSlotInspectionLease
     internal object SessionIdentity { get; }
 
     /// <summary>Canonical publication identity at inspection start.</summary>
-    public ResolutionToken ResolutionToken { get; }
+    public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
 
     /// <summary>Authoring revision advanced by the explicit selection/reload.</summary>
-    public AuthoringRevision AuthoringRevision { get; }
+    public AuthoringRevision AuthoringRevision => PublicationIdentity.AuthoringRevision;
 
     /// <summary>Exact selected route at inspection start.</summary>
-    public string SelectedRouteId { get; }
+    public string SelectedRouteId => PublicationIdentity.RouteId;
 
     /// <summary>Reviewed capability-definition fingerprint at inspection start.</summary>
-    public string CapabilityFingerprint { get; }
+    public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 
     /// <summary>Exact compilation active when the selected-file inspection began.</summary>
-    public string? CompilationFingerprint { get; }
+    public string? CompilationFingerprint => PublicationIdentity.CompilationFingerprint;
 
-    internal CapabilityPublicationIdentity PublicationIdentity =>
-        new(SelectedRouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+    internal CapabilityPublicationIdentity PublicationIdentity { get; }
 
     /// <summary>Exact compilation retained when inspection cannot change its prerequisite.</summary>
     public ResolvedCapability? ExactCapability { get; }
