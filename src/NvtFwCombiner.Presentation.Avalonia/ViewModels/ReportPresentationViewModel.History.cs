@@ -396,9 +396,7 @@ internal sealed partial class ReportPresentationViewModel
             {
                 if (current.RawStatus == "Load failed")
                 {
-                    ReportLineViewModel issue = current.Issues[0];
-                    LoadedReport = ReportReviewViewModel.Error(current.SourceName, issue.CodeBlock,
-                        issue.Title, current.RawStatus, language);
+                    LoadedReport = current.Relocalize(language, cancellationToken);
                     NotifyReportChanged();
                 }
                 ApplyHistoryLanguage(language, null);
@@ -411,8 +409,7 @@ internal sealed partial class ReportPresentationViewModel
             try
             {
                 ReportReviewViewModel localized = await ProjectReportAsync(
-                    reportJson, current.SourceName, current.OutputArtifactPath, iteration.Token,
-                    materializationErrorsAsReport: current.ReportJsonUtf8ByteCount is null, inspectionSnapshot: current.InspectionSnapshot);
+                    selected => current.Relocalize(selected, iteration.Token), iteration.Token);
                 Dictionary<int, ReportHistoryEntryViewModel> translated = await Task.Run(() =>
                 {
                     var rows = new Dictionary<int, ReportHistoryEntryViewModel>();
