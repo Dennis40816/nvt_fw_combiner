@@ -326,18 +326,15 @@ public sealed partial class AuthoringSessionState
             ActiveSessionSnapshot snapshot = _current ??
                 throw new InvalidOperationException(
                     "An authoring session must be active before work begins.");
-            if (compilationFingerprint is not null && !CapabilityRouteIdentity.IsSha256(compilationFingerprint))
-            {
-                throw new ArgumentException(
+            return compilationFingerprint is not null && !CapabilityRouteIdentity.IsSha256(compilationFingerprint)
+                ? throw new ArgumentException(
                     "Compilation fingerprint must be a lowercase SHA-256 value.",
-                    nameof(compilationFingerprint));
-            }
-
-            return new AuthoringPublicationLease(
-                _sessionIdentity, kind,
-                snapshot.PublicationIdentity with { CompilationFingerprint = compilationFingerprint },
-                snapshot.Slots.Select(static slot =>
-                    new AuthoringSlotPublicationIdentity(slot.DefinitionId, slot.SelectedPath, slot.FileStamp)));
+                    nameof(compilationFingerprint))
+                : new AuthoringPublicationLease(
+                    _sessionIdentity, kind,
+                    snapshot.PublicationIdentity with { CompilationFingerprint = compilationFingerprint },
+                    snapshot.Slots.Select(static slot =>
+                        new AuthoringSlotPublicationIdentity(slot.DefinitionId, slot.SelectedPath, slot.FileStamp)));
         }
     }
 
