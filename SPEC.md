@@ -2775,7 +2775,8 @@ the typed fail-closed result. Installed inventory independently enforces the
 same ceiling over actual manifest, checksum, and payload bytes.
 
 Launcher/update state is a separate versioned local document under the existing
-per-user application-data root. It owns the configured source, active-version
+per-user application-data root. A portable (unmanaged) application folder uses
+its own copy of that document, keyed by the normalized folder path. It owns the configured source, active-version
 reference, admitted installed-version inventory, and recovery journal. Those
 fields must not be added to the existing cross-version
 `preferences.v1.json` or `report-history.v1.json` documents: switching to an

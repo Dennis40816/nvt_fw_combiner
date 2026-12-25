@@ -68,7 +68,8 @@ internal static class Program
                 CompositionHostServices.CreateLocalFileStore(),
                 localStateDirectory,
                 remaining,
-                GetCaptureProtectedInputs(remaining, statePath,
+                GetCaptureProtectedInputs(remaining,
+                    CompositionHostServices.ResolveDesktopVersionStatePath(managedRoot, statePath),
                     registryLocator is not null || !string.IsNullOrWhiteSpace(
                         Environment.GetEnvironmentVariable(UpdateSourceRegistryLocator.EnvironmentVariableName)),
                     updateSourceRegistryPaths));
@@ -81,10 +82,10 @@ internal static class Program
     }
 
     internal static IReadOnlyList<string> GetCaptureProtectedInputs(
-        string[] args, string? statePath, bool registryOverrideSupplied, IReadOnlyList<string> registryPaths)
+        string[] args, string statePath, bool registryOverrideSupplied, IReadOnlyList<string> registryPaths)
     {
         return args.Any(DesktopApplication.IsCaptureArgument)
-            ? [statePath ?? JsonVersionManagerStateStore.GetDefaultPath(),
+            ? [statePath,
                 .. (registryOverrideSupplied ? registryPaths : []).Where(static path =>
                     !Uri.TryCreate(path, UriKind.Absolute, out Uri? uri) || uri.IsFile)]
             : [];
