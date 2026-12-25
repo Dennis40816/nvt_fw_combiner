@@ -90,8 +90,13 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
             ManagedRootIdentity: host, PendingMutation: new("install",
                 new("1.2.3", "capture-pending",
                     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")));
-        string statePath = workspace.Write(Path.Combine("local-state", CompositionHostServices.LocalStateFolderName,
-            "version-manager.v1.json"), JsonSerializer.SerializeToUtf8Bytes(prepared, JsonSerializerOptions.Web));
+        // The copied host is a portable folder, so it reads its own state file, not the shared one.
+        string shared = workspace.PathFor(Path.Combine("local-state", CompositionHostServices.LocalStateFolderName,
+            "version-manager.v1.json"));
+        string hostStatePath = CompositionHostServices.ResolveDesktopVersionStatePath(null, null, host, shared);
+        Assert.NotEqual(shared, hostStatePath);
+        string statePath = workspace.Write(Path.GetRelativePath(workspace.Root, hostStatePath),
+            JsonSerializer.SerializeToUtf8Bytes(prepared, JsonSerializerOptions.Web));
         byte[] before = File.ReadAllBytes(statePath);
         string report = workspace.Write("report.json", Encoding.UTF8.GetBytes(SavedReport));
         string capture = workspace.PathFor("report.png");

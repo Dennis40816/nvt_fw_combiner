@@ -36,12 +36,12 @@ public sealed class ReportImportOutcomeTests
 
     /// <summary>Unrecognized/incomplete objects retain exact raw data and a neutral outcome.</summary>
     [Theory]
-    [InlineData("{}")]
-    [InlineData("{\"unrelated\":\"not a report\"}")]
-    [InlineData("{\"Issues\":null}")]
-    [InlineData("{\"Issues\":\"invalid\"}")]
-    [InlineData("{\"Operations\":[0]}")]
-    public void IncompleteReportRemainsReadableWithoutSuccess(string json)
+    [InlineData("{}", "No output")]
+    [InlineData("{\"unrelated\":\"not a report\"}", "No output")]
+    [InlineData("{\"Issues\":null}", "No output")]
+    [InlineData("{\"Issues\":\"invalid\"}", "No output")]
+    [InlineData("{\"Operations\":[0]}", "")]
+    public async Task IncompleteReportRemainsReadableWithoutSuccess(string json, string expectedOutput)
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.Reports.LoadReportJson(json, "incomplete.json");
@@ -60,6 +60,22 @@ public sealed class ReportImportOutcomeTests
         Assert.False(entry.IsWarning);
         Assert.False(entry.IsError);
         Assert.Equal(json, entry.ReportJson);
+        Assert.Equal(expectedOutput, shell.Reports.LoadedReport.Output);
+
+        shell.SelectedLanguage = "Traditional Chinese";
+        await (shell.Reports.RelocalizationTask ?? Task.CompletedTask);
+
+        ReportReviewViewModel localized = shell.Reports.LoadedReport;
+        Assert.True(localized.IsOutcomeUnknown);
+        Assert.True(localized.IsOutputStateUnknown);
+        Assert.Equal(expectedOutput, localized.Output);
+        Assert.Equal(shell.Text.Get("ReportIncomplete"), localized.Title);
+        Assert.Equal("incomplete.json", localized.Subtitle);
+        Assert.Equal(shell.Text.Get("UnknownLabel"), localized.Status);
+        Assert.Equal(shell.Text.Get("ReportOutcomeUnknown"), localized.OutcomeAccessibilityLabel);
+        Assert.Equal(shell.Text.Get("ReportInspectRaw"), localized.NextStepTitle);
+        Assert.Equal(json, shell.Reports.LoadedReportJson);
+        Assert.Equal(json, Assert.Single(shell.Reports.ExportReportHistory()).ReportJson);
     }
 
     /// <summary>The manual/startup file path publishes the same read-only unknown result.</summary>

@@ -12,7 +12,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class IcBuiltInFirmwarePublication
 {
     /// <summary>Projects route metadata from the admitted exact plan binding.</summary>
-    internal BuiltInFirmwareSourceResult<MetadataPlanDefinition> CreateStaticMetadata(
+    internal static BuiltInFirmwareSourceResult<MetadataPlanDefinition> CreateStaticMetadata(
         CapabilityRouteIdentity identity, IcRuleSelection selection, IcPublishedProfile profile,
         IcPhysicalMapCompilationContext context, CompiledInputContract inputs, IcPublishedPlanBinding planBinding)
     {
@@ -31,10 +31,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         }
         MetadataPlanSourceIdentity metadataSource = MetadataPlanSourceIdentity.ForIcSource(
             profile.ProfileId, profile.ProfileVersion, context.IcIdentity ??
-                throw new InvalidOperationException("IC metadata requires the producer's source identity.")) with
-        {
-            IncludeLdcVersionInName = Features.IsEnabled(identity.IcId, FeatureScope.Naming, "NfcLdcVersionNaming"),
-        };
+                throw new InvalidOperationException("IC metadata requires the producer's source identity."));
         List<MetadataPlanEntry> entries = [];
         foreach (IcPublishedMetadataBinding declaration in profile.MetadataPlan)
         {
