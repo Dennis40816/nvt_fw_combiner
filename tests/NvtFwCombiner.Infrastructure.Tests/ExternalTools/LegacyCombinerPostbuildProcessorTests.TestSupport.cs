@@ -77,31 +77,6 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             "test projection conflict profile");
     }
 
-    private static LegacyCombinerPostbuildProfile CreateStagedReplacementProfile()
-    {
-        var command = new LegacyCombinerPostbuildCommand(
-            "pasteback",
-            LegacyCombinerCommandFamily.MergeMode,
-            "MERGE_MODE",
-            null,
-            [
-                new LegacyCombinerBlockArgument(
-                    "replacement",
-                    LegacyCombinerBlockSourceKind.StagedFile,
-                    "Replacement.bin",
-                    0,
-                    new ByteRange(1, 2)),
-            ]);
-        return new LegacyCombinerPostbuildProfile(
-            "nfc.test.staged-replacement-v1",
-            "NTTEST",
-            "legacy-combiner-1.14.0",
-            "test_fw.bin",
-            [command],
-            [command],
-            "test staged replacement pasteback profile");
-    }
-
     private static LegacyCombinerPostbuildProfile CreateExactStagedFileProfile(long sourceOffset)
     {
         var command = new LegacyCombinerPostbuildCommand(

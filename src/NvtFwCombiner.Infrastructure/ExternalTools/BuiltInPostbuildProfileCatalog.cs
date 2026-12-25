@@ -75,7 +75,7 @@ internal static class BuiltInPostbuildProfileCatalog
     {
         IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = GetProfiles(icId);
         CommonFwVersionIntervalSelector.SelectionResult result = CommonFwVersionIntervalSelector.Select(
-            profiles, static profile => profile.EffectiveCommonFwVersion.CanonicalVersion, commonFwVersion,
+            profiles, static profile => profile.EffectiveCommonFwVersion, commonFwVersion,
             out int index, out CommonFirmwareVersion version);
         postbuildProfile = index >= 0 ? profiles[index] : null;
         issue = result switch
@@ -85,7 +85,7 @@ internal static class BuiltInPostbuildProfileCatalog
                 $"No legacy Combiner postbuild profile is registered for {icId}.",
             CommonFwVersionIntervalSelector.SelectionResult.BelowMinimum =>
                 $"{icId} Common FW {version} is below the minimum supported version " +
-                $"{LegacyCombinerCommonFwVersion.MinimumSupported}.",
+                $"{CommonFirmwareVersion.MinimumSupported}.",
             CommonFwVersionIntervalSelector.SelectionResult.VersionRequired =>
                 $"{icId} has multiple runtime postbuild profiles; a valid three-component " +
                 $"base FWConfig Common FW version is required. Intervals: {DescribeIntervals(profiles)}.",
@@ -235,9 +235,9 @@ internal static class BuiltInPostbuildProfileCatalog
         };
     }
 
-    private static LegacyCombinerCommonFwVersion ParseEffectiveCommonFwVersion(string? value)
+    private static CommonFirmwareVersion ParseEffectiveCommonFwVersion(string? value)
     {
-        return LegacyCombinerCommonFwVersion.TryParse(value, out LegacyCombinerCommonFwVersion version)
+        return CommonFirmwareVersion.TryParse(value, out CommonFirmwareVersion version)
             ? version
             : throw Invalid("effectiveCommonFwVersion");
     }
@@ -277,7 +277,7 @@ internal static class BuiltInPostbuildProfileCatalog
                     .OrderBy(static profile => profile.EffectiveCommonFwVersion)
                     .ThenBy(static profile => profile.ProcessorId, StringComparer.Ordinal),
             ];
-            if (ordered[0].EffectiveCommonFwVersion != LegacyCombinerCommonFwVersion.MinimumSupported)
+            if (ordered[0].EffectiveCommonFwVersion != CommonFirmwareVersion.MinimumSupported)
             {
                 throw Invalid($"{group.Key} first runtime effectiveCommonFwVersion");
             }

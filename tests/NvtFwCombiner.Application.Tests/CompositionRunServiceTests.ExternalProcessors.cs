@@ -126,74 +126,15 @@ public sealed partial class CompositionRunServiceTests
         });
     }
 
-    private static CompositionRunRequest CreateStagedSourceExternalProcessorRequest(
-        ByteRange? firmwareRange = null,
-        string stagedSourceSpaceId = "ctrlram-input",
+    private static CompositionRunRequest CreateMappedExternalProcessorRequest(
+        string sourceSpaceId = "ctrlram-input",
         IEnumerable<ExternalProcessorWriteRangeSection>? writeRangeSections = null)
-    {
-        ByteRange stagedFirmwareRange = firmwareRange ?? new ByteRange(1, 2);
-        AddressSpace[] addressSpaces =
-        [
-            new("reference-base", 4, AddressSpaceMutability.Immutable),
-            new(stagedSourceSpaceId, 2, AddressSpaceMutability.Immutable, inputOversizePolicy: InputOversizePolicy.TruncateWithWarning),
-            new("output-image", 4, AddressSpaceMutability.Mutable),
-        ];
-        var plan = new CompositionPlan(
-            ImageInitialization.Reference("output-image", "reference-base", 4),
-            addressSpaces,
-            [
-                CompositionOperation.RunExternalProcessor(
-                    "run-postbuild",
-                    10,
-                    "output-image",
-                    new ByteRange(0, 4),
-                    new ExternalProcessorInvocation(
-                        "processor-v1",
-                        "tool-v1",
-                        [new ByteRange(0, 4)],
-                        [new ByteRange(0, 4)],
-                        [
-                            new ExternalProcessorStagedSourceBinding(
-                                stagedSourceSpaceId,
-                                new ByteRange(0, 2),
-                                stagedFirmwareRange),
-                        ],
-                        allowedWriteRangeSections: writeRangeSections),
-                    OverlapPolicy.ReplaceExisting,
-                    "run synthetic postbuild"),
-            ]);
-        return new CompositionRunRequest(
-            "run-staged-source",
-            CreateCompiledComposition(
-                plan,
-                new TestCompiledCompositionIdentity(
-                    "external-staged-source-profile",
-                    "1.0.0",
-                    "NT-SYNTHETIC",
-                    "external",
-                    "ctrlram-replace",
-                    CompositionKind.Replace),
-                "external-staged-source.bin",
-                IcNumberInputMode.SingleSelector),
-            [
-                new InputArtifactBinding(
-                    "reference-base", "reference-base", "reference-artifact", "reference-base.bin",
-                    CompiledInputArtifactClass.ReferenceImage),
-                new InputArtifactBinding(
-                    stagedSourceSpaceId, stagedSourceSpaceId, "ctrlram-artifact", "ctrlram-input.bin",
-                    CompiledInputArtifactClass.CtrlRamReplacement),
-            ],
-            "external-staged-source.bin",
-            icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
-    }
-
-    private static CompositionRunRequest CreateMappedExternalProcessorRequest()
     {
         AddressSpace[] addressSpaces =
         [
             new("reference-base", 4, AddressSpaceMutability.Immutable),
             new(
-                "ctrlram-input",
+                sourceSpaceId,
                 2,
                 AddressSpaceMutability.Immutable,
                 inputOversizePolicy: InputOversizePolicy.TruncateWithWarning),
@@ -206,7 +147,7 @@ public sealed partial class CompositionRunServiceTests
                 CompositionOperation.ReplaceRange(
                     "replace-ctrlram",
                     10,
-                    "ctrlram-input",
+                    sourceSpaceId,
                     new ByteRange(0, 2),
                     "output-image",
                     new ByteRange(1, 2),
@@ -221,7 +162,8 @@ public sealed partial class CompositionRunServiceTests
                         "processor-v1",
                         "tool-v1",
                         [new ByteRange(0, 4)],
-                        [new ByteRange(0, 4)]),
+                        [new ByteRange(0, 4)],
+                        allowedWriteRangeSections: writeRangeSections),
                     OverlapPolicy.ReplaceExisting,
                     "refresh header and integrity"),
             ]);
@@ -243,7 +185,7 @@ public sealed partial class CompositionRunServiceTests
                     "reference-base", "reference-base", "reference-artifact", "reference-base.bin",
                     CompiledInputArtifactClass.ReferenceImage),
                 new InputArtifactBinding(
-                    "ctrlram-input", "ctrlram-input", "ctrlram-artifact", "ctrlram-input.bin",
+                    sourceSpaceId, sourceSpaceId, "ctrlram-artifact", "ctrlram-input.bin",
                     CompiledInputArtifactClass.CtrlRamReplacement),
             ],
             "mapped-processor.bin",

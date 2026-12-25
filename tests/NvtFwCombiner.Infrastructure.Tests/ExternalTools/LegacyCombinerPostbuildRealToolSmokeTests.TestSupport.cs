@@ -54,7 +54,6 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         IReadOnlyList<ByteRange> expectedChangedRanges,
         string runId,
         CancellationToken cancellationToken,
-        IReadOnlyList<ExternalProcessorStagedSource>? stagedSources = null,
         bool assertChangedRanges = true)
     {
         var request = new ExternalProcessorRequest(
@@ -64,7 +63,6 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             postReplacementBytes,
             expectedChangedRanges,
             selection,
-            stagedSources,
             protocolPlan: profile.ResolvePlan(selection).ProtocolPlan);
 
         ExternalProcessorResult result = await processor.TransformAsync(request, cancellationToken).ConfigureAwait(false);

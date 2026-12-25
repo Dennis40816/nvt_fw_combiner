@@ -239,7 +239,7 @@ public sealed partial class XamlControlStyleContractTests
             string pathText = context switch
             {
                 FirmwareSlotViewModel slot => slot.DisplayDetail,
-                GeneralMappingRowViewModel mapping => mapping.DisplayDetail,
+                GeneralMergeMappingViewModel mapping => mapping.DisplayDetail,
                 _ => throw new InvalidOperationException("Unknown file reveal context."),
             };
 

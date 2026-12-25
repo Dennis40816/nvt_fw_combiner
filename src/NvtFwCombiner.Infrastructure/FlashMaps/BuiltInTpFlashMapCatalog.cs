@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -15,7 +16,7 @@ internal static partial class BuiltInTpFlashMapCatalog
     /// <summary>
     /// Declares that an IC has no map from a Common FW version on, so no earlier slot may be used there.
     /// </summary>
-    internal sealed record PendingTpFlashMap(string IcId, LegacyCombinerCommonFwVersion FromCommonFwVersion, string Reason);
+    internal sealed record PendingTpFlashMap(string IcId, CommonFirmwareVersion FromCommonFwVersion, string Reason);
 
     /// <summary>Supported IC ids in stable order.</summary>
     internal static IReadOnlyList<string> IcIds { get; } = ShippedCatalog.IcIds;

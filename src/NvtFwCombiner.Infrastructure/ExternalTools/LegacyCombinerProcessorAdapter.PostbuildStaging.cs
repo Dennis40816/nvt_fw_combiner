@@ -7,30 +7,6 @@ namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
 internal sealed partial class LegacyCombinerProcessorAdapter
 {
-    private static CompositionIssue? ApplyStagedSourceOverrides(
-        byte[] stagedSourceBytes,
-        IReadOnlyList<ExternalProcessorStagedSource> stagedSources)
-    {
-        if (stagedSources.Count == 0)
-        {
-            return null;
-        }
-
-        bool[] written = new bool[stagedSourceBytes.Length];
-        foreach (ExternalProcessorStagedSource source in stagedSources)
-        {
-            int conflict = WriteProjection(stagedSourceBytes, written, checked((int)source.FirmwareRange.Start), source.Bytes.Span);
-            if (conflict >= 0)
-            {
-                return new CompositionIssue(
-                    ExternalToolIssueCodes.LegacyStagedSourceConflict,
-                    $"Staged source bytes conflict at firmware offset 0x{conflict:X}.");
-            }
-        }
-
-        return null;
-    }
-
     // A second projection may repeat a byte but cannot change it.
     private static int WriteProjection(byte[] target, bool[] written, int offset, ReadOnlySpan<byte> source)
     {
@@ -51,7 +27,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
 
     private static CompositionIssue? MaterializeStagedBlockFiles(
         IReadOnlyList<ExternalProcessorProtocolBlock> blocks,
-        byte[] firmwareBytes,
+        ReadOnlyMemory<byte> inputBytes,
         Dictionary<string, ExternalProcessorStagedArtifact> artifactsById,
         string binDirectory)
     {
@@ -117,7 +93,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             }
             else
             {
-                if (block.FirmwareRange.EndExclusive > firmwareBytes.LongLength)
+                if (block.FirmwareRange.EndExclusive > inputBytes.Length)
                 {
                     return new CompositionIssue(
                         ExternalToolIssueCodes.LegacyStagingRangeOutsideInput,
@@ -125,7 +101,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                         block.BlockId);
                 }
 
-                sourceBytes = firmwareBytes.AsSpan(
+                sourceBytes = inputBytes.Span.Slice(
                     (int)block.FirmwareRange.Start,
                     (int)block.FirmwareRange.Length);
             }
