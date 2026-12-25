@@ -81,6 +81,44 @@ public sealed partial class DistributionLauncherLayoutTests
         window.Close();
     }
 
+    /// <summary>A refused installation stops progress and leaves the verified install plan retryable.</summary>
+    [AvaloniaFact]
+    public async Task BusySetupStopsProgressAndOffersRetry()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        _ = await PrepareMediaAsync(workspace);
+        using ManagedDistributionLauncherHostServices host = CreateHost(workspace);
+        ManagedDistributionLauncherHostResult entry = await host.RunAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(entry.Setup);
+        ManagedFirstInstallationPlanResult prepared = await entry.Setup.PrepareAsync(
+            host.ManagedRoot, TestContext.Current.CancellationToken);
+        var setup = new RetrySetup(Assert.IsType<ManagedFirstInstallationPlan>(prepared.Plan), ManagedFirstInstallationOutcome.Busy);
+        using LauncherWindow window = new(entry with { Setup = setup }, host.ManagedRoot, static _ => { });
+        Button primary = window.FindControl<Button>("PrimaryButton")!;
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Install", primary.Content);
+
+        for (int attempt = 1; attempt <= 2; attempt++)
+        {
+            primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(attempt, setup.InstallCount);
+            Assert.Equal("●  Installation stopped", window.FindControl<TextBlock>("SourceStatusText")!.Text);
+            Assert.Equal("Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
+                window.FindControl<TextBlock>("OutcomeText")!.Text);
+            Assert.False(window.FindControl<Grid>("OperationProgressPanel")!.IsVisible);
+            Assert.Equal("Install", primary.Content);
+            Assert.True(primary.IsEnabled);
+            Assert.True(window.FindControl<Button>("EditLocationButton")!.IsEnabled);
+        }
+
+        Assert.Equal(2, setup.PrepareCount);
+        window.Close();
+    }
+
     /// <summary>An occupied setup location still allows choosing another location and checking again.</summary>
     [AvaloniaFact]
     public void SetupPreparationRequiringRecoveryAllowsLocationChangeAndRecheck()
