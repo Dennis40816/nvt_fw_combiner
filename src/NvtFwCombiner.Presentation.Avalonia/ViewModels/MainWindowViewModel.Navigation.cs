@@ -90,10 +90,9 @@ internal sealed partial class MainWindowViewModel
         }
 
         _deferredState.EnsureSettings(RefreshSettingsState);
-        Settings.SelectSectionCommand.Execute(
-            Settings.IsVersionConfirmationOpen || Settings.HasRetentionReview
-                ? SettingsSection.Version
-                : SettingsSection.Preferences);
+        Settings.SelectedSection = Settings.IsVersionConfirmationOpen || Settings.HasRetentionReview
+            ? SettingsSection.Version
+            : SettingsSection.Preferences;
         IsSettingsModalOpen = true;
         RecordDebugActivity(
             SystemActivityCodes.SettingsOpened,

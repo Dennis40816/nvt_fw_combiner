@@ -33,11 +33,11 @@ public sealed partial class VersionManagementSettingsTests
 
     /// <summary>Unusable state suppresses stale inventory actions and update prompts.</summary>
     [Theory]
-    [InlineData(VersionManagerStateLoadIssue.Invalid)]
-    [InlineData(VersionManagerStateLoadIssue.Unavailable)]
-    [InlineData(VersionManagerStateLoadIssue.ManagedRootMismatch)]
+    [InlineData(VersionManagerStateLoadIssue.Invalid, "Inventory unavailable")]
+    [InlineData(VersionManagerStateLoadIssue.Unavailable, "Inventory unavailable")]
+    [InlineData(VersionManagerStateLoadIssue.ManagedRootMismatch, "Open the Launcher in the other installation folder to manage versions.")]
     public void UnusableStateDoesNotProjectStaleVersionActionsOrPrompt(
-        VersionManagerStateLoadIssue stateIssue)
+        VersionManagerStateLoadIssue stateIssue, string expectedSummary)
     {
         VersionManagementSnapshot initial = Snapshot(retentionReviewDue: true);
         InstalledVersionSnapshot active = Assert.Single(initial.Inventory.Versions, row => row.IsActive);
@@ -65,7 +65,7 @@ public sealed partial class VersionManagementSettingsTests
 
         viewModel.Settings.ApplyVersionSnapshot(unavailable);
 
-        Assert.Equal("Inventory unavailable", viewModel.Settings.InventorySummary);
+        Assert.Equal(expectedSummary, viewModel.Settings.InventorySummary);
         Assert.Empty(viewModel.Settings.VersionRows);
         Assert.False(viewModel.Settings.HasVerifiedUpdate);
         Assert.Null(viewModel.Settings.VerifiedCandidateRow);

@@ -1484,14 +1484,11 @@ public sealed partial class VersionManagementSettingsTests
 
     /// <summary>The version page reports a changed or unavailable state in the selected language.</summary>
     [AvaloniaTheory]
-    [InlineData("English", "Version activation could not be prepared.\nVersion state is unavailable or changed.\nReopen Settings to reconcile the operation.")]
-    [InlineData("Traditional Chinese", "無法準備啟用版本。\n版本狀態無法使用或已變更。\n請重新開啟「設定」以確認操作狀態。")]
-    public async Task ActivationPreparationShowsTheLocalizedStateRefusal(string language, string expected)
+    [InlineData("English")]
+    [InlineData("Traditional Chinese")]
+    public async Task ActivationPreparationShowsTheLocalizedStateRefusal(string language)
     {
-        var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
-        {
-            FailActivationPreparation = true,
-        };
+        var experience = new RecordingVersionExperience(Snapshot(false)) { FailActivationPreparation = true };
         MainWindowViewModel shell = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
         shell.SelectedLanguage = language;
@@ -1502,7 +1499,10 @@ public sealed partial class VersionManagementSettingsTests
         shell.Settings.RequestVersionPrimaryActionCommand.Execute(installed);
         await shell.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
-        Assert.Equal(expected, shell.Settings.VersionOperationStatus);
+        ShellTextResources text = ShellTextResources.For(ShellTextResources.LanguageFromPreference(language));
+        Assert.Equal(text.Get("VersionActivationUnavailable"), shell.Settings.VersionOperationStatus);
+        Assert.Contains($"{text.Get("SettingsPreviewTitle")} → {text.Get("VersionLabel")}",
+            shell.Settings.VersionOperationStatus, StringComparison.Ordinal);
     }
 
     /// <summary>A state-save failure during activation preparation never requests launcher handoff.</summary>

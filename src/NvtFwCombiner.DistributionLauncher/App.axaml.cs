@@ -109,7 +109,7 @@ internal sealed partial class App : Avalonia.Application
 
     internal static void Complete(IClassicDesktopStyleApplicationLifetime desktop, DistributionLauncherExitCode exitCode)
     {
-        Window? outcome = CreateOutcomeWindow(exitCode);
+        Window? outcome = exitCode == DistributionLauncherExitCode.RecoveryRequired ? null : CreateOutcomeWindow(exitCode);
         if (outcome is null)
         {
             desktop.Shutdown();
@@ -132,10 +132,7 @@ internal sealed partial class App : Avalonia.Application
             DistributionLauncherExitCode.PayloadInvalid => "The Launcher setup payload did not pass verification.",
             DistributionLauncherExitCode.TerminationUnconfirmed => "NVT FW Combiner is already running or is still closing. Close it, then open the Launcher again.",
             DistributionLauncherExitCode.HostUnavailable => "The Launcher could not check or start NVT FW Combiner.",
-            DistributionLauncherExitCode.LaunchInstalled or
-                DistributionLauncherExitCode.SetupRequired or
-                DistributionLauncherExitCode.RecoveryRequired or
-                DistributionLauncherExitCode.Cancelled => null,
+            DistributionLauncherExitCode.RecoveryRequired => "The Launcher could not read the saved installation location. Contact support.",
             _ => null,
         };
         if (message is null)

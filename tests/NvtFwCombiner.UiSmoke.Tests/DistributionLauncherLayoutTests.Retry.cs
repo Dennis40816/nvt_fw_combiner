@@ -85,9 +85,10 @@ public sealed partial class DistributionLauncherLayoutTests
     {
         using TempWorkspace workspace = TempWorkspace.CreateShort();
         var setup = new RetrySetup(null, ManagedFirstInstallationOutcome.RecoveryRequired);
+        string chosenRoot = LauncherWindow.GetSelectedManagedRoot(workspace.Root);
         using LauncherWindow window = new(
             new ManagedDistributionLauncherHostResult(null, setup, null, ManagedDistributionPayloadIssue.None),
-            workspace.Root, static _ => { });
+            chosenRoot, static _ => { });
 
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -96,8 +97,9 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.Equal("Check again", primary.Content);
         Assert.True(primary.IsEnabled);
         Assert.True(window.FindControl<Button>("EditLocationButton")!.IsEnabled);
+        Assert.Equal(chosenRoot, window.FindControl<TextBlock>("InstallLocationText")!.Text);
         Assert.Equal(
-            "This location already has an installation or an unfinished setup. Choose another location.",
+            "This location is in use. To recover an unfinished setup, copy this Launcher next to the NvtFwCombiner folder and open it there.",
             window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.False(window.FindControl<Border>("VerifiedBadge")!.IsVisible);
         primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

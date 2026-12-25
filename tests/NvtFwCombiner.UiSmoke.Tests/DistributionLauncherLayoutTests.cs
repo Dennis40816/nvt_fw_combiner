@@ -376,6 +376,8 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.Null(planField.GetValue(window));
         Assert.False(Assert.IsType<Button>(window.FindControl<Button>("PrimaryButton")).IsEnabled);
         Assert.False(Assert.IsType<Button>(window.FindControl<Button>("EditLocationButton")).IsEnabled);
+        Assert.Equal("Setup could not finish. Close NVT FW Combiner and Setup, then reopen the Launcher for recovery.",
+            window.FindControl<TextBlock>("OutcomeText")!.Text);
     }
 
     /// <summary>A pre-promotion state-read failure remains retryable and editable.</summary>

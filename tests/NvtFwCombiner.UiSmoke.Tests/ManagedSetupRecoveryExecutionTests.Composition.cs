@@ -61,6 +61,31 @@ public sealed partial class DistributionLauncherLayoutTests
         await InstallAndAssertReadyAsync(host, result.RefreshedHost, package);
     }
 
+    /// <summary>A writer taking the lease after preparation stops progress and leaves the install plan retryable.</summary>
+    [AvaloniaFact]
+    public async Task BusySetupStopsProgressAndOffersRetry()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        _ = await PrepareMediaAsync(workspace);
+        using ManagedDistributionLauncherHostServices host = CreateHost(workspace);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        ManagedDistributionLauncherHostResult entry = await host.RunAsync(token);
+        using LauncherWindow window = new(entry, host.ManagedRoot, static _ => { });
+        Button primary = await WaitForActionAsync(window, window.Show);
+        using var writer = await new JsonVersionManagerStateStore(host.StatePath).TryAcquireWriteLeaseAsync(TimeSpan.Zero, token);
+        Assert.True(writer.IsAcquired);
+
+        _ = await WaitForActionAsync(window, () => primary.RaiseEvent(new(Button.ClickEvent)));
+
+        Assert.Equal("●  Installation stopped", window.FindControl<TextBlock>("SourceStatusText")!.Text);
+        Assert.Equal("Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
+            window.FindControl<TextBlock>("OutcomeText")!.Text);
+        Assert.False(window.FindControl<Grid>("OperationProgressPanel")!.IsVisible);
+        Assert.Equal("Install", primary.Content);
+        Assert.True(window.FindControl<Button>("EditLocationButton")!.IsEnabled);
+        window.Close();
+    }
+
     /// <summary>A concurrent Bootstrap blocks confirmed recovery and closing preserves the interrupted transaction.</summary>
     [AvaloniaFact]
     public async Task BlockedLauncherRecoveryExitsRecoveryRequiredAndPreservesMarker()
@@ -81,7 +106,9 @@ public sealed partial class DistributionLauncherLayoutTests
 
         _ = await WaitForActionAsync(window, () => primary.RaiseEvent(new(Button.ClickEvent)));
 
-        Assert.Equal(nameof(Recovery.ManagedSetupRecoveryExecutionOutcome.LifetimeActive),
+        Assert.Equal("Recovery stopped", window.FindControl<TextBlock>("RecoveryStatusText")!.Text);
+        Assert.False(window.FindControl<Grid>("OperationProgressPanel")!.IsVisible);
+        Assert.Equal("Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
             window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.Null(exit);
         window.FindControl<Button>("CancelButton")!.RaiseEvent(new(Button.ClickEvent));

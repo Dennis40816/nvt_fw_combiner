@@ -127,7 +127,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected), nameof(IsToolchainSelected), nameof(IsConfigSelected))]
     [NotifyPropertyChangedFor(nameof(IsScriptsSelected), nameof(IsInterpretersSelected), nameof(IsScriptSectionSelected))]
     [NotifyPropertyChangedFor(nameof(IsSupportMatrixOpen))]
-    public partial SettingsSection SelectedSection { get; private set; }
+    public partial SettingsSection SelectedSection { get; internal set; }
 
     public bool IsOverviewSelected => SelectedSection == SettingsSection.Overview;
 
