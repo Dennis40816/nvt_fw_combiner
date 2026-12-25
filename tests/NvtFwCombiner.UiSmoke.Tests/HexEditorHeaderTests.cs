@@ -35,7 +35,7 @@ public sealed class HexEditorHeaderTests
         TextBlock title = Assert.Single(labels, t => t.Text == editor.Text.HexEditorTitle);
         TextBlock detail = Assert.Single(labels, t => t.Text == editor.Text.HexEditorDetail);
         TextBlock empty = Assert.Single(labels, t => t.Text == editor.Text.NoBinSelectedLabel);
-        Assert.Contains(labels, t => t.Text == editor.Text.UtilToolsLabel);
+        Assert.DoesNotContain(labels, t => t.Text == editor.Text.UtilToolsLabel);
         Button browse = Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
             b => b.IsEffectivelyVisible && Equals(b.Content, editor.Text.BrowseLabel));
         Assert.True(browse.IsEffectivelyEnabled);
@@ -48,7 +48,9 @@ public sealed class HexEditorHeaderTests
         host.Capture($"hex-editor-empty-{theme}");
         Assert.True(browse.Focus());
         Point dropPoint = new(host.Bounds(detail).Left + 40, host.Bounds(detail).Bottom + 60);
-        Assert.True(DragDrop.GetAllowDrop(Assert.IsType<Control>(host.Window.InputHitTest(dropPoint), exactMatch: false)));
+        Control hit = Assert.IsType<Control>(host.Window.InputHitTest(dropPoint), exactMatch: false);
+        Assert.True(DragDrop.GetAllowDrop(hit), $"{dropPoint} hit {hit.GetType().Name} '{hit.Name}' [{string.Join(' ', hit.Classes)}] " +
+            string.Join('/', hit.GetVisualAncestors().OfType<Control>().Select(a => a.GetType().Name)));
         await DropHexSourceAsync(host, panel, workspace.Write("sample.bin", CreateHexPattern(512)));
 
         Assert.True(editor.HasDocument);
