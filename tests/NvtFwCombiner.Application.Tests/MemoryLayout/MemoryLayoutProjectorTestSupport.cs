@@ -422,11 +422,12 @@ internal static class MemoryLayoutProjectorTestSupport
             fixture.Capability.MetadataPlan, session.AuthoringRevision.Value,
             [new FirmwareArtifactPayload("dp-input", new byte[checked((int)plan.OutputInitialization.Capacity)]),
              new FirmwareArtifactPayload("tp-input", new byte[checked((int)plan.OutputInitialization.Capacity)])]));
-        return new ActiveSessionSnapshot(session.WorkflowId, session.ResolutionToken, session.AuthoringRevision,
-            session.SelectedRouteId, session.CapabilityFingerprint, session.ExecutionAdmitted, session.SelectedIc,
+        return new ActiveSessionSnapshot(session.WorkflowId,
+            session.PublicationIdentity with { CompilationFingerprint = fixture.Composition.CompilationFingerprint },
+            session.ExecutionAdmitted, session.SelectedIc,
             session.SelectedIcCount, session.SelectedMapVariant, session.IcChoices, session.IcCountChoices, session.Slots,
             session.DraftState, session.DraftCapabilityFingerprint, session.DerivedPublications,
-            fixture.Composition.CompilationFingerprint, fixture.Capability, metadataInspection: inspection);
+            fixture.Capability, metadataInspection: inspection);
     }
 
     internal static ActiveSessionSnapshot CreateSession(
@@ -436,10 +437,8 @@ internal static class MemoryLayoutProjectorTestSupport
     {
         return new ActiveSessionSnapshot(
             fixture.Route.WorkflowId,
-            fixture.Capability.ResolutionToken,
-            new AuthoringRevision(3),
-            fixture.Route.RouteId,
-            capabilityFingerprint,
+            new(fixture.Route.RouteId, capabilityFingerprint, null,
+                fixture.Capability.ResolutionToken, new AuthoringRevision(3)),
             executionAdmitted: true,
             fixture.Route.IcId,
             fixture.Route.IcCountVariant,

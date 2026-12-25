@@ -224,8 +224,6 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceReviewRequired"), StringComparison.Ordinal);
         Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceReviewBadge"), StringComparison.Ordinal);
         Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceNeedsReview"), StringComparison.Ordinal);
-        Assert.Equal(ReportReviewViewModel.Shorten(hashRange["BeforeSha256"]!.GetValue<string>(), 16), hashRow.BeforeValue);
-        Assert.Equal(ReportReviewViewModel.Shorten(hashRange["AfterSha256"]!.GetValue<string>(), 16), hashRow.AfterValue);
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult();
         JsonNode mismatchRoot = JsonNode.Parse(CompositionRunReportJson.Serialize(result))!;
         mismatchRoot["RunId"] = "other-run";

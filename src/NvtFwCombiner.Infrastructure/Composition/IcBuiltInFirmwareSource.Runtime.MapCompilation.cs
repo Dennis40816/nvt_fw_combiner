@@ -258,7 +258,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         IcFileResult<CompiledComposition> projected = IcContractProjector.ProjectDynamicComposition(_source.Catalog.Require(),
             selection, plan, sourceIdentity, profile, physical.ImageMap.MapId, request.Inputs, physical.TopologySelection,
             [.. physical.ArtifactIdentities], physical,
-            _source.Publication.Features.IsEnabled(identity.IcId, FeatureScope.FlashOutput, "NfcAbAdditionalFlashCode"));
+            _source.Publication.Features.IsEnabled(identity.IcId, FeatureScope.FlashOutput, "NfcAbAdditionalFlashCode"),
+            _source.Publication.LdcVersionNamingEnabled(identity.IcId));
         if (projected is IcFileResult<CompiledComposition>.Failure projectionFailure)
         {
             return DynamicFailure<CanonicalCompiledRoute>(projectionFailure.Error);
@@ -266,7 +267,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         CompiledComposition composition = ((IcFileResult<CompiledComposition>.Success)projected).Value;
         IcPhysicalMapCompilationContext context = (IcPhysicalMapCompilationContext)composition.V2Details.Provenance.Context;
         CapabilityRouteIdentity mapIdentity = new(identity.IcId, identity.WorkflowId, identity.IcCountVariant, physical.ImageMap.MapId);
-        BuiltInFirmwareSourceResult<MetadataPlanDefinition> metadata = _source.Publication.CreateStaticMetadata(mapIdentity, selection,
+        BuiltInFirmwareSourceResult<MetadataPlanDefinition> metadata = IcBuiltInFirmwarePublication.CreateStaticMetadata(mapIdentity, selection,
             profile with { MetadataPlan = [.. profile.MetadataPlan.Where(entry => entry.MapId == physical.ImageMap.MapId)] },
             context, composition.V2Details.InputContract, binding);
         string fingerprint = dynamicPublication?.CapabilityFingerprint ??

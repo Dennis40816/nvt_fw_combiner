@@ -12,9 +12,92 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Reviews the existing Standard LDC card with synthetic selection states.</summary>
+/// <summary>Checks Standard and AB Merge cards with an optional LDC input.</summary>
 public sealed class LdcSlotCardTests
 {
+    /// <summary>Only required files count toward completion, but an optional file can warn or block.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AbReadinessCountsRequiredSelectionsAndIncludesLdcIssues(bool chinese)
+    {
+        MainWindowViewModel shell = OpenNt51951Merge(ExperienceIds.AbMerge);
+        if (chinese) { shell.SelectedLanguage = "Traditional Chinese"; }
+        ShellTextResources text = shell.Text;
+        IReadOnlyDictionary<string, FirmwareSlotViewModel> slots = shell.Merge.AbMergeSlotsByAddressSpace;
+        FirmwareSlotViewModel ldc = slots[CompositionAddressSpaceIds.LdcInput];
+        FirmwareSlotViewModel tpB = slots[CompositionAddressSpaceIds.TpBInput];
+        slots[CompositionAddressSpaceIds.DpAbInput].FilePath = "dp-ab.bin";
+        slots[CompositionAddressSpaceIds.TpAInput].FilePath = "tp-a.bin";
+        tpB.FilePath = "tp-b.bin";
+
+        Assert.False(ldc.HasFile);
+        Assert.Equal(text.Get("AbReady"), shell.Merge.MergeReadinessStatus);
+
+        ldc.FilePath = "ldc.bin";
+        tpB.FilePath = null;
+        Assert.Equal(text.Get("AbInputsMissing") + Environment.NewLine +
+            text.Format("AbSelectionCount", 2, 3) + " · DP_AB, TPA, TPB", shell.Merge.MergeReadinessStatus);
+
+        tpB.FilePath = "tp-b.bin";
+        ldc.SetInputInspection(FirmwareInputInspectionSeverity.Warning, "LDC warning");
+        Assert.Equal(text.Get("AbInputWarnings") + Environment.NewLine +
+            text.Format("WarningCount", 1), shell.Merge.MergeReadinessStatus);
+        ldc.SetInputInspection(FirmwareInputInspectionSeverity.Blocking, "LDC error");
+        Assert.Equal(text.Get("AbInputBlocked") + Environment.NewLine +
+            text.Format("AbErrorCount", 1) + text.Format("AbSelectionCount", 3, 3), shell.Merge.MergeReadinessStatus);
+    }
+
+    /// <summary>The LDC card names its own input while retaining the display icon.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LdcIconNamesLdcAndKeepsTheDpPicture(bool ab)
+    {
+        MainWindowViewModel shell = OpenNt51951Merge(ab ? ExperienceIds.AbMerge : ExperienceIds.StandardMerge);
+        FirmwareSlotViewModel ldc = Assert.Single(shell.Merge.MergeSlots,
+            static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.LdcInput);
+        FirmwareSlotViewModel dp = Assert.Single(shell.Merge.MergeSlots,
+            static slot => slot.AddressSpaceId is CompositionAddressSpaceIds.DpInput or CompositionAddressSpaceIds.DpAbInput);
+        Assert.Equal("LDC BIN", ldc.SlotIconTooltip);
+        Assert.Equal("DP BIN", dp.SlotIconTooltip);
+        Assert.Equal(dp.SlotIconPathData, ldc.SlotIconPathData);
+    }
+
+    /// <summary>Language changes refresh each AB description and preserve card identity and requirements.</summary>
+    [Fact]
+    public void AbCardsKeepTitlesAndRequirementsAcrossLanguageChanges()
+    {
+        MainWindowViewModel shell = OpenNt51951Merge(ExperienceIds.AbMerge);
+        AssertCards(ShellLanguage.English);
+        shell.SelectedLanguage = "Traditional Chinese";
+        AssertCards(ShellLanguage.ChineseTraditional);
+        shell.SelectedLanguage = "English";
+        AssertCards(ShellLanguage.English);
+
+        void AssertCards(ShellLanguage language)
+        {
+            ShellTextResources text = ShellTextResources.For(language);
+            Assert.Equal(
+                [
+                    ("DP_AB BIN", text.Get("AbDpSlot"), false),
+                    ("TPA BIN", text.Get("AbTpASlot"), false),
+                    ("TPB BIN", text.Get("AbTpBSlot"), false),
+                    ("LDC BIN", text.MergeLdcSlotDescription, true),
+                ],
+                shell.Merge.MergeSlots.Select(static slot => (slot.Title, slot.Description, slot.IsOptional)));
+        }
+    }
+
+    private static MainWindowViewModel OpenNt51951Merge(string mode)
+    {
+        MainWindowViewModel shell = PresentationTestHost.CreateProductViewModel();
+        shell.ShowMergeCommand.Execute(null);
+        shell.WorkflowSession.SelectedIc = "NT51951";
+        shell.Merge.SelectedMergeMode = mode;
+        return shell;
+    }
+
     /// <summary>Neutral Optional chrome is localized; terminal and required card chrome stays unchanged.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]

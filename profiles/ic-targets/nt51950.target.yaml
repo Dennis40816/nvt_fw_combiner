@@ -93,7 +93,7 @@ customized-merge:
 
 postbuild:
   mode: [mode-nt51950based-normal-mode, crc8]
-  diff-slots: {stride: 0xA00, used: 0x910, count: ic-count - 1}
+  diff-slots: {stride: 0x1400, used: 0x910, count: ic-count - 1}
   fwconfig-backup-at: [0x36000]
   copy:
     - [normal-ctrlram,  normal-ctrlram]

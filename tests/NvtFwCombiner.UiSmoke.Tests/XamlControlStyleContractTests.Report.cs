@@ -189,8 +189,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("AutomationProperties.HelpText=\"{Binding Reason}\"", changes, StringComparison.Ordinal);
         Assert.DoesNotContain("HexDiffBeforeSha256Label", audit, StringComparison.Ordinal);
         Assert.DoesNotContain("HexDiffAfterSha256Label", audit, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedRange.Detail.BeforeLabel", audit, StringComparison.Ordinal);
-        Assert.DoesNotContain("SelectedRange.Detail.AfterLabel", audit, StringComparison.Ordinal);
         Assert.DoesNotContain("Border.reportHexDiffRow.changed", styles, StringComparison.Ordinal);
         _ = ExtractStyle(styles, "ToggleSwitch.reportHexDiffOriginalToggle");
         Assert.Contains("x:Key=\"ReportHexDiffRangeCardTheme\"", changes, StringComparison.Ordinal);

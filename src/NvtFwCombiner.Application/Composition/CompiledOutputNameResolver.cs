@@ -105,19 +105,28 @@ internal static partial class CompiledOutputNameResolver
 
         tokenValues.Add(ResolveTpVersion(output, acceptedInspection, inputSummaries, issues, causes, ctrlRamVersionEdit));
         tokenValues.Add(OutputNameTokenValue.ForDate(runDateLocal ?? startedAtUtc));
-        string template = AddLdcVersionToken(output.FileNameTemplate, "tp-version", tokenValues,
-            acceptedInspection, inputSummaries);
-        string rendererId = output.RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1
-            ? "normal-flashcode-v1" : "tp-firmware-v1";
-        OutputNamingSummary summary = CreateSummary(rendererId, template, tokenValues, startedAtUtc,
+        OutputNamingSummary summary = CreateSummary(output, tokenValues, acceptedInspection, inputSummaries, startedAtUtc,
             isExplicitOverride ? requestedFileName : null, admission, markUnverified);
         return new OutputNameResolution(summary.ActualFileName, summary, issues, causes);
     }
 
     private static OutputNamingSummary CreateSummary(
-        string rendererId, string template, IReadOnlyList<OutputNameTokenValue> tokenValues,
-        DateTimeOffset startedAtUtc, string? overrideName, OutputNamingAdmissionIdentity? admission, bool markUnverified)
+        CompiledOutputNamingRequirement output, List<OutputNameTokenValue> tokenValues,
+        AcceptedOutputNamingInspection? inspection, IReadOnlyList<InputArtifactSummary> inputSummaries,
+        DateTimeOffset startedAtUtc, string? overrideName, OutputNamingAdmissionIdentity? admission = null, bool markUnverified = false)
     {
+        string template = output.FileNameTemplate;
+        if (output.FindLdcVersionPart() is { } ldc && inspection is not null &&
+            inspection.TryGetOutputNamingSource(ldc.BindingId, CompositionAddressSpaceIds.LdcInput, inputSummaries,
+                out string? space, out string? hash))
+        {
+            byte? version = LdcVersionMetadataProjector.Read(inspection.Snapshot);
+            tokenValues.Add(new OutputNameTokenValue(ldc.TokenId,
+                version is { } value ? FormattableString.Invariant($"{value:X2}") : null,
+                space, hash, "canonical-ldc-version", MissingValue: ldc.MissingValue));
+            template = ldc.Template;
+        }
+
         string automaticFileName = ResolveTemplate(template, tokenValues);
         List<OutputNamingTokenSummary> tokens = [.. tokenValues.Select(static token => token.Summary)];
         if (markUnverified)
@@ -134,7 +143,7 @@ internal static partial class CompiledOutputNameResolver
         }
 
         return new OutputNamingSummary(
-            rendererId,
+            output.RuleId ?? "ab-code-v1",
             template,
             automaticFileName,
             overrideName ?? automaticFileName,

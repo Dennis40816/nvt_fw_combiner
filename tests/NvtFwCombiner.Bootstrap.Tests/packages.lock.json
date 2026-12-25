@@ -389,7 +389,7 @@
       "nvtfwcombiner.platform": {
         "type": "Project",
         "dependencies": {
-          "Nvt.Core": "[0.9.17, 0.9.17]"
+          "Nvt.Core": "[0.9.18, 0.9.18]"
         }
       },
       "nvtfwcombiner.profiles": {
@@ -410,7 +410,7 @@
       "nvtfwcombiner.versionmanagement.application": {
         "type": "Project",
         "dependencies": {
-          "Nvt.Core": "[0.9.17, 0.9.17]",
+          "Nvt.Core": "[0.9.18, 0.9.18]",
           "NvtFwCombiner.Contracts": "[1.0.0, )"
         }
       },
@@ -477,9 +477,9 @@
       },
       "Nvt.Core": {
         "type": "CentralTransitive",
-        "requested": "[0.9.17, 0.9.17]",
-        "resolved": "0.9.17",
-        "contentHash": "/AQWE+5UWWrZA5HBxJf5xfEfJp1KFZZPz5mtdjAjGc2uGr8VTaruVvDK1RpCsfO/uVnaxa+/LB7Cc0eXkxWV1w=="
+        "requested": "[0.9.18, 0.9.18]",
+        "resolved": "0.9.18",
+        "contentHash": "h3DhaRvBPjFd3IH3Dxl8xoAE7qx99EeXZMserNF/h0xVnzJ3IYfww0XIabGnROJe4E2AgcpLBmdAl6/czGpuRw=="
       }
     }
   }

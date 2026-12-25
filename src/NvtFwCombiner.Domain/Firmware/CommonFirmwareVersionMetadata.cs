@@ -18,19 +18,9 @@ public static class CommonFirmwareVersionMetadata
     {
         ArgumentNullException.ThrowIfNull(structure);
         version = default;
-        if (!TryByte(MajorFieldId, out byte major) || !TryByte(MinorFieldId, out byte minor) ||
-            !TryByte(AdditionalFieldId, out byte additional)) { return false; }
+        if (!structure.TryReadByte(MajorFieldId, out byte major) || !structure.TryReadByte(MinorFieldId, out byte minor) ||
+            !structure.TryReadByte(AdditionalFieldId, out byte additional)) { return false; }
         version = new(major, minor, additional);
         return true;
-
-        bool TryByte(string fieldId, out byte value)
-        {
-            value = 0;
-            FirmwareMetadataValue? fact = structure.Facts.SingleOrDefault(fact => fact.FieldId == fieldId)?.Value;
-            if (fact?.Kind != FirmwareMetadataValueKind.UnsignedInteger || fact.UnsignedIntegerValue > byte.MaxValue)
-            { return false; }
-            value = checked((byte)fact.UnsignedIntegerValue!.Value);
-            return true;
-        }
     }
 }

@@ -52,9 +52,8 @@ public sealed partial class AbMergeGoldenRegressionTests
                 ["tp-a-input"] = tpA,
                 ["tp-b-input"] = tpB,
             }),
-            async (operation, input, sources, artifacts, cancellationToken) =>
+            async (operation, input, artifacts, cancellationToken) =>
             {
-                Assert.Empty(sources);
                 ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(operation.ExternalProcessorInvocation);
                 postbuild = await processor.TransformAsync(new ExternalProcessorRequest(
                     "dummy-map-expected", invocation.ProcessorId, invocation.ToolBindingId,

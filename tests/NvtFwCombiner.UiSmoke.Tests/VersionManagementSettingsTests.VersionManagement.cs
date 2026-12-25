@@ -311,7 +311,7 @@ public sealed partial class VersionManagementSettingsTests
         }
     }
 
-    private static VersionManagementSnapshot AutomaticUpdate(VersionManagementSnapshot initial)
+    internal static VersionManagementSnapshot AutomaticUpdate(VersionManagementSnapshot initial)
     {
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         return initial with
@@ -482,7 +482,7 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Equal("Active · Verified", viewModel.Settings.CurrentStatusLabel);
     }
 
-    private static VersionManagementSnapshot Snapshot(
+    internal static VersionManagementSnapshot Snapshot(
         bool retentionReviewDue,
         string? updateSource = null)
     {
@@ -528,7 +528,7 @@ public sealed partial class VersionManagementSettingsTests
         return new(ManagedAppVersion.Parse(version), $"identity-{version}", Hash);
     }
 
-    private static UpdateCatalogVersionSnapshot CatalogVersion(string version)
+    internal static UpdateCatalogVersionSnapshot CatalogVersion(string version)
     {
         return UpdateCatalogFixtures.Version(
             ManagedAppVersion.Parse(version),
@@ -540,7 +540,7 @@ public sealed partial class VersionManagementSettingsTests
             $"Release {version}");
     }
 
-    private sealed class RecordingVersionExperience(VersionManagementSnapshot initial)
+    internal sealed class RecordingVersionExperience(VersionManagementSnapshot initial)
         : IVersionManagementExperience
     {
         internal VersionManagementSnapshot Current { get; private set; } = initial;
@@ -558,6 +558,8 @@ public sealed partial class VersionManagementSettingsTests
         internal bool FailPendingActivationCancellation { get; init; }
 
         internal ManagedVersionInstallIssue InstallIssue { get; init; }
+
+        internal VersionDeleteOperationResult? DeleteResult { get; init; }
 
         internal string? LastCommittedUpdateSource { get; private set; }
 
@@ -594,8 +596,7 @@ public sealed partial class VersionManagementSettingsTests
             CancellationToken cancellationToken)
         {
             Checks++;
-            if (isAutomatic && AutomaticCheckResult is { } update) { Current = update; }
-            return ValueTask.FromResult(Current);
+            return ValueTask.FromResult(isAutomatic && AutomaticCheckResult is { } update ? update : Current);
         }
 
         public ValueTask<VersionManagementSnapshot> ResumeRegistryAsync(
@@ -668,6 +669,7 @@ public sealed partial class VersionManagementSettingsTests
             CancellationToken cancellationToken)
         {
             DeleteConfirmations.Add(rollbackLossConfirmed);
+            if (DeleteResult is { } result) { return ValueTask.FromResult(result); }
             VersionManagerState state = Current.State!;
             ManagedVersionAdmission[] remaining = [.. state.Admissions.Where(item => item.Version != version)];
             state = VersionManagerState.Create(
@@ -683,9 +685,7 @@ public sealed partial class VersionManagementSettingsTests
             Current = Current with { State = state, Inventory = inventory };
             return ValueTask.FromResult(new VersionDeleteOperationResult(
                 new(ManagedVersionDeleteBlock.None, RequiresRollbackLossWarning: true),
-                VersionDeleteOperationIssue.None,
-                ManagedVersionDeleteIssue.None,
-                Current));
+                VersionDeleteOperationIssue.None, ManagedVersionDeleteIssue.None, Current));
         }
 
         public ValueTask<VersionManagementSnapshot> AcknowledgeRetentionReviewAsync(

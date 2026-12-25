@@ -12,23 +12,23 @@ internal static class RuntimeCandidateDependencyInspector
 
     internal static string? Check(ImmutableArray<byte> executable, ImmutableArray<byte> runtime)
     {
-        RuntimeCandidateImageFacts? toolFacts = RuntimeCandidateImageInspector.Inspect(executable).Facts;
-        RuntimeCandidateImageFacts? runtimeFacts = RuntimeCandidateImageInspector.Inspect(runtime).Facts;
-        if (toolFacts is null || runtimeFacts is null)
-        {
-            return "runtime.image.malformed";
-        }
-        if (toolFacts.Machine != Machine.Amd64 || toolFacts.Magic != PEMagic.PE32Plus ||
-            runtimeFacts.Machine != Machine.Amd64 || runtimeFacts.Magic != PEMagic.PE32Plus ||
-            !runtimeFacts.IsDll || runtimeFacts.HasClrHeader)
-        {
-            return "runtime.image.incompatible";
-        }
-
+        if (executable.IsDefaultOrEmpty || runtime.IsDefaultOrEmpty) { return "runtime.image.malformed"; }
         try
         {
             using PEReader tool = new(executable);
             using PEReader candidate = new(runtime);
+            RuntimeCandidateImageFacts? toolFacts = RuntimeCandidateImageInspector.Inspect(tool);
+            RuntimeCandidateImageFacts? runtimeFacts = RuntimeCandidateImageInspector.Inspect(candidate);
+            if (toolFacts is null || runtimeFacts is null)
+            {
+                return "runtime.image.malformed";
+            }
+            if (toolFacts.Machine != Machine.Amd64 || toolFacts.Magic != PEMagic.PE32Plus ||
+                runtimeFacts.Machine != Machine.Amd64 || runtimeFacts.Magic != PEMagic.PE32Plus ||
+                !runtimeFacts.IsDll || runtimeFacts.HasClrHeader)
+            {
+                return "runtime.image.incompatible";
+            }
             List<ImportedSymbol> required = ReadRequiredImports(tool);
             return required.Count == 0 ? "runtime.import.contract-missing" : CheckExports(candidate, required);
         }

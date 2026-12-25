@@ -27,7 +27,7 @@ public sealed partial class ExclusiveMergeProjectionTests
         CompositionExecutionInput input = new(new Dictionary<string, byte[]> { ["a"] = [7], ["b"] = [7] });
 
         CompositionExecutionResult execution = await CompositionEngine.ExecuteAsync(plan, input,
-            static (_, _, _, _, _) => ValueTask.FromResult(CompositionExternalProcessorResult.Failed([])),
+            static (_, _, _, _) => ValueTask.FromResult(CompositionExternalProcessorResult.Failed([])),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, execution.Status);

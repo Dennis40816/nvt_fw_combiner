@@ -45,8 +45,9 @@ python scripts/create_candidate_ic_intake.py \
 
 Every bound artifact must be a regular non-reparse file, must not be an Office lock file, and must
 match the manifest's exact byte size and SHA-256. The command reads all files as bytes only; it does
-not automate Office or execute macros. It validates the candidate-intake structural subset only; the
-existing V2 materializer/loader remains the sole trusted full-schema validator. Unbound manifest
+not automate Office or execute macros. It validates the candidate-intake structural subset only. The
+former V2 materializer and loader are retired, and no runtime component validates a candidate
+against the full schema. Unbound manifest
 artifacts remain explicitly listed as missing evidence rather than being guessed or searched for.
 
 The empty output directory receives only four deterministic JSON records:

@@ -147,12 +147,12 @@ public sealed partial class ShellNavigationSystemTests
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         var input = new CompiledAuthoringInputBinding("slot", "space", role);
-        string pending = text.GetAbSlotDescription(input);
+        string pending = text.GetAbCard(input).Description;
         Assert.Contains(chinese ? "偵測格式後" : "after format detection", pending, StringComparison.Ordinal);
-        string compiled = text.GetAbSlotDescription(input with { RequiredEndExclusive = 0x37000 });
+        string compiled = text.GetAbCard(input with { RequiredEndExclusive = 0x37000 }).Description;
         Assert.Contains(chinese ? "必要 prefix" : "Required prefix", compiled, StringComparison.Ordinal);
         Assert.DoesNotContain(chinese ? "偵測格式後" : "after format detection", compiled, StringComparison.Ordinal);
-        _ = Assert.Throws<InvalidOperationException>(() => text.GetAbSlotDescription(input with { Role = "unrecognized" }));
+        _ = Assert.Throws<InvalidOperationException>(() => text.GetAbCard(input with { Role = "unrecognized" }));
     }
 
     /// <summary>Saving recognition bytes or an alias updates loaded AB inputs without reopening BIN paths.</summary>

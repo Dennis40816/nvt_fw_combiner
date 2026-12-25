@@ -128,7 +128,7 @@ public sealed partial class BuildOutcomeTests
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
         viewModel.Merge.AddGeneralMergeMappingCommand.Execute(null);
-        GeneralMappingRowViewModel row = viewModel.Merge.GeneralMergeMappings[^1];
+        GeneralMergeMappingViewModel row = viewModel.Merge.GeneralMergeMappings[^1];
 
         ShowBuildToast(viewModel);
 
