@@ -390,7 +390,14 @@ class CiDotnetRetryTests(unittest.TestCase):
             self.addCleanup(skips.stop)
 
     @contextmanager
-    def shard(self, scenario, *, bug_text="Probe.Tests.Case1", run_attempt=1):
+    def shard(
+        self,
+        scenario,
+        *,
+        bug_text="Probe.Tests.Case1",
+        run_attempt=1,
+        sequence_xml="<TestSequence />",
+    ):
         fixture = fixtures.VerifyOrchestrationTests()
         partitioned = scenario.startswith("partition")
         ui_partition = scenario.startswith("partition-ui")
@@ -636,7 +643,7 @@ class CiDotnetRetryTests(unittest.TestCase):
                         (results / "host.dmp").write_bytes(b"synthetic mini dump")
                         (
                             results / "Sequence_af6bc426faab481fa504c42e3d52afd2.xml"
-                        ).write_text("<TestSequence />", encoding="utf-8")
+                        ).write_text(sequence_xml, encoding="utf-8")
                     if active_scenario == "retry-invalid-attachment" and retry:
                         (
                             results / "Sequence_af6bc426faab481fa504c42e3d52afd2.xml"
@@ -898,6 +905,47 @@ class CiDotnetRetryTests(unittest.TestCase):
                     for p in manifest["files"]
                 )
             )
+
+    def test_hang_refusal_reports_only_unfinished_method_names(self):
+        sequence = """<?xml version="1.0"?>
+<TestSequence>
+  <Test Name="Probe.HangTests.Unfinished" DisplayName="Probe.HangTests.Unfinished(behavior: &quot;timeout-candidate&quot;)" Source="C:\\synthetic\\Some.Tests.dll" Completed="False" />
+  <Test Name="Probe.HangTests.Finished" DisplayName="Probe.HangTests.Finished" Source="C:\\synthetic\\Some.Tests.dll" Completed="True" />
+</TestSequence>
+"""
+        for scenario, count, refusal in (
+            ("hang", 1, "CI hang/crash evidence prohibits retry; see attempt-1"),
+            ("retry-hang", 2, "CI retry produced hang/crash evidence"),
+        ):
+            for xml in (sequence, "<TestSequence"):
+                with (
+                    self.subTest(scenario=scenario, readable=xml == sequence),
+                    self.shard(scenario, sequence_xml=xml) as (
+                        root,
+                        _,
+                        _,
+                        attempts,
+                        manifest,
+                        error,
+                    ),
+                ):
+                    self.assertIn(refusal, str(error))
+                    self.assertEqual(count, len(attempts))
+                    self.assertFalse(manifest["success"])
+                    for report in ("job.log", "summary.md"):
+                        text = (root / report).read_text(encoding="utf-8")
+                        self.assertEqual(
+                            int(xml == sequence), text.count("Probe.HangTests.Unfinished")
+                        )
+                        for private in (
+                            "Probe.HangTests.Finished",
+                            "timeout-candidate",
+                            "C:\\synthetic",
+                            "Some.Tests.dll",
+                            "DisplayName",
+                            "Source=",
+                        ):
+                            self.assertNotIn(private, text)
 
     def test_build_discovery_and_incomplete_inventory_do_not_retry(self):
         for scenario, expected in (

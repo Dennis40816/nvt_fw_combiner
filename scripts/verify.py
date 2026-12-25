@@ -6224,12 +6224,15 @@ def report_ci_failed_tests(
     artifact_name: str,
     failed_projects: Sequence[tuple[str, CiFailedProjectEvidence]],
     failure_kinds: dict[str, list[str]] | None = None,
+    *,
+    hang_attachments: Sequence[Path] = (),
 ) -> None:
     """Name failed tests and omitted evidence in the job log and step summary.
 
     This prints only test method names, exception types and fixed omission
     reasons. Failure messages are projected separately by
     report_ci_test_failure_details, and only on a re-run.
+    Bounded hang attachments name only tests that did not finish.
     """
 
     if not failed_projects:
@@ -6238,7 +6241,23 @@ def report_ci_failed_tests(
     summary = [f"### .NET CI shard `{shard}` failures", ""]
     for project_name, evidence in failed_projects:
         identities = evidence.failed_tests or ()
-        if evidence.failed_tests is None:
+        source = "TRX"
+        if hang_attachments:
+            source = "hang/crash sequence"
+            unfinished = []
+            for path in hang_attachments:
+                try:
+                    document = ET.parse(path)
+                except (ET.ParseError, OSError):
+                    continue
+                unfinished.extend(
+                    test.get("Name", "")
+                    for test in document.iter("Test")
+                    if test.get("Completed") == "False" and test.get("Name")
+                )
+            identities = tuple(unfinished)
+            detail = f"{len(identities)} unfinished test(s) in {source}"
+        elif evidence.failed_tests is None:
             detail = f"no readable TRX; see shard.log in {artifact_name}"
         elif not identities:
             detail = f"no failed test in TRX; see shard.log in {artifact_name}"
@@ -6254,7 +6273,7 @@ def report_ci_failed_tests(
             suffix = f" ({', '.join(kinds)})" if kinds else ""
             shown.append(ci_report_line(method + suffix))
         if len(methods) > len(shown):
-            shown.append(f"... {len(methods) - len(shown)} more in the TRX")
+            shown.append(f"... {len(methods) - len(shown)} more in the {source}")
         notes = [
             f"note: {ci_report_line(note)} (details in shard.log)"
             for note in evidence.omissions
@@ -6750,7 +6769,16 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                     )
                 except subprocess.CalledProcessError as error:
                     first_error = error
-                if collect_ci_hang_attachments(results_directory):
+                hang_attachments = collect_ci_hang_attachments(results_directory)
+                if hang_attachments:
+                    report_ci_failed_tests(
+                        shard,
+                        ci_dotnet_evidence_artifact_name(
+                            shard, require_ci_run_provenance()[1]
+                        ),
+                        ((project.name, CiFailedProjectEvidence((), None)),),
+                        hang_attachments=hang_attachments,
+                    )
                     raise RuntimeError(
                         "CI hang/crash evidence prohibits retry; see attempt-1"
                     )
@@ -6815,7 +6843,16 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                         )
                     except subprocess.CalledProcessError as error:
                         retry_error = error
-                    if collect_ci_hang_attachments(retry_directory):
+                    hang_attachments = collect_ci_hang_attachments(retry_directory)
+                    if hang_attachments:
+                        report_ci_failed_tests(
+                            shard,
+                            ci_dotnet_evidence_artifact_name(
+                                shard, require_ci_run_provenance()[1]
+                            ),
+                            ((project.name, CiFailedProjectEvidence((), None)),),
+                            hang_attachments=hang_attachments,
+                        )
                         raise RuntimeError("CI retry produced hang/crash evidence")
                     retry_trx = retry_directory / "test-results.trx"
                     require_regular_tree_hashes(
