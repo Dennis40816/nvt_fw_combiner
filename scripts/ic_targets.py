@@ -272,7 +272,7 @@ class Target:
         standard, ab = data["standard-merge"], data.get("ab-merge")
         custom = data.get("customized-merge")  # an IC may have none
         self.customized = custom is not None
-        merges ={"standard-merge": standard} | ({"ab-merge": ab} if ab else {})
+        merges = {"standard-merge": standard} | ({"ab-merge": ab} if ab else {})
         self.merge_inputs: dict[str, dict[str, bool]] = {  # file -> required
             function: {name: need == "required" for name, need in flow["inputs"].items()}
             for function, flow in merges.items()
@@ -1390,7 +1390,7 @@ class Family:
         return [self._customized_rule()] if self.target.customized else []
 
     def _customized_rule(self) -> dict[str, Any]:
-        rule =self.shared["customized-merge"]
+        rule = self.shared["customized-merge"]
         layout = self.logical_output["layout"]
         # "when" is one condition here, not a list: kept as today's file writes it
         cases = [{"when": _present("ic-count"), "use": layout}]
