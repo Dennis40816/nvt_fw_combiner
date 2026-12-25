@@ -43,17 +43,17 @@ public sealed class HexEditorMessageTests
             string expected =
                 code is RawBinaryEditorIssueCode.InvalidAddress or RawBinaryEditorIssueCode.AddressOutOfRange
                     or RawBinaryEditorIssueCode.InvalidRange
-                    ? editor.Text.FormatInvariant(key, "0x2", "0x1", 3)
+                    ? editor.Text.FormatInvariant(key, "0x2", "0x1", 3, "source.bin")
                 : code is RawBinaryEditorIssueCode.InvalidHexByte or RawBinaryEditorIssueCode.InvalidHexBytes
                     ? editor.Text.FormatInvariant(key, "F")
                 : code == RawBinaryEditorIssueCode.InputExceedsRange
-                    ? editor.Text.FormatInvariant(key, "0x2", "0x1")
+                    ? editor.Text.FormatInvariant(key, "0x2", "0x1", "source.bin")
                 : code == RawBinaryEditorIssueCode.InvalidByteCount
-                    ? editor.Text.FormatInvariant(key, 17, editor.MaximumInsertByteCount, 3)
+                    ? editor.Text.FormatInvariant(key, 17, editor.MaximumInsertByteCount, 3, "source.bin")
                 : code is RawBinaryEditorIssueCode.NothingToUndo or RawBinaryEditorIssueCode.NothingToRedo
                     ? editor.Text.FormatInvariant(key, 0)
                 : code == RawBinaryEditorIssueCode.AsciiTextNotFound
-                    ? editor.Text.FormatInvariant(key, "missing", 3)
+                    ? editor.Text.FormatInvariant(key, "missing", 3, "source.bin")
                 : editor.Text.Get(key);
             Assert.Equal(expected, editor.DescribeIssue(new RawBinaryEditorIssue(code)));
             Assert.Equal(3, expected.Split('\n').Length);
@@ -71,7 +71,7 @@ public sealed class HexEditorMessageTests
         await editor.LoadAsync(source, TestContext.Current.CancellationToken);
         editor.InsertByteCount = 17;
         string message = editor.DescribeIssue(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidByteCount), null, 1);
-        Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", 1, editor.MaximumInsertByteCount, 3), message);
+        Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", 1, editor.MaximumInsertByteCount, 3, "source.bin"), message);
     }
 
     /// <summary>Near the document limit the message names the room left, not the per-insert limit.</summary>
@@ -91,7 +91,8 @@ public sealed class HexEditorMessageTests
             editor.RequestInsertBytesBeforeCommand.Execute(0L);
             editor.InsertByteCount = requested;
             editor.ConfirmInsertBytesCommand.Execute(null);
-            Assert.Equal(editor.Text.FormatInvariant(key, requested, room, length), editor.InsertBytesFeedback);
+            Assert.Equal(editor.Text.FormatInvariant(key, requested, room, length, "source.bin"), editor.InsertBytesFeedback);
+            Assert.StartsWith("source.bin", editor.InsertBytesFeedback.Split('\n')[1], StringComparison.Ordinal);
             Assert.Equal(3, editor.InsertBytesFeedback.Split('\n').Length);
         }
     }
@@ -112,10 +113,26 @@ public sealed class HexEditorMessageTests
         {
             var editor = new HexEditorWorkspaceViewModel(
                 ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
-            string message = editor.DescribeFileFailure(RawBinaryEditorFileResult.Failure(diagnostic), "selected.bin", isSave);
-            Assert.Equal(editor.Text.FormatInvariant(key, "selected.bin", null, RawBinaryEditorSession.MaximumDocumentLength), message);
-            Assert.Equal(lines, message.Split('\n').Length);
+            string path = Path.Combine("folder", "selected.bin");
+            editor.ShowFileFailure(RawBinaryEditorFileResult.Failure(diagnostic), path, isSave);
+            Assert.Equal(editor.Text.FormatInvariant(key, "selected.bin", null, RawBinaryEditorSession.MaximumDocumentLength), editor.EditorStatus);
+            Assert.Equal(lines, editor.EditorStatus.Split('\n').Length);
         }
+    }
+
+    /// <summary>A destination without a file name keeps the folder on hover and omits the empty fact.</summary>
+    [Theory]
+    [InlineData(false, "The output destination is invalid\nChoose a BIN filename in a valid folder.")]
+    [InlineData(true, "輸出目的地無效\n請選擇有效資料夾中的 BIN 檔名。")]
+    public void FolderOnlyDestinationOmitsTheFileNameLine(bool chinese, string expected)
+    {
+        HexEditorWorkspaceViewModel editor = new(
+            ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English),
+            PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+        string folder = "output" + Path.DirectorySeparatorChar;
+        editor.ShowFileFailure(RawBinaryEditorFileResult.Failure("Choose a valid new BIN output path."), folder, isSave: true);
+        Assert.Equal(expected, editor.EditorStatus);
+        Assert.Equal($"{expected}\n{folder}", editor.EditorStatusTooltip);
     }
 
     /// <summary>Unknown adapter diagnostics are replaced by a contextual retry instruction.</summary>
@@ -128,8 +145,9 @@ public sealed class HexEditorMessageTests
         {
             var editor = new HexEditorWorkspaceViewModel(
                 ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+            editor.ShowFileFailure(RawBinaryEditorFileResult.Failure("raw diagnostic"), "selected.bin", isSave);
             Assert.Equal(editor.Text.FormatInvariant("HexEditorFileOperationFailedContextDetail", "selected.bin", editor.Text.Get(actionKey)),
-                editor.DescribeFileFailure(RawBinaryEditorFileResult.Failure("raw diagnostic"), "selected.bin", isSave));
+                editor.EditorStatus);
             Assert.Equal(2, editor.Text.HexEditorFileOperationFailedDetail.Split('\n').Length);
         }
     }
@@ -147,11 +165,11 @@ public sealed class HexEditorMessageTests
             await editor.LoadAsync(source, TestContext.Current.CancellationToken);
             editor.ViewportAddress = "0x3";
             editor.GoToCommand.Execute(null);
-            Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", "0x3", "0x0", 3), editor.EditorStatus);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", "0x3", "0x0", 3, "source.bin"), editor.EditorStatus);
             Assert.Equal(editor.EditorStatus.Split('\n')[0], editor.EditorStatusHeadline);
             editor.ViewportAddress = "bad";
             editor.GoToCommand.Execute(null);
-            Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", "0xBAD", "0x0", 3), editor.EditorStatus);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", "0xBAD", "0x0", 3, "source.bin"), editor.EditorStatus);
             editor.BeginByteEditCommand.Execute(0L);
             editor.CommitByteEditCommand.Execute(new HexEditorByteEditRequest(0, "F"));
             Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteDetail", "F"), editor.EditorStatus);
@@ -171,13 +189,16 @@ public sealed class HexEditorMessageTests
             Assert.False(editor.HasEditFeedback);
             Assert.Equal((byte)0x5A, editor.ViewportSnapshot.Rows[0].Cells[1].PrimaryValue);
             await editor.SaveAsAsync(source, TestContext.Current.CancellationToken);
-            Assert.Equal(editor.Text.FormatInvariant("HexEditorSourceReadOnlyDetail", source, source, RawBinaryEditorSession.MaximumDocumentLength), editor.EditorStatus);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorSourceReadOnlyDetail", "source.bin", "source.bin"), editor.EditorStatus);
+            Assert.Equal($"{editor.EditorStatus}\n{source}", editor.EditorStatusTooltip);
             string existing = workspace.Write("existing.bin", [0xFF]);
             await editor.SaveAsAsync(existing, TestContext.Current.CancellationToken);
-            Assert.Equal(editor.Text.FormatInvariant("HexEditorOutputExistsDetail", existing, source, RawBinaryEditorSession.MaximumDocumentLength), editor.EditorStatus);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorOutputExistsDetail", "existing.bin"), editor.EditorStatus);
+            Assert.Equal($"{editor.EditorStatus}\n{existing}", editor.EditorStatusTooltip);
             editor.AsciiSearchText = "absent";
             await editor.FindAsciiCommand.ExecuteAsync(null);
-            Assert.Equal(editor.Text.FormatInvariant("HexEditorAsciiSearchNotFoundDetail", "absent", 3), editor.EditorStatus);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorAsciiSearchNotFoundDetail", "absent", 3, "source.bin"), editor.EditorStatus);
+            Assert.Equal(editor.EditorStatus, editor.EditorStatusTooltip);
             editor.AsciiSearchText = "中文";
             await editor.FindAsciiCommand.ExecuteAsync(null);
             Assert.Equal(editor.Text.HexEditorInvalidAsciiSearchDetail, editor.EditorStatus);
@@ -186,7 +207,7 @@ public sealed class HexEditorMessageTests
             {
                 editor.InsertByteCount = count;
                 editor.ConfirmInsertBytesCommand.Execute(null);
-                Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", count, editor.MaximumInsertByteCount, 3), editor.InsertBytesFeedback);
+                Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", count, editor.MaximumInsertByteCount, 3, "source.bin"), editor.InsertBytesFeedback);
                 Assert.Equal(language == ShellLanguage.English
                     ? "Enter a whole number from 1 to 1,048,576."
                     : "請輸入 1 至 1,048,576 的整數。", editor.InsertBytesFeedback.Split('\n')[2]);
@@ -203,7 +224,7 @@ public sealed class HexEditorMessageTests
             ShellTextResources text = ShellTextResources.For(language);
             string bytes = text.FormatInvariant("HexEditorInvalidBytesDetail", "A5 F");
             Assert.Contains("A5\u00a05A", bytes, StringComparison.Ordinal);
-            string count = text.FormatInvariant("HexEditorInvalidByteCountDetail", 0.5m, 1048576, 64);
+            string count = text.FormatInvariant("HexEditorInvalidByteCountDetail", 0.5m, 1048576, 64, "source.bin");
             Assert.Contains("0.5", count, StringComparison.Ordinal);
             Assert.Contains("1,048,576", count, StringComparison.Ordinal);
             Assert.Contains("64\u00a0", count, StringComparison.Ordinal);
@@ -240,16 +261,23 @@ public sealed class HexEditorMessageTests
                 editor.GoToCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(addressBox.Text, editor.ViewportAddress);
-                Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", addressBox.Text, "0x0", 1), editor.EditorStatus);
+                Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", addressBox.Text, "0x0", 1, "source.bin"), editor.EditorStatus);
                 addressBox.Text = "0x";
                 Dispatcher.UIThread.RunJobs();
                 editor.GoToCommand.Execute(null);
-                Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidAddressValueDetail", addressBox.Text, "0x0", 1), editor.EditorStatus);
+                Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidAddressValueDetail", addressBox.Text, "0x0", 1, "source.bin"), editor.EditorStatus);
+                Assert.StartsWith("source.bin", editor.EditorStatus.Split('\n')[1], StringComparison.Ordinal);
                 Dispatcher.UIThread.RunJobs();
                 TextBlock label = Assert.Single(panel.GetVisualDescendants().OfType<TextBlock>(),
                     label => label.Text == editor.EditorStatusHeadline);
                 Assert.Equal(editor.EditorStatus, ToolTip.GetTip(label));
                 Assert.DoesNotContain('\n', label.Text!);
+                string missing = workspace.PathFor("missing.bin");
+                await editor.LoadAsync(missing, TestContext.Current.CancellationToken);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(editor.Text.FormatInvariant("HexEditorOpenFailedDetail", "missing.bin"), editor.EditorStatus);
+                Assert.Equal(editor.EditorStatusHeadline, label.Text);
+                Assert.Equal($"{editor.EditorStatus}\n{missing}", ToolTip.GetTip(label));
             }
             finally
             {

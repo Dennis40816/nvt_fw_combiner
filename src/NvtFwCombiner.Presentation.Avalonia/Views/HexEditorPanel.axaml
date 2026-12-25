@@ -139,7 +139,7 @@
               Classes="captionText"
               Text="{Binding EditorStatusHeadline}"
               TextTrimming="CharacterEllipsis"
-              ToolTip.Tip="{Binding EditorStatus}" />
+              ToolTip.Tip="{Binding EditorStatusTooltip}" />
           <Grid Grid.Column="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace4}">
             <TextBox
                 x:Name="AsciiSearchTextBox"
