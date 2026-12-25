@@ -1484,9 +1484,9 @@ public sealed partial class VersionManagementSettingsTests
 
     /// <summary>The version page reports a changed or unavailable state in the selected language.</summary>
     [AvaloniaTheory]
-    [InlineData("English")]
-    [InlineData("Traditional Chinese")]
-    public async Task ActivationPreparationShowsTheLocalizedStateRefusal(string language)
+    [InlineData("English", "Version activation could not be prepared.\nOpen Settings → Version before trying again.")]
+    [InlineData("Traditional Chinese", "無法準備啟用版本。\n請先開啟設定 → 版本，再重試。")]
+    public async Task ActivationPreparationShowsTheLocalizedStateRefusal(string language, string expected)
     {
         var experience = new RecordingVersionExperience(Snapshot(false)) { FailActivationPreparation = true };
         MainWindowViewModel shell = MainWindow.CreateStartupViewModel(
@@ -1499,9 +1499,8 @@ public sealed partial class VersionManagementSettingsTests
         shell.Settings.RequestVersionPrimaryActionCommand.Execute(installed);
         await shell.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
-        ShellTextResources text = ShellTextResources.For(ShellTextResources.LanguageFromPreference(language));
-        Assert.Equal(text.Get("VersionActivationUnavailable"), shell.Settings.VersionOperationStatus);
-        Assert.Contains($"{text.Get("SettingsPreviewTitle")} → {text.Get("VersionLabel")}",
+        Assert.Equal(expected, shell.Settings.VersionOperationStatus);
+        Assert.Contains($"{shell.Text.Get("SettingsPreviewTitle")} → {shell.Text.Get("VersionLabel")}",
             shell.Settings.VersionOperationStatus, StringComparison.Ordinal);
     }
 

@@ -245,7 +245,7 @@
           <ItemsControl ItemTemplate="{StaticResource SettingsVersionRowTemplate}" ItemsSource="{Binding Settings.VersionRows}" />
         </StackPanel>
       </Border>
-      <TextBlock HorizontalAlignment="Right" Classes="captionText versionCaption" Text="{Binding Settings.InventorySummary}" />
+      <TextBlock HorizontalAlignment="Right" Classes="captionText versionCaption" Text="{Binding Settings.InventorySummary}" TextWrapping="Wrap" />
     </StackPanel>
 
     <Border Classes="statusNotice error" IsVisible="{Binding Settings.IsVersionConfirmationOpen}">

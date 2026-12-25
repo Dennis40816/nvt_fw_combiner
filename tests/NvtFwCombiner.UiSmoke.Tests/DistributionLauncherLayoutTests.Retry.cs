@@ -1,4 +1,5 @@
 using System.Reflection;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
@@ -89,18 +90,30 @@ public sealed partial class DistributionLauncherLayoutTests
         using LauncherWindow window = new(
             new ManagedDistributionLauncherHostResult(null, setup, null, ManagedDistributionPayloadIssue.None),
             chosenRoot, static _ => { });
+        UseLauncherStyles(window);
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
 
         window.Show();
         Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
 
         Button primary = window.FindControl<Button>("PrimaryButton")!;
         Assert.Equal("Check again", primary.Content);
         Assert.True(primary.IsEnabled);
         Assert.True(window.FindControl<Button>("EditLocationButton")!.IsEnabled);
         Assert.Equal(chosenRoot, window.FindControl<TextBlock>("InstallLocationText")!.Text);
+        TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
         Assert.Equal(
-            "This location is in use. To recover an unfinished setup, copy this Launcher next to the NvtFwCombiner folder and open it there.",
-            window.FindControl<TextBlock>("OutcomeText")!.Text);
+            "This location is in use. Choose another location. To finish an earlier setup here, copy this Launcher next to the NvtFwCombiner folder and open it there.",
+            outcome.Text);
+        Assert.Equal(new Size(window.MinWidth, window.MinHeight), window.ClientSize);
+        Assert.True(outcome.IsEffectivelyVisible);
+        Assert.InRange(outcome.TextLayout.Width, 1, outcome.Bounds.Width + 0.5);
+        Assert.InRange(outcome.TextLayout.Height, 1, outcome.Bounds.Height + 0.5);
+        AssertNoSetupProgressOverlap(window.FindControl<Grid>("SetupPanel")!, outcome, window);
+        Assert.True(outcome.Bounds.Right <= window.FindControl<Button>("CancelButton")!.Bounds.Left);
+        Assert.True(outcome.TranslatePoint(default, window)!.Value.Y + outcome.Bounds.Height <= window.ClientSize.Height);
         Assert.False(window.FindControl<Border>("VerifiedBadge")!.IsVisible);
         primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();

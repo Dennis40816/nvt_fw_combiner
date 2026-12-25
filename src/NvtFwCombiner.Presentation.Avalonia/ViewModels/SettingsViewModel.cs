@@ -127,7 +127,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected), nameof(IsToolchainSelected), nameof(IsConfigSelected))]
     [NotifyPropertyChangedFor(nameof(IsScriptsSelected), nameof(IsInterpretersSelected), nameof(IsScriptSectionSelected))]
     [NotifyPropertyChangedFor(nameof(IsSupportMatrixOpen))]
-    public partial SettingsSection SelectedSection { get; internal set; }
+    public partial SettingsSection SelectedSection { get; private set; }
 
     public bool IsOverviewSelected => SelectedSection == SettingsSection.Overview;
 
@@ -202,6 +202,11 @@ internal sealed partial class SettingsViewModel : ObservableObject
     }
 
     internal Action<string, Exception> ReportUiFailure { get; set; } = static (_, _) => { };
+
+    internal void SelectDiscoveredVersion()
+    {
+        SelectedSection = SettingsSection.Version;
+    }
 
     [RelayCommand]
     private void SelectSection(SettingsSection section)

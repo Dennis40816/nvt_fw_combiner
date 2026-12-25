@@ -84,19 +84,25 @@ internal sealed partial class MainWindowViewModel
 
     private void OpenSettings()
     {
-        if (!IsFreeOfBlockingSurface)
-        {
-            return;
-        }
+        ShowSettings(() => Settings.SelectSectionCommand.Execute(
+            Settings.IsVersionConfirmationOpen || Settings.HasRetentionReview
+                ? SettingsSection.Version
+                : SettingsSection.Preferences));
+    }
+
+    internal void OpenDiscoveredVersion()
+    {
+        ShowSettings(Settings.SelectDiscoveredVersion);
+    }
+
+    private void ShowSettings(Action selectSection)
+    {
+        if (!IsFreeOfBlockingSurface) { return; }
 
         _deferredState.EnsureSettings(RefreshSettingsState);
-        Settings.SelectedSection = Settings.IsVersionConfirmationOpen || Settings.HasRetentionReview
-            ? SettingsSection.Version
-            : SettingsSection.Preferences;
+        selectSection();
         IsSettingsModalOpen = true;
-        RecordDebugActivity(
-            SystemActivityCodes.SettingsOpened,
-            SystemActivityCategory.Navigation,
+        RecordDebugActivity(SystemActivityCodes.SettingsOpened, SystemActivityCategory.Navigation,
             Settings.SelectedSection.ToString());
     }
 

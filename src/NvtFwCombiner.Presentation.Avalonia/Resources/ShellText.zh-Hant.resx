@@ -4224,7 +4224,7 @@ Runtime 選擇已儲存。
     <value> · {0} 個需要復原</value>
   </data>
   <data name="VersionOpenOtherLauncher" xml:space="preserve">
-    <value>請從另一個安裝資料夾開啟啟動器來管理版本。</value>
+    <value>版本設定屬於另一個資料夾的程式。請改開那一份程式；如果它是安裝版，請開它的啟動器。</value>
   </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>檢查、安裝及切換已驗證的應用程式版本。</value>

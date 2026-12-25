@@ -35,7 +35,7 @@ public sealed partial class VersionManagementSettingsTests
     [Theory]
     [InlineData(VersionManagerStateLoadIssue.Invalid, "Inventory unavailable")]
     [InlineData(VersionManagerStateLoadIssue.Unavailable, "Inventory unavailable")]
-    [InlineData(VersionManagerStateLoadIssue.ManagedRootMismatch, "Open the Launcher in the other installation folder to manage versions.")]
+    [InlineData(VersionManagerStateLoadIssue.ManagedRootMismatch, "Version settings belong to a copy in another folder. Run that copy, or its Launcher if it was installed.")]
     public void UnusableStateDoesNotProjectStaleVersionActionsOrPrompt(
         VersionManagerStateLoadIssue stateIssue, string expectedSummary)
     {

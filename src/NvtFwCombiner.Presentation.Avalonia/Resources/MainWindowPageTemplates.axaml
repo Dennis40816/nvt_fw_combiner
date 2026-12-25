@@ -144,17 +144,17 @@
           <TextBlock VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap" />
         </StackPanel>
         <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="technicalCaption versionRowPublished" Text="{Binding PublishedLabel}" />
-        <Button
-            Grid.Column="3"
-            MinWidth="88"
-            VerticalAlignment="Center"
-            AutomationProperties.Name="{Binding PrimaryActionLabel}"
-            Classes="semanticAction secondary"
-            Command="{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}"
-            CommandParameter="{Binding}"
-            Content="{Binding PrimaryActionLabel}"
-            IsVisible="{Binding PrimaryActionLabel, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
-            IsEnabled="{Binding HasPrimaryAction}" />
+        <Panel Grid.Column="3" MinWidth="88">
+          <Button
+              VerticalAlignment="Center"
+              AutomationProperties.Name="{Binding PrimaryActionLabel}"
+              Classes="semanticAction secondary"
+              Command="{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}"
+              CommandParameter="{Binding}"
+              Content="{Binding PrimaryActionLabel}"
+              IsVisible="{Binding PrimaryActionLabel, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+              IsEnabled="{Binding HasPrimaryAction}" />
+        </Panel>
         <Button
             Grid.Column="4"
             MinHeight="32"

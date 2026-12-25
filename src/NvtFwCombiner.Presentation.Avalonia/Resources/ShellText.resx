@@ -4224,7 +4224,7 @@ Open Settings → Version before trying again.</value>
     <value> · {0} need recovery</value>
   </data>
   <data name="VersionOpenOtherLauncher" xml:space="preserve">
-    <value>Open the Launcher in the other installation folder to manage versions.</value>
+    <value>Version settings belong to a copy in another folder. Run that copy, or its Launcher if it was installed.</value>
   </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>Check, install, and switch verified application versions.</value>

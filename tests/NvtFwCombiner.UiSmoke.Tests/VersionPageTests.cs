@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -17,8 +18,10 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed class VersionPageTests
 {
     /// <summary>An active Launcher blocks deletion even for an older application version.</summary>
-    [Fact]
-    public async Task LauncherOwnerExplainsWhyDeletionIsBlocked()
+    [Theory]
+    [InlineData("English", "The Launcher still needs this version.\nReopen NVT FW Combiner through the Launcher.")]
+    [InlineData("Traditional Chinese", "啟動器仍需要這個版本。\n請透過啟動器重新開啟 NVT FW Combiner。")]
+    public async Task LauncherOwnerExplainsWhyDeletionIsBlocked(string language, string expected)
     {
         VersionManagementSnapshot initial = Snapshot(retentionReviewDue: true);
         var experience = new RecordingVersionExperience(initial)
@@ -27,15 +30,15 @@ public sealed class VersionPageTests
                 VersionDeleteOperationIssue.PolicyBlocked, null, initial),
         };
         SettingsViewModel settings = MainWindow.CreateStartupViewModel(
-            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default).Settings;
+            PresentationTestHost.CreateServices("0.10.5", experience),
+            ShellPreferenceSnapshot.Default with { Language = language }).Settings;
         settings.ApplyVersionSnapshot(initial);
         settings.RequestDeleteVersionCommand.Execute(Assert.Single(settings.VersionRows, row => row.VersionLabel == "0.10.3"));
 
         await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
         Assert.False(settings.IsVersionConfirmationOpen);
-        Assert.Equal("The Launcher still needs this version.\nReopen NVT FW Combiner through the Launcher.",
-            settings.VersionOperationStatus);
+        Assert.Equal(expected, settings.VersionOperationStatus);
         Assert.Contains(settings.VersionRows, row => row.VersionLabel == "0.10.3");
         Assert.DoesNotContain("Delete any", settings.RetentionReviewMessage, StringComparison.Ordinal);
     }
@@ -104,6 +107,36 @@ public sealed class VersionPageTests
         Assert.Equal(3, experience.Checks);
     }
 
+    /// <summary>Reopening Settings from the gear with a reminder due runs one manual check.</summary>
+    [AvaloniaFact]
+    public async Task GearReopensVersionWithOneManualCheckWhenRetentionIsDue()
+    {
+        VersionManagementSnapshot initial = Snapshot(retentionReviewDue: true, updateSource: @"C:\updates");
+        var experience = new RecordingVersionExperience(AutomaticUpdate(initial) with { ShouldPromptForUpdate = false })
+        {
+            AutomaticCheckResult = initial,
+        };
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        window.Show();
+        await window.StartupWork;
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        Assert.True(shell.Settings.HasRetentionReview);
+        Assert.Null(shell.Settings.VerifiedCandidateRow);
+        Assert.Equal(1, experience.Checks);
+        shell.CloseSettingsCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        HexEditorDiscardConfirmationTests.Press(window, window.FindControl<Button>("SettingsUtilityButton")!);
+        await shell.Settings.WhenOperationsIdleAsync();
+
+        Assert.True(shell.IsSettingsModalOpen);
+        Assert.True(shell.Settings.IsVersionSelected);
+        Assert.Equal(2, experience.Checks);
+        Assert.Equal("0.10.6", shell.Settings.VerifiedCandidateRow!.VersionLabel);
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
     /// <summary>Check now keeps consent tied to the selected version and drops it when the package disappears.</summary>
     [Theory]
     [InlineData("0.10.7")]
@@ -131,8 +164,15 @@ public sealed class VersionPageTests
     }
 
     /// <summary>A failed final save leaves installation and deletion unconfirmed until Version is reopened.</summary>
-    [Fact]
-    public async Task UnconfirmedChangesPointToSettingsVersionBeforeRetry()
+    [Theory]
+    [InlineData("English",
+        "Installation could not be confirmed.\nOpen Settings → Version before trying again.",
+        "Deletion could not be confirmed.\nOpen Settings → Version before trying again.")]
+    [InlineData("Traditional Chinese",
+        "無法確認安裝是否完成。\n請先開啟設定 → 版本，再重試。",
+        "無法確認是否已刪除版本。\n請先開啟設定 → 版本，再重試。")]
+    public async Task UnconfirmedChangesPointToSettingsVersionBeforeRetry(
+        string language, string expectedInstall, string expectedDelete)
     {
         VersionManagementSnapshot initial = AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false };
         var experience = new RecordingVersionExperience(initial)
@@ -142,20 +182,19 @@ public sealed class VersionPageTests
                 ManagedVersionDeleteIssue.None, initial),
         };
         SettingsViewModel settings = MainWindow.CreateStartupViewModel(
-            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default).Settings;
+            PresentationTestHost.CreateServices("0.10.5", experience),
+            ShellPreferenceSnapshot.Default with { Language = language }).Settings;
         settings.ApplyVersionSnapshot(initial);
 
         settings.RequestVersionPrimaryActionCommand.Execute(settings.VerifiedCandidateRow);
         await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
-        Assert.Equal("Installation could not be confirmed.\nOpen Settings → Version before trying again.",
-            settings.VersionOperationStatus);
+        Assert.Equal(expectedInstall, settings.VersionOperationStatus);
         Assert.Empty(experience.Activations);
         settings.RequestDeleteVersionCommand.Execute(Assert.Single(settings.VersionRows, row => row.VersionLabel == "0.10.3"));
         await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
-        Assert.Equal("Deletion could not be confirmed.\nOpen Settings → Version before trying again.",
-            settings.VersionOperationStatus);
+        Assert.Equal(expectedDelete, settings.VersionOperationStatus);
         Assert.Single(experience.Installations);
         Assert.Equal([false], experience.DeleteConfirmations);
     }
@@ -195,9 +234,14 @@ public sealed class VersionPageTests
         await ReportControlTestHost.CloseAndFlushAsync(window);
     }
 
-    /// <summary>A portable copy directs users to the other installation without offering repairs or mutations.</summary>
-    [Fact]
-    public async Task PortableCopyPointsToTheOtherLauncher()
+    /// <summary>A portable copy points to the folder that owns the settings without assuming a Launcher exists.</summary>
+    [Theory]
+    [InlineData("English", "Managed elsewhere",
+        "Version settings belong to a copy in another folder. Run that copy, or its Launcher if it was installed.")]
+    [InlineData("Traditional Chinese", "由另一份程式管理",
+        "版本設定屬於另一個資料夾的程式。請改開那一份程式；如果它是安裝版，請開它的啟動器。")]
+    public async Task PortableCopyPointsToTheCopyThatOwnsVersionSettings(
+        string language, string expectedStatus, string expectedSummary)
     {
         var experience = new RecordingVersionExperience(Snapshot(false) with
         {
@@ -206,12 +250,13 @@ public sealed class VersionPageTests
             Inventory = ManagedVersionInventory.Create([]),
         });
         SettingsViewModel settings = MainWindow.CreateStartupViewModel(
-            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default).Settings;
+            PresentationTestHost.CreateServices("0.10.5", experience),
+            ShellPreferenceSnapshot.Default with { Language = language }).Settings;
 
         await settings.RefreshVersionAsync(isAutomatic: false);
 
-        Assert.Equal("Managed elsewhere", settings.CurrentStatusLabel);
-        Assert.Equal("Open the Launcher in the other installation folder to manage versions.", settings.InventorySummary);
+        Assert.Equal(expectedStatus, settings.CurrentStatusLabel);
+        Assert.Equal(expectedSummary, settings.InventorySummary);
         Assert.Empty(settings.VersionRows);
         Assert.Empty(experience.Installations);
         Assert.Empty(experience.DeleteConfirmations);
@@ -219,16 +264,21 @@ public sealed class VersionPageTests
         Assert.Equal(0, experience.Checks);
     }
 
-    /// <summary>After rollback only the active row shows Current and the failed version has no switch button.</summary>
+    /// <summary>After rollback the failed row stays aligned without a second Current button.</summary>
     [AvaloniaFact]
     public async Task FailedActivationDoesNotDisplayASecondCurrentButton()
     {
-        VersionManagementSnapshot initial = Snapshot(false);
+        VersionManagementSnapshot initial = Snapshot(false, @"C:\updates");
         ManagedAppVersion failed = ManagedAppVersion.Parse("0.10.3");
         var inventory = ManagedVersionInventory.Create(initial.Inventory.Versions.Select(row => row.Version == failed
             ? row with { Integrity = ManagedVersionIntegrity.Damaged, DamageReason = ManagedVersionDamageReason.FailedActivation }
             : row));
-        var experience = new RecordingVersionExperience(initial with { Inventory = inventory });
+        var experience = new RecordingVersionExperience(initial with
+        {
+            Inventory = inventory,
+            Catalog = UpdateCatalogFixtures.Catalog([CatalogVersion("0.10.5"), CatalogVersion("0.10.3")]),
+            SourceStatus = VersionSourceStatus.Connected,
+        });
         using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
             PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
         window.Show();
@@ -246,9 +296,20 @@ public sealed class VersionPageTests
         Button[] buttons = [.. window.GetVisualDescendants().OfType<Button>().Where(button =>
             button.Command == shell.Settings.RequestVersionPrimaryActionCommand && button.DataContext is SettingsVersionRowViewModel)];
         Button current = Assert.Single(buttons, button => button.IsEffectivelyVisible && button.Content is "Current");
-        Assert.True(Assert.IsType<SettingsVersionRowViewModel>(current.DataContext).IsActive);
+        SettingsVersionRowViewModel active = Assert.IsType<SettingsVersionRowViewModel>(current.DataContext);
+        Assert.True(active.IsActive);
         Assert.False(current.IsEnabled);
         Assert.False(Assert.Single(buttons, button => ReferenceEquals(button.DataContext, damaged)).IsVisible);
+
+        double Left(SettingsVersionRowViewModel row, string column)
+        {
+            TextBlock cell = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), block =>
+                ReferenceEquals(block.DataContext, row) && block.Classes.Contains(column) && block.IsEffectivelyVisible);
+            return cell.TranslatePoint(default, window)!.Value.X;
+        }
+
+        Assert.Equal(Left(active, "versionRowStatus"), Left(damaged, "versionRowStatus"), 0.5);
+        Assert.Equal(Left(active, "versionRowPublished"), Left(damaged, "versionRowPublished"), 0.5);
         await ReportControlTestHost.CloseAndFlushAsync(window);
     }
 }

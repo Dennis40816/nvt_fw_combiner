@@ -106,6 +106,8 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         PrimaryButton.IsEnabled = true;
         EditLocationButton.IsEnabled = true;
         VerifiedBadge.IsVisible = prepared.IsReady;
+        bool locationInUse = prepared.Outcome == ManagedFirstInstallationOutcome.RecoveryRequired;
+        SetupBenefitsPanel.IsVisible = !locationInUse;
         if (prepared.IsReady)
         {
             VersionText.Text = prepared.Plan!.Candidate.Package.Version.ToString();
@@ -116,8 +118,8 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         {
             VersionText.Text = "Unavailable";
             SourceStatusText.Text = "●  Update source not ready";
-            OutcomeText.Text = prepared.Outcome == ManagedFirstInstallationOutcome.RecoveryRequired
-                ? "This location is in use. To recover an unfinished setup, copy this Launcher next to the NvtFwCombiner folder and open it there."
+            OutcomeText.Text = locationInUse
+                ? "This location is in use. Choose another location. To finish an earlier setup here, copy this Launcher next to the NvtFwCombiner folder and open it there."
                 : Describe(prepared.Outcome);
         }
     }
