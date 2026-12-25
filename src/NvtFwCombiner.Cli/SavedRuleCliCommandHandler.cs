@@ -79,7 +79,7 @@ internal static partial class SavedRuleCliCommandHandler
         foreach (GeneralMappingDraftRow row in draft.Rows)
         {
             await output.WriteLineAsync(
-                    $"  {row.MappingId}: {row.Source.Reference} {AuthoringByteRangeCodec.FormatRange(row.SourceRange)} -> {row.TargetAddressSpaceId} {AuthoringByteRangeCodec.FormatRange(row.TargetRange)}")
+                    $"  {row.MappingId}: {row.SourceReference} {AuthoringByteRangeCodec.FormatRange(row.SourceRange)} -> {CompositionAddressSpaceIds.OutputImage} {AuthoringByteRangeCodec.FormatRange(row.TargetRange)}")
                 .ConfigureAwait(false);
         }
 
@@ -87,7 +87,7 @@ internal static partial class SavedRuleCliCommandHandler
         foreach (GeneralMappingDraftRow row in draft.Rows)
         {
             string fragment = string.Create(CultureInfo.InvariantCulture,
-                $"--mapping 0x{row.SourceRange.Start:X}+0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>");
+                $"--mapping 0x{row.SourceRange.Start:X}+0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.SourceReference}>");
             await output.WriteLineAsync($"  {fragment}").ConfigureAwait(false);
         }
     }

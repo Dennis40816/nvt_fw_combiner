@@ -172,7 +172,7 @@ internal static partial class MergeIssueText
         GeneralResourceLimits? limits = admission.EffectiveLimits;
         GeneralMappingDraftRow? row = admission.Draft.Rows.FirstOrDefault(candidate => issue.MappingIds.Contains(candidate.MappingId));
         GeneralInputResource? resource = admission.InputResources.FirstOrDefault(input => input.SlotId == issue.SlotId);
-        string name = row is null ? Names(issue.MappingIds) : Names([row.MappingId]) + " · " + Path.GetFileName(row.Source.Reference);
+        string name = row is null ? Names(issue.MappingIds) : Names([row.MappingId]) + " · " + Path.GetFileName(row.SourceReference);
         string? fact = issue.Code switch
         {
             GeneralAuthoringIssueCodes.MappingCountExceeded when limits is not null =>

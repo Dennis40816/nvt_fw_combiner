@@ -1107,13 +1107,10 @@ public sealed partial class RunAndHexEditorTests
             [mapping],
             out GeneralMappingDraftState? mappingsDraft,
             out _));
-        Assert.True(GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(
-            "0x10",
-            outputFillByte: null,
-            out GeneralMergeInitializer? initializer));
-        GeneralMergeDraftState draft = GeneralMergeAuthoringUseCase.CreateDraft(
-            initializer!,
-            mappingsDraft!);
+        Assert.True(new GeneralMergeInitializerInput("0x10").TryResolve(
+            out GeneralMergeOutputInitializer? initializer, out _));
+        Assert.NotNull(initializer);
+        GeneralMergeDraftState draft = new(initializer, mappingsDraft!);
         var session = new AuthoringSessionState(
             ExperienceIds.GeneralMerge);
         GeneralAuthoringSessionPreparation prepared =

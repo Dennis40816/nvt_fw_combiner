@@ -3,6 +3,7 @@
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -37,9 +38,9 @@ public sealed partial class IcRuleRouteComparisonTests
                     "source-1", new ByteRange(0x740, 1), CompositionAddressSpaceIds.OutputImage,
                     new ByteRange(capacity - 1, 1), OverlapPolicy.Reject, 1, "User final-byte mapping"),
             ];
-            BuiltInGeneralMergeContractRequest request = new(Comparison.RouteIdentity(routeId).IcId,
-                new GeneralMergeOutputInitializer(capacity, fillByte),
-                [new AddressSpace("source-1", source.Length, AddressSpaceMutability.Immutable)], [.. mappings]);
+            string icId = Comparison.RouteIdentity(routeId).IcId;
+            V2LogicalOutputCompileRequest request = new(new GeneralMergeOutputInitializer(capacity, fillByte),
+                [new V2ExplicitMappingInputBinding("source-1", "source", source.Length)], mappings);
             byte[] expected = [.. Enumerable.Repeat(fillByte, capacity)];
             source.AsSpan(0x10, 0x400).CopyTo(expected.AsSpan(0, 0x400));
             source.AsSpan(0x420, 0x200).CopyTo(expected.AsSpan(0x7000, 0x200));
@@ -48,7 +49,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             JsonObject stored = StoredGeneralMergeExpectations.Get(nameof(GeneralMergeHeaderAndLastBytePublicHostsMatchV2),
                 $"route={routeId};fill={fillByte}");
-            CompiledComposition compiled = Comparison.Products.DynamicSource.CompileLogicalOutput(request).Require();
+            CompiledComposition compiled = Comparison.Products.DynamicSource.CompileLogicalOutput(icId, request).Require();
             CompositionExecutionResult actual = CompositionEngine.Execute(compiled.Plan,
                 new CompositionExecutionInput(new Dictionary<string, byte[]>(StringComparer.Ordinal) { ["source-1"] = source }));
 
@@ -65,7 +66,7 @@ public sealed partial class IcRuleRouteComparisonTests
             GoldenAssert.AssertEqualsGolden(original, source);
             StoredGeneralMergeExpectations.Equal(stored, "rulePlanFingerprint", CompiledComposition.FingerprintRulePlan(compiled.Plan));
             StoredGeneralMergeExpectations.Equal(stored, "eligibility", compiled.Eligibility.ToString());
-            StoredGeneralMergeExpectations.Equal(stored, "icId", request.IcId);
+            StoredGeneralMergeExpectations.Equal(stored, "icId", icId);
             StoredGeneralMergeExpectations.Equal(stored, "operationCount", compiled.Plan.OrderedOperations.Count);
             StoredGeneralMergeExpectations.Equal(stored, "validationRequirementCount", compiled.V2Details.Provenance.ValidationRequirements.Count);
             StoredGeneralMergeExpectations.Equal(stored, "engineStatus", actual.Status.ToString());
@@ -76,7 +77,7 @@ public sealed partial class IcRuleRouteComparisonTests
             });
             StoredGeneralMergeExpectations.Equal(stored, "engineMutations", actual.Mutations);
 
-            await Comparison.AssertGeneralMergeWriteHostsEqualAsync(request, source, expected, stored);
+            await Comparison.AssertGeneralMergeWriteHostsEqualAsync(icId, request, source, expected, stored);
         }
     }
 }

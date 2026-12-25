@@ -184,16 +184,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         try
         {
             rows.Add(new GeneralMappingDraftRow(
-                fragmentId,
-                ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(slotId),
-                sourceRange,
-                CompositionAddressSpaceIds.OutputImage,
-                targetRange,
-                OverlapPolicy.Reject,
-                alignment: 1,
-                reason,
-                GeneralMergeIds.OutputRegionId,
+                fragmentId, slotId, sourceRange, targetRange, alignment: 1, reason,
                 OperationProvenance.SavedRule(ruleId, ruleVersion),
                 GeneralMappingFileRangePreset.SourceSlice));
         }

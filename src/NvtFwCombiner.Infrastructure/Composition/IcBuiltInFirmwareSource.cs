@@ -7,6 +7,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -51,7 +52,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
     }
 
     public BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> ReadGeneralMergeContracts(
-        BuiltInGeneralMergeContractRequest request)
+        string icId, V2LogicalOutputCompileRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
@@ -63,13 +64,13 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
         // Publication remains the existing policy owner's declared fact. In
         // particular, a logical IC layout does not create a General Merge route.
         if (!_policy.Value.Routes.Any(route =>
-            route.Identity.IcId == request.IcId && route.Identity.WorkflowId == ExperienceIds.GeneralMerge))
+            route.Identity.IcId == icId && route.Identity.WorkflowId == ExperienceIds.GeneralMerge))
         {
             return Missing<BuiltInGeneralMergeContractComponents>("GeneralMerge.RoutePublication");
         }
 
         IcPublishedRoute[] declarations = [.. catalog.PublishedRoutes.Where(route =>
-            route.Publication.Axes.IcId == request.IcId && route.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge)];
+            route.Publication.Axes.IcId == icId && route.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge)];
         if (declarations.Length != 1 || declarations[0].Publication.Selections.Length != 1 ||
             !declarations[0].RequestFacts.Contains("setting.requested-output-length", StringComparer.Ordinal))
         {
@@ -77,11 +78,11 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
         }
         IcCatalogSelectionDeclaration declaration = declarations[0].Publication.Selections[0];
         ImmutableDictionary<string, IcFactValue> facts = declaration.Facts.RemoveRange(declarations[0].RequestFacts)
-            .SetItem("setting.requested-fill-byte", IcFactValue.Integer(request.Initializer.FillByte))
+            .SetItem("setting.requested-fill-byte", IcFactValue.Integer(request.OutputInitializer.FillByte))
             .SetItem("setting.requested-output-length", IcFactValue.String(
-                "0x" + request.Initializer.Capacity.ToString("X", CultureInfo.InvariantCulture)));
+                "0x" + request.OutputInitializer.Capacity.ToString("X", CultureInfo.InvariantCulture)));
         IcFileResult<IcRuleSelection> selected = IcRuleSelector.Select(
-            catalog, request.IcId, declaration.BindingId, facts);
+            catalog, icId, declaration.BindingId, facts);
         if (selected is IcFileResult<IcRuleSelection>.Failure selectionFailure)
         {
             return Reject(BuiltInFirmwareSourceRefusalKind.SelectionRejected, selectionFailure.Error);
@@ -92,15 +93,15 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
         {
             return Missing<BuiltInGeneralMergeContractComponents>("GeneralMerge.PlanAndSourceMapping");
         }
-        if (selection.Plan.Initial.Fill != request.Initializer.FillByte)
+        if (selection.Plan.Initial.Fill != request.OutputInitializer.FillByte)
         {
             return Missing<BuiltInGeneralMergeContractComponents>("GeneralMerge.Initializer.FillByte");
         }
 
         string slot = selection.Plan.UserMappings[0].Input;
         IcRuleCompileRequest compileRequest = new(
-            [.. request.Sources.Select(source => new IcResolvedInput(source.AddressSpaceId, slot, source.Length))],
-            request.Mappings, []);
+            [.. request.Bindings.Select(binding => new IcResolvedInput(binding.BindingId, slot, binding.ExactLengthBytes))],
+            [.. request.Mappings], []);
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(catalog, selection, compileRequest);
         if (result is IcFileResult<IcCompiledRulePlan>.Failure compileFailure)
         {

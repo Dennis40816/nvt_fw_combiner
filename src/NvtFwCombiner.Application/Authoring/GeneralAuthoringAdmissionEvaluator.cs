@@ -144,10 +144,9 @@ public static class GeneralAuthoringAdmission
             .. draft.Rows
                 .Select(static row => new GeneralOccupancySegment(
                     row.MappingId,
-                    row.TargetAddressSpaceId,
+                    CompositionAddressSpaceIds.OutputImage,
                     row.TargetRange))
-                .OrderBy(static segment => segment.TargetAddressSpaceId, StringComparer.Ordinal)
-                .ThenBy(static segment => segment.TargetRange.Start)
+                .OrderBy(static segment => segment.TargetRange.Start)
                 .ThenBy(static segment => segment.TargetRange.EndExclusive)
                 .ThenBy(static segment => segment.MappingId, StringComparer.Ordinal),
         ];
@@ -226,7 +225,7 @@ public static class GeneralAuthoringAdmission
             }
 
             if (!targetCapacities.TryGetValue(
-                    row.TargetAddressSpaceId,
+                    CompositionAddressSpaceIds.OutputImage,
                     out long targetCapacity) ||
                 targetCapacity < 0 ||
                 row.TargetRange.EndExclusive > targetCapacity)
@@ -234,7 +233,7 @@ public static class GeneralAuthoringAdmission
                 issues.Add(CreateIssue(
                     GeneralAuthoringIssueCodes.TargetOutOfBounds,
                     row.MappingId,
-                    $"Customized Merge mapping '{row.MappingId}' target {AuthoringByteRangeCodec.FormatHalfOpenRange(row.TargetRange)} is outside address space '{row.TargetAddressSpaceId}'.",
+                    $"Customized Merge mapping '{row.MappingId}' target {AuthoringByteRangeCodec.FormatHalfOpenRange(row.TargetRange)} is outside address space '{CompositionAddressSpaceIds.OutputImage}'.",
                     [row.MappingId]));
             }
 
@@ -328,13 +327,6 @@ public static class GeneralAuthoringAdmission
             for (int rightIndex = leftIndex + 1; rightIndex < occupancy.Length; rightIndex++)
             {
                 GeneralOccupancySegment right = occupancy[rightIndex];
-                if (!StringComparer.Ordinal.Equals(
-                        left.TargetAddressSpaceId,
-                        right.TargetAddressSpaceId))
-                {
-                    break;
-                }
-
                 if (right.TargetRange.Start >= left.TargetRange.EndExclusive)
                 {
                     break;

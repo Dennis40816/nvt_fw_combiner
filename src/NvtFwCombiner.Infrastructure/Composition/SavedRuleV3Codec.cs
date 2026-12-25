@@ -235,7 +235,7 @@ internal static class SavedRuleV3Codec
             foreach (GeneralMappingDraftRow row in rule.Layout.Mappings.Rows)
             {
                 writer.WriteStartObject();
-                writer.WriteString("from", row.Source.Reference);
+                writer.WriteString("from", row.SourceReference);
                 writer.WriteString("at", FormatHex(row.SourceRange.Start, 5));
                 writer.WriteString("to", FormatHex(row.TargetRange.Start, 5));
                 writer.WriteString("length", FormatHex(row.TargetRange.Length, 5));

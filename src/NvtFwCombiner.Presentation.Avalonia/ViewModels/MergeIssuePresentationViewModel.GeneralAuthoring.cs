@@ -81,7 +81,7 @@ internal sealed partial class MergeIssuePresentationViewModel
 
     internal void AcceptGeneralDraft(GeneralMergeDraftPreparation? preparation)
     {
-        InitializerCode = preparation?.Initializer.Issue?.Code;
+        InitializerCode = preparation?.InitializerIssue?.Code;
         OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
         OnPropertyChanged(nameof(HasGeneralMergeInitializerIssue));
         SetRuleMessage(null, null);

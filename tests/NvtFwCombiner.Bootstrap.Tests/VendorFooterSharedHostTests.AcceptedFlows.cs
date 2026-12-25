@@ -49,9 +49,8 @@ public sealed partial class VendorFooterSharedHostTests
         byte[] source = [1, 2, 3, 4];
         string path = workspace.Write("source.bin", source);
         GeneralMappingDraftState mappings = new([
-            new GeneralMappingDraftRow("copy", ExplicitMappingOperationKind.CopyRange, GeneralMappingSource.File(path),
-                new ByteRange(0, 4), CompositionAddressSpaceIds.OutputImage, new ByteRange(3, 4),
-                OverlapPolicy.Reject, 1, "Accepted General mapping.")]);
+            new GeneralMappingDraftRow("copy", path,
+                new ByteRange(0, 4), new ByteRange(3, 4), 1, "Accepted General mapping.")]);
         GeneralAuthoringSessionPreparation preparation = await host.GeneralAuthoring.PrepareMergeSessionAsync(
             new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(16), mappings), TestContext.Current.CancellationToken);

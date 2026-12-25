@@ -320,7 +320,8 @@ public sealed class GeneralSelectedFileContentTests
         Assert.Equal(
             GeneralMappingFileRangePreset.SourceSlice,
             sourceSlice.FileRangePreset);
-        Assert.Equal(fromStart.OperationKind, sourceSlice.OperationKind);
+        Assert.Equal(fromStart.ToGeneralMergeMapping(0, "input").OperationKind,
+            sourceSlice.ToGeneralMergeMapping(0, "input").OperationKind);
         Assert.Equal(fromStart.TargetRange, sourceSlice.TargetRange);
         Assert.Equal(fromStart.SourceRange.Length, sourceSlice.SourceRange.Length);
     }
@@ -333,12 +334,9 @@ public sealed class GeneralSelectedFileContentTests
     {
         return new GeneralMappingDraftRow(
             mappingId,
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File(@"C:\firmware\source.bin"),
+            @"C:\firmware\source.bin",
             new ByteRange(sourceStart, length),
-            CompositionAddressSpaceIds.OutputImage,
             new ByteRange(targetStart, length),
-            OverlapPolicy.Reject,
             alignment: 1,
             "Copy selected Customized Merge file.");
     }

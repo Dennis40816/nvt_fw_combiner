@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -152,11 +153,11 @@ public sealed partial class IcRuleOutputBytesTests
             bytes.Add(source, inputs.Bytes[name]);
             boundPaths.Add(source, inputs.Paths[name]);
         }
-        BuiltInGeneralMergeContractRequest request = new(identity.IcId, new GeneralMergeOutputInitializer(recipe.GetProperty("size").GetInt64(),
-            recipe.GetProperty("fill").GetByte()),
-            [.. bytes.Select(static pair => new AddressSpace(pair.Key, pair.Value.LongLength, AddressSpaceMutability.Immutable))], [.. mappings]);
+        V2LogicalOutputCompileRequest request = new(
+            new GeneralMergeOutputInitializer(recipe.GetProperty("size").GetInt64(), recipe.GetProperty("fill").GetByte()),
+            bytes.Select(static pair => new V2ExplicitMappingInputBinding(pair.Key, "source", pair.Value.LongLength)), mappings);
         BuiltInFirmwareSourceResult<CompiledComposition> result = products.GetOrCompile("output-bytes-general", new { identity.IcId, Recipe = recipe.GetRawText() },
-            () => products.DynamicSource.CompileLogicalOutput(request));
+            () => products.DynamicSource.CompileLogicalOutput(identity.IcId, request));
         RequireNoIssues(result.GetIssues(), NotRunReason.HostPreparationFailed);
         CompiledComposition composition = result.Require();
         return new PreparedProduct(composition, bytes, boundPaths, null, null, null, null);

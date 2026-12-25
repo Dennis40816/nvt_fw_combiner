@@ -32,14 +32,7 @@ internal partial interface IBuiltInFirmwareSource : IBuiltInProfileAdmissionStat
     BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition> LoadConfigurationFamily();
 
     BuiltInFirmwareSourceResult<IBuiltInProfileAdmissionStatus> ReadAdmissionStatus();
-
-    BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> ReadGeneralMergeContracts(
-        BuiltInGeneralMergeContractRequest request);
 }
-
-internal sealed partial record BuiltInGeneralMergeContractRequest(
-    string IcId, GeneralMergeOutputInitializer Initializer,
-    ImmutableArray<AddressSpace> Sources, ImmutableArray<ExplicitMapping> Mappings);
 
 // Complete values of the covered components, never a compilation or an admission.
 // Naming and provenance are deliberately absent until their owners can project them.

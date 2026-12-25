@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -11,18 +12,16 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Replays the existing header and final-byte request through the IC public Customized Merge host.</summary>
 public sealed partial class IcRuleRouteComparisonTests
 {
-    private async Task AssertGeneralMergeWriteHostsEqualAsync(BuiltInGeneralMergeContractRequest request,
+    private async Task AssertGeneralMergeWriteHostsEqualAsync(string icId, V2LogicalOutputCompileRequest request,
         byte[] source, ReadOnlyMemory<byte> expectedBytes, JsonObject stored)
     {
         using TempWorkspace workspace = TempWorkspace.Create("customized-merge-header-writes");
         string sourcePath = workspace.Write("source.bin", source);
-        GeneralMergeDraftState draft = new(request.Initializer, new GeneralMappingDraftState(
-            [.. request.Mappings.Select(mapping => new GeneralMappingDraftRow(mapping.MappingId,
-                mapping.OperationKind, GeneralMappingSource.File(sourcePath), mapping.SourceRange,
-                mapping.TargetSpaceId, mapping.TargetRange, mapping.OverlapPolicy, mapping.Alignment,
-                mapping.Reason, mapping.TargetRegionId, mapping.Provenance))]));
+        GeneralMergeDraftState draft = new(request.OutputInitializer, new GeneralMappingDraftState(
+            request.Mappings.Select(mapping => new GeneralMappingDraftRow(mapping.MappingId, sourcePath,
+                mapping.SourceRange, mapping.TargetRange, mapping.Alignment, mapping.Reason, mapping.Provenance))));
         CompositionHostServices current = await CtrlRamHostAsync();
-        GeneralAuthoringSessionPreparation actual = await PrepareGeneralMergeWriteHostAsync(current, request.IcId, draft);
+        GeneralAuthoringSessionPreparation actual = await PrepareGeneralMergeWriteHostAsync(current, icId, draft);
         ActiveSessionSnapshot actualSession = Assert.IsType<ActiveSessionSnapshot>(actual.AcceptedSession);
         CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(actual.Readiness);
         CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await current.CompositionExecution.ExecuteAsync(
