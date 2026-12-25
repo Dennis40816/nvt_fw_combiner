@@ -11,7 +11,7 @@ internal sealed partial class ReplacePresentationViewModel
     private long _ctrlRamFirmwareVersionContextGeneration;
     private IReadOnlyList<CtrlRamFirmwareVersionEditorViewModel> _ctrlRamFirmwareVersionObservationEditors = [];
 
-    private CtrlRamFirmwareVersionEditorViewModel? StandardVersionEditor =>
+    public CtrlRamFirmwareVersionEditorViewModel? StandardVersionEditor =>
         _ctrlRamFirmwareVersionObservationEditors is [{ BankId: null } editor] ? editor : null;
 
     public IReadOnlyList<CtrlRamFirmwareVersionEditorViewModel> AbCtrlRamVersionEditors =>
@@ -22,38 +22,12 @@ internal sealed partial class ReplacePresentationViewModel
     public bool IsCtrlRamFirmwareVersionPreserveSelected => !IsCtrlRamFirmwareVersionEditSelected;
     public bool CanEditCtrlRamFirmwareVersion => IsCtrlRamFirmwareVersionModalOpen && StandardVersionEditor?.CanEdit == true;
 
-    public string CtrlRamFirmwareVersionText
-    {
-        get => StandardVersionEditor?.VersionText ?? string.Empty;
-        set
-        {
-            if (StandardVersionEditor is not { } editor || editor.VersionText == value) { return; }
-            editor.VersionText = value;
-            NotifyVersionValidation();
-            OnPropertyChanged();
-        }
-    }
-
-    public string CtrlRamFirmwareSubVersionText
-    {
-        get => StandardVersionEditor?.SubVersionText ?? string.Empty;
-        set
-        {
-            if (StandardVersionEditor is not { } editor || editor.SubVersionText == value) { return; }
-            editor.SubVersionText = value;
-            NotifyVersionValidation();
-            OnPropertyChanged();
-        }
-    }
-
     public string CtrlRamFirmwareVersionCurrentValue =>
         IsCtrlRamFirmwareVersionModalOpen && StandardVersionEditor is { } editor ? editor.CurrentValue : "-- / --";
 
     public string CtrlRamFirmwareVersionMetadataDetail => CanEditCtrlRamFirmwareVersion
         ? Text.CtrlRamFirmwareVersionSourceDetail : Text.CtrlRamFirmwareVersionEditUnavailableDetail;
 
-    public string CtrlRamFirmwareVersionValidationDetail => StandardVersionEditor?.Validation ?? string.Empty;
-    public bool HasCtrlRamFirmwareVersionValidation => StandardVersionEditor?.HasValidation == true;
     public bool CanConfirmCtrlRamFirmwareVersion => IsCtrlRamFirmwareVersionModalLeaseContextCurrent() &&
         (!IsCtrlRamFirmwareVersionEditSelected || CanEditCtrlRamFirmwareVersion);
 
@@ -92,8 +66,7 @@ internal sealed partial class ReplacePresentationViewModel
                     bank.BankId == "a-bank" ? ab.AVersion : ab.BVersion, Text))];
         _ctrlRamFirmwareVersionAcceptedSessionLease = new(
             Volatile.Read(ref _ctrlRamFirmwareVersionContextGeneration), acceptedSession);
-        OnPropertyChanged(nameof(CtrlRamFirmwareVersionText));
-        OnPropertyChanged(nameof(CtrlRamFirmwareSubVersionText));
+        OnPropertyChanged(nameof(StandardVersionEditor));
         NotifyCtrlRamFirmwareVersionState();
         return Task.FromResult(true);
     }
@@ -127,7 +100,6 @@ internal sealed partial class ReplacePresentationViewModel
         {
             if (!editor.TryCreateDraft(out version))
             {
-                if (ab is null) { NotifyVersionValidation(); }
                 return (false, null);
             }
             if (editor.BankId == "a-bank") { aVersion = version; }
@@ -168,7 +140,6 @@ internal sealed partial class ReplacePresentationViewModel
         if (invalidateContext) { NotifyCtrlRamFirmwareVersionState(); }
         else
         {
-            NotifyVersionValidation();
             OnPropertyChanged(nameof(IsCtrlRamFirmwareVersionModalOpen));
             OnPropertyChanged(nameof(CanConfirmCtrlRamFirmwareVersion));
         }
@@ -201,16 +172,9 @@ internal sealed partial class ReplacePresentationViewModel
 
     private void NotifyCtrlRamFirmwareVersionSelection()
     {
-        NotifyVersionValidation();
         OnPropertyChanged(nameof(IsCtrlRamFirmwareVersionEditSelected));
         OnPropertyChanged(nameof(IsCtrlRamFirmwareVersionPreserveSelected));
         OnPropertyChanged(nameof(CanConfirmCtrlRamFirmwareVersion));
-    }
-
-    private void NotifyVersionValidation()
-    {
-        OnPropertyChanged(nameof(CtrlRamFirmwareVersionValidationDetail));
-        OnPropertyChanged(nameof(HasCtrlRamFirmwareVersionValidation));
     }
 
     private readonly record struct CtrlRamFirmwareVersionModalLease(

@@ -1,5 +1,5 @@
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.FlashMaps;
 
@@ -104,7 +104,7 @@ public sealed class TpFlashMapProfile
         string baseShapeEvidence,
         IEnumerable<TpFlashMapRegion> regions,
         string evidence,
-        LegacyCombinerCommonFwVersion? effectiveCommonFwVersion = null,
+        CommonFirmwareVersion? effectiveCommonFwVersion = null,
         bool useDeclaredRegionRanges = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
@@ -135,7 +135,7 @@ public sealed class TpFlashMapProfile
         FullFlashCapacities = Array.AsReadOnly(capacities);
         BaseShapeEvidence = baseShapeEvidence;
         Evidence = evidence;
-        EffectiveCommonFwVersion = effectiveCommonFwVersion ?? LegacyCombinerCommonFwVersion.MinimumSupported;
+        EffectiveCommonFwVersion = effectiveCommonFwVersion ?? CommonFirmwareVersion.MinimumSupported;
         UseDeclaredRegionRanges = useDeclaredRegionRanges;
     }
 
@@ -143,7 +143,7 @@ public sealed class TpFlashMapProfile
     public string IcId { get; }
 
     /// <summary>Inclusive Common FW version at which this map entry takes effect; defaults to 1.0.0.</summary>
-    public LegacyCombinerCommonFwVersion EffectiveCommonFwVersion { get; }
+    public CommonFirmwareVersion EffectiveCommonFwVersion { get; }
 
     /// <summary>TP Overview source section label.</summary>
     public string OverviewSource { get; }

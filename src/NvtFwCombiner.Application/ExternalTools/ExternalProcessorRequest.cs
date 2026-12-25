@@ -15,7 +15,6 @@ public sealed class ExternalProcessorRequest
         ReadOnlyMemory<byte> inputBytes,
         IEnumerable<ByteRange> allowedWriteRanges,
         IcNumberSelection? icNumberSelection = null,
-        IEnumerable<ExternalProcessorStagedSource>? stagedSources = null,
         IEnumerable<ExternalProcessorStagedArtifact>? stagedArtifacts = null,
         int? resolvedIcCount = null,
         ExternalProcessorProtocolPlan? protocolPlan = null)
@@ -51,20 +50,7 @@ public sealed class ExternalProcessorRequest
         ProtocolPlan = protocolPlan;
         InputBytes = inputBytes.ToArray();
         AllowedWriteRanges = [.. allowedWriteRanges.OrderBy(range => range.Start).ThenBy(range => range.Length)];
-        StagedSources = [
-            .. (stagedSources ?? [])
-                .OrderBy(source => source.FirmwareRange.Start)
-                .ThenBy(source => source.FirmwareRange.Length),
-        ];
         ExternalProcessorStagedArtifact[] artifacts = [.. stagedArtifacts ?? []];
-        foreach (ExternalProcessorStagedSource source in StagedSources)
-        {
-            if (source.FirmwareRange.EndExclusive > inputBytes.Length)
-            {
-                throw new ArgumentException("External processor staged source range is outside the input image.", nameof(stagedSources));
-            }
-        }
-
         if (artifacts.Any(static artifact => artifact is null) ||
             artifacts.Select(static artifact => artifact.ArtifactId).Distinct(StringComparer.Ordinal).Count() !=
             artifacts.Length)
@@ -91,9 +77,6 @@ public sealed class ExternalProcessorRequest
 
     /// <summary>Declared byte ranges the external processor may change.</summary>
     public IReadOnlyList<ByteRange> AllowedWriteRanges { get; }
-
-    /// <summary>Optional source bytes staged for the processor without pre-writing them into <see cref="InputBytes"/>.</summary>
-    public IReadOnlyList<ExternalProcessorStagedSource> StagedSources { get; }
 
     /// <summary>Named immutable artifact bytes staged separately from the target image.</summary>
     public IReadOnlyList<ExternalProcessorStagedArtifact> StagedArtifacts { get; }

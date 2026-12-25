@@ -119,8 +119,7 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         Assert.Contains("ReadOnlyMemory<byte> inputBytes = request.InputBytes;", postbuildExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("request.InputBytes.ToArray()", postbuildExecution, StringComparison.Ordinal);
-        // Base 434920c already copies inputBytes here to apply BIN source overrides independently of the image.
-        Assert.Contains("byte[] stagedSourceBytes = inputBytes.ToArray();", postbuildExecution, StringComparison.Ordinal);
+        Assert.DoesNotContain("inputBytes.ToArray()", postbuildExecution, StringComparison.Ordinal);
         // Its exact-artifact BIN projection also owned a mutable copy, separate from artifact verification.
         Assert.Contains("byte[] exactFileBytes = fileArtifact.Bytes.ToArray();", postbuildStaging, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(postbuildExecution, "CreateStagingTreePolicy("));
@@ -136,7 +135,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.True(commandLoopEnd > commandLoopStart);
         Assert.InRange(commandExecution, commandLoopStart, commandLoopEnd);
         Assert.Contains(
-            "session, command, arguments, stagedSourceBytes, stagingTreePolicy, cancellationToken)",
+            "session, command, arguments, inputBytes, stagingTreePolicy, cancellationToken)",
             postbuildExecution,
             StringComparison.Ordinal);
         Assert.True(commandMethodStart > commandLoopEnd);

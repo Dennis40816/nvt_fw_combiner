@@ -1,6 +1,6 @@
 # BUG-20261225-repository-real-probe-cleanup-flake: repository tests delete their workspace while a probe child is still alive
 
-Status: open
+Status: fixing
 Severity: P3 (test flake; no product failure is known)
 Found: 2026-12-25, Claude Code PC-NFC (Claude Sonnet 5.6), while diagnosing N-143, at `1.3.x`@`36e0f8756`
 Where: `tests/NvtFwCombiner.Infrastructure.Tests/VersionManagement/FileSystemManagedVersionRepositoryTests*.cs`, the five
@@ -32,6 +32,23 @@ The mirror job uploads no test evidence. Related records:
 [BUG-20260929-repository-lease-test-hang](BUG-20260929-repository-lease-test-hang.md),
 [BUG-20261029-lifetime-lock-closes-after-confirmed-termination](BUG-20261029-lifetime-lock-closes-after-confirmed-termination.md),
 [BUG-20261213-invalid-utf8-ready-signal-lifetime-lock-flake](BUG-20261213-invalid-utf8-ready-signal-lifetime-lock-flake.md).
-Owner: Claude Code PC-NFC, `feature/1.3.x/n143-wait-probe-exit`
-Resolution: none yet. The test change waits for the probe process to exit. Close only after later CI runs show no
-recurrence.
+Measured cause (2026-12-25, `1.3.x`@`880086640`): a probe process can report `Process.HasExited` while its process
+object is not yet signaled, so its images are still held.
+
+- `DistributionLauncherLayoutTests.FreshLauncherEntryInstallsAndReachesReady` fails in the same way on
+  `NvtFwCombiner.Bootstrap.exe`; nothing waited for that child. In 4 of 24 runs the delete was refused,
+  `HasExited` was true and `WaitForExit(0)` false, and the delete succeeded right after `WaitForExit`
+  returned (93 ms to 10.9 s).
+- Upgrade lab: waiting for the marker process to be signaled was not enough (1 of 16 and 1 of 24 runs still failed).
+  At a failure four probe processes reported exited but not signaled, one of them held `Nvt.Core.dll`, and the files
+  were free about 1.2 s later.
+- Why the teardown takes this long was not measured.
+
+Change: the tests wait until the `.exe` and `.dll` files under the directory can be opened for write, with a 60 s
+bound that names the held files (`tests/NvtFwCombiner.TestSupport/ExecutableImageRelease.cs`). The two older waits
+of the same kind use it too. Result under 8 busy CPU processes, 12 runs of each case: before, the upgrade lab failed
+2 and the launcher case 5; after, no delete failed. The upgrade lab failed 1 run for another reason, recorded in
+[BUG-20261225-upgrade-lab-termination-unconfirmed](BUG-20261225-upgrade-lab-termination-unconfirmed.md).
+
+Owner: Claude Code PC-NFC, `feature/1.3.x/test-file-release`
+Resolution: none yet. Close only after later CI runs show no recurrence.

@@ -28,7 +28,7 @@ public sealed class LegacyCombinerPostbuildProfile
         IEnumerable<LegacyCombinerPostbuildCommand>? threeChipCommands = null,
         IEnumerable<LegacyCombinerPostbuildPlanSelector>? planSelectors = null,
         LegacyCombinerPostbuildAssemblyKind assemblyKind = LegacyCombinerPostbuildAssemblyKind.InPlaceFirmwareImage,
-        LegacyCombinerCommonFwVersion? effectiveCommonFwVersion = null,
+        CommonFirmwareVersion? effectiveCommonFwVersion = null,
         LegacyCombinerFirmwareConfigWriteRoute firmwareConfigWriteRoute =
             LegacyCombinerFirmwareConfigWriteRoute.Unavailable,
         LegacyCombinerDiffDlmPolicy? diffDlmPolicy = null,
@@ -76,7 +76,7 @@ public sealed class LegacyCombinerPostbuildProfile
         Evidence = evidence;
         DisplayCategory = CreateDisplayCategory(evidence, processorId);
         AssemblyKind = assemblyKind;
-        EffectiveCommonFwVersion = effectiveCommonFwVersion ?? LegacyCombinerCommonFwVersion.MinimumSupported;
+        EffectiveCommonFwVersion = effectiveCommonFwVersion ?? CommonFirmwareVersion.MinimumSupported;
         FirmwareConfigWriteRoute = firmwareConfigWriteRoute;
         DiffDlmPolicy = diffDlmPolicy;
         TopologySource = topologySource;
@@ -123,7 +123,7 @@ public sealed class LegacyCombinerPostbuildProfile
     public LegacyCombinerPostbuildAssemblyKind AssemblyKind { get; }
 
     /// <summary>Inclusive Common FW version at which this runtime profile becomes effective.</summary>
-    public LegacyCombinerCommonFwVersion EffectiveCommonFwVersion { get; }
+    public CommonFirmwareVersion EffectiveCommonFwVersion { get; }
 
     /// <summary>Reviewed pre-postbuild FWConfig source route whose result must reach canonical Backup.</summary>
     public LegacyCombinerFirmwareConfigWriteRoute FirmwareConfigWriteRoute { get; }

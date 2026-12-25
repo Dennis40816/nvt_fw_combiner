@@ -1,0 +1,15 @@
+# Values no fact of the target file can give. scripts/apply_ic_plan_fingerprints.py writes
+# plan-fingerprint (keep it last). Nobody reads this to learn the IC.
+source-content-hash:    # of the original V2 source files, not of the generated documents
+  nt51923-standard-merge/families/nt51923-nt51926.json: "50e9918cea0d414af4aeb15e06bc441f7a060342a5a9493521a2f24b0676a738"
+  nt51923-nt51926-shared-facts/families/nt51923-nt51926.json: "f7594c8678d5d1b16ffb27cca72267f0d2654d264f3390dc9b8dcb2950334173"
+  nt51923-ctrlram-replace-candidate/families/nt51923-ctrlram-replace.json: "6bf52af27875bed593e07d63164590c0c208687834d6a07610f720d24bb48ae3"
+  nt51917-nt51927-nt51928-canonical-container: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+  nt51929-nt51932: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
+plan-fingerprint:
+  route-7-nt51923-15-ctrlram-replace-4-1-ic-39-nt51923-ctrlram-fw141-single-full-flash: ["507aeeb7500e2a61eed10f1669ee9e35c1ae39154bc201270045d7340fd40e36"]
+  route-7-nt51923-15-ctrlram-replace-4-1-ic-41-nt51923-ctrlram-fw141-single-tp-work-240k: ["947b58d3aa122ab2e4af29a456bc79753af4f2d04daf195373b583b1a901a77d"]
+  route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-41-nt51923-ctrlram-fw141-cascade3-full-flash: ["28fcdef597523d18cf8b6dffdb53585b18718360a53cf12e582d9fa91b92d2e5"]
+  route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-43-nt51923-ctrlram-fw141-cascade3-tp-work-240k: ["9223f2d7d69f241dc8a64249c8eb67c6996f3906b2d10504769db5058b719d8a"]
+  route-7-nt51923-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
+  route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k: ["7317a49f7cfa90971dac60e9cf10ffb285a164b550c4c299c20d243cfa44dfe7"]
