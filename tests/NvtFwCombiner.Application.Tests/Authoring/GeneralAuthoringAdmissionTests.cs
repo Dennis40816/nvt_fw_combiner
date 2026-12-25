@@ -66,15 +66,15 @@ public sealed partial class GeneralAuthoringAdmissionTests
                 issues: [null!]));
     }
 
-    /// <summary>Every authored source kind enters one order-independent occupancy ledger.</summary>
+    /// <summary>Every authored file enters one order-independent occupancy ledger.</summary>
     [Fact]
     public void RejectsEveryTargetIntersectionWithStableIdsAndExactHalfOpenRange()
     {
         GeneralMappingDraftRow[] rows =
         [
-            CreateRow("file", GeneralMappingSource.File("file.bin"), 0x10, 0x10),
-            CreateRow("overwrite", GeneralMappingSource.File("overwrite.bin"), 0x18, 0x08),
-            CreateRow("fill", GeneralMappingSource.File("fill.bin"), 0x0F, 0x02),
+            CreateRow("file", "file.bin", 0x10, 0x10),
+            CreateRow("overwrite", "overwrite.bin", 0x18, 0x08),
+            CreateRow("fill", "fill.bin", 0x0F, 0x02),
         ];
 
         GeneralAuthoringAdmissionResult forward = Evaluate(rows);
@@ -98,8 +98,8 @@ public sealed partial class GeneralAuthoringAdmissionTests
     {
         GeneralAuthoringAdmissionResult result = Evaluate(
         [
-            CreateRow("left", GeneralMappingSource.File("left.bin"), 0x00, 0x10),
-            CreateRow("right", GeneralMappingSource.File("right.bin"), 0x10, 0x10),
+            CreateRow("left", "left.bin", 0x00, 0x10),
+            CreateRow("right", "right.bin", 0x10, 0x10),
         ]);
 
         Assert.True(result.IsAdmitted);
@@ -112,8 +112,8 @@ public sealed partial class GeneralAuthoringAdmissionTests
     {
         GeneralAuthoringAdmissionResult result = Evaluate(
         [
-            CreateRow("outer", GeneralMappingSource.File("outer.bin"), 0x10, 0x20),
-            CreateRow("inner", GeneralMappingSource.File("inner.bin"), 0x18, 0x04),
+            CreateRow("outer", "outer.bin", 0x10, 0x20),
+            CreateRow("inner", "inner.bin", 0x18, 0x04),
         ]);
 
         GeneralAuthoringAdmissionIssue issue = Assert.Single(result.Issues);
@@ -169,8 +169,8 @@ public sealed partial class GeneralAuthoringAdmissionTests
             [new GeneralSlotLengthLimits("file", 1, 4, [4])]);
         GeneralMappingDraftRow[] rows =
         [
-            CreateRow("file", GeneralMappingSource.File("file.bin"), 0, 2),
-            CreateRow("fill", GeneralMappingSource.File("fill.bin"), 4, 3),
+            CreateRow("file", "file.bin", 0, 2),
+            CreateRow("fill", "fill.bin", 4, 3),
         ];
 
         GeneralAuthoringAdmissionResult result = GeneralAuthoringAdmission.Evaluate(
@@ -195,7 +195,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
     public void AllowsUnreferencedFileTailWithinResolvedLimits()
     {
         GeneralMappingDraftRow row =
-            CreateRow("file", GeneralMappingSource.File("file.bin"), 0x10, 0x10);
+            CreateRow("file", "file.bin", 0x10, 0x10);
 
         GeneralResourceLimits limits = CreateLimits(
             [new GeneralSlotLengthLimits("file", 1, 0x1000)]);
@@ -217,7 +217,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
     public void UseCaseRejectsFileSlotMissingFromExactTrustedParent()
     {
         GeneralMappingDraftRow row =
-            CreateRow("file", StampedFile("opaque.bin", 4), 0, 4);
+            CreateRow("file", "opaque.bin", 0, 4).WithAcceptedFileStamp(new FileStamp(4, new string('a', 64)));
         GeneralResourceLimits parent = CreateLimits();
 
         GeneralAuthoringAdmissionResult result = GeneralAuthoringAdmissionUseCase.Resolve(
@@ -240,14 +240,8 @@ public sealed partial class GeneralAuthoringAdmissionTests
     public void RejectsTotalWriteLengthOverflow()
     {
         long largeLength = (long.MaxValue / 2) + 1;
-        GeneralMappingDraftRow first = CreateFileRow(
-            "first",
-            "first-output",
-            largeLength);
-        GeneralMappingDraftRow second = CreateFileRow(
-            "second",
-            "second-output",
-            largeLength);
+        GeneralMappingDraftRow first = CreateRow("first", "first.bin", 0, largeLength);
+        GeneralMappingDraftRow second = CreateRow("second", "second.bin", 0, largeLength);
         GeneralResourceLimits limits = new(
             maximumMappingCount: 2,
             maximumTotalWriteBytes: long.MaxValue,
@@ -258,8 +252,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
             new GeneralMappingDraftState([first, second]),
             new Dictionary<string, long>(StringComparer.Ordinal)
             {
-                ["first-output"] = long.MaxValue,
-                ["second-output"] = long.MaxValue,
+                [CompositionAddressSpaceIds.OutputImage] = long.MaxValue,
             },
             [],
             limits,
@@ -277,7 +270,7 @@ public sealed partial class GeneralAuthoringAdmissionTests
     {
         GeneralAuthoringAdmissionResult result = Evaluate(
         [
-            CreateRow("authored", GeneralMappingSource.File("file.bin"), 0x1F, 0x02),
+            CreateRow("authored", "file.bin", 0x1F, 0x02),
         ],
         targetCapacity: 0x20);
 
@@ -299,7 +292,6 @@ public sealed partial class GeneralAuthoringAdmissionTests
         GeneralInputResource[] inputs =
         [
             .. rows
-                .Where(row => row.Source.Kind == GeneralMappingSourceKind.FileArtifact)
                 .Select(row => new GeneralInputResource(
                     row.MappingId,
                     Math.Max(row.SourceRange.EndExclusive, 0x40))),
@@ -307,8 +299,6 @@ public sealed partial class GeneralAuthoringAdmissionTests
         GeneralResourceLimits limits = CreateLimits();
         GeneralResourceLimits parentLimits = CreateLimits(
             rows
-                .Where(row =>
-                    row.Source.Kind == GeneralMappingSourceKind.FileArtifact)
                 .Select(row =>
                     new GeneralSlotLengthLimits(
                         row.MappingId,
@@ -344,44 +334,11 @@ public sealed partial class GeneralAuthoringAdmissionTests
 
     private static GeneralMappingDraftRow CreateRow(
         string id,
-        GeneralMappingSource source,
+        string source,
         long targetStart,
         long length)
     {
-        return new GeneralMappingDraftRow(
-            id,
-            ExplicitMappingOperationKind.CopyRange,
-            source,
-            new ByteRange(0, length),
-            CompositionAddressSpaceIds.OutputImage,
-            new ByteRange(targetStart, length),
-            OverlapPolicy.Reject,
-            alignment: 1,
-            "Test mapping.");
+        return new GeneralMappingDraftRow(id, source, new ByteRange(0, length),
+            new ByteRange(targetStart, length), alignment: 1, "Test mapping.");
     }
-
-    private static GeneralMappingSource StampedFile(string path, long length)
-    {
-        return GeneralMappingSource.File(
-            path,
-            new FileStamp(length, new string('a', 64)));
-    }
-
-    private static GeneralMappingDraftRow CreateFileRow(
-        string id,
-        string targetSpaceId,
-        long length)
-    {
-        return new GeneralMappingDraftRow(
-            id,
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File($"{id}.bin"),
-            new ByteRange(0, length),
-            targetSpaceId,
-            new ByteRange(0, length),
-            OverlapPolicy.Reject,
-            alignment: 1,
-            "Test mapping.");
-    }
-
 }

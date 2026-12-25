@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -28,30 +29,26 @@ public sealed class WorkbenchGeneralAuthoringTests
         Assert.Contains(issues, static issue => issue.Code == CompositionPlanningIssueCodes.GeneralMergeRangeInvalid);
     }
 
-    /// <summary>Workflow-specific draft seams reject a typed operation from the other workflow.</summary>
-    [Fact]
-    public void GeneralMergeRejectsReplaceOperation()
+    /// <summary>Only the compiler accepts a choice of operation or policy. It refuses non-copy and non-reject inputs.</summary>
+    [Theory]
+    [InlineData(ExplicitMappingOperationKind.ReplaceRange, OverlapPolicy.Reject)]
+    [InlineData((ExplicitMappingOperationKind)int.MaxValue, OverlapPolicy.Reject)]
+    [InlineData(ExplicitMappingOperationKind.CopyRange, (OverlapPolicy)int.MaxValue)]
+    public void GeneralMergeRejectsReplaceOperationOrInvalidPolicy(ExplicitMappingOperationKind kind, OverlapPolicy overlap)
     {
-        var state = AuthoringMappingState.Create(
-            "mapping-1",
-            ExplicitMappingOperationKind.ReplaceRange,
-            GeneralMappingSource.File("input.bin"),
-            "0",
-            "0",
-            "1",
-            CompositionAddressSpaceIds.OutputImage,
-            OverlapPolicy.Reject,
-            alignment: 1,
-            "Replace explicit mapping.",
-            fileRangePreset: GeneralMappingFileRangePreset.FromFileStart);
+        ExplicitMapping mapping = new("mapping-1", 100, kind, "input", new ByteRange(0, 1),
+            CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 1), overlap, 1, "Replace explicit mapping.");
+        V2LogicalOutputCompileRequest request = new(new GeneralMergeOutputInitializer(1),
+            [new V2ExplicitMappingInputBinding("input", "source", 1)], [mapping]);
+        List<CompositionIssue> issues = [];
 
-        bool created = GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft(
-            [state],
-            out GeneralMappingDraftState? draft,
-            out IReadOnlyList<CompositionIssue> issues);
+        CompositionPlan? plan = GeneralRuleLowering.LowerRuleLogicalOutput("source", request, issues);
 
-        Assert.False(created);
-        Assert.Null(draft);
-        Assert.Contains(issues, static issue => issue.Message.Contains("CopyRange", StringComparison.Ordinal));
+        Assert.Null(plan);
+        CompositionIssue issue = Assert.Single(issues, static item => item.OperationId == "mapping-1");
+        Assert.Equal("profile.v2.logical.mapping-invalid", issue.Code);
+        Assert.Equal("mapping-1", issue.OperationId);
+        Assert.Equal("Logical-output mappings must be uniquely ordered aligned CopyRange writes to the logical output with reject overlap.",
+            issue.Message);
     }
 }

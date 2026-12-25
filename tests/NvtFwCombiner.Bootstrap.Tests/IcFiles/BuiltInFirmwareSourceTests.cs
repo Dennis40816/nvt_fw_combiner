@@ -5,6 +5,7 @@ using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -13,10 +14,10 @@ public sealed partial class BuiltInFirmwareSourceFixture
 {
     internal IBuiltInFirmwareSource Ic { get; } = new IcBuiltInFirmwareSource(BuiltInIcTreeSource.Instance);
 
-    internal static BuiltInGeneralMergeContractRequest Request(string icId)
+    internal static V2LogicalOutputCompileRequest Request(long capacity = 0x100)
     {
-        return new BuiltInGeneralMergeContractRequest(icId, new GeneralMergeOutputInitializer(0x100),
-            [new AddressSpace("source-1", 2, AddressSpaceMutability.Immutable)],
+        return new V2LogicalOutputCompileRequest(new GeneralMergeOutputInitializer(capacity),
+            [new V2ExplicitMappingInputBinding("source-1", "source", 2)],
             [new ExplicitMapping("source-contract", 1, ExplicitMappingOperationKind.CopyRange,
                 "source-1", new ByteRange(0, 2), CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 2),
                 OverlapPolicy.Reject, 1, "Synthetic source contract comparison")]);
@@ -32,7 +33,7 @@ public sealed partial class BuiltInFirmwareSourceTests(BuiltInFirmwareSourceFixt
     {
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<
             BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents>.Refused>(
-                fixture.Ic.ReadGeneralMergeContracts(BuiltInFirmwareSourceFixture.Request("NT51925"))).Refusal;
+                fixture.Ic.ReadGeneralMergeContracts("NT51925", BuiltInFirmwareSourceFixture.Request())).Refusal;
 
         Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, refusal.Kind);
         Assert.Equal("GeneralMerge.RoutePublication", refusal.Fact);
@@ -42,12 +43,8 @@ public sealed partial class BuiltInFirmwareSourceTests(BuiltInFirmwareSourceFixt
     [Fact]
     public void IcGeneralMergeRefusesMappingsOutsideTheOutputSpace()
     {
-        BuiltInGeneralMergeContractRequest request = BuiltInFirmwareSourceFixture.Request("NT51926") with
-        {
-            Initializer = new GeneralMergeOutputInitializer(1),
-        };
-
-        BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> result = fixture.Ic.ReadGeneralMergeContracts(request);
+        BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> result =
+            fixture.Ic.ReadGeneralMergeContracts("NT51926", BuiltInFirmwareSourceFixture.Request(capacity: 1));
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<
             BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents>.Refused>(result).Refusal;
 

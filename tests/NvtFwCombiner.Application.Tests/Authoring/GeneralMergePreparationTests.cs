@@ -74,9 +74,7 @@ public sealed partial class GeneralMergePreparationTests
 
     private static GeneralMappingDraftRow Row(string id, string path)
     {
-        return new GeneralMappingDraftRow(id, ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File(path), new ByteRange(0, 4), CompositionAddressSpaceIds.OutputImage,
-            new ByteRange(0, 4), OverlapPolicy.Reject, 1, "Synthetic preparation mapping.");
+        return new GeneralMappingDraftRow(id, path, new ByteRange(0, 4), new ByteRange(0, 4), 1, "Synthetic preparation mapping.");
     }
 
     private static SelectedFileContentInspection Capture()

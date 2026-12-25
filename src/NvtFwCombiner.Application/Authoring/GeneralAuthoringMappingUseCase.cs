@@ -22,20 +22,24 @@ public static class GeneralAuthoringMappingUseCase
         OperationProvenance? provenance = null,
         FileStamp? acceptedFileStamp = null)
     {
-        return AuthoringMappingState.Create(
-            mappingId,
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File(filePath, acceptedFileStamp),
-            sourceStart,
-            targetStart,
-            length,
-            CompositionAddressSpaceIds.OutputImage,
-            OverlapPolicy.Reject,
-            alignment,
-            reason ?? DefaultMappingReason,
-            GeneralMergeIds.OutputRegionId,
-            provenance,
-            GeneralMappingFileRangePreset.SourceSlice);
+        ArgumentException.ThrowIfNullOrWhiteSpace(mappingId);
+        if (!AuthoringByteRangeCodec.TryParseStartAndLength(
+                sourceStart, length, out ByteRange sourceRange, out AuthoringRangeTextIssue? issue) ||
+            !AuthoringByteRangeCodec.TryParseStartAndLength(targetStart, length, out ByteRange targetRange, out issue))
+        {
+            return new(mappingId, null, new AuthoringMappingIssue(AuthoringMappingIssueCodes.RangeInvalid, issue!.Message));
+        }
+
+        try
+        {
+            return new(mappingId, new GeneralMappingDraftRow(
+                mappingId, filePath, sourceRange, targetRange, alignment, reason ?? DefaultMappingReason,
+                provenance, GeneralMappingFileRangePreset.SourceSlice, acceptedFileStamp), null);
+        }
+        catch (ArgumentException exception)
+        {
+            return new(mappingId, null, new AuthoringMappingIssue(AuthoringMappingIssueCodes.MappingInvalid, exception.Message));
+        }
     }
 
     /// <summary>Creates one typed Customized Merge mapping draft.</summary>
@@ -44,59 +48,34 @@ public static class GeneralAuthoringMappingUseCase
         [NotNullWhen(true)] out GeneralMappingDraftState? draft,
         out IReadOnlyList<CompositionIssue> issues)
     {
-        const ExplicitMappingOperationKind expectedOperationKind = ExplicitMappingOperationKind.CopyRange;
-        const string issueCode = CompositionPlanningIssueCodes.GeneralMergeRangeInvalid;
-        const string issueLabel = "Customized Merge mapping";
-        List<CompositionIssue> issueList =
-        [
-            .. states.Where(static state => !state.IsValid).Select(state =>
-                new CompositionIssue(
-                    issueCode,
-                    $"{issueLabel} '{state.MappingId}' is invalid: {state.Issue!.Message}",
-                    state.MappingId)),
-            .. states.Where(state =>
-                    state.IsValid && state.Mapping!.OperationKind != expectedOperationKind)
-                .Select(state => new CompositionIssue(
-                    issueCode,
-                    $"{issueLabel} '{state.MappingId}' must use {expectedOperationKind}.",
-                    state.MappingId)),
-        ];
-        return TryCompleteGeneralMappingDraft(
-            [.. states.Where(state =>
-                    state.IsValid && state.Mapping!.OperationKind == expectedOperationKind)
-                .Select(static state => state.Mapping!)],
-            issueList,
-            issueCode,
-            out draft,
-            out issues);
-    }
+        ArgumentNullException.ThrowIfNull(states);
+        const string code = CompositionPlanningIssueCodes.GeneralMergeRangeInvalid;
+        List<CompositionIssue> failures = [];
+        foreach (AuthoringMappingState state in states)
+        {
+            if (!state.IsValid)
+            {
+                failures.Add(new CompositionIssue(code,
+                    $"Customized Merge mapping '{state.MappingId}' is invalid: {state.Issue!.Message}", state.MappingId));
+            }
+        }
 
-    private static bool TryCompleteGeneralMappingDraft(
-        List<GeneralMappingDraftRow> rows,
-        List<CompositionIssue> issueList,
-        string invalidDraftIssueCode,
-        [NotNullWhen(true)] out GeneralMappingDraftState? draft,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        if (issueList.Count == 0)
+        if (failures.Count == 0)
         {
             try
             {
-                draft = new GeneralMappingDraftState(rows);
+                draft = new GeneralMappingDraftState(states.Select(static state => state.Mapping!));
                 issues = [];
                 return true;
             }
             catch (ArgumentException exception)
             {
-                issueList.Add(new CompositionIssue(
-                    invalidDraftIssueCode,
-                    exception.Message,
-                    "mapping"));
+                failures.Add(new CompositionIssue(code, exception.Message, "mapping"));
             }
         }
 
         draft = null;
-        issues = issueList;
+        issues = failures;
         return false;
     }
 }

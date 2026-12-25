@@ -350,12 +350,14 @@ public sealed class CustomizedMergeSourceCardTests
         // The survivor moved up, so only its binding name changes. Every other value stays.
         GeneralMappingDraftRow kept = Assert.Single(after.Mappings.Rows);
         Assert.Equal("customized-merge-map-1", kept.MappingId);
-        Assert.Equal(expected.Source.Reference, kept.Source.Reference);
-        Assert.Equal(expected.Source.AcceptedFileStamp, kept.Source.AcceptedFileStamp);
+        Assert.Equal(expected.SourceReference, kept.SourceReference);
+        Assert.Equal(expected.AcceptedFileStamp, kept.AcceptedFileStamp);
         Assert.Equal(expected.SourceRange, kept.SourceRange);
         Assert.Equal(expected.TargetRange, kept.TargetRange);
-        Assert.Equal(expected.TargetAddressSpaceId, kept.TargetAddressSpaceId);
-        Assert.Equal(expected.OverlapPolicy, kept.OverlapPolicy);
+        ExplicitMapping beforeCopy = expected.ToGeneralMergeMapping(1, "input");
+        ExplicitMapping afterCopy = kept.ToGeneralMergeMapping(0, "input");
+        Assert.Equal(beforeCopy.TargetSpaceId, afterCopy.TargetSpaceId);
+        Assert.Equal(beforeCopy.OverlapPolicy, afterCopy.OverlapPolicy);
         Assert.Equal(expected.Alignment, kept.Alignment);
         MemoryCoverageSegmentViewModel write = Assert.Single(host.Shell.Merge.OutputLayout.Current.CoverageSegments,
             static segment => segment.IsSelectedForWrite);

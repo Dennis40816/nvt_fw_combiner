@@ -79,7 +79,7 @@ internal sealed partial class MergePresentationViewModel
         var row = new GeneralMergeMappingViewModel(GeneralMergeIds.MappingId(ordinal), ordinal, Text);
         if (copy is not null)
         {
-            row.SlotName = copy.Source.Reference;
+            row.SlotName = copy.SourceReference;
             row.SourceStartAddress = FormatHex(copy.SourceRange.Start, 5);
             row.TargetStartAddress = FormatHex(copy.TargetRange.Start, 5);
             row.Length = FormatHex(copy.TargetRange.Length, 5);

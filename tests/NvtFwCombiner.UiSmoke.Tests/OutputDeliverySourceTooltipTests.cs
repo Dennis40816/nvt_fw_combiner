@@ -181,12 +181,8 @@ public sealed class OutputDeliverySourceTooltipTests
         string first = workspace.Write("source-with-a-long-filename-for-complete-delivery-details.bin", [0xA5, 0x5A]);
         string second = workspace.Write("second-source.bin", [0x12, 0x34, 0x56, 0x78]);
         var mappings = new GeneralMappingDraftState([
-            new GeneralMappingDraftRow("first", ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(first), new ByteRange(0, 2), CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(0, 2), OverlapPolicy.Reject, 1, "source details"),
-            new GeneralMappingDraftRow("second", ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(second), new ByteRange(0, 4), CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(2, 4), OverlapPolicy.Reject, 2, "source details")]);
+            new GeneralMappingDraftRow("first", first, new ByteRange(0, 2), new ByteRange(0, 2), 1, "source details"),
+            new GeneralMappingDraftRow("second", second, new ByteRange(0, 4), new ByteRange(2, 4), 2, "source details")]);
         GeneralAuthoringSessionPreparation prepared = await host.GeneralAuthoring.PrepareMergeSessionAsync(
             new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(16), mappings), TestContext.Current.CancellationToken);

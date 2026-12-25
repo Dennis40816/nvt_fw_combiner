@@ -55,7 +55,7 @@ public sealed partial class AuthoringSessionState
                     StringComparer.Ordinal.Equals(slot.DefinitionId, row.MappingId));
                 if (definition is null ||
                     !inspections.TryGetValue(row.MappingId, out GeneralSelectedFileInspection? inspection) ||
-                    !StringComparer.Ordinal.Equals(row.Source.Reference, inspection.SelectedPathHint) ||
+                    !StringComparer.Ordinal.Equals(row.SourceReference, inspection.SelectedPathHint) ||
                     (definition.ExpectedLength is { } expectedLength &&
                         inspection.FileStamp.AcceptedLength != expectedLength))
                 {

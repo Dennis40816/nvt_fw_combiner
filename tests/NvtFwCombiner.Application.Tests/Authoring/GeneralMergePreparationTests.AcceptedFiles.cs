@@ -31,10 +31,8 @@ public sealed partial class GeneralMergePreparationTests
         capture = new SelectedFileContentInspection(FileStamp.FromBytes([5, 6, 7, 8]),
             acceptedBytes: new ReadOnlyMemory<byte>([5, 6, 7, 8]));
         session.InvalidateDerivedPublications();
-        GeneralMappingDraftRow edited = new("mapping-1", ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("selected.bin", accepted.FileStamp), new ByteRange(sourceStart, length),
-            CompositionAddressSpaceIds.OutputImage, new ByteRange(targetStart, length),
-            OverlapPolicy.Reject, 1, "Synthetic authoring edit.");
+        GeneralMappingDraftRow edited = new("mapping-1", "selected.bin", new ByteRange(sourceStart, length),
+            new ByteRange(targetStart, length), 1, "Synthetic authoring edit.", acceptedFileStamp: accepted.FileStamp);
 
         GeneralAuthoringSessionPreparation prepared = await experience.PrepareMergeSessionAsync(
             session, "NT-HEADLESS", new GeneralMergeDraftState(new GeneralMergeOutputInitializer(capacity, fill),

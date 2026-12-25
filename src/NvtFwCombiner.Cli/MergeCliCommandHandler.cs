@@ -104,7 +104,7 @@ internal static partial class MergeCliCommandHandler
         List<ProtectedPathGuard.ProtectedPath> protectedPaths =
         [
             .. draft.Mappings.Rows.Select(mapping => new ProtectedPathGuard.ProtectedPath(
-                Path.GetFullPath(mapping.Source.Reference),
+                Path.GetFullPath(mapping.SourceReference),
                 $"input mapping '{mapping.MappingId}'")),
         ];
         if (rulePath is not null)

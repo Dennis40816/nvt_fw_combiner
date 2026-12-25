@@ -1,37 +1,30 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
-
-/// <summary>Initializer resolution retaining the canonical parser's typed refusal.</summary>
-public sealed record GeneralMergeInitializerResolution(
-    GeneralMergeInitializer? Initializer,
-    CompositionIssue? Issue)
-{
-    /// <summary>True only when the canonical initializer was resolved without a refusal.</summary>
-    public bool Succeeded => Initializer is not null && Issue is null;
-}
 
 /// <summary>Immutable text-to-draft preparation; it does not grant execution admission.</summary>
 public sealed class GeneralMergeDraftPreparation
 {
     internal GeneralMergeDraftPreparation(
-        GeneralMergeInitializerResolution initializer,
-        GeneralMergeDraftState? draft,
-        IEnumerable<CompositionIssue> draftIssues)
+        GeneralMergeOutputInitializer? initializer,
+        CompositionIssue? initializerIssue,
+        GeneralMappingDraftState? mappings,
+        IReadOnlyList<CompositionIssue> draftIssues)
     {
         Initializer = initializer;
-        Draft = draft;
+        InitializerIssue = initializerIssue;
+        Draft = initializer is not null && mappings is not null ? new GeneralMergeDraftState(initializer, mappings) : null;
         DraftIssues = Array.AsReadOnly([.. draftIssues]);
-        Issues = Array.AsReadOnly<CompositionIssue>(initializer.Issue is { } issue
-            ? [issue, .. DraftIssues]
-            : [.. DraftIssues]);
+        Issues = initializerIssue is null ? DraftIssues : Array.AsReadOnly<CompositionIssue>([initializerIssue, .. DraftIssues]);
     }
 
-    /// <summary>The initializer or its original typed refusal.</summary>
-    public GeneralMergeInitializerResolution Initializer { get; }
+    /// <summary>The exact output initializer when parsing succeeded.</summary>
+    public GeneralMergeOutputInitializer? Initializer { get; }
+
+    /// <summary>The original refusal when the initializer could not be parsed.</summary>
+    public CompositionIssue? InitializerIssue { get; }
 
     /// <summary>The complete typed draft, absent when either parser refused the input.</summary>
     public GeneralMergeDraftState? Draft { get; }

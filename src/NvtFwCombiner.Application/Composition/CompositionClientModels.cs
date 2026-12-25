@@ -569,22 +569,3 @@ public sealed record CtrlRamRegion(
     bool IsMultiChipOnly,
     ReplaceRegionGroup RegionGroup,
     CtrlRamRegionRole Role);
-
-/// <summary>Typed General Merge initializer resolved before Presentation creates a draft.</summary>
-public sealed class GeneralMergeInitializer
-{
-    internal GeneralMergeInitializer(
-        GeneralMergeOutputInitializer value)
-    {
-        ArgumentNullException.ThrowIfNull(value);
-        Value = value;
-    }
-
-    /// <summary>Exact positive output capacity.</summary>
-    public long Capacity => Value.Capacity;
-
-    /// <summary>Exact blank-output fill byte.</summary>
-    public byte FillByte => Value.FillByte;
-
-    internal GeneralMergeOutputInitializer Value { get; }
-}

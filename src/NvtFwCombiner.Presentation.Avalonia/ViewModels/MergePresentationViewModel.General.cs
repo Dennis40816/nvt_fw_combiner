@@ -133,7 +133,7 @@ internal sealed partial class MergePresentationViewModel
             ? current : ResolveGeneralMergeDefaults(icId);
         _preparedGeneralMergeAdmission = null;
         IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
-        if (states.Count > 0 && states.All(static state => state.Mapping?.Source.AcceptedFileStamp is not null) &&
+        if (states.Count > 0 && states.All(static state => state.Mapping?.AcceptedFileStamp is not null) &&
             _compositionServices.GeneralAuthoring.PrepareMergeDraft(defaults.Length, defaults.FillByte, states).Draft is { } draft)
         {
             _preparedGeneralMergeAdmission = (icId, _compositionServices.GeneralAuthoring.GetMergeAdmission(icId, draft));

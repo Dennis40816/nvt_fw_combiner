@@ -22,7 +22,7 @@ public sealed class SavedRuleV3Tests
         Assert.NotNull(rule);
         Assert.Equal(["1.A-b_c", "1.a-b_c"], rule.Slots);
         Assert.Equal(["1.A-b_c", "1.a-b_c", "1.A-b_c"],
-            rule.Layout.Mappings.Rows.Select(row => row.Source.Reference));
+            rule.Layout.Mappings.Rows.Select(row => row.SourceReference));
         Assert.Empty(rule.Scripts);
         var incomplete = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

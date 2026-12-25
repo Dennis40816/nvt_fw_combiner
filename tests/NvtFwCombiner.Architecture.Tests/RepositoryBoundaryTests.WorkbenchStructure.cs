@@ -348,19 +348,22 @@ public sealed partial class RepositoryBoundaryTests
             StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies General Merge workbench target-region ids stay Bootstrap-owned.</summary>
+    /// <summary>Verifies authoring issue locations and Saved Rule validation share the Application output region.</summary>
     [Fact]
-    public void GeneralMergeWorkbenchIdsStayBootstrapOwned()
+    public void GeneralMergeWorkbenchIdsStayApplicationOwned()
     {
         string ids = ReadText("src/NvtFwCombiner.Application/Composition/GeneralMergeIds.cs");
         string mapping = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.Mapping.cs");
         string authoring = ReadText(
             "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringMappingUseCase.cs");
+        string locations = ReadText(
+            "src/NvtFwCombiner.Application/Composition/CompositionIssueSnapshotProjector.cs");
         string savedRuleV2 = ReadText(
             "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2GeneralMergeDraftLoader.cs");
 
         Assert.Contains("public const string OutputRegionId = \"general-output\";", ids, StringComparison.Ordinal);
-        Assert.Contains("GeneralMergeIds.OutputRegionId", authoring, StringComparison.Ordinal);
+        Assert.Contains("GeneralMergeIds.OutputRegionId", locations, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"general-output\"", locations, StringComparison.Ordinal);
         Assert.Contains("GeneralMergeIds.OutputRegionId", savedRuleV2, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", mapping, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", authoring, StringComparison.Ordinal);

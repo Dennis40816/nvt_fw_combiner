@@ -20,7 +20,7 @@ internal sealed partial class GeneralAuthoringExperience
             GeneralSelectedFileInspectionResult inspected =
                 await _selectedFileInspector.InspectAsync(
                         row.MappingId,
-                        row.Source.Reference,
+                        row.SourceReference,
                         cancellationToken)
                     .ConfigureAwait(false);
             completedWork++;
@@ -40,9 +40,9 @@ internal sealed partial class GeneralAuthoringExperience
     private static (Dictionary<string, long> ObservedLengths, ResolvedCapability? Retained) ResolveMappingInputs(
         ActiveSessionSnapshot? snapshot,
         GeneralMergeDraftState draft,
-        GeneralMappingDraftRow[] fileRows,
         Dictionary<string, GeneralSelectedFileInspection> inspections)
     {
+        IReadOnlyList<GeneralMappingDraftRow> fileRows = draft.Mappings.Rows;
         Dictionary<string, long> observedLengths = fileRows.ToDictionary(
             static row => row.MappingId,
             row => inspections[row.MappingId].FileStamp.AcceptedLength,
@@ -52,7 +52,7 @@ internal sealed partial class GeneralAuthoringExperience
             snapshot is { ExactCapability: { } exact, DraftState: GeneralMergeDraftState accepted } &&
             accepted.OutputInitializer == draft.OutputInitializer &&
             accepted.Mappings.HasSameCompilationInputs(draft.Mappings) &&
-            fileRows.Length > 0 &&
+            fileRows.Count > 0 &&
             fileRows.All(row => HasCompiledLength(exact, row.MappingId, observedLengths[row.MappingId]))
                 ? exact
                 : null;

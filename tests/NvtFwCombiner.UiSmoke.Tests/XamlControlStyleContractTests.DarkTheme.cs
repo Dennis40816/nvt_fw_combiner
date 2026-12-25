@@ -41,6 +41,8 @@ public sealed partial class XamlControlStyleContractTests
             AssertContrast(app, theme, "NfcControllerInputTextBrush", "NfcReferenceInputSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcSurfaceBrush", "NfcAccentBrush", 4.5);
             AssertContrast(app, theme, "NfcSurfaceBrush", "NfcAccentStrongBrush", 4.5);
+            // The address and size text of a conflict row in Output layout.
+            AssertContrast(app, theme, "NfcTextMutedBrush", "NfcCriticalSurfaceBrush", 4.5);
         }
     }
 

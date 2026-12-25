@@ -12,6 +12,7 @@ using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -154,15 +155,15 @@ public sealed partial class CtrlRamBlockingLocationTests
         }
 
         public BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> ReadGeneralMergeContracts(
-            BuiltInGeneralMergeContractRequest request)
+            string icId, V2LogicalOutputCompileRequest request)
         {
-            return _source.ReadGeneralMergeContracts(request);
+            return _source.ReadGeneralMergeContracts(icId, request);
         }
 
         public BuiltInFirmwareSourceResult<CompiledComposition> CompileLogicalOutput(
-            BuiltInGeneralMergeContractRequest request)
+            string icId, V2LogicalOutputCompileRequest request)
         {
-            return _source.CompileLogicalOutput(request);
+            return _source.CompileLogicalOutput(icId, request);
         }
 
         public BuiltInFirmwareSourceResult<CapabilityRouteIdentity> ResolveAbReferenceRoute(string icId, string number)
