@@ -112,7 +112,9 @@ public sealed partial class ShellNavigationSystemTests
             block => block.IsEffectivelyVisible && block.Classes.Contains("activityDetail"));
         string[] expected = message.Split('\n', 2);
         Assert.Equal(expected[0], title.Text);
-        Assert.Equal(expected[1], detail.Text);
+        // Debug activity adds the source on its own line under the guidance.
+        string source = ((MessageCenterActivityItem)row.DataContext!).Category;
+        Assert.Equal(source.Length == 0 ? expected[1] : $"{expected[1]}\n{source}", detail.Text);
         Assert.Equal(FontWeight.Bold, title.FontWeight);
         Assert.Equal(FontWeight.Normal, detail.FontWeight);
         Assert.True(window.TryFindResource("NfcTextMutedBrush", window.ActualThemeVariant, out object? muted));
@@ -283,8 +285,7 @@ public sealed partial class ShellNavigationSystemTests
                 Assert.Contains(entry.Diagnostic!.Message, history.ToolTip, StringComparison.Ordinal);
                 Assert.Contains(modal.GetVisualDescendants().OfType<Border>(),
                     border => AutomationProperties.GetName(border) == history.AccessibleText);
-                Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(),
-                    block => block.IsEffectivelyVisible && block.Text == history.Title);
+                AssertActivityLines(host.Window, history.Title);
             }
         }
         center.ToggleDebugActivityCommand.Execute(null);

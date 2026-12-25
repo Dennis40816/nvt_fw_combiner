@@ -12,7 +12,7 @@
       <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
       <Setter Property="FontWeight" Value="Normal" />
     </Style>
-    <Style Selector="Grid#ReportColumnHeaders views|ReportTableText"><Setter Property="FontWeight" Value="Bold" /></Style>
+    <Style Selector="Grid#ReportColumnHeaders views|ReportTableText.sectionLabel"><Setter Property="FontWeight" Value="Bold" /></Style>
     <Style Selector="views|ReportTableText.zeroIssues"><Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}" /></Style>
     <Style Selector="Button.reportListRow /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="BorderThickness" Value="0" />
