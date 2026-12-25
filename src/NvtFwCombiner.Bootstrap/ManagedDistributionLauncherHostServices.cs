@@ -231,11 +231,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             () => openEmbeddedResource(BootstrapResourceName));
         var runningLauncherVersion = ManagedAppVersion.Parse(launcherVersion);
 
-        IUpdateSourceRegistry[] registries =
-        [.. registryPaths.Select(UpdateSourceRegistryAdapterFactory.Create)];
-        IUpdateSourceRegistry? registry = registries.Length == 0
-            ? null
-            : new ReplicatedUpdateSourceRegistry(registries);
+        IUpdateSourceRegistry? registry = CompositionHostServices.CreateUpdateSourceRegistry(registryPaths);
         var repository = new FileSystemManagedVersionRepository();
         VersionManagementExperience versionManagement = CoreExperienceDependencies.CreateExperience(
             runningLauncherVersion,

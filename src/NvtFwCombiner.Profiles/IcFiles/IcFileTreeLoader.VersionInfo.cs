@@ -39,27 +39,27 @@ internal static partial class IcFileTreeLoader
         return JsonDocument.Parse(schema.ToJsonString());
     }
 
-    private static void CheckVersionDeclarations(YamlNode document, ImmutableDictionary<string, YamlMapping> documents)
+    private static void CheckVersionDeclarations(YamlNode document, ImmutableDictionary<string, YamlMapping> definitions)
     {
         if (Optional(document, "version-info") is { } info)
         {
             foreach (YamlEntry source in Map(Required(info, "dp")).Entries)
             {
-                _ = VersionLength(source.Value, documents);
+                _ = VersionLength(source.Value, definitions);
             }
         }
     }
 
     private static YamlMapping ExpandVersionInfo(YamlMapping layout, YamlNode document,
-        ImmutableDictionary<string, YamlMapping> documents)
+        ImmutableDictionary<string, YamlMapping> definitions)
     {
-        YamlMapping expanded = ExpandVersionRegions(layout, layout, document, documents);
+        YamlMapping expanded = ExpandVersionRegions(layout, layout, document, definitions);
         return Set(expanded, "fields", new YamlSequence([.. Items(expanded, "fields").Select(field =>
-            ExpandVersionField(Map(field), expanded, document, documents))], layout.Mark));
+            ExpandVersionField(Map(field), expanded, document, definitions))], layout.Mark));
     }
 
     private static YamlMapping ExpandVersionRegions(YamlMapping source, YamlNode layout, YamlNode document,
-        ImmutableDictionary<string, YamlMapping> documents)
+        ImmutableDictionary<string, YamlMapping> definitions)
     {
         ImmutableArray<YamlNode> regions = Items(source, "regions");
         return Set(source, "regions", new YamlSequence([.. regions.Select(region =>
@@ -76,7 +76,7 @@ internal static partial class IcFileTreeLoader
             }
             string space = Text(region, "space");
             ByteRange range = Value(HexRangeParser.FromStartLength(space, Text(position),
-                Text(VersionHex(VersionLength(declaration, documents), region)), region.Mark));
+                Text(VersionHex(VersionLength(declaration, definitions), region)), region.Mark));
             long start = range.Start;
             long end = range.EndExclusive;
             string? parent = OptionalText(region, "parent");
@@ -93,7 +93,7 @@ internal static partial class IcFileTreeLoader
     }
 
     private static YamlMapping ExpandVersionField(YamlMapping field, YamlMapping layout, YamlNode document,
-        ImmutableDictionary<string, YamlMapping> documents)
+        ImmutableDictionary<string, YamlMapping> definitions)
     {
         if (OptionalText(field, "version") is { } reference)
         {
@@ -107,12 +107,12 @@ internal static partial class IcFileTreeLoader
                 at = VersionRecord(field, ("kind", VersionText("group", field)),
                     ("locations", new YamlSequence([.. positions.Entries.Select(entry => VersionRecord(field,
                         ("id", VersionText("dp-" + entry.Key.Text, field)),
-                        ("at", VersionLocation(reference + "." + entry.Key.Text, field, layout, document, documents, null, true))))], field.Mark)));
+                        ("at", VersionLocation(reference + "." + entry.Key.Text, field, layout, document, definitions, null, true))))], field.Mark)));
                 definition = "field-version-info-dp-tp";
             }
             else
             {
-                at = VersionLocation(reference, field, layout, document, documents, null, false);
+                at = VersionLocation(reference, field, layout, document, definitions, null, false);
                 definition = DpcmiMetadataContract.StructureId;
             }
             YamlMapping expanded = field with { Entries = [.. field.Entries.Where(static entry => entry.Key.Text is not ("version" or "space" or "region"))] };
@@ -127,7 +127,7 @@ internal static partial class IcFileTreeLoader
             {
                 YamlNode result = Required(branch, "result");
                 return OptionalText(result, "version") is { } version
-                    ? Set(Map(branch), "result", VersionLocation(version, result, layout, document, documents,
+                    ? Set(Map(branch), "result", VersionLocation(version, result, layout, document, definitions,
                         IcRuleRanges.Resolve(VersionRegions(layout), IcRuleBinder.Endpoint(Required(branch, "anchor"))).Range, false))
                     : branch;
             })], locator.Mark);
@@ -151,9 +151,9 @@ internal static partial class IcFileTreeLoader
         return (Map(declaration), parts.Length == 3 ? parts[2] : string.Empty);
     }
 
-    private static long VersionLength(YamlNode declaration, ImmutableDictionary<string, YamlMapping> documents)
+    private static long VersionLength(YamlNode declaration, ImmutableDictionary<string, YamlMapping> definitions)
     {
-        return Integer(Required(VersionFormat(Text(declaration, "format"), declaration, ReadDefinitions(documents)), "length"));
+        return Integer(Required(VersionFormat(Text(declaration, "format"), declaration, definitions), "length"));
     }
 
     private static ImmutableDictionary<string, YamlMapping> ReadDefinitions(ImmutableDictionary<string, YamlMapping> documents)
@@ -198,10 +198,10 @@ internal static partial class IcFileTreeLoader
     }
 
     private static YamlMapping VersionLocation(string reference, YamlNode use, YamlNode layout, YamlNode document,
-        ImmutableDictionary<string, YamlMapping> documents, ByteRange? anchor, bool group)
+        ImmutableDictionary<string, YamlMapping> definitions, ByteRange? anchor, bool group)
     {
         (YamlMapping declaration, string bank) = VersionDeclaration(reference, document, use);
-        long length = VersionLength(declaration, documents);
+        long length = VersionLength(declaration, definitions);
         YamlNode position = VersionBank(declaration, bank, layout, anchor);
         string space = Text(use, "space");
         ImmutableDictionary<string, IcRegion> regions = VersionRegions(layout);
