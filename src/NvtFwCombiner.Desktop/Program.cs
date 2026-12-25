@@ -85,8 +85,9 @@ internal static class Program
         string[] args, string statePath, bool registryOverrideSupplied, IReadOnlyList<string> registryPaths)
     {
         return args.Any(DesktopApplication.IsCaptureArgument)
-            ? [statePath,
-                .. (registryOverrideSupplied ? registryPaths : []).Where(static path =>
+            // The shared default state stays protected when a portable folder uses its own file.
+            ? [statePath, JsonVersionManagerStateStore.GetDefaultPath(),
+                ..(registryOverrideSupplied ? registryPaths : []).Where(static path =>
                     !Uri.TryCreate(path, UriKind.Absolute, out Uri? uri) || uri.IsFile)]
             : [];
     }
