@@ -15,8 +15,19 @@ BASE = Path(__file__).resolve().parents[2] / "profiles/ic-files"
 
 
 @pytest.fixture
-def rows():
-    documents = [document.root.plain() for document in apply.catalog_documents(BASE)[0].values()]
+def tree(tmp_path):
+    """The route catalogs of a build, written as authored files: the repository holds no routes."""
+    root = tmp_path / "ic-files"
+    (root / "catalog").mkdir(parents=True)
+    for name, raw in apply.built_beside(BASE).items():
+        if name.startswith("catalog/"):
+            (root / name).write_bytes(raw)
+    return root
+
+
+@pytest.fixture
+def rows(tree):
+    documents = [document.root.plain() for document in apply.catalog_documents(tree)[0].values()]
     # A serialization fixture only. No value is written to the repository or claimed as a V2 result.
     existing = next(
         selection["v2-plan-fingerprint"]
@@ -47,7 +58,7 @@ def log(rows):
     return "Test runner output\n" + "\n".join("  " + json.dumps(row) for row in rows)
 
 
-def test_complete_rows_fill_only_empty_pins_and_use_formatter(rows, monkeypatch):
+def test_complete_rows_fill_only_empty_pins_and_use_formatter(tree, rows, monkeypatch):
     writes = []
     formats = []
     monkeypatch.setattr(apply, "replace_all", writes.append)
@@ -57,7 +68,7 @@ def test_complete_rows_fill_only_empty_pins_and_use_formatter(rows, monkeypatch)
         lambda *args, **kwargs: formats.append((args, kwargs)) or 0,
     )
 
-    assert apply.apply_rows(log(rows), BASE) == 0
+    assert apply.apply_rows(log(rows), tree) == 0
 
     assert len(writes) == 1
     assert len(formats) == 1
@@ -93,7 +104,7 @@ def test_complete_rows_fill_only_empty_pins_and_use_formatter(rows, monkeypatch)
         for replace_stale in (False, True)
     ] + [("existing-pin", False)],
 )
-def test_bad_generator_output_writes_nothing(rows, monkeypatch, change, replace_stale):
+def test_bad_generator_output_writes_nothing(tree, rows, monkeypatch, change, replace_stale):
     rows = copy.deepcopy(rows)
     if change == "partial":
         rows.pop()
@@ -112,11 +123,11 @@ def test_bad_generator_output_writes_nothing(rows, monkeypatch, change, replace_
     writes = []
     monkeypatch.setattr(apply, "replace_all", writes.append)
     with pytest.raises(ValueError):
-        apply.apply_rows(log(rows), BASE, replace_stale=replace_stale)
+        apply.apply_rows(log(rows), tree, replace_stale=replace_stale)
     assert writes == []
 
 
-def test_explicit_refresh_replaces_stale_pins_without_other_yaml_changes(rows, monkeypatch):
+def test_explicit_refresh_replaces_stale_pins_without_other_yaml_changes(tree, rows, monkeypatch):
     rows = copy.deepcopy(rows)
     rows[0]["V2PlanFingerprint"] = next(
         row["V2PlanFingerprint"]
@@ -127,7 +138,7 @@ def test_explicit_refresh_replaces_stale_pins_without_other_yaml_changes(rows, m
     monkeypatch.setattr(apply, "replace_all", writes.append)
     monkeypatch.setattr(apply, "format_tree", lambda *args, **kwargs: 0)
 
-    assert apply.apply_rows(log(rows), BASE, replace_stale=True) == 0
+    assert apply.apply_rows(log(rows), tree, replace_stale=True) == 0
 
     assert len(writes) == 1
     observed = {}
@@ -144,7 +155,7 @@ def test_explicit_refresh_replaces_stale_pins_without_other_yaml_changes(rows, m
     assert observed[rows[0]["RouteId"], rows[0]["SelectionIndex"]] == rows[0]["V2PlanFingerprint"]
 
 
-def test_explicit_refresh_refuses_non_pin_yaml_changes(rows, monkeypatch):
+def test_explicit_refresh_refuses_non_pin_yaml_changes(tree, rows, monkeypatch):
     render = YamlDocument.render
 
     def changed_render(document):
@@ -155,6 +166,6 @@ def test_explicit_refresh_refuses_non_pin_yaml_changes(rows, monkeypatch):
     monkeypatch.setattr(apply, "replace_all", writes.append)
 
     with pytest.raises(ValueError, match="Non-pin YAML change"):
-        apply.apply_rows(log(rows), BASE, replace_stale=True)
+        apply.apply_rows(log(rows), tree, replace_stale=True)
 
     assert writes == []
