@@ -15,7 +15,7 @@ public sealed partial class GeneralMergePreparationTests
     public async Task GeneralMergeMissingAcceptedStampBlocksAdmissionUntilCapture()
     {
         GeneralMergeDraftState pending = Draft("selected.bin");
-        Assert.Null(Assert.Single(pending.Mappings.Rows).Source.AcceptedFileStamp);
+        Assert.Null(Assert.Single(pending.Mappings.Rows).AcceptedFileStamp);
         GeneralTrustedParentResourcePolicy parent = GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
             "synthetic-parent", pending.Mappings);
         GeneralAuthoringAdmissionResult blocked = GeneralAuthoringAdmissionUseCase.Resolve(
@@ -36,7 +36,7 @@ public sealed partial class GeneralMergePreparationTests
 
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues));
         GeneralMergeDraftState accepted = Assert.IsType<GeneralMergeDraftState>(prepared.AcceptedSession!.DraftState);
-        Assert.Equal(capture.FileStamp, Assert.Single(accepted.Mappings.Rows).Source.AcceptedFileStamp);
+        Assert.Equal(capture.FileStamp, Assert.Single(accepted.Mappings.Rows).AcceptedFileStamp);
         AuthoringSlotState slot = Assert.Single(prepared.AcceptedSession.Slots);
         Assert.Equal(capture.FileStamp, slot.FileStamp);
         Assert.Equal(capture.AcceptedBytes!.Value.ToArray(), slot.AcceptedBytes!.Value.ToArray());

@@ -19,8 +19,8 @@ internal sealed partial class GeneralAuthoringExperience
         IProgress<AuthoringInspectionProgress>? progress)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        GeneralMappingDraftRow[] fileRows = [.. draft.Mappings.Rows];
-        IProgress<AuthoringInspectionProgress>? itemProgress = fileRows.Length == 0 ? null : progress;
+        IReadOnlyList<GeneralMappingDraftRow> fileRows = draft.Mappings.Rows;
+        IProgress<AuthoringInspectionProgress>? itemProgress = fileRows.Count == 0 ? null : progress;
         Dictionary<string, GeneralSelectedFileInspection> inspections = [];
         ActiveSessionSnapshot? currentSession = claim.Snapshot;
         foreach (GeneralMappingDraftRow row in fileRows)
@@ -28,19 +28,19 @@ internal sealed partial class GeneralAuthoringExperience
             AuthoringSlotState? selected = currentSession?.SelectedIc == icId
                 ? currentSession.Slots.SingleOrDefault(slot => slot.DefinitionId == row.MappingId)
                 : null;
-            if (row.Source.AcceptedFileStamp is { } stamp &&
-                selected?.FileStamp == stamp && selected.SelectedPath == row.Source.Reference &&
+            if (row.AcceptedFileStamp is { } stamp &&
+                selected?.FileStamp == stamp && selected.SelectedPath == row.SourceReference &&
                 selected.AcceptedBytes is { } bytes)
             {
                 inspections.Add(row.MappingId, new GeneralSelectedFileInspection(
-                    row.Source.Reference, stamp, acceptedBytes: bytes));
+                    row.SourceReference, stamp, acceptedBytes: bytes));
             }
         }
 
-        itemProgress?.Report(new(inspections.Count, fileRows.Length));
+        itemProgress?.Report(new(inspections.Count, fileRows.Count));
         GeneralAuthoringSessionPreparation? captureFailure =
             await CaptureSelectedFilesAsync(fileRows.Where(row => !inspections.ContainsKey(row.MappingId)),
-                    inspections, itemProgress, inspections.Count, fileRows.Length, cancellationToken)
+                    inspections, itemProgress, inspections.Count, fileRows.Count, cancellationToken)
                 .ConfigureAwait(false);
         // Shown only: a Customized Merge keeps its input bytes, so a wrong footer value refuses nothing.
         foreach ((string id, GeneralSelectedFileInspection file) in inspections)
@@ -58,7 +58,7 @@ internal sealed partial class GeneralAuthoringExperience
         }
 
         (Dictionary<string, long> observedLengths, ResolvedCapability? retainedCapability) =
-            ResolveMappingInputs(claim.Snapshot, draft, fileRows, inspections);
+            ResolveMappingInputs(claim.Snapshot, draft, inspections);
         GeneralMergeAuthoringPlanResult candidate = _planner.PlanGeneralMerge(
             icId,
             draft,

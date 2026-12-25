@@ -140,9 +140,11 @@ public static partial class CompositionIssueSnapshotProjector
             List<CompositionIssueLocation> locations = [];
             foreach (string mappingId in issue.MappingIds)
             {
-                GeneralMappingDraftRow? row = admission!.Draft.Rows.FirstOrDefault(row => row.MappingId == mappingId);
-                locations.Add(new CompositionIssueLocation(row?.TargetAddressSpaceId,
-                    mappingId: mappingId, regionId: row?.TargetRegionId));
+                bool mapped = admission!.Draft.Rows.Any(row => row.MappingId == mappingId);
+                locations.Add(mapped
+                    ? new CompositionIssueLocation(CompositionAddressSpaceIds.OutputImage,
+                        mappingId: mappingId, regionId: GeneralMergeIds.OutputRegionId)
+                    : new CompositionIssueLocation(mappingId: mappingId));
             }
             if (issue.SlotId is { } slotId)
             {

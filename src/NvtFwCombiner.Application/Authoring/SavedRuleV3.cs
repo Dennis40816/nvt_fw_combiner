@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
-using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -20,7 +19,7 @@ public sealed record SavedRuleV3(
     public ImmutableArray<UserScriptIdentity> SkippedGlobalScripts { get; init; } = [];
 
     /// <summary>Distinct slots in first-use order.</summary>
-    public IEnumerable<string> Slots => Layout.Mappings.Rows.Select(row => row.Source.Reference)
+    public IEnumerable<string> Slots => Layout.Mappings.Rows.Select(row => row.SourceReference)
         .Distinct(StringComparer.Ordinal);
 
     /// <summary>Reserves a distinct ordinal slot for a previously unnamed source.</summary>
@@ -93,7 +92,7 @@ public sealed record SavedRuleV3(
 
         for (int index = 0; index < mappings.Rows.Count; index++)
         {
-            string slot = mappings.Rows[index].Source.Reference;
+            string slot = mappings.Rows[index].SourceReference;
             if (!UserScriptRequest.IsPlainId(slot) || !char.IsAsciiLetterOrDigit(slot[0]))
             {
                 return new("saved-rule.slot.invalid", $"Invalid slot name '{slot}'.", $"$.copies[{index}].from");
@@ -130,7 +129,7 @@ public sealed record SavedRuleV3(
         List<GeneralMappingDraftRow> rows = [];
         foreach (GeneralMappingDraftRow row in Layout.Mappings.Rows)
         {
-            string slot = row.Source.Reference;
+            string slot = row.SourceReference;
             if (!paths.TryGetValue(slot, out string? path) || string.IsNullOrWhiteSpace(path))
             {
                 return new("saved-rule.slot.missing", $"Missing binding for '{slot}'.", $"$.copies[{rows.Count}].from");
@@ -155,7 +154,7 @@ public sealed record SavedRuleV3(
         Dictionary<string, string> files = new(StringComparer.Ordinal);
         foreach (GeneralMappingDraftRow row in draft.Mappings.Rows)
         {
-            string file = row.Source.Reference;
+            string file = row.SourceReference;
             if (!slotsByFile.TryGetValue(file, out string? slot) || string.IsNullOrWhiteSpace(slot) ||
                 (files.TryGetValue(slot, out string? previous) && previous != file))
             {
@@ -164,10 +163,8 @@ public sealed record SavedRuleV3(
 
             files[slot] = file;
             rows.Add(new GeneralMappingDraftRow(
-                GeneralMergeIds.MappingId(rows.Count + 1), ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(slot), row.SourceRange,
-                CompositionAddressSpaceIds.OutputImage, row.TargetRange, OverlapPolicy.Reject, 1,
-                GeneralAuthoringMappingUseCase.DefaultMappingReason, GeneralMergeIds.OutputRegionId,
+                GeneralMergeIds.MappingId(rows.Count + 1), slot, row.SourceRange, row.TargetRange, 1,
+                GeneralAuthoringMappingUseCase.DefaultMappingReason,
                 fileRangePreset: GeneralMappingFileRangePreset.SourceSlice));
         }
 

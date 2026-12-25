@@ -17,9 +17,8 @@ public sealed class GeneralSelectedFileExactCompilationTests
             new GeneralMappingDraftState(
             [
                 new GeneralMappingDraftRow(
-                    "mapping-1", ExplicitMappingOperationKind.CopyRange,
-                    GeneralMappingSource.File(@"C:\firmware\source.bin"), new ByteRange(0, 4),
-                    CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 4), OverlapPolicy.Reject, 1,
+                    "mapping-1", @"C:\firmware\source.bin", new ByteRange(0, 4),
+                    new ByteRange(0, 4), 1,
                     "Synthetic exact mapping."),
             ]));
         Assert.True(session.BeginSlotFileInspection("mapping-1", @"C:\firmware\source.bin").Succeeded);

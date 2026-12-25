@@ -92,11 +92,11 @@ public sealed class GeneralMergePreparationTakeoverTests
         GeneralMappingDraftState mappings = current.DraftState is GeneralMergeDraftState merge
             ? merge.Mappings : Assert.IsType<GeneralMappingDraftState>(current.DraftState);
         GeneralMappingDraftRow row = Assert.Single(mappings.Rows);
-        Assert.Equal(second, row.Source.Reference);
-        Assert.Equal(FileStamp.FromBytes(selectedBytes), row.Source.AcceptedFileStamp);
+        Assert.Equal(second, row.SourceReference);
+        Assert.Equal(FileStamp.FromBytes(selectedBytes), row.AcceptedFileStamp);
         AuthoringSlotState slot = Assert.Single(current.Slots, static slot => slot.DefinitionId == "mapping-1");
         Assert.Equal(second, slot.SelectedPath);
-        Assert.Equal(row.Source.AcceptedFileStamp, slot.FileStamp);
+        Assert.Equal(row.AcceptedFileStamp, slot.FileStamp);
         await VerifyReselectedExecutionAsync(host, rebound, second, selectedBytes, outputPath, targetStart, outputLength);
     }
 

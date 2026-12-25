@@ -2,13 +2,6 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
-/// <summary>Source kind accepted by General Merge authoring.</summary>
-public enum GeneralMappingSourceKind
-{
-    /// <summary>Bytes come from one caller-selected file or artifact binding.</summary>
-    FileArtifact,
-}
-
 /// <summary>
 /// File authoring presets over the same explicit Start + Length operation.
 /// They do not introduce execution-time range behavior.
@@ -23,44 +16,6 @@ public enum GeneralMappingFileRangePreset
 }
 
 /// <summary>
-/// Immutable source identity for one General mapping row. The Application
-/// retains selected file references and stamps, never filesystem bytes.
-/// </summary>
-public sealed record GeneralMappingSource
-{
-    private GeneralMappingSource(
-        string reference,
-        FileStamp? acceptedFileStamp)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(reference);
-        Reference = reference;
-        AcceptedFileStamp = acceptedFileStamp;
-    }
-
-    /// <summary>Closed source kind used by adapters and compilers.</summary>
-    public GeneralMappingSourceKind Kind { get; } = GeneralMappingSourceKind.FileArtifact;
-
-    /// <summary>Opaque selected-file reference.</summary>
-    public string Reference { get; }
-
-    /// <summary>
-    /// Accepted complete-file content identity. Null means the selected file
-    /// still requires explicit inspection.
-    /// </summary>
-    public FileStamp? AcceptedFileStamp { get; }
-
-    /// <summary>Creates one file-backed source reference.</summary>
-    public static GeneralMappingSource File(
-        string reference,
-        FileStamp? acceptedFileStamp = null)
-    {
-        return new GeneralMappingSource(
-            reference,
-            acceptedFileStamp);
-    }
-}
-
-/// <summary>
 /// One accepted typed General mapping row. Ranges are canonical half-open
 /// values; operation order is the row order inside its draft.
 /// </summary>
@@ -69,38 +24,18 @@ public sealed record GeneralMappingDraftRow
     /// <summary>Creates one locally valid typed mapping row.</summary>
     public GeneralMappingDraftRow(
         string mappingId,
-        ExplicitMappingOperationKind operationKind,
-        GeneralMappingSource source,
+        string sourceReference,
         ByteRange sourceRange,
-        string targetAddressSpaceId,
         ByteRange targetRange,
-        OverlapPolicy overlapPolicy,
         int alignment,
         string reason,
-        string? targetRegionId = null,
         OperationProvenance? provenance = null,
-        GeneralMappingFileRangePreset? fileRangePreset = null)
+        GeneralMappingFileRangePreset? fileRangePreset = null,
+        FileStamp? acceptedFileStamp = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(mappingId);
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentException.ThrowIfNullOrWhiteSpace(targetAddressSpaceId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceReference);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        if (!Enum.IsDefined(operationKind))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(operationKind),
-                operationKind,
-                "Unknown explicit mapping operation kind.");
-        }
-
-        if (!Enum.IsDefined(overlapPolicy))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(overlapPolicy),
-                overlapPolicy,
-                "Unknown mapping overlap policy.");
-        }
-
         if (alignment <= 0)
         {
             throw new ArgumentOutOfRangeException(
@@ -123,13 +58,10 @@ public sealed record GeneralMappingDraftRow
                 nameof(targetRange));
         }
 
-        GeneralMappingFileRangePreset effectiveFileRangePreset = fileRangePreset ??
-            (sourceRange.Start == 0
-                ? GeneralMappingFileRangePreset.FromFileStart
-                : GeneralMappingFileRangePreset.SourceSlice);
-        if (effectiveFileRangePreset ==
-                GeneralMappingFileRangePreset.FromFileStart &&
-            sourceRange.Start != 0)
+        FileRangePreset = fileRangePreset ?? (sourceRange.Start == 0
+            ? GeneralMappingFileRangePreset.FromFileStart
+            : GeneralMappingFileRangePreset.SourceSlice);
+        if (FileRangePreset == GeneralMappingFileRangePreset.FromFileStart && sourceRange.Start != 0)
         {
             throw new ArgumentException(
                 "From File Start requires source start zero.",
@@ -137,45 +69,29 @@ public sealed record GeneralMappingDraftRow
         }
 
         MappingId = mappingId;
-        OperationKind = operationKind;
-        Source = source;
+        SourceReference = sourceReference;
+        AcceptedFileStamp = acceptedFileStamp;
         SourceRange = sourceRange;
-        TargetAddressSpaceId = targetAddressSpaceId;
-        TargetRegionId = string.IsNullOrWhiteSpace(targetRegionId)
-            ? null
-            : targetRegionId;
         TargetRange = targetRange;
-        OverlapPolicy = overlapPolicy;
         Alignment = alignment;
         Reason = reason;
-        Provenance = provenance ??
-            OperationProvenance.RuntimeGeneralMapping(mappingId);
-        FileRangePreset = effectiveFileRangePreset;
+        Provenance = provenance ?? OperationProvenance.RuntimeGeneralMapping(mappingId);
     }
 
     /// <summary>Stable operation/mapping identity.</summary>
     public string MappingId { get; }
 
-    /// <summary>Normal composition operation selected by the workflow.</summary>
-    public ExplicitMappingOperationKind OperationKind { get; }
+    /// <summary>Selected file reference or an unbound Saved Rule slot.</summary>
+    public string SourceReference { get; private init; }
 
-    /// <summary>Typed source role and immutable source reference.</summary>
-    public GeneralMappingSource Source { get; private init; }
+    /// <summary>Complete file identity, absent until inspection accepts the selection.</summary>
+    public FileStamp? AcceptedFileStamp { get; private init; }
 
     /// <summary>Half-open source range.</summary>
-    public ByteRange SourceRange { get; }
-
-    /// <summary>Named target address space.</summary>
-    public string TargetAddressSpaceId { get; }
-
-    /// <summary>Optional canonical target-region reference.</summary>
-    public string? TargetRegionId { get; }
+    public ByteRange SourceRange { get; private init; }
 
     /// <summary>Half-open target range.</summary>
-    public ByteRange TargetRange { get; }
-
-    /// <summary>Declared overlap policy preserved through compilation.</summary>
-    public OverlapPolicy OverlapPolicy { get; }
+    public ByteRange TargetRange { get; private init; }
 
     /// <summary>Required target alignment.</summary>
     public int Alignment { get; }
@@ -186,11 +102,8 @@ public sealed record GeneralMappingDraftRow
     /// <summary>Traceable mapping or saved-rule origin.</summary>
     public OperationProvenance Provenance { get; }
 
-    /// <summary>
-    /// Authoring preset inferred from the concrete source start. Both presets
-    /// compile through this row's same explicit operation.
-    /// </summary>
-    public GeneralMappingFileRangePreset? FileRangePreset { get; }
+    /// <summary>File authoring preset, inferred from the source start when omitted.</summary>
+    public GeneralMappingFileRangePreset FileRangePreset { get; }
 
     /// <summary>
     /// Returns the logical General Merge copy for this row at its zero-based
@@ -204,9 +117,9 @@ public sealed record GeneralMappingDraftRow
             ExplicitMappingOperationKind.CopyRange,
             addressSpaceId,
             SourceRange,
-            TargetAddressSpaceId,
+            CompositionAddressSpaceIds.OutputImage,
             TargetRange,
-            OverlapPolicy,
+            OverlapPolicy.Reject,
             Alignment,
             Reason,
             targetRegionId: null,
@@ -216,36 +129,23 @@ public sealed record GeneralMappingDraftRow
     /// <summary>Returns this row bound to one accepted complete-file stamp.</summary>
     public GeneralMappingDraftRow WithAcceptedFileStamp(FileStamp fileStamp)
     {
-        return this with
-        {
-            Source = GeneralMappingSource.File(Source.Reference, fileStamp),
-        };
+        return this with { AcceptedFileStamp = fileStamp };
     }
 
     /// <summary>Returns this row rebound to a selected file pending inspection.</summary>
     public GeneralMappingDraftRow RebindSelectedFile(string selectedPath)
     {
-        return this with
-        {
-            Source = GeneralMappingSource.File(selectedPath),
-        };
+        ArgumentException.ThrowIfNullOrWhiteSpace(selectedPath);
+        return this with { SourceReference = selectedPath, AcceptedFileStamp = null };
     }
 
     internal GeneralMappingDraftRow WithLength(long length)
     {
-        return new GeneralMappingDraftRow(
-            MappingId,
-            OperationKind,
-            Source,
-            new ByteRange(SourceRange.Start, length),
-            TargetAddressSpaceId,
-            new ByteRange(TargetRange.Start, length),
-            OverlapPolicy,
-            Alignment,
-            Reason,
-            TargetRegionId,
-            Provenance,
-            FileRangePreset);
+        return this with
+        {
+            SourceRange = new ByteRange(SourceRange.Start, length),
+            TargetRange = new ByteRange(TargetRange.Start, length),
+        };
     }
 }
 
@@ -315,10 +215,8 @@ public sealed record GeneralMappingDraftState : AuthoringDraftState
                 "The General mapping draft does not contain the requested row.",
                 nameof(mappingId));
         FileStamp stamp =
-            selected.Source.Kind == GeneralMappingSourceKind.FileArtifact &&
-            selected.FileRangePreset ==
-                GeneralMappingFileRangePreset.FromFileStart &&
-            selected.Source.AcceptedFileStamp is { } accepted
+            selected.FileRangePreset == GeneralMappingFileRangePreset.FromFileStart &&
+            selected.AcceptedFileStamp is { } accepted
                 ? accepted
                 : throw new InvalidOperationException(
                     "Use full file length requires an inspected From File Start row.");
@@ -357,34 +255,16 @@ public sealed record GeneralMappingDraftState : AuthoringDraftState
         GeneralMappingDraftRow right,
         bool includeFileIdentity)
     {
-        return StringComparer.Ordinal.Equals(left.MappingId, right.MappingId) &&
-            left.OperationKind == right.OperationKind &&
-            (!includeFileIdentity ||
-                StringComparer.Ordinal.Equals(left.Source.Reference, right.Source.Reference)) &&
-            (!includeFileIdentity ||
-                left.Source.AcceptedFileStamp == right.Source.AcceptedFileStamp) &&
+        return left.MappingId == right.MappingId &&
+            (!includeFileIdentity || (left.SourceReference == right.SourceReference &&
+                left.AcceptedFileStamp == right.AcceptedFileStamp)) &&
             left.SourceRange == right.SourceRange &&
-            StringComparer.Ordinal.Equals(
-                left.TargetAddressSpaceId,
-                right.TargetAddressSpaceId) &&
-            StringComparer.Ordinal.Equals(left.TargetRegionId, right.TargetRegionId) &&
             left.TargetRange == right.TargetRange &&
-            left.OverlapPolicy == right.OverlapPolicy &&
             left.Alignment == right.Alignment &&
-            StringComparer.Ordinal.Equals(left.Reason, right.Reason) &&
-            HasSameProvenance(left.Provenance, right.Provenance) &&
+            left.Reason == right.Reason &&
+            left.Provenance.Kind == right.Provenance.Kind &&
+            left.Provenance.SourceId == right.Provenance.SourceId &&
+            left.Provenance.SourceVersion == right.Provenance.SourceVersion &&
             left.FileRangePreset == right.FileRangePreset;
-    }
-
-    private static bool HasSameProvenance(
-        OperationProvenance? left,
-        OperationProvenance? right)
-    {
-        return left is null
-            ? right is null
-            : right is not null &&
-                StringComparer.Ordinal.Equals(left.Kind, right.Kind) &&
-                StringComparer.Ordinal.Equals(left.SourceId, right.SourceId) &&
-                StringComparer.Ordinal.Equals(left.SourceVersion, right.SourceVersion);
     }
 }

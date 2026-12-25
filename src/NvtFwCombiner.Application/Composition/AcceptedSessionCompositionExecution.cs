@@ -238,7 +238,7 @@ internal sealed class AcceptedSessionExecutionInputs
             InputArtifactBinding binding = CreateBinding(
                 compiledComposition,
                 planned.AddressSpaceId,
-                row.Source.Reference,
+                row.SourceReference,
                 slot);
             if ((planned.AcceptedContentStamp is { } plannedStamp &&
                  plannedStamp != binding.AcceptedContentStamp) ||

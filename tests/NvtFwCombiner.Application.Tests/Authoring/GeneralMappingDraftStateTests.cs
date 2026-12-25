@@ -26,7 +26,7 @@ public sealed class GeneralMappingDraftStateTests
     [InlineData(false, false)]
     public void FileReselectionPreservesCompilationInputs(bool differentPath, bool sameBytes)
     {
-        GeneralMappingDraftRow initial = FileRow("mapping", ExplicitMappingOperationKind.CopyRange,
+        GeneralMappingDraftRow initial = FileRow("mapping",
             new ByteRange(0, 4), new ByteRange(4, 4)).WithAcceptedFileStamp(FileStamp.FromBytes([1, 2, 3, 4]));
         GeneralMappingDraftRow selected = initial.RebindSelectedFile(differentPath ? "second.bin" : "dp.bin")
             .WithAcceptedFileStamp(FileStamp.FromBytes(sameBytes ? [1, 2, 3, 4] : [5, 6, 7, 8]));
@@ -37,9 +37,9 @@ public sealed class GeneralMappingDraftStateTests
         Assert.True(after.HasSameCompilationInputs(before));
         Assert.False(before.HasSameValue(after));
         Assert.False(before.HasSameCompilationInputs(new GeneralMappingDraftState(
-            [FileRow("mapping", ExplicitMappingOperationKind.CopyRange, new ByteRange(0, 4), new ByteRange(5, 4))])));
+            [FileRow("mapping", new ByteRange(0, 4), new ByteRange(5, 4))])));
         Assert.False(before.HasSameCompilationInputs(new GeneralMappingDraftState(
-            [FileRow("mapping", ExplicitMappingOperationKind.ReplaceRange, new ByteRange(0, 4), new ByteRange(4, 4))])));
+            [FileRow("mapping", new ByteRange(0, 4), new ByteRange(4, 4), OperationProvenance.SavedRule("rule", "1.0.0"))])));
     }
 
     /// <summary>Draft snapshots retain typed facts without caller-owned collection aliases.</summary>
@@ -50,7 +50,6 @@ public sealed class GeneralMappingDraftStateTests
         [
             FileRow(
                 "copy-dp",
-                ExplicitMappingOperationKind.CopyRange,
                 new ByteRange(0x10, 0x20),
                 new ByteRange(0x100, 0x20)),
         ];
@@ -60,13 +59,15 @@ public sealed class GeneralMappingDraftStateTests
 
         GeneralMappingDraftRow row = Assert.Single(draft.Rows);
         Assert.Equal(AuthoringDraftKind.GeneralMapping, draft.DraftKind);
-        Assert.Equal(GeneralMappingSourceKind.FileArtifact, row.Source.Kind);
-        Assert.Equal("dp.bin", row.Source.Reference);
+        Assert.Equal("dp.bin", row.SourceReference);
+        Assert.Null(row.AcceptedFileStamp);
         Assert.Equal(new ByteRange(0x10, 0x20), row.SourceRange);
         Assert.Equal(new ByteRange(0x100, 0x20), row.TargetRange);
         Assert.Equal(0x120, row.TargetRange.EndExclusive);
-        Assert.Equal(ExplicitMappingOperationKind.CopyRange, row.OperationKind);
-        Assert.Equal(OverlapPolicy.Reject, row.OverlapPolicy);
+        ExplicitMapping copy = row.ToGeneralMergeMapping(0, "copy-dp-input");
+        Assert.Equal(ExplicitMappingOperationKind.CopyRange, copy.OperationKind);
+        Assert.Equal(OverlapPolicy.Reject, copy.OverlapPolicy);
+        Assert.Equal("copy-dp-input", copy.SourceBindingId);
     }
 
     /// <summary>Stable row identities remain unique within one draft.</summary>
@@ -75,7 +76,6 @@ public sealed class GeneralMappingDraftStateTests
     {
         GeneralMappingDraftRow row = FileRow(
             "duplicate",
-            ExplicitMappingOperationKind.CopyRange,
             new ByteRange(0, 1),
             new ByteRange(0, 1));
 
@@ -90,12 +90,9 @@ public sealed class GeneralMappingDraftStateTests
         _ = Assert.Throws<ArgumentException>(() =>
             new GeneralMappingDraftRow(
                 "bad-length",
-                ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File("input.bin"),
+                "input.bin",
                 new ByteRange(0, 2),
-                CompositionAddressSpaceIds.OutputImage,
                 new ByteRange(0, 3),
-                OverlapPolicy.Reject,
                 alignment: 1,
                 "Copy explicit mapping."));
     }
@@ -104,15 +101,12 @@ public sealed class GeneralMappingDraftStateTests
     [Fact]
     public void AuthoringStateCapturesMappingInvariantFailure()
     {
-        var state = AuthoringMappingState.Create(
+        AuthoringMappingState state = GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
             "bad-alignment",
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("input.bin"),
+            "input.bin",
             "0",
             "0",
             "1",
-            CompositionAddressSpaceIds.OutputImage,
-            OverlapPolicy.Reject,
             alignment: 0,
             "Copy explicit mapping.");
 
@@ -209,31 +203,14 @@ public sealed class GeneralMappingDraftStateTests
             issue!.Code);
     }
 
-    /// <summary>Closed mapping values and file-only presets fail at the typed row boundary.</summary>
+    /// <summary>Alignment and file presets are validated before a draft can be accepted.</summary>
     [Fact]
-    public void MappingRowRejectsInvalidClosedValuesAndPresets()
+    public void MappingRowRejectsInvalidAlignmentAndPresets()
     {
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => CreateRow(
-            (ExplicitMappingOperationKind)int.MaxValue,
-            GeneralMappingSource.File("input.bin")));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("input.bin"),
-            overlapPolicy: (OverlapPolicy)int.MaxValue));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("input.bin"),
-            alignment: 0));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => CreateRow("input.bin", alignment: 0));
+        _ = Assert.Throws<ArgumentException>(() => CreateRow("input.bin", targetStart: 1, alignment: 2));
         _ = Assert.Throws<ArgumentException>(() => CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("input.bin"),
-            targetStart: 1,
-            alignment: 2));
-        _ = Assert.Throws<ArgumentException>(() => CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("input.bin"),
-            sourceStart: 1,
-            fileRangePreset: GeneralMappingFileRangePreset.FromFileStart));
+            "input.bin", sourceStart: 1, fileRangePreset: GeneralMappingFileRangePreset.FromFileStart));
         _ = Assert.Throws<ArgumentException>(() =>
             new GeneralMappingDraftState([null!]));
     }
@@ -243,29 +220,24 @@ public sealed class GeneralMappingDraftStateTests
     public void MaterializeFullFileLengthFailsClosedAndUpdatesOnlyTheSelectedRow()
     {
         GeneralMappingDraftRow sourceSlice = CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("slice.bin", FileStamp.FromBytes([0x01])),
+            "slice.bin", FileStamp.FromBytes([0x01]),
             sourceStart: 1,
             fileRangePreset: GeneralMappingFileRangePreset.SourceSlice,
             mappingId: "slice");
         GeneralMappingDraftRow uninspected = CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("pending.bin"),
+            "pending.bin",
             fileRangePreset: GeneralMappingFileRangePreset.FromFileStart,
             mappingId: "pending");
         GeneralMappingDraftRow empty = CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("empty.bin", FileStamp.FromBytes([])),
+            "empty.bin", FileStamp.FromBytes([]),
             fileRangePreset: GeneralMappingFileRangePreset.FromFileStart,
             mappingId: "empty");
         GeneralMappingDraftRow accepted = CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("accepted.bin", FileStamp.FromBytes([1, 2, 3])),
+            "accepted.bin", FileStamp.FromBytes([1, 2, 3]),
             fileRangePreset: GeneralMappingFileRangePreset.FromFileStart,
             mappingId: "accepted");
         GeneralMappingDraftRow untouched = CreateRow(
-            ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("other.bin"),
+            "other.bin",
             mappingId: "other");
         var draft = new GeneralMappingDraftState(
             [sourceSlice, uninspected, empty, accepted, untouched]);
@@ -289,43 +261,26 @@ public sealed class GeneralMappingDraftStateTests
     }
 
     private static GeneralMappingDraftRow CreateRow(
-        ExplicitMappingOperationKind operationKind,
-        GeneralMappingSource source,
-        OverlapPolicy overlapPolicy = OverlapPolicy.Reject,
+        string source,
+        FileStamp? stamp = null,
         int alignment = 1,
         long sourceStart = 0,
         long targetStart = 0,
         GeneralMappingFileRangePreset? fileRangePreset = null,
         string mappingId = "mapping")
     {
-        return new GeneralMappingDraftRow(
-            mappingId,
-            operationKind,
-            source,
-            new ByteRange(sourceStart, 1),
-            CompositionAddressSpaceIds.OutputImage,
-            new ByteRange(targetStart, 1),
-            overlapPolicy,
-            alignment,
-            "Test mapping.",
-            fileRangePreset: fileRangePreset);
+        return new GeneralMappingDraftRow(mappingId, source, new ByteRange(sourceStart, 1),
+            new ByteRange(targetStart, 1), alignment, "Test mapping.",
+            fileRangePreset: fileRangePreset, acceptedFileStamp: stamp);
     }
 
     private static GeneralMappingDraftRow FileRow(
         string mappingId,
-        ExplicitMappingOperationKind operationKind,
         ByteRange sourceRange,
-        ByteRange targetRange)
+        ByteRange targetRange,
+        OperationProvenance? provenance = null)
     {
-        return new GeneralMappingDraftRow(
-            mappingId,
-            operationKind,
-            GeneralMappingSource.File("dp.bin"),
-            sourceRange,
-            CompositionAddressSpaceIds.OutputImage,
-            targetRange,
-            OverlapPolicy.Reject,
-            alignment: 1,
-            "Copy explicit mapping.");
+        return new GeneralMappingDraftRow(mappingId, "dp.bin", sourceRange, targetRange,
+            alignment: 1, "Copy explicit mapping.", provenance);
     }
 }

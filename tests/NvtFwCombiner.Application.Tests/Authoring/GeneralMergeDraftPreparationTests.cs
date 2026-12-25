@@ -22,17 +22,18 @@ public sealed class GeneralMergeDraftPreparationTests
     {
         GeneralMergeDraftPreparation result = GeneralMergeAuthoringUseCase.PrepareDraft(
             length, fill, [Mapping("copy", "0", "2")]);
-        bool legacy = GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(
-            length, fill, out GeneralMergeInitializer? initializer);
+        bool legacy = new GeneralMergeInitializerInput(length, fill).TryResolve(
+            out GeneralMergeOutputInitializer? initializer, out CompositionIssue? refusal);
 
         Assert.False(legacy);
         Assert.Null(initializer);
         Assert.False(result.Succeeded);
         Assert.Null(result.Draft);
-        Assert.False(result.Initializer.Succeeded);
-        Assert.Null(result.Initializer.Initializer);
+        Assert.NotNull(result.InitializerIssue);
+        Assert.Null(result.Initializer);
+        Assert.Equal(message, refusal!.Message);
         Assert.Equal([(code, message, subject, CompositionIssueSeverity.Error)], Facts(result.Issues));
-        Assert.Same(result.Initializer.Issue, Assert.Single(result.Issues));
+        Assert.Same(result.InitializerIssue, Assert.Single(result.Issues));
         Assert.Empty(result.DraftIssues);
     }
 
@@ -50,7 +51,8 @@ public sealed class GeneralMergeDraftPreparationTests
         Assert.Null(draft);
         Assert.False(result.Succeeded);
         Assert.Null(result.Draft);
-        Assert.True(result.Initializer.Succeeded);
+        Assert.NotNull(result.Initializer);
+        Assert.Null(result.InitializerIssue);
         Assert.Equal(Facts(issues), Facts(result.Issues));
         Assert.Equal(
             [
@@ -84,7 +86,7 @@ public sealed class GeneralMergeDraftPreparationTests
                     "copy", CompositionIssueSeverity.Error),
             ],
             Facts(result.Issues));
-        Assert.Same(result.Initializer.Issue, result.Issues[0]);
+        Assert.Same(result.InitializerIssue, result.Issues[0]);
         Assert.Same(Assert.Single(result.DraftIssues), result.Issues[1]);
     }
 
@@ -97,22 +99,23 @@ public sealed class GeneralMergeDraftPreparationTests
         AuthoringMappingState state = Mapping("copy", "0", "2");
 
         GeneralMergeDraftPreparation result = GeneralMergeAuthoringUseCase.PrepareDraft("16", fill, [state]);
-        bool initializerAccepted = GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(
-            "16", fill, out GeneralMergeInitializer? initializer);
+        bool initializerAccepted = new GeneralMergeInitializerInput("16", fill).TryResolve(
+            out GeneralMergeOutputInitializer? initializer, out _);
         bool mappingsAccepted = GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft(
             [state], out GeneralMappingDraftState? mappings, out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(initializerAccepted);
         Assert.True(mappingsAccepted);
         Assert.True(result.Succeeded);
-        Assert.True(result.Initializer.Succeeded);
-        Assert.Null(result.Initializer.Issue);
+        Assert.NotNull(result.Initializer);
+        Assert.Null(result.InitializerIssue);
         Assert.Empty(result.Issues);
         Assert.Empty(result.DraftIssues);
         Assert.Empty(issues);
         Assert.Equal(16, result.Draft!.OutputInitializer.Capacity);
         Assert.Equal(expectedFill, result.Draft.OutputInitializer.FillByte);
-        Assert.Equal(initializer!.Value, result.Draft.OutputInitializer);
+        Assert.Equal(initializer, result.Draft.OutputInitializer);
+        Assert.Same(result.Initializer, result.Draft.OutputInitializer);
         Assert.Equal(mappings!.Rows, result.Draft.Mappings.Rows);
     }
 

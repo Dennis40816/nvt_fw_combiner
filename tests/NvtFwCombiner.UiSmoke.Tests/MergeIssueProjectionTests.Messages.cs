@@ -364,10 +364,10 @@ public sealed partial class MergeIssueProjectionTests
     private static GeneralAuthoringAdmissionResult MessageAdmission(string code, bool interval = false)
     {
         GeneralMappingDraftState draft = new([
-            new("first", ExplicitMappingOperationKind.CopyRange, GeneralMappingSource.File("first.bin"), new ByteRange(4, 8),
-                "output-image", new ByteRange(10, 8), OverlapPolicy.Reject, 1, "Message fixture."),
-            new("second", ExplicitMappingOperationKind.CopyRange, GeneralMappingSource.File("second.bin"), new ByteRange(0, 4),
-                "output-image", new ByteRange(14, 4), OverlapPolicy.Reject, 1, "Message fixture."),
+            new("first", "first.bin", new ByteRange(4, 8),
+                new ByteRange(10, 8), 1, "Message fixture."),
+            new("second", "second.bin", new ByteRange(0, 4),
+                new ByteRange(14, 4), 1, "Message fixture."),
         ]);
         bool intersection = code == GeneralAuthoringIssueCodes.TargetIntersection;
         GeneralResourceLimits limits = new(1, 8, 8, 64,

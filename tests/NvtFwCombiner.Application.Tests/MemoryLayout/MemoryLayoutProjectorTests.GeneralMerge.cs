@@ -48,12 +48,9 @@ public sealed partial class MemoryLayoutProjectorTests
             [
                 new GeneralMappingDraftRow(
                     "file-map",
-                    ExplicitMappingOperationKind.CopyRange,
-                    GeneralMappingSource.File("file-map.bin"),
+                    "file-map.bin",
                     new ByteRange(0, 4),
-                    "output-image",
                     new ByteRange(0, 4),
-                    OverlapPolicy.Reject,
                     1,
                     "copy from file"),
             ]);

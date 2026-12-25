@@ -142,12 +142,9 @@ public sealed class AcceptedExecutionAdmissionTests
         [
             new GeneralMappingDraftRow(
                 "admission-map",
-                ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(replacementPath),
+                replacementPath,
                 new ByteRange(0, Replacement.Length),
-                CompositionAddressSpaceIds.OutputImage,
                 new ByteRange(TargetStart, Replacement.Length),
-                OverlapPolicy.Reject,
                 alignment: 1,
                 "Execution admission boundary fixture."),
         ]);

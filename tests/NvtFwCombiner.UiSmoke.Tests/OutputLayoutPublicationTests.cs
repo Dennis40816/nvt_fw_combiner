@@ -399,10 +399,11 @@ public sealed class OutputLayoutPublicationTests
             "map-1", path, "0x0", targetStart, "0x4");
         Assert.True(GeneralAuthoringMappingUseCase.TryCreateGeneralMergeAuthoringDraft([mapping],
             out GeneralMappingDraftState? mappings, out _));
-        Assert.True(GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(outputLength, null,
-            out GeneralMergeInitializer? initializer));
+        Assert.True(new GeneralMergeInitializerInput(outputLength).TryResolve(
+            out GeneralMergeOutputInitializer? initializer, out _));
+        Assert.NotNull(initializer);
         GeneralAuthoringSessionPreparation prepared = await services.GeneralAuthoring.PrepareMergeSessionAsync(
-            session, "NT51926", GeneralMergeAuthoringUseCase.CreateDraft(initializer, mappings),
+            session, "NT51926", new GeneralMergeDraftState(initializer, mappings),
             TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues));
         return Assert.IsType<ActiveSessionSnapshot>(prepared.AcceptedSession);

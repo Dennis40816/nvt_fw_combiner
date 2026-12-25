@@ -20,12 +20,9 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         [
             new GeneralMappingDraftRow(
                 "mapping-1",
-                ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(@"C:\does-not-exist\source.bin"),
+                @"C:\does-not-exist\source.bin",
                 new ByteRange(0, 1),
-                CompositionAddressSpaceIds.OutputImage,
                 new ByteRange(0, 1),
-                OverlapPolicy.Reject,
                 alignment: 1,
                 "Unbound content snapshot test."),
         ]);
@@ -38,7 +35,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
                 .PrepareMergeSessionAsync(
                 session,
                     "NT51950",
-                    GeneralMergeAuthoringUseCase.CreateDraft(
+                    new GeneralMergeDraftState(
                         ResolveGeneralMergeInitializer("0x10"),
                         unboundDraft),
                     TestContext.Current.CancellationToken,
@@ -94,7 +91,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
                 preview.AcceptedGeneralMappingDraft);
         GeneralMappingDraftRow acceptedRow = Assert.Single(acceptedDraft.Rows);
         FileStamp acceptedStamp = Assert.IsType<FileStamp>(
-            acceptedRow.Source.AcceptedFileStamp);
+            acceptedRow.AcceptedFileStamp);
         await File.WriteAllBytesAsync(
             sourcePath,
             [0x10, 0x11, 0x99, 0x13],
@@ -224,15 +221,11 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         return prepared.AcceptedSession!;
     }
 
-    private static GeneralMergeInitializer ResolveGeneralMergeInitializer(
-        string outputLength)
+    private static GeneralMergeOutputInitializer ResolveGeneralMergeInitializer(string outputLength)
     {
-        Assert.True(
-            GeneralMergeAuthoringUseCase.TryResolveOutputInitializer(
-                outputLength,
-                outputFillByte: null,
-                out GeneralMergeInitializer? initializer));
-        return initializer;
+        Assert.True(new GeneralMergeInitializerInput(outputLength).TryResolve(
+            out GeneralMergeOutputInitializer? initializer, out _));
+        return Assert.IsType<GeneralMergeOutputInitializer>(initializer);
     }
 
     private static void AssertReportInputHash(

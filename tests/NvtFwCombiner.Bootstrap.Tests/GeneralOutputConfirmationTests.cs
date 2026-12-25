@@ -19,15 +19,11 @@ public sealed class GeneralOutputConfirmationTests
         string source = workspace.Write("source.bin", sourceBytes);
         List<GeneralMappingDraftRow> rows = [
             new GeneralMappingDraftRow("copy-source",
-                ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(source), new ByteRange(0, 2), CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(0, 2), OverlapPolicy.Reject, 1, "confirmation regression")];
+                source, new ByteRange(0, 2), new ByteRange(0, 2), 1, "confirmation regression")];
         if (extraMappings)
         {
             rows.Add(new GeneralMappingDraftRow("same-source-again",
-                ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(source), new ByteRange(0, 2), CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(4, 2), OverlapPolicy.Reject, 1, "shared-file regression"));
+                source, new ByteRange(0, 2), new ByteRange(4, 2), 1, "shared-file regression"));
         }
         var mappings = new GeneralMappingDraftState(rows);
         GeneralAuthoringSessionPreparation prepared =
