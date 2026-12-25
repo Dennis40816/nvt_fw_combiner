@@ -29,11 +29,11 @@ This note does not approve new byte behavior, support exposure, or relaxed write
 
 Repository evidence used:
 
-- [`disclosure-postbuild.document-json`](../../profiles/ic-targets/documents/nt51950-diffdlm-policies.json) in `profiles/ic-files/ic/nt51950.yaml`
+- [`disclosure-postbuild.document-json`](../../profiles/ic-targets/documents/nt51950-diffdlm-policies.json), named by `profiles/ic-targets/nt51950.compat.yaml`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
-- `flash-maps` declarations in `profiles/ic-files/ic/`
+- `flash-maps` built from `profiles/ic-targets/` by `scripts/ic_targets.py`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
-- Standard Merge rule bindings in `profiles/ic-files/ic/`
+- Standard Merge rule bindings in `profiles/ic-targets/`
 - `testdata/golden/canonical/manifest.json`
 - `testdata/diagnostics/golden-evidence/standard-merge-gen-flash/test_ic_config.json`
 - `external-tools/legacy-combiner/1.13.0/Combiner.exe`

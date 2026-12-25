@@ -123,9 +123,9 @@ All currently classified CtrlRAM self-replacement differences are either known h
 Primary code and evidence identifiers (the latter resolve through the
 [public confidential reference manifest](../references/confidential-references.json)):
 
-- [`disclosure-postbuild.document-json`](../../profiles/ic-targets/documents/nt51950-diffdlm-policies.json) in `profiles/ic-files/ic/nt51950.yaml`
+- [`disclosure-postbuild.document-json`](../../profiles/ic-targets/documents/nt51950-diffdlm-policies.json), named by `profiles/ic-targets/nt51950.compat.yaml`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
-- `flash-maps` declarations in `profiles/ic-files/ic/`
+- `flash-maps` built from `profiles/ic-targets/` by `scripts/ic_targets.py`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs`
 - `external-tools/legacy-combiner/1.14.0/Combiner.exe`
