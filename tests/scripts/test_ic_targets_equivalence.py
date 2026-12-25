@@ -232,6 +232,13 @@ def tree():
     return {name: document.root.plain() for name, document in documents.items()}
 
 
+def _tp_ic_count(step):
+    """The TP IC count a step is written for, if any. One condition may stand without a list."""
+    when = step.get("when", [])
+    conditions = when if isinstance(when, list) else [when]
+    return next((item["equals"] for item in conditions if item.get("fact") == "tp-ic-count"), None)
+
+
 @pytest.fixture(scope="module")
 def family(proof):
     member = proof.family.upper() if proof.of else ""
@@ -373,7 +380,7 @@ def test_standard_merge_copies_what_the_target_states(proof, tree, family):
     }
     # a windowed file: the windows a TP IC count chooses, which its conditional steps copy
     windowed = {f"{step.source}-input" for step in target.standard_steps if step.operation == "windows"}
-    windows = {(f"0x{row[1]:X}", f"0x{row[2]:X}") for row in target.windows if row[3:]}
+    windows = [((f"0x{row[1]:X}", f"0x{row[2]:X}"), row[3]) for row in target.windows if row[3:]]
     checked_layouts = [name for name in proof.layouts if "standard-merge" in name]
     assert checked_layouts
     for name in checked_layouts:
@@ -381,8 +388,13 @@ def test_standard_merge_copies_what_the_target_states(proof, tree, family):
         [bound] = rule["plan-bindings"]
         plan = plans[bound["plan"]]
         spans = {region["id"]: (region["start"], region["end"]) for region in records[name]["regions"]}
-        copied = [
-            (step["from"]["space"], spans[step["from"]["region"]], spans[step["to"]["region"]])
+        copied = [  # the last item: the TP IC count the step is written for, if any
+            (
+                step["from"]["space"],
+                spans[step["from"]["region"]],
+                spans[step["to"]["region"]],
+                _tp_ic_count(step),
+            )
             for step in plan["steps"]
         ]
         size = int(records[name]["size"], 16)  # a smaller flash leaves out the steps past its end
@@ -392,12 +404,14 @@ def test_standard_merge_copies_what_the_target_states(proof, tree, family):
             for source, span in stated.items()
             if span is None or int(span[1], 16) <= size
         }
-        chosen = {(space, to) for space, _, to in copied if space in windowed}
-        assert chosen == {
-            (space, span) for space in windowed for span in windows if int(span[1], 16) <= size
-        }
+        assert sorted(item for item in copied if item[0] in windowed) == sorted(
+            (space, span, span, count)
+            for space in windowed
+            for span, count in windows
+            if int(span[1], 16) <= size
+        )
         assert [item for item in copied if item[0] not in windowed] == [
-            (f"{source}-input", span, span) for source, span in here.items()
+            (f"{source}-input", span, span, None) for source, span in here.items()
         ]
         checked = {(item["from"]["space"], spans[item["from"]["region"]]) for item in plan["pre"]}
         warned = [source for source in target.warn_if_uniform if source in here]
