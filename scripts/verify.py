@@ -6255,7 +6255,8 @@ def report_ci_failed_tests(
                     for test in document.iter("Test")
                     if test.get("Completed") == "False" and test.get("Name")
                 )
-            identities = tuple(unfinished)
+            # VSTest may keep a second copy of one sequence file beside the TRX.
+            identities = tuple(dict.fromkeys(unfinished))
             detail = f"{len(identities)} unfinished test(s) in {source}"
         elif evidence.failed_tests is None:
             detail = f"no readable TRX; see shard.log in {artifact_name}"

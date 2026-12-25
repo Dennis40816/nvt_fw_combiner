@@ -947,6 +947,28 @@ class CiDotnetRetryTests(unittest.TestCase):
                         ):
                             self.assertNotIn(private, text)
 
+    def test_copies_of_one_sequence_file_are_counted_once(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            copies = tuple(Path(temporary) / name for name in ("first.xml", "copy.xml"))
+            for path in copies:
+                path.write_text(
+                    '<TestSequence><Test Name="Probe.HangTests.Unfinished" Completed="False" /></TestSequence>',
+                    encoding="utf-8",
+                )
+            summary = Path(temporary) / "summary.md"
+            console = io.StringIO()
+            with (
+                patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}),
+                redirect_stdout(console),
+            ):
+                MODULE.report_ci_failed_tests(
+                    "core",
+                    "artifact",
+                    [("probe", MODULE.CiFailedProjectEvidence((), None))],
+                    hang_attachments=copies,
+                )
+            self.assertIn("1 unfinished test(s)", console.getvalue())
+
     def test_build_discovery_and_incomplete_inventory_do_not_retry(self):
         for scenario, expected in (
             ("build", 0),

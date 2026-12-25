@@ -161,8 +161,10 @@ hosted execution.
   that fails them, and files outside the diagnostic allowlist, stay out. The shard's failed-test
   report in the job log and the step summary names the failed test methods (from
   the TRX, without theory arguments or messages) and gives a fixed reason for any
-  omitted evidence; the raw omission diagnostic, which can hold runner or source
-  paths, goes to `shard.log`, an allowlisted public artifact, not a
+  omitted evidence. When hang or crash evidence refuses a retry, the report names
+  the methods that the sequence files mark `Completed="False"`, again without
+  arguments, display names, paths or messages. The raw omission diagnostic, which
+  can hold runner or source paths, goes to `shard.log`, an allowlisted public artifact, not a
   confidential location. Two existing channels can still put raw exception
   text in the job log: the shard's combined failure message for a failed
   project (for example its failed command line) and the stderr line printed
