@@ -15,8 +15,10 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class IcBuiltInFirmwarePublication
 {
     // Feature: NfcLdcVersionNaming
-    internal bool LdcVersionNamingEnabled(string icId) =>
-        Features.IsEnabled(icId, FeatureScope.Naming, "NfcLdcVersionNaming");
+    internal bool LdcVersionNamingEnabled(string icId)
+    {
+        return Features.IsEnabled(icId, FeatureScope.Naming, "NfcLdcVersionNaming");
+    }
 
     /// <summary>Materializes a static publication from its admitted compiled plan.</summary>
     internal BuiltInFirmwareSourceResult<CanonicalCompiledRoute> MaterializeStaticProduct(

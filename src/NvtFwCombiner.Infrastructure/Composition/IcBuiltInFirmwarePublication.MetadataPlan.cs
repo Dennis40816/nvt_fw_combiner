@@ -12,7 +12,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class IcBuiltInFirmwarePublication
 {
     /// <summary>Projects route metadata from the admitted exact plan binding.</summary>
-    internal BuiltInFirmwareSourceResult<MetadataPlanDefinition> CreateStaticMetadata(
+    internal static BuiltInFirmwareSourceResult<MetadataPlanDefinition> CreateStaticMetadata(
         CapabilityRouteIdentity identity, IcRuleSelection selection, IcPublishedProfile profile,
         IcPhysicalMapCompilationContext context, CompiledInputContract inputs, IcPublishedPlanBinding planBinding)
     {
