@@ -54,8 +54,9 @@ public sealed partial class MainWindow
         {
             // Unsaved Hex edits are the one thing this close still asks about (ADR 0082).
             if (!_isExitConfirmed && !_restartThroughStableLauncher &&
-                DataContext is MainWindowViewModel { LoadedHexEditorWorkspace: { HasUnsavedChanges: true } hex })
+                DataContext is MainWindowViewModel { LoadedHexEditorWorkspace: { HasUnsavedChanges: true } hex } asking)
             {
+                asking.Settings.CloseQuestionCount++;
                 UiEvents.Run(this, async () => { if (await hex.CanDiscardChangesAsync()) { ConfirmExit(); } });
                 base.OnClosing(e);
                 return;

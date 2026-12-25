@@ -43,7 +43,9 @@ late composition and view-owned work could publish to a dying window.
    exit without the selected-file exit confirmation. The one question it keeps
    is the existing Hex Editor discard confirmation, asked only when the loaded
    document has unsaved edits (owner decision, 2026-12-25); keeping the document
-   keeps the window open. It starts no launcher or new pending clear. The stable
+   keeps the window open. A restart still being prepared when this question
+   appears is not requested, and its saved pending activation is kept. The close
+   itself starts no launcher or new pending clear. The stable
    launcher starts before final Close; `OnClosed` never starts it.
 5. Both local-state coordinators seal and flush under one further five-second
    deadline. A failed handoff reopens their existing serialized tails and

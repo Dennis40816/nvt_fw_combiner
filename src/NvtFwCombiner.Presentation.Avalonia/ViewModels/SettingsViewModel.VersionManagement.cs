@@ -94,11 +94,12 @@ internal sealed partial class SettingsViewModel
         {
             return;
         }
+        int closeQuestions = CloseQuestionCount;
         using WindowOperationRegistration windowOperation = BeginWindowOperation();
         using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
         if (await RecheckPendingActivationStatusAsync(deadline.Token) !=
                 PendingActivationRecoveryStatus.ConfirmedKept ||
-            !CanRetryPendingActivation || !_windowMayPublish())
+            !CanRetryPendingActivation || !_windowMayPublish() || closeQuestions != CloseQuestionCount)
         {
             return;
         }
@@ -114,6 +115,9 @@ internal sealed partial class SettingsViewModel
 
     /// <summary>Asked before a version change restarts the app; false keeps the app and its current version.</summary>
     internal Func<Task<bool>>? ConfirmRestartAsync { get; init; }
+
+    /// <summary>A close that asks about unsaved edits wins over a restart already on its way (ADR 0082).</summary>
+    internal int CloseQuestionCount { get; set; }
 
     private Task<bool> CanRestartAsync()
     {
@@ -664,6 +668,7 @@ internal sealed partial class SettingsViewModel
 
             // Asked here, not at the version question: nothing is saved yet, and edits made during an install count.
             if (!await CanRestartAsync()) { return; }
+            int closeQuestions = CloseQuestionCount;
 
             try
             {
@@ -675,6 +680,7 @@ internal sealed partial class SettingsViewModel
                 VersionOperationStatus = _textProvider().Get("VersionActivationUnavailable");
                 return;
             }
+            if (closeQuestions != CloseQuestionCount) { return; }
             // Durable acceptance is a window lifecycle decision even while screen publication is suspended.
             ActivationRequested?.Invoke(this, EventArgs.Empty);
             if (!await WaitForWindowPublicationAsync() ||
