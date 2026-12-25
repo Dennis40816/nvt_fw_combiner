@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 // Migration seam: no document vocabulary or firmware facts belong in this reader.
 internal static class RestrictedYamlReader
 {
-    internal static IcFileResult<YamlNode> Read(string text)
+    internal static IcFileResult<YamlNode> Read(string text, string? sourcePath = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         List<Row> rows = [];
@@ -23,7 +23,7 @@ internal static class RestrictedYamlReader
             {
                 if (line[indent] == '\t')
                 {
-                    return Failure(IcFileErrorCode.TabIndentation, new SourceMark(number, indent + 1));
+                    return Failure(IcFileErrorCode.TabIndentation, new SourceMark(number, indent + 1, sourcePath));
                 }
 
                 indent++;
@@ -35,7 +35,7 @@ internal static class RestrictedYamlReader
                 continue;
             }
 
-            SourceMark mark = new(number, indent + 1);
+            SourceMark mark = new(number, indent + 1, sourcePath);
             if (content is "---" or "..." || content.StartsWith("--- ", StringComparison.Ordinal))
             {
                 return Failure(IcFileErrorCode.MultipleDocuments, mark);
@@ -51,7 +51,7 @@ internal static class RestrictedYamlReader
 
         if (rows.Count == 0)
         {
-            return Failure(IcFileErrorCode.EmptyDocument, new SourceMark(1, 1));
+            return Failure(IcFileErrorCode.EmptyDocument, new SourceMark(1, 1, sourcePath));
         }
 
         int index = 0;
