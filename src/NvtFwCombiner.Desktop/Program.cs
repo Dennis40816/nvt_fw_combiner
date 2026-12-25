@@ -57,6 +57,11 @@ internal static class Program
         try
         {
             string localStateDirectory = CompositionHostServices.ResolveCurrentUserLocalStateDirectory();
+            IReadOnlyList<string> captureInputs = GetCaptureProtectedInputs(remaining,
+                CompositionHostServices.ResolveDesktopVersionStatePath(managedRoot, statePath),
+                registryLocator is not null || !string.IsNullOrWhiteSpace(
+                    Environment.GetEnvironmentVariable(UpdateSourceRegistryLocator.EnvironmentVariableName)),
+                updateSourceRegistryPaths);
             return DesktopApplication.Run(
                 () => CreatePresentationHostServices(
                     managedRoot,
@@ -68,11 +73,8 @@ internal static class Program
                 CompositionHostServices.CreateLocalFileStore(),
                 localStateDirectory,
                 remaining,
-                GetCaptureProtectedInputs(remaining,
-                    CompositionHostServices.ResolveDesktopVersionStatePath(managedRoot, statePath),
-                    registryLocator is not null || !string.IsNullOrWhiteSpace(
-                        Environment.GetEnvironmentVariable(UpdateSourceRegistryLocator.EnvironmentVariableName)),
-                    updateSourceRegistryPaths));
+                // The shared default state stays protected when a portable folder uses its own file.
+                captureInputs.Count == 0 ? captureInputs : [.. captureInputs, JsonVersionManagerStateStore.GetDefaultPath()]);
         }
         catch (Exception exception) when (remaining.Any(DesktopApplication.IsCaptureArgument))
         {
@@ -85,9 +87,8 @@ internal static class Program
         string[] args, string statePath, bool registryOverrideSupplied, IReadOnlyList<string> registryPaths)
     {
         return args.Any(DesktopApplication.IsCaptureArgument)
-            // The shared default state stays protected when a portable folder uses its own file.
-            ? [statePath, JsonVersionManagerStateStore.GetDefaultPath(),
-                ..(registryOverrideSupplied ? registryPaths : []).Where(static path =>
+            ? [statePath,
+                .. (registryOverrideSupplied ? registryPaths : []).Where(static path =>
                     !Uri.TryCreate(path, UriKind.Absolute, out Uri? uri) || uri.IsFile)]
             : [];
     }
