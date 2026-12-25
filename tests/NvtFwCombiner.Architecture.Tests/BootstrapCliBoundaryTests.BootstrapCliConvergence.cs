@@ -79,9 +79,9 @@ public sealed partial class BootstrapCliBoundaryTests
         string standardExecution = sharedExecution;
         string abExecution = sharedExecution;
         AssertContainsAll(sharedExecution,
-            "private ValueTask<CompositionRunOutcome> ExecuteAcceptedCompositionAsync(",
+            "private async ValueTask<CompositionRunOutcome> ExecuteAcceptedCompositionAsync(",
             "private ValueTask<CompositionRunOutcome> ExecuteCtrlRamReplaceAsync(");
-        Assert.Equal(1, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings("));
+        Assert.Equal(1, CountOccurrences(sharedExecution, "session.AcceptedInputs"));
         AssertContainsAll(standardExecution, "ExecuteAcceptedCompositionAsync(");
         AssertContainsAll(abExecution, "ExecuteAcceptedCompositionAsync(");
         AssertDoesNotContainAny(bootstrap, "RunStandardMergeCoreAsync(", "RunAbMergeCoreAsync(",

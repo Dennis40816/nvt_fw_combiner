@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
@@ -25,7 +26,8 @@ public sealed class ActiveSessionSnapshot
         ResolvedCapability? exactCapability = null,
         IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses = null,
         IEnumerable<InputSelectionMemberReadiness>? inputSelectionReadiness = null,
-        MetadataInspectionSnapshot? metadataInspection = null)
+        MetadataInspectionSnapshot? metadataInspection = null,
+        IReadOnlyList<InputArtifactBinding>? acceptedInputs = null)
     {
         WorkflowId = workflowId;
         PublicationIdentity = publicationIdentity;
@@ -66,6 +68,23 @@ public sealed class ActiveSessionSnapshot
         }
 
         MetadataInspection = metadataInspection;
+        _acceptedInputs = acceptedInputs;
+    }
+
+    private IReadOnlyList<InputArtifactBinding>? _acceptedInputs;
+
+    // Incomplete inspection snapshots are also used for editing. Bind fixed inputs only on demand.
+    internal IReadOnlyList<InputArtifactBinding> AcceptedInputs => LazyInitializer.EnsureInitialized(
+        ref _acceptedInputs, () => Array.AsReadOnly(BindInputs(requireAll: true)));
+
+    internal IReadOnlyList<InputArtifactBinding>? PublishedInputs => _acceptedInputs;
+
+    // Confirmation and bundle delivery list the inputs that have a publication. Execution requires them all.
+    internal IReadOnlyList<InputArtifactBinding> ListedInputs => _acceptedInputs ?? BindInputs(requireAll: false);
+
+    private InputArtifactBinding[] BindInputs(bool requireAll)
+    {
+        return AcceptedSessionExecutionInputs.CreateBindings(ExactCapability!.CompiledComposition, this, requireAll);
     }
 
     /// <summary>Mode/workflow identity for this isolated session.</summary>

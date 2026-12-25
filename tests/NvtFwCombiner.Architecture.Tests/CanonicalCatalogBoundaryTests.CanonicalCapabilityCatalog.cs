@@ -309,7 +309,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Contains("ExecuteAcceptedCompositionAsync(", execution, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(
             sharedExecution,
-            "AcceptedSessionExecutionInputs.CreateBindings("));
+            "session.AcceptedInputs"));
         Assert.DoesNotContain("TryCreateBuiltInV2DpReplaceRunContext", execution, StringComparison.Ordinal);
         Assert.DoesNotContain("new AuthoringRevision(", execution, StringComparison.Ordinal);
         Assert.Contains("services.CtrlRamAuthoring.PrepareSession", cli, StringComparison.Ordinal);

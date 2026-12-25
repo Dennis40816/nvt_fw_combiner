@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
@@ -556,7 +557,8 @@ public sealed partial class AuthoringSessionState
         IEnumerable<AuthoringDerivedPublication> publications,
         IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses = null,
         IEnumerable<InputSelectionMemberReadiness>? inputSelectionReadiness = null,
-        MetadataInspectionSnapshot? metadataInspection = null)
+        MetadataInspectionSnapshot? metadataInspection = null,
+        IReadOnlyList<InputArtifactBinding>? acceptedInputs = null)
     {
         return new ActiveSessionSnapshot(
             catalog.WorkflowId, CapabilityPublicationIdentity.From(route, catalog.ResolutionToken, revision),
@@ -565,7 +567,7 @@ public sealed partial class AuthoringSessionState
             slots, draftState, draftCapabilityFingerprint, publications, route.ExactCapability,
             inputSlotStatuses,
             inputSelectionReadiness,
-            metadataInspection);
+            metadataInspection, acceptedInputs);
     }
 
     // A copy of the current snapshot is made in one of three ways. Each one states which derived data survives.
@@ -604,7 +606,7 @@ public sealed partial class AuthoringSessionState
     {
         return CopySnapshot(current, current.AuthoringRevision, current.Slots, current.DraftState,
             current.DraftCapabilityFingerprint, publications, current.InputSlotStatuses,
-            inputSelectionReadiness ?? current.InputSelectionReadiness, current.MetadataInspection);
+            inputSelectionReadiness ?? current.InputSelectionReadiness, current.MetadataInspection, current.PublishedInputs);
     }
 
     private static ActiveSessionSnapshot CopySnapshot(
@@ -616,14 +618,15 @@ public sealed partial class AuthoringSessionState
         IEnumerable<AuthoringDerivedPublication> publications,
         IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses,
         IEnumerable<InputSelectionMemberReadiness> inputSelectionReadiness,
-        MetadataInspectionSnapshot? metadataInspection)
+        MetadataInspectionSnapshot? metadataInspection,
+        IReadOnlyList<InputArtifactBinding>? acceptedInputs = null)
     {
         return new ActiveSessionSnapshot(
             current.WorkflowId, current.PublicationIdentity with { AuthoringRevision = revision },
             current.ExecutionAdmitted, current.SelectedIc, current.SelectedIcCount, current.SelectedMapVariant,
             current.IcChoices, current.IcCountChoices,
             slots, draftState, draftCapabilityFingerprint, publications, current.ExactCapability,
-            inputSlotStatuses, inputSelectionReadiness, metadataInspection);
+            inputSlotStatuses, inputSelectionReadiness, metadataInspection, acceptedInputs);
     }
 
     private bool LeaseMatches(AuthoringPublicationLease lease, ActiveSessionSnapshot snapshot)

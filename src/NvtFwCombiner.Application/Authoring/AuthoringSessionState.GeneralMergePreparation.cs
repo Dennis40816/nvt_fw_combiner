@@ -1,5 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
@@ -48,6 +49,7 @@ public sealed partial class AuthoringSessionState
             }
 
             List<GeneralMappingDraftRow> acceptedRows = [];
+            List<InputArtifactBinding> bindings = [];
             Dictionary<string, AuthoringSlotState> slots = new(StringComparer.Ordinal);
             foreach (GeneralMappingDraftRow row in draft.Mappings.Rows)
             {
@@ -66,12 +68,21 @@ public sealed partial class AuthoringSessionState
                 }
 
                 acceptedRows.Add(row.WithAcceptedFileStamp(inspection.FileStamp));
-                slots.Add(row.MappingId, new AuthoringSlotState(
+                AuthoringSlotState acceptedSlot = new(
                     row.MappingId,
                     inspection.SelectedPathHint,
                     inspection.FileStamp,
                     AuthoringSlotLifecycle.Verified,
-                    acceptedBytes: inspection.AcceptedByteArray));
+                    acceptedBytes: inspection.AcceptedByteArray);
+                slots.Add(row.MappingId, acceptedSlot);
+                if (route.ExactCapability is { GeneralExecutionPlan: { } plan } capability)
+                {
+                    // A retained compilation keeps row order and address spaces, but its paths can be stale.
+                    InputArtifactBinding planned = plan.InputBindings[bindings.Count];
+                    bindings.Add(AcceptedSessionExecutionInputs.CreateCompiledBinding(
+                        capability.CompiledComposition, planned.AddressSpaceId, row.SourceReference,
+                        inspection.FileStamp, selectionId: row.MappingId, acceptedBytes: acceptedSlot.AcceptedByteArray));
+                }
             }
 
             ActiveSessionSnapshot snapshot = CreateSnapshot(
@@ -84,7 +95,7 @@ public sealed partial class AuthoringSessionState
                         AuthoringDerivedResultKind.Validation,
                         $"{ExperienceIds.GeneralMerge}-readiness:{claim.Revision.Value}",
                         route.CompilationFingerprint),
-                ]);
+                ], acceptedInputs: bindings.AsReadOnly());
             _catalog = catalog;
             Volatile.Write(ref _current, snapshot);
             _generalMergePreparationIdentity = null;

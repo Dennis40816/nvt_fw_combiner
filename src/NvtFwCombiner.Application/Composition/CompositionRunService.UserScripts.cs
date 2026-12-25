@@ -98,9 +98,7 @@ public sealed partial class CompositionRunService
             invocation.Step.Parameters, invocation.Step.Script, invocation.Step.Language, invocation.ScriptBytes,
             invocation.WorkBytes, [], [], request.ArtifactBindings.Values
                 .OrderBy(static binding => binding.BindingId, StringComparer.Ordinal)
-                .Select(binding => new UserScriptInput(request.ResolvedCapability?.GeneralExecutionPlan is { } general
-                    ? general.InputBindings.Single(planned => planned.AddressSpaceId == binding.AddressSpaceId).BindingId
-                    : binding.BindingId, inputs.InputBytes[binding.AddressSpaceId])),
+                .Select(binding => new UserScriptInput(binding.SelectionId, inputs.InputBytes[binding.AddressSpaceId])),
             writable, invocation.Step.TimeoutSeconds, invocation.AllowedScriptHashes);
     }
 }

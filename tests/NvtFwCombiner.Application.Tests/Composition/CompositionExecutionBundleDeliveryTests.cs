@@ -193,10 +193,10 @@ public sealed class CompositionExecutionBundleDeliveryTests
     {
         byte[] accepted = [1, 2, 3];
         FileStamp stamp = FileStamp.FromBytes(accepted);
-        CompositionOutputBundleSourceCandidate[] candidates =
+        InputArtifactBinding[] candidates =
         [
-            new("dp", "dp-slot", "C:/input/same.bin", stamp, accepted),
-            new("dp-alias", "alias-slot", "c:/INPUT/SAME.bin", stamp, accepted),
+            Capture("dp", "dp-slot", "C:/input/same.bin", stamp, accepted),
+            Capture("dp-alias", "alias-slot", "c:/INPUT/SAME.bin", stamp, accepted),
         ];
 
         IReadOnlyList<CompositionExecutionBundleSource> actual =
@@ -215,10 +215,10 @@ public sealed class CompositionExecutionBundleDeliveryTests
     {
         byte[] first = [1];
         byte[] second = [2];
-        CompositionOutputBundleSourceCandidate[] candidates =
+        InputArtifactBinding[] candidates =
         [
-            new("dp", "dp-slot", "C:/input/same.bin", FileStamp.FromBytes(first), first),
-            new("tp", "tp-slot", "c:/INPUT/SAME.bin", FileStamp.FromBytes(second), second),
+            Capture("dp", "dp-slot", "C:/input/same.bin", FileStamp.FromBytes(first), first),
+            Capture("tp", "tp-slot", "c:/INPUT/SAME.bin", FileStamp.FromBytes(second), second),
         ];
 
         _ = Assert.Throws<InvalidOperationException>(() =>
@@ -235,12 +235,12 @@ public sealed class CompositionExecutionBundleDeliveryTests
         byte[] second = [1, 3];
         FileStamp firstStamp = FileStamp.FromBytes(first);
         FileStamp secondStamp = FileStamp.FromBytes(second);
-        CompositionOutputBundleSourceCandidate[] candidates =
+        InputArtifactBinding[] candidates =
         [
-            new("first", "first-slot", "same.bin", firstStamp, first),
-            new("second", "second-slot", "same.bin", secondStamp, second),
-            new("second-again", "second-slot", "same.bin", secondStamp, second),
-            new("first-again", "first-slot", "same.bin", firstStamp, first),
+            Capture("first", "first-slot", "same.bin", firstStamp, first),
+            Capture("second", "second-slot", "same.bin", secondStamp, second),
+            Capture("second-again", "second-slot", "same.bin", secondStamp, second),
+            Capture("first-again", "first-slot", "same.bin", firstStamp, first),
         ];
 
         IReadOnlyList<CompositionExecutionBundleSource> actual = CompositionOutputBundleSourcePlanner.Canonicalize(
@@ -258,10 +258,19 @@ public sealed class CompositionExecutionBundleDeliveryTests
     [InlineData(true)]
     public void PlannerRejectsBytesThatDoNotMatchTheirAcceptedStamp(bool preserveConflictingCaptures)
     {
-        CompositionOutputBundleSourceCandidate candidate = new("input", "slot", "source.bin", FileStamp.FromBytes([1, 2]), [1, 3]);
+        InputArtifactBinding candidate = Capture("input", "slot", "source.bin", FileStamp.FromBytes([1, 2]), [1, 3]);
 
         _ = Assert.Throws<InvalidOperationException>(() => CompositionOutputBundleSourcePlanner.Canonicalize(
             [candidate], new CaseInsensitiveIdentityPolicy(), preserveConflictingCaptures));
+    }
+
+    private static InputArtifactBinding Capture(string id, string slotId, string path, FileStamp stamp, byte[] bytes)
+    {
+        return new InputArtifactBinding(id, id, path, acceptedContentStamp: stamp)
+        {
+            CompiledSlotId = slotId,
+            AcceptedBytes = bytes,
+        };
     }
 
     private sealed class CaseInsensitiveIdentityPolicy : ICompositionArtifactIdentityPolicy

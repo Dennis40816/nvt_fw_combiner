@@ -1,7 +1,6 @@
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -14,7 +13,6 @@ public sealed partial class CompositionRunService
     {
         Dictionary<string, byte[]> inputBytes = new(StringComparer.Ordinal);
         Dictionary<string, CompiledInputArtifactInspectionResult> inspections = new(StringComparer.Ordinal);
-        Dictionary<string, ArtifactReadSnapshot> artifactSnapshots = new(StringComparer.Ordinal);
         List<InputArtifactSummary> inputSummaries = [];
         List<InputFinding> findings = [];
         List<CompositionIssue> issues = ValidateArtifactBindings(request);
@@ -23,6 +21,17 @@ public sealed partial class CompositionRunService
         {
             return new BoundInputs(inputBytes, inputSummaries, issues, [],
                 CreateSkippedInputLoadValidations(request.CompiledComposition), findings);
+        }
+
+        // A shared path uses its first capture in mapping order, even when plan order visits another row first.
+        Dictionary<string, ArtifactReadSnapshot> artifactSnapshots = new(
+            _artifactReader is null ? AcceptedSessionExecutionInputs.ArtifactLocatorComparer : StringComparer.Ordinal);
+        foreach (InputArtifactBinding binding in request.ArtifactBindings.Values)
+        {
+            if (binding.AcceptedBytes is { } bytes)
+            {
+                _ = artifactSnapshots.TryAdd(binding.ArtifactId, new(bytes, binding.CapturedStamp!.Value));
+            }
         }
 
         foreach (string addressSpaceId in request.CompiledComposition.Plan.RequiredInputAddressSpaceIds)
@@ -213,25 +222,18 @@ public sealed partial class CompositionRunService
     {
         try
         {
-            byte[] buffer;
-            string sha256;
-            if (artifactSnapshots.TryGetValue(binding.ArtifactId, out ArtifactReadSnapshot? snapshot))
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!artifactSnapshots.TryGetValue(binding.ArtifactId, out ArtifactReadSnapshot? snapshot))
             {
-                buffer = [.. snapshot.Bytes];
-                sha256 = snapshot.Sha256;
-            }
-            else
-            {
-                ReadOnlyMemory<byte> bytes = await _artifactReader
+                ReadOnlyMemory<byte> bytes = await _artifactReader!
                     .ReadAsync(binding.ArtifactId, cancellationToken)
                     .ConfigureAwait(false);
-                buffer = bytes.ToArray();
-                sha256 = CanonicalSha256.Compute(buffer);
-                artifactSnapshots.Add(binding.ArtifactId, new ArtifactReadSnapshot(buffer, sha256));
+                byte[] copy = bytes.ToArray();
+                snapshot = new ArtifactReadSnapshot(copy, FileStamp.FromBytes(copy));
+                artifactSnapshots.Add(binding.ArtifactId, snapshot);
             }
 
-            if (binding.AcceptedContentStamp is { } acceptedStamp &&
-                acceptedStamp != new FileStamp(buffer.LongLength, sha256))
+            if (binding.AcceptedContentStamp is { } acceptedStamp && acceptedStamp != snapshot.Stamp)
             {
                 issues.Add(new CompositionIssue(
                     CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
@@ -240,13 +242,14 @@ public sealed partial class CompositionRunService
                 return;
             }
 
-            byte[] payload = binding.PayloadStamp is { } accepted ? buffer[..checked((int)accepted.AcceptedLength)] : buffer;
+            byte[] payload = binding.PayloadStamp is { } accepted
+                ? snapshot.Bytes[..checked((int)accepted.AcceptedLength)] : snapshot.Bytes;
             bool reportSnapshot = ReportsExecutionSnapshot(composition, binding.AddressSpaceId);
             CompiledInputArtifactInspectionResult? inspection = binding.InspectionFor(composition) ??
                 (reportSnapshot ? CompiledInputArtifactInspectionService.Inspect(composition, binding.AddressSpaceId, payload) : null);
             if (inspection is { PayloadStamp: null } && binding.PayloadStamp is not null)
             {
-                inspection = inspection.ForSource(new FileStamp(buffer.LongLength, sha256));
+                inspection = inspection.ForSource(snapshot.Stamp);
             }
             if (inspection is not null)
             {
@@ -257,8 +260,8 @@ public sealed partial class CompositionRunService
             inputSummaries.Add(new InputArtifactSummary(
                 binding.AddressSpaceId,
                 binding.BindingId,
-                buffer.LongLength,
-                sha256,
+                snapshot.Stamp.AcceptedLength,
+                snapshot.Stamp.Sha256,
                 binding.OriginalFileName,
                 reportSnapshot ? inspection?.ExecutionSnapshot : null)
             {
@@ -303,5 +306,5 @@ public sealed partial class CompositionRunService
             StringComparer.Ordinal.Equals(binding.AddressSpaceId, addressSpaceId)).SlotId;
     }
 
-    private sealed record ArtifactReadSnapshot(byte[] Bytes, string Sha256);
+    private sealed record ArtifactReadSnapshot(byte[] Bytes, FileStamp Stamp);
 }

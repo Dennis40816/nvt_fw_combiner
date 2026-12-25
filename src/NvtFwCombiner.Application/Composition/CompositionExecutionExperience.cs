@@ -141,7 +141,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             abMergeFormat: format).ConfigureAwait(false);
     }
 
-    private async ValueTask<CompositionRunOutcome> ExecuteGeneralMergeAsync(
+    private ValueTask<CompositionRunOutcome> ExecuteGeneralMergeAsync(
         AcceptedCompositionExecutionRequest request,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken)
@@ -154,39 +154,10 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         AcceptedGeneralExecutionPlan plan = capability.GeneralExecutionPlan ??
             throw new InvalidOperationException(
                 "The accepted Customized Merge capability has no retained execution plan.");
-        if (!plan.Admission.Draft.HasSameCompilationInputs(draft.Mappings))
-        {
-            throw new InvalidOperationException(
+        return plan.Admission.Draft.HasSameCompilationInputs(draft.Mappings)
+            ? ExecuteAcceptedCompositionAsync("ui-customized-merge", request, capability, progress, cancellationToken)
+            : throw new InvalidOperationException(
                 "The accepted Customized Merge draft does not match its retained execution plan.");
-        }
-
-        CompiledComposition composition = capability.CompiledComposition;
-        InputArtifactBinding[] bindings =
-            AcceptedSessionExecutionInputs.CreateGeneralBindings(
-                composition,
-                session,
-                plan.InputBindings);
-        IReadOnlyList<CompositionIssue> selectedFileIssues = request.Build
-            ? await AcceptedSessionCompositionExecution.CheckSelectedFilesAsync(
-                AcceptedSessionCompositionExecution.CreateGeneralSelectionCheckBindings(bindings, plan.InputBindings),
-                _contentInspector, cancellationToken, warnChanges: true).ConfigureAwait(false)
-            : [];
-        return await RunCompiledCompositionAsync(
-                "ui-customized-merge",
-                composition,
-                bindings,
-                bindings[0].ArtifactId,
-                request,
-                processorReadiness: null,
-                icNumberSelection: null,
-                progress,
-                additionalProtectedPaths: [],
-                additionalDelivery: null,
-                advisoryIssues: selectedFileIssues,
-                generalExecution: (plan.Admission, draft.Mappings),
-                capability,
-                cancellationToken)
-            .ConfigureAwait(false);
     }
 
     private ValueTask<CompositionRunOutcome> ExecuteCtrlRamReplaceAsync(
@@ -205,12 +176,11 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             ? throw new InvalidOperationException(
                 "The accepted CtrlRAM firmware-version draft does not match its retained execution plan.")
             : ExecuteAcceptedCompositionAsync(
-            "ui-replace-ctrlram", request, capability, progress, cancellationToken,
-            CompositionAddressSpaceIds.ReferenceBase, RequireProcessorActionReadiness(request),
-            plan.IcNumberSelection, advisoryIssues: plan.AdvisoryIssues);
+                "ui-replace-ctrlram", request, capability, progress, cancellationToken,
+                CompositionAddressSpaceIds.ReferenceBase, RequireProcessorActionReadiness(request));
     }
 
-    private ValueTask<CompositionRunOutcome> ExecuteAcceptedCompositionAsync(
+    private async ValueTask<CompositionRunOutcome> ExecuteAcceptedCompositionAsync(
         string runIdPrefix,
         AcceptedCompositionExecutionRequest request,
         ResolvedCapability capability,
@@ -218,63 +188,29 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         CancellationToken cancellationToken,
         string? firstInputAddressSpaceId = null,
         CapabilityActionReadinessSnapshot? processorReadiness = null,
-        IcNumberSelection? icNumberSelection = null,
         TopologySelection? abMergeTopologySelection = null,
         IReadOnlyList<CompositionExecutionProtectedPath>? additionalProtectedPaths = null,
         CompositionExecutionDeliveryTarget? additionalDelivery = null,
-        AbMergeFormatSelection? abMergeFormat = null,
-        IReadOnlyList<CompositionIssue>? advisoryIssues = null)
+        AbMergeFormatSelection? abMergeFormat = null)
     {
+        ActiveSessionSnapshot session = request.AcceptedSession;
         CompiledComposition composition = capability.CompiledComposition;
-        InputArtifactBinding[] bindings =
-            AcceptedSessionExecutionInputs.CreateBindings(
-                composition,
-                request.AcceptedSession);
+        IReadOnlyList<InputArtifactBinding> bindings = session.AcceptedInputs;
         InputArtifactBinding firstInput = firstInputAddressSpaceId is null
             ? bindings[0]
-            : bindings.Single(binding => StringComparer.Ordinal.Equals(
-                binding.AddressSpaceId,
-                firstInputAddressSpaceId));
-        return RunCompiledCompositionAsync(
-            runIdPrefix,
-            composition,
-            bindings,
-            firstInput.ArtifactId,
-            request,
-            processorReadiness,
-            icNumberSelection,
-            progress,
-            additionalProtectedPaths ?? [],
-            additionalDelivery,
-            advisoryIssues,
-            generalExecution: null,
-            capability,
-            cancellationToken,
-            abMergeTopologySelection,
-            abMergeFormat is null ? null : AbMergeFormatRunSummary.Create(abMergeFormat, composition, bindings));
-    }
+            : bindings.Single(binding => binding.AddressSpaceId == firstInputAddressSpaceId);
+        AbMergeFormatRunSummary? format = abMergeFormat is null
+            ? null : AbMergeFormatRunSummary.Create(abMergeFormat, composition, bindings);
+        IReadOnlyList<CompositionIssue>? advisoryIssues = capability.CtrlRamExecutionPlan?.AdvisoryIssues;
+        if (request.Build && session.WorkflowId == ExperienceIds.GeneralMerge)
+        {
+            advisoryIssues = await AcceptedSessionCompositionExecution.CheckSelectedFilesAsync(
+                bindings, _contentInspector, cancellationToken, warnChanges: true).ConfigureAwait(false);
+        }
 
-    private async ValueTask<CompositionRunOutcome> RunCompiledCompositionAsync(
-        string runIdPrefix,
-        CompiledComposition composition,
-        IReadOnlyList<InputArtifactBinding> bindings,
-        string firstInputPath,
-        AcceptedCompositionExecutionRequest request,
-        CapabilityActionReadinessSnapshot? processorReadiness,
-        IcNumberSelection? icNumberSelection,
-        CompositionRunProgressFeed progress,
-        IReadOnlyList<CompositionExecutionProtectedPath> additionalProtectedPaths,
-        CompositionExecutionDeliveryTarget? additionalDelivery,
-        IReadOnlyList<CompositionIssue>? advisoryIssues,
-        (GeneralAuthoringAdmissionResult Admission, GeneralMappingDraftState Draft)? generalExecution,
-        ResolvedCapability capability,
-        CancellationToken cancellationToken,
-        TopologySelection? abMergeTopologySelection = null,
-        AbMergeFormatRunSummary? abMergeFormat = null)
-    {
-        VendorFooterIntent? footerIntent = request.DisableFooter ? null : request.FooterIntent ?? request.AcceptedSession.ReferenceFooter;
+        VendorFooterIntent? footerIntent = request.DisableFooter ? null : request.FooterIntent ?? session.ReferenceFooter;
         (VendorFooterDefinition? footer, CompositionRefusal? footerRefusal) = footerIntent is not { } intent ? (null, null)
-            : AcceptedSessionCompositionExecution.ResolveVendorFooter(request.AcceptedSession.SelectedRouteId,
+            : AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
                 composition, intent, _compiler?.Value);
         if (footerRefusal is not null)
         {
@@ -282,7 +218,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         }
 
         CompositionOutputBundleIntent? bundleDelivery = (request.Destination as RunDestination.Bundle)?.Intent;
-        bundleDelivery?.Admission.ValidateSession(request.AcceptedSession);
+        bundleDelivery?.Admission.ValidateSession(session);
         if (footer is not null) { bundleDelivery = bundleDelivery?.WithVendorFooter(footer); }
         string fileNameTemplate = composition.V2Details.OutputNamingRequirement.FileNameTemplate;
         (string outputDirectory, string outputFileName) = request.Destination switch
@@ -292,7 +228,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             RunDestination.Loose { Primary: var primary } => (primary.Directory, fileNameTemplate),
             RunDestination.Preview { NameOverride: var name } when name is null ||
                 (!string.IsNullOrWhiteSpace(name) && !FileNameRules.ContainsPathCharacter(name)) =>
-                (Path.GetDirectoryName(firstInputPath)!, name ?? fileNameTemplate),
+                (Path.GetDirectoryName(firstInput.ArtifactId)!, name ?? fileNameTemplate),
             _ => throw new ArgumentException("A preview output name must be one plain filename.", nameof(request)),
         };
 
@@ -311,8 +247,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             }
         }
 
-        if (request.Build && request.AcceptedSession.WorkflowId is
-            ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace)
+        if (request.Build && session.WorkflowId != ExperienceIds.GeneralMerge)
         {
             ImmutableArray<CompositionIssue> selectedFileIssues = await AcceptedSessionCompositionExecution.CheckSelectedFilesAsync(
                     bindings,
@@ -326,8 +261,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         }
 
         (ResolvedCapability? intermediateCapability, CompiledOutputNamingRequirement? intermediateNaming, CompositionRefusal? compileRefusal) =
-            request.Build && request.AcceptedSession.WorkflowId == ExperienceIds.AbMerge
-            ? _abMergeAuthoring.CompileIntermediateCapability(request.AcceptedSession)
+            request.Build && session.WorkflowId == ExperienceIds.AbMerge
+            ? _abMergeAuthoring.CompileIntermediateCapability(session)
             : (null, null, null);
         if (compileRefusal is not null)
         {
@@ -345,7 +280,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 _externalProcessorGenerationIsCurrent);
         (AcceptedSessionExecutionInputs? admitted, CompositionRefusal? admissionRefusal) = AcceptedSessionExecutionInputs.Create(
             _capabilities,
-            request.AcceptedSession,
+            session,
             capability,
             bindings,
             processorLease);
@@ -366,51 +301,25 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
 
         IReadOnlyList<PreparedOutput> requiredOutputs =
             CompositionOutputSet.OrderRequired(bundleDelivery?.AdditionalDelivery, intermediates);
-        CompositionExecutionDestination destination = _destinations.Prepare(
-            new CompositionExecutionDestinationRequest(
-                request.Build,
-                outputDirectory,
-                outputFileName,
-                request.Destination is RunDestination.Loose { Primary: OutputTarget.Automatic },
-                bindings,
-                additionalProtectedPaths,
-                additionalDelivery,
-                bundleDelivery,
-                requiredOutputs));
+        CompositionExecutionDestinationRequest target = new(
+            request.Build, outputDirectory, outputFileName,
+            request.Destination is RunDestination.Loose { Primary: OutputTarget.Automatic },
+            bindings, additionalProtectedPaths ?? [], additionalDelivery, bundleDelivery, requiredOutputs);
+        CompositionExecutionDestination destination = _destinations.Prepare(target);
         if (destination.Refusal is { } destinationRefusal)
         {
             return destinationRefusal;
         }
 
         UserScriptRunPreparationRequest? scripts = request.UserScriptSettingsRevision is { } revision &&
-            request.Build && request.AcceptedSession.WorkflowId == ExperienceIds.GeneralMerge
+            request.Build && session.WorkflowId == ExperienceIds.GeneralMerge
             ? new(revision, request.AllowedScriptHashes, request.SkippedScripts) : null;
         (IUserScriptHost? scriptHost, CompositionRefusal? scriptRefusal) = scripts is not null && _createScriptHost is not null
             ? await _createScriptHost(cancellationToken).ConfigureAwait(false) : (null, null);
         return scriptRefusal ?? await AcceptedSessionCompositionExecution.ExecuteAsync(
-                admitted,
-                CreateRunId(runIdPrefix, request.Build),
-                executionOutputFileName,
-                request.Build,
-                _clock,
-                destination.OutputWriter,
-                destination.DeliveryWriter,
-                icNumberSelection,
-                request.Destination is RunDestination.Loose { Primary: OutputTarget.Explicit }
-                    or RunDestination.Preview { NameOverride: not null },
-                abMergeTopologySelection,
-                advisoryIssues,
-                generalExecution?.Admission.ToSummary(),
-                generalExecution?.Draft,
-                bundleDelivery,
-                progress,
-                cancellationToken,
-                abMergeFormat,
-                requiredOutputs,
-                namingInstant,
-                footer,
-                scripts, _scriptPreparation, scriptHost, _scriptLibrary, request.ConfirmScriptOutputLengthAsync)
-            .ConfigureAwait(false);
+            admitted, request, CreateRunId(runIdPrefix, request.Build), executionOutputFileName, target, destination,
+            _clock, abMergeTopologySelection, format, advisoryIssues, namingInstant, footer,
+            scripts, _scriptPreparation, scriptHost, _scriptLibrary, progress, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -1,8 +1,6 @@
-using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Domain.Composition;
 
 #pragma warning disable CS1591 // Infrastructure adapter contracts are not end-user API.
 
@@ -150,142 +148,41 @@ internal sealed class CompositionOutputBundleAdmission
 /// <summary>Application-owned canonical source planner for prepared bundle delivery.</summary>
 internal static class CompositionOutputBundleSourcePlanner
 {
-    internal static IReadOnlyList<CompositionOutputBundleSourceCandidate> CreateCandidates(
-        ActiveSessionSnapshot session)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ResolvedCapability capability = session.ExactCapability ??
-            throw new InvalidOperationException(
-                "Bundle source planning requires one exact accepted capability.");
-        if (capability.GeneralExecutionPlan is { } plan)
-        {
-            CompiledComposition compiled = capability.CompiledComposition;
-            InputArtifactBinding[] bindings =
-                AcceptedSessionExecutionInputs.CreateGeneralBindings(compiled, session, plan.InputBindings);
-            List<CompositionOutputBundleSourceCandidate> generalSources = [];
-            foreach (InputArtifactBinding binding in bindings)
-            {
-                InputArtifactBinding planned = plan.InputBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId);
-                byte[] bytes = session.Slots.Single(slot => slot.DefinitionId == planned.BindingId).AcceptedByteArray!;
-
-                generalSources.Add(new CompositionOutputBundleSourceCandidate(
-                    binding.AddressSpaceId,
-                    compiled.V2Details.InputContract.SpaceBindings.Single(input => input.AddressSpaceId == binding.AddressSpaceId).SlotId,
-                    binding.ArtifactId,
-                    binding.AcceptedContentStamp!.Value,
-                    bytes));
-            }
-
-            return generalSources.AsReadOnly();
-        }
-        Dictionary<string, AuthoringInputSlotStatus> statuses = session.InputSlotStatuses
-            .Where(static status => status.AcceptedByteArray is not null)
-            .ToDictionary(static status => status.AddressSpaceId, StringComparer.Ordinal);
-        List<CompositionOutputBundleSourceCandidate> candidates = [];
-        foreach (CompiledInputSpaceBinding binding in capability.CompiledComposition.V2Details
-                     .InputContract.SpaceBindings)
-        {
-            if (!statuses.TryGetValue(
-                    binding.AddressSpaceId,
-                    out AuthoringInputSlotStatus? status) ||
-                status.SelectedPathHint is not { } artifactLocator)
-            {
-                continue;
-            }
-
-            byte[] bytes = status.AcceptedByteArray!;
-            FileStamp stamp = status.FileStamp ?? throw new InvalidOperationException(
-                $"Bundle source '{binding.AddressSpaceId}' has no accepted content stamp.");
-            candidates.Add(new CompositionOutputBundleSourceCandidate(
-                binding.AddressSpaceId,
-                status.SlotId,
-                artifactLocator,
-                stamp,
-                bytes));
-        }
-
-        return candidates.AsReadOnly();
-    }
-
     internal static IReadOnlyList<CompositionExecutionBundleSource> Canonicalize(
-        IEnumerable<CompositionOutputBundleSourceCandidate> candidates,
+        IEnumerable<InputArtifactBinding> bindings,
         ICompositionArtifactIdentityPolicy identityPolicy,
-        bool preserveConflictingCaptures = false,
-        List<CompositionOutputBundleSourceSummary>? logicalSources = null)
+        bool preserveConflictingCaptures = false)
     {
-        ArgumentNullException.ThrowIfNull(candidates);
-        ArgumentNullException.ThrowIfNull(identityPolicy);
         List<CompositionExecutionBundleSource> sources = [];
-        foreach (CompositionOutputBundleSourceCandidate candidate in candidates)
+        foreach (InputArtifactBinding binding in bindings)
         {
-            CompositionAcceptedArtifactIdentity identity =
-                identityPolicy.Resolve(candidate.ArtifactLocator);
-            CompositionExecutionBundleSource? duplicate = sources.FirstOrDefault(source =>
-                StringComparer.Ordinal.Equals(
-                    source.AcceptedIdentity,
-                    identity.CanonicalIdentity) &&
-                (!preserveConflictingCaptures || source.FileStamp == candidate.FileStamp));
-            if (duplicate is not null)
-            {
-                if (duplicate.FileStamp != candidate.FileStamp ||
-                    !duplicate.Bytes.Span.SequenceEqual(candidate.Bytes.Span))
-                {
-                    throw new InvalidOperationException(
-                        $"Bundle source identity '{candidate.BindingId}' has conflicting accepted content.");
-                }
-
-                logicalSources?.Add(new(candidate.BindingId, candidate.SlotId, identity.OriginalFileName, candidate.FileStamp));
-                continue;
-            }
-
-            if (candidate.FileStamp != FileStamp.FromBytes(candidate.Bytes.Span))
+            CompositionAcceptedArtifactIdentity identity = identityPolicy.Resolve(binding.ArtifactId);
+            FileStamp stamp = binding.AcceptedContentStamp!.Value;
+            if (stamp != binding.CapturedStamp)
             {
                 throw new InvalidOperationException(
-                    $"Bundle source '{candidate.BindingId}' bytes conflict with its accepted stamp.");
+                    $"Bundle source '{binding.BindingId}' bytes conflict with its accepted stamp.");
             }
 
-            CompositionExecutionBundleSource accepted = new(
-                candidate.BindingId,
-                candidate.SlotId,
-                identity.CanonicalIdentity,
-                candidate.FileStamp,
-                identity.OriginalFileName,
-                candidate.Bytes.Span);
-            sources.Add(accepted);
-            logicalSources?.Add(accepted.Summary);
+            CompositionExecutionBundleSource? duplicate = sources.FirstOrDefault(source =>
+                source.AcceptedIdentity == identity.CanonicalIdentity &&
+                (!preserveConflictingCaptures || source.FileStamp == stamp));
+            if (duplicate is not null)
+            {
+                if (duplicate.FileStamp != stamp || !duplicate.Bytes.Span.SequenceEqual(binding.AcceptedBytes))
+                {
+                    throw new InvalidOperationException(
+                        $"Bundle source identity '{binding.BindingId}' has conflicting accepted content.");
+                }
+
+                continue;
+            }
+
+            sources.Add(new CompositionExecutionBundleSource(
+                binding.AddressSpaceId, binding.BundleSlotId, identity.CanonicalIdentity,
+                stamp, identity.OriginalFileName, binding.AcceptedBytes));
         }
 
-        return new ReadOnlyCollection<CompositionExecutionBundleSource>(sources);
+        return sources.AsReadOnly();
     }
-}
-
-/// <summary>Path-bearing internal source input consumed only by the platform identity seam.</summary>
-internal sealed class CompositionOutputBundleSourceCandidate
-{
-    internal CompositionOutputBundleSourceCandidate(
-        string bindingId,
-        string slotId,
-        string artifactLocator,
-        FileStamp fileStamp,
-        ReadOnlySpan<byte> bytes)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(bindingId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(slotId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(artifactLocator);
-        BindingId = bindingId;
-        SlotId = slotId;
-        ArtifactLocator = artifactLocator;
-        FileStamp = fileStamp;
-        Bytes = bytes.ToArray();
-    }
-
-    internal string BindingId { get; }
-
-    internal string SlotId { get; }
-
-    internal string ArtifactLocator { get; }
-
-    internal FileStamp FileStamp { get; }
-
-    internal ReadOnlyMemory<byte> Bytes { get; }
 }
