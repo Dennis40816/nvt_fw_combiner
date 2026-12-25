@@ -1,0 +1,11 @@
+# Plan fingerprints of ic/nt51917.yaml, which nt51927.target.yaml states. scripts/apply_ic_plan_fingerprints.py
+# writes them.
+plan-fingerprint:
+  route-7-nt51917-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash: ["86b293f7eb62b4b1e9652d27c9cb51ed02e98c7960eb789f9c79039491f4337e"]
+  route-7-nt51917-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k: ["b580f0533b62da629c671abc4db5285e1319326bc9a543f73a255e1355999847"]
+  route-7-nt51917-15-ctrlram-replace-4-2-ic-40-nt51927-ctrlram-fw132-twochip-full-flash: ["3c3b4be1aa1e58e5d9f0d4d46da5fe05cdfd4959e2de123c13386df8247937a9"]
+  route-7-nt51917-15-ctrlram-replace-4-2-ic-42-nt51927-ctrlram-fw132-twochip-tp-work-212k: ["c1cd27b000f4f3570725f263f8d4689adcb69de4d05ee28fc09aab90d383598f"]
+  route-7-nt51917-15-ctrlram-replace-4-3-ic-42-nt51927-ctrlram-fw140-threechip-full-flash: ["28523d57757d1a3117f450ca911700ad458db08ad65953121ca113b9e7ca2933"]
+  route-7-nt51917-15-ctrlram-replace-4-3-ic-44-nt51927-ctrlram-fw140-threechip-tp-work-212k: ["2aa12424d1c230b6917c9af77dec6ebf3827d309e6f9b796a8ae03850cc14795"]
+  route-7-nt51917-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
+  route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k: ["5c5d21b6b8c41093e2242bc0f791b3975d1282a8f030a82f6583c47ffebf743b"]

@@ -49,10 +49,7 @@ class MetadataDocument(NamedTuple):
 
 def document_text(document: MetadataDocument, family: Any) -> str:
     """One metadata family document, byte for byte as the current loader has read it."""
-    content = _document(document, family)
-    if document.function == "ctrlram-replace":
-        return json.dumps(content, indent=2, ensure_ascii=False) + "\n"
-    return json.dumps(content, separators=(",", ":"), ensure_ascii=False)
+    return _text(_document(document, family), document.function != "ctrlram-replace")
 
 
 def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
@@ -95,8 +92,7 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
         calls = [(base, shape, n[0]) for shape, n in target.counts.items()] if ctrlram else [()]
         views = [{"regions": _document_regions(family, *call)} for call in calls]
     region_sets = [
-        {"regionSetId": name, "addressSpaceId": "flash", **view}
-        | {"evidenceRefs": facts["region-sets"][name]}
+        _region_set(name, view, facts["region-sets"][name])
         for name, view in zip(names, views, strict=True)
     ]
     metadata_sets = [_metadata_set(document, base, row, family) for row in facts["metadata-sets"]]
@@ -106,29 +102,15 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
         ic = members[0]
         chip = family.member(ic).target.chips[ic]
         skipped = chip.skips if function == "standard-merge" else []
-        applicability = {
-            "memberIds": members,
-            "modeIds": perfect["modes"] if perfect else facts.get("modes", [function]),
-            "topologyRequirement": topology,
-            "capacityBytes": capacity,
-        }
-        if since:  # the map of one firmware variant
-            applicability["commonFirmwareVersionFrom"] = since
+        listed = [
+            row[0]
+            for row in facts["metadata-sets"]
+            for member, structure in [_row_field(row[1])]
+            if structure not in skipped and member in ("", ic)
+        ]
+        modes = perfect["modes"] if perfect else facts.get("modes", [function])
         maps.append(
-            {
-                "mapId": map_id,
-                "addressSpaceId": "flash",
-                "applicability": applicability,
-                "coveragePolicy": "complete-with-explicit-gaps",
-                "regionSetIds": [name],
-                "metadataSetIds": [
-                    row[0]
-                    for row in facts["metadata-sets"]
-                    for member, structure in [_row_field(row[1])]
-                    if structure not in skipped and member in ("", ic)
-                ],
-                "evidenceRefs": proof,
-            }
+            _image_map(map_id, members, modes, topology, capacity, [name], listed, proof, since)
         )
     aliases = []
     if "alias" in facts:
@@ -154,40 +136,109 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
                 "evidenceRefs": family.evidence(function, ic),
             }
         )
-    relationships, full_image = {}, {}
+    relationships, full_image = [], None
     if perfect:
         relation_id, reason, proof = perfect["relationship"]
-        relationship = {
-            "relationshipId": relation_id,
-            "relationshipKind": "perfect-like-family",
-            "memberIds": ics,
-            "reason": reason,
-            "evidenceRefs": proof,
-        }
-        relationships = {"familyRelationships": [relationship]}
-        full_image = {"fullImageMetadataViews": _document_views(family)}
+        relationships = [
+            {
+                "relationshipId": relation_id,
+                "relationshipKind": "perfect-like-family",
+                "memberIds": ics,
+                "reason": reason,
+                "evidenceRefs": proof,
+            }
+        ]
+        full_image = _document_views(family)
     elif facts.get("views"):  # the full-image view of each member, on that member's own map
-        views = []
+        full_image = []
         for ic in ics:
             map_id = family.member(ic).compat["full-image-view"]["map"]
             own = {"viewId": f"{map_id}-full-image-metadata", "mapId": map_id, "memberIds": [ic]}
-            views += [view | own for view in _document_views(family)]
-        full_image = {"fullImageMetadataViews": views}
+            full_image += [view | own for view in _document_views(family)]
+    return _content(
+        document,
+        facts["file"],
+        ics,
+        region_sets,
+        metadata_sets,
+        maps,
+        schema="1.2" if ab else "1.1",  # region templates need 1.2
+        aliases=aliases,
+        relationships=relationships,
+        views=full_image,
+    )
+
+
+def _region_set(name: str, view: dict[str, Any], proof: list[str]) -> dict[str, Any]:
+    return {"regionSetId": name, "addressSpaceId": "flash", **view, "evidenceRefs": proof}
+
+
+def _image_map(
+    map_id: str,
+    members: list[str],
+    modes: list[str],
+    topology: dict[str, Any],
+    capacity: int,
+    region_sets: list[str],
+    metadata_sets: list[str],
+    proof: list[str],
+    since: str = "",
+) -> dict[str, Any]:
+    applicability = {
+        "memberIds": members,
+        "modeIds": modes,
+        "topologyRequirement": topology,
+        "capacityBytes": capacity,
+    }
+    if since:  # the map of one firmware variant
+        applicability["commonFirmwareVersionFrom"] = since
+    return {
+        "mapId": map_id,
+        "addressSpaceId": "flash",
+        "applicability": applicability,
+        "coveragePolicy": "complete-with-explicit-gaps",
+        "regionSetIds": region_sets,
+        "metadataSetIds": metadata_sets,
+        "evidenceRefs": proof,
+    }
+
+
+def _content(
+    document: MetadataDocument,
+    family_id: str,
+    members: list[str],
+    region_sets: list[dict[str, Any]],
+    metadata_sets: list[dict[str, Any]],
+    maps: list[dict[str, Any]],
+    *,
+    schema: str = "1.1",
+    aliases: list[dict[str, Any]] | None = None,
+    relationships: list[dict[str, Any]] | None = None,
+    views: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """The outer record of a family document. Its evidence is what its parts state."""
     stated = [item["evidenceRefs"] for item in region_sets + maps + metadata_sets]
     return {
-        "schemaVersion": "1.2" if ab else "1.1",  # region templates need 1.2
-        "familyId": facts["file"],
+        "schemaVersion": schema,
+        "familyId": family_id,
         "familyVersion": document.version,
-        "members": [{"memberId": ic, "displayName": ic} for ic in ics],
+        "members": [{"memberId": ic, "displayName": ic} for ic in members],
         "capabilities": [],
         "regionSets": region_sets,
         "metadataSets": metadata_sets,
         "imageMaps": maps,
-        "factAliases": aliases,
-        **relationships,
-        "evidenceRefs": facts.get("evidence-order") or _union(*stated),
-        **full_image,
+        "factAliases": aliases or [],
+        **({"familyRelationships": relationships} if relationships else {}),
+        "evidenceRefs": document.facts.get("evidence-order") or _union(*stated),
+        **({"fullImageMetadataViews": views} if views is not None else {}),
     }
+
+
+def _text(content: dict[str, Any], compact: bool) -> str:
+    """One line, or indented as a file a person edits."""
+    if compact:
+        return json.dumps(content, separators=(",", ":"), ensure_ascii=False)
+    return json.dumps(content, indent=2, ensure_ascii=False) + "\n"
 
 
 def _document_regions(family: Any, *layout: Any) -> list[dict[str, Any]]:
@@ -321,7 +372,8 @@ def _metadata_set(
             record["length"] = field.length or family.target.dp_version.length
             record |= {"locator": locator} | _declared_fields(structure, field, family)
         else:
-            reference = {"definitionReference": _reference(structure, family)}
+            stated_at = document.facts.get("references", {})
+            reference = {"definitionReference": _reference(structure, family, stated_at)}
             # the AB header pair and compat "locator-first" list the locator first; the others
             # list the definition first
             if (ab and structure == "tp-flash-header") or structure in document.facts.get(
@@ -355,7 +407,8 @@ def _locator(target: Any, field: Any, ab: bool, copy: bool, reference: bool) -> 
             "resultOffset": offset,
             "allowedResultRegionId": "flash-image" if reference else "tp-code",
         }
-    region, offset = ("header-copy" if copy else "tp-code"), field.tp_offset
+    held = target.header_copy(target.tp_start + field.tp_offset) if copy else "tp-code"
+    region, offset = held, field.tp_offset
     if field.region:  # the DP version inside its command row
         region = field.region
         offset = target.dp_version.address - target.dp[region].start
@@ -393,7 +446,9 @@ def _declared_fields(structure: str, field: Any, family: Any) -> dict[str, Any]:
         fields = []
         for item in definition["fields"]:
             start, end = (int(str(item["at"][key]), 0) for key in ("start", "end"))
-            fields.append(_document_field(item["id"], start, end - start, item["decoder"]))
+            field_ = _document_field(item["id"], start, end - start, item["decoder"])
+            source = {"sourceName": item["source-name"]} if "source-name" in item else {}
+            fields.append({"fieldId": item["id"]} | source | field_)
     record = {
         "fields": fields,
         "assertions": [
@@ -401,6 +456,12 @@ def _declared_fields(structure: str, field: Any, family: Any) -> dict[str, Any]:
             for item in definition.get("asserts", [])
         ],
     }
+    if "relations" in definition:
+        record["relations"] = [
+            {"relationId": item["id"], "kind": item["relation"]}
+            | {"sourceFieldId": item["field"], "relatedFieldId": item["other"]}
+            for item in definition["relations"]
+        ]
     if "semantics" in definition:
         record |= {"relations": [], "structureKind": structure}
         record["tpFlashHeader"] = _header_facts(definition)
@@ -433,6 +494,8 @@ def _header_facts(definition: dict[str, Any]) -> dict[str, Any]:
     for item in definition["semantics"]:
         row = {"fieldId": item["id"], "spanId": item["span"]}
         row |= {"subject": item["subject"], "role": item["role"]}
+        if "logical-index" in item:
+            row["logicalIndex"] = item["logical-index"]
         if "space" in item:
             row["storedAddress"] = {"addressSpaceId": item["space"], "basis": item["basis"]}
         if item["id"] in indexes:
@@ -460,15 +523,17 @@ def _header_facts(definition: dict[str, Any]) -> dict[str, Any]:
     return {"spans": spans, "fieldSemantics": fields, "fieldSeries": series, "fieldGroups": groups}
 
 
-def _reference(structure: str, family: Any) -> dict[str, str]:
-    """The document that declares a structure: one of this family, else another family's."""
+def _reference(structure: str, family: Any, stated: dict[str, list[str]]) -> dict[str, str]:
+    """The document that declares a structure: one of this family, else another family's.
+    ``stated``: a document that names another one."""
     home = next(
         (item for item in family.metadata if structure in item.facts.get("declares", [])), None
     )
-    if home:
-        family_id, version, key = home.facts["file"], home.version, home.path
+    if home and structure not in stated:
+        family_id = home.facts.get("family-id", home.facts["file"])
+        version, key = home.version, home.path
     else:
-        family_id, version = family.compat["other-family-documents"][structure]
+        family_id, version = (family.compat["other-family-documents"] | stated)[structure]
         key = family_id
     return {
         "familyId": family_id,
@@ -495,7 +560,7 @@ def _document_views(family: Any) -> list[dict[str, Any]]:
                     ],
                     "evidenceRefs": item["evidence-refs"],
                 }
-                for item in view["metadata"]
+                for item in ([] if view["metadata"] == "none" else view["metadata"])
             ],
             "evidenceRefs": view["evidence-refs"],
         }
