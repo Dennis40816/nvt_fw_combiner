@@ -90,11 +90,11 @@ internal sealed partial class SettingsViewModel
     [RelayCommand(CanExecute = nameof(CanRetryPendingActivation))]
     private async Task RetryPendingActivationAsync()
     {
+        int closeQuestions = CloseQuestionCount;
         if (!CanRetryPendingActivation || !await CanRestartAsync())
         {
             return;
         }
-        int closeQuestions = CloseQuestionCount;
         using WindowOperationRegistration windowOperation = BeginWindowOperation();
         using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
         if (await RecheckPendingActivationStatusAsync(deadline.Token) !=
@@ -667,8 +667,8 @@ internal sealed partial class SettingsViewModel
             }
 
             // Asked here, not at the version question: nothing is saved yet, and edits made during an install count.
-            if (!await CanRestartAsync()) { return; }
             int closeQuestions = CloseQuestionCount;
+            if (!await CanRestartAsync()) { return; }
 
             try
             {

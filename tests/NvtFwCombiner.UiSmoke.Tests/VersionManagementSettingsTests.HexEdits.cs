@@ -213,9 +213,11 @@ public sealed partial class VersionManagementSettingsTests
 
     /// <summary>A Close that asks about unsaved Hex edits wins over a restart that is still being prepared.</summary>
     [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task CloseQuestionStopsARestartStillBeingPrepared(bool retry)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task CloseQuestionStopsARestartStillBeingPrepared(bool retry, bool closeWhileAsking)
     {
         using var workspace = TempWorkspace.Create("hex-version-close-race");
         var inner = new RecordingVersionExperience(Snapshot(retentionReviewDue: false));
@@ -282,12 +284,20 @@ public sealed partial class VersionManagementSettingsTests
                 restart = shell.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
             }
             (_, Button confirmRestart) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+            if (closeWhileAsking)
+            {
+                // The restart question is still open, so this Close asks nothing of its own.
+                window.Close();
+            }
             HexEditorDiscardConfirmationTests.Press(window, confirmRestart);
             Assert.False(restart.IsCompleted);
 
-            window.Close();
-            (Button keep, _) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
-            HexEditorDiscardConfirmationTests.Press(window, keep);
+            if (!closeWhileAsking)
+            {
+                window.Close();
+                (Button keep, _) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+                HexEditorDiscardConfirmationTests.Press(window, keep);
+            }
             hold.SetResult();
             await restart.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
