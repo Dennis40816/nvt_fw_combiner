@@ -363,14 +363,9 @@ public sealed partial class CompositionRunRequest
         AcceptedOutputNamingInspection? inspection,
         OutputNamingAdmissionIdentity? admission)
     {
-        CompiledOutputNameRendererKind renderer =
-            compiledComposition.V2Details.OutputNamingRequirement.RendererKind;
-        bool requiresAcceptedInspection = renderer is
-            CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-            CompiledOutputNameRendererKind.TpFirmwareV1 ||
-            (renderer == CompiledOutputNameRendererKind.AbCodeV1 &&
-                compiledComposition.V2Details.InputContract.SpaceBindings.Any(static binding =>
-                    binding.AddressSpaceId == CompositionAddressSpaceIds.LdcInput));
+        V2CompiledCompositionDetails details = compiledComposition.V2Details;
+        bool requiresAcceptedInspection = details.OutputNamingRequirement.RequiresAcceptedInspection(
+            details.InputContract.SpaceBindings.Select(static binding => binding.AddressSpaceId));
         if (inspection is null)
         {
             if (requiresAcceptedInspection || admission is not null)

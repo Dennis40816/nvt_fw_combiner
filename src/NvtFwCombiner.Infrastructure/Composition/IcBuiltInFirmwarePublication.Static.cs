@@ -14,12 +14,17 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwarePublication
 {
+    // Feature: NfcLdcVersionNaming
+    internal bool LdcVersionNamingEnabled(string icId) =>
+        Features.IsEnabled(icId, FeatureScope.Naming, "NfcLdcVersionNaming");
+
     /// <summary>Materializes a static publication from its admitted compiled plan.</summary>
     internal BuiltInFirmwareSourceResult<CanonicalCompiledRoute> MaterializeStaticProduct(
         CapabilityRouteIdentity identity, IcPublishedProfile profile,
         IcRuleSelection selection, IcCompiledRulePlan compiled, IcRuleCompileRequest request, IcPublishedPlanBinding binding)
     {
-        IcContractProjection projection = IcContractProjector.Project(selection, compiled, request.Inputs);
+        IcContractProjection projection = IcContractProjector.Project(selection, compiled, request.Inputs,
+            ldcVersionNamingEnabled: LdcVersionNamingEnabled(identity.IcId));
         if (projection.InputContract is not IcFileResult<CompiledInputContract>.Success inputs)
         {
             return StaticProjectionFailure<CanonicalCompiledRoute>(identity,

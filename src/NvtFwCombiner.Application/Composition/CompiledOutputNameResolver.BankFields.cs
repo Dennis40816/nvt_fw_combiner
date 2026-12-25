@@ -45,10 +45,8 @@ internal static partial class CompiledOutputNameResolver
             tpB,
             OutputNameTokenValue.ForDate(runDateLocal),
         ];
-        string template = AddLdcVersionToken(output.FileNameTemplate, "tp-b", tokenValues,
-            acceptedInspection, inputSummaries);
-        OutputNamingSummary summary = CreateSummary(output.RuleId ?? "ab-code-v1", template, tokenValues,
-            startedAtUtc, isExplicitOverride ? requestedFileName : null, null, false);
+        OutputNamingSummary summary = CreateSummary(output, tokenValues, acceptedInspection, inputSummaries,
+            startedAtUtc, isExplicitOverride ? requestedFileName : null);
         (CompositionIssue[] issues, CompositionOutputNameIssueCause[] causes) = CreateIssueCauses(composition, dpA, tokenValues);
         return new OutputNameResolution(summary.ActualFileName, summary, issues, causes);
     }
