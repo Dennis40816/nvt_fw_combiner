@@ -21,8 +21,19 @@ public sealed partial class FileSystemManagedVersionRepositoryTests : IDisposabl
         return _launchWorkspace = TempWorkspace.Create();
     }
 
-    // Returns only after the probe that the launch left running has exited, so the workspace can be deleted.
     private async ValueTask<T> RunWithProbeBehaviorAsync<T>(
+        string behavior,
+        string statePath,
+        Func<CancellationToken, ValueTask<T>> launch)
+    {
+        T result = await RunWithProbeBehaviorUntilLifetimeExitAsync(behavior, statePath, launch);
+        await ExecutableImageRelease.WaitAsync(
+            _launchWorkspace!.Root, cancellationToken: TestContext.Current.CancellationToken);
+        return result;
+    }
+
+    // A test retaining its own launch lease waits for image release separately, after disposing that lease.
+    private async ValueTask<T> RunWithProbeBehaviorUntilLifetimeExitAsync<T>(
         string behavior,
         string statePath,
         Func<CancellationToken, ValueTask<T>> launch)
