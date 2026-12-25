@@ -24,6 +24,7 @@ public sealed partial class IssueHexRangeTests
     [InlineData(4096, 4032, 4160, "synthetic.bin is missing 64\u00a0bytes in [0x1000, 0x1040).")]
     public void MissingMessageUsesOnlyTheAbsentIntersection(int length, int start, int end, string fact)
     {
+        ArgumentNullException.ThrowIfNull(fact);
         IssueHexRangeViewModel model = Range(new byte[length], new ByteRange(start, end - start));
         string expected = fact.Length == 0 ? string.Empty : $"The BIN is too short\n{fact}\nSelect a complete, compatible BIN.";
         Assert.Equal(fact.Length > 0, model.HasMissingBytes);
