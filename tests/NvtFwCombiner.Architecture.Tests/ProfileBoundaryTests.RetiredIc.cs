@@ -46,11 +46,13 @@ public sealed partial class ProfileBoundaryTests
             "GenFlashVersionCatalog.cs")));
 
         Assert.False(Directory.Exists(Path.Combine(Root.FullName, "profiles", "built-in")));
-        string icRoot = Path.Combine(Root.FullName, "profiles", "ic-files", "ic");
-        Assert.All(retiredIds, retiredId => Assert.False(File.Exists(Path.Combine(icRoot, $"nt{retiredId}.yaml"))));
+        Assert.False(Directory.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic")));
+        string targetRoot = Path.Combine(Root.FullName, "profiles", "ic-targets");
+        Assert.All(retiredIds, retiredId =>
+            Assert.False(File.Exists(Path.Combine(targetRoot, $"nt{retiredId}.target.yaml"))));
 
-        Assert.True(File.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic", "nt51923.yaml")));
-        Assert.True(File.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic", "nt51926.yaml")));
+        Assert.True(File.Exists(Path.Combine(targetRoot, "nt51923.target.yaml")));
+        Assert.True(File.Exists(Path.Combine(targetRoot, "nt51926.target.yaml")));
 
         string packagePolicy = ReadText("scripts/package.ps1");
         Assert.Contains("$RetiredIcTokens", packagePolicy, StringComparison.Ordinal);
