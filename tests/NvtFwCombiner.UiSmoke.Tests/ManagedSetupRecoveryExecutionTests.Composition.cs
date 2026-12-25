@@ -158,6 +158,7 @@ public sealed partial class DistributionLauncherLayoutTests
             .VerifyAsync(host.ManagedRoot, expected, TestContext.Current.CancellationToken);
         Assert.True(launcher.IsVerified, launcher.Issue.ToString());
         Assert.False(File.Exists(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(host.ManagedRoot)));
+        await ExecutableImageRelease.WaitAsync(host.ManagedRoot, cancellationToken: TestContext.Current.CancellationToken);
     }
 
     private static async Task<Button> WaitForActionAsync(LauncherWindow window, Action start)
