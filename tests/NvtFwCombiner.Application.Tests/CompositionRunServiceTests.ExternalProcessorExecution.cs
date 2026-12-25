@@ -210,39 +210,6 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal("replace.ctrlram.fw-version-output-mismatch", validation.IssueCode);
     }
 
-    /// <summary>Verifies external processor requests receive staged source bytes without pre-writing the work image.</summary>
-    [Fact]
-    public async Task PreviewPassesExternalProcessorStagedSources()
-    {
-        var processor = new FakeExternalProcessor(request =>
-        {
-            Assert.Equal([0x10, 0x20, 0x30, 0x40], request.InputBytes.ToArray());
-            ExternalProcessorStagedSource stagedSource = Assert.Single(request.StagedSources);
-            Assert.Equal(new ByteRange(1, 2), stagedSource.FirmwareRange);
-            Assert.Equal([0xAA, 0xBB], stagedSource.Bytes.ToArray());
-            byte[] output = request.InputBytes.ToArray();
-            stagedSource.Bytes.CopyTo(output.AsMemory((int)stagedSource.FirmwareRange.Start));
-            return ExternalProcessorResult.Success(output, [stagedSource.FirmwareRange], []);
-        });
-        var service = new CompositionRunService(
-            new FakeArtifactReader(new Dictionary<string, byte[]>
-            {
-                ["reference-artifact"] = [0x10, 0x20, 0x30, 0x40],
-                ["ctrlram-artifact"] = [0xAA, 0xBB, 0xCC],
-            }),
-            new FakeClock([FirstTimestamp, SecondTimestamp]),
-            null,
-            processor);
-
-        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
-            CreateStagedSourceExternalProcessorRequest(), build: false,
-            CancellationToken.None));
-
-        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal([0x10, 0xAA, 0xBB, 0x40], result.OutputBytes.ToArray());
-        Assert.Contains(result.Report.Issues, issue => issue.Code == CompositionIssueCodes.InputAddressSpaceTruncated);
-    }
-
     /// <summary>Verifies Replace reports classify final output differences against reference base and postbuild write ranges.</summary>
     [Fact]
     public async Task ReplaceReportClassifiesOutputDifferences()
@@ -250,12 +217,8 @@ public sealed partial class CompositionRunServiceTests
         var processor = new FakeExternalProcessor(request =>
         {
             byte[] output = request.InputBytes.ToArray();
-            ExternalProcessorStagedSource stagedSource = Assert.Single(request.StagedSources);
-            stagedSource.Bytes.CopyTo(output.AsMemory((int)stagedSource.FirmwareRange.Start));
             output[3] = 0x7E;
-            return ExternalProcessorResult.Success(
-                output,
-                [stagedSource.FirmwareRange, new ByteRange(3, 1)], []);
+            return ExternalProcessorResult.Success(output, [new ByteRange(3, 1)], []);
         });
         var service = new CompositionRunService(
             new FakeArtifactReader(new Dictionary<string, byte[]>
@@ -268,8 +231,8 @@ public sealed partial class CompositionRunServiceTests
             processor);
 
         CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
-            CreateStagedSourceExternalProcessorRequest(
-                stagedSourceSpaceId: "replace-ctrlram-nf-master",
+            CreateMappedExternalProcessorRequest(
+                sourceSpaceId: "replace-ctrlram-nf-master",
                 writeRangeSections: [
                     new ExternalProcessorWriteRangeSection(PostbuildWriteSectionIds.FlashHeaderCrc, new ByteRange(3, 1)),
                 ]), build: false,
@@ -282,15 +245,15 @@ public sealed partial class CompositionRunServiceTests
         Assert.True(replacement.IsAccepted);
         Assert.Equal(OutputDifferenceClassifications.DeclaredReplacement, replacement.Classification);
         Assert.Equal("NF CtrlRAM (Master)", replacement.SectionLabel);
-        Assert.Contains("staged replacement source", replacement.Explanation, StringComparison.Ordinal);
+        Assert.Contains("declared Replace mapping", replacement.Explanation, StringComparison.Ordinal);
         Assert.Equal("2030", replacement.BeforeHexPreview);
         Assert.Equal("aabb", replacement.AfterHexPreview);
         Assert.Equal(2, replacement.HexPreviewByteCount);
         Assert.True(replacement.IsHexPreviewComplete);
         Assert.Null(replacement.Replay);
         OutputDifferenceSemantic replacementSemantic = Assert.IsType<OutputDifferenceSemantic>(replacement.Semantic);
-        Assert.Equal(OutputDifferenceSemanticCategoryIds.CtrlRam, replacementSemantic.CategoryId);
-        Assert.Equal(PostbuildWriteSectionIds.CtrlRamReplacement, replacementSemantic.SubjectId);
+        Assert.Equal("replacement-data", replacementSemantic.CategoryId);
+        Assert.Equal("declared-replacement", replacementSemantic.SubjectId);
         Assert.Equal("NF CtrlRAM (Master)", replacementSemantic.SubjectLabel);
         OutputDifferenceSummary crcHeader = result.Report.OutputDifferences[1];
         Assert.Equal(new ByteRange(3, 1), crcHeader.Range);
@@ -398,33 +361,6 @@ public sealed partial class CompositionRunServiceTests
         Assert.DoesNotContain(result.Report.Issues, issue => issue.Code == ReportIssueCodes.UnexpectedOutputDifference);
     }
 
-    /// <summary>Verifies compilation identity includes staged source-to-firmware mapping details.</summary>
-    [Fact]
-    public async Task CompilationFingerprintChangesWhenStagedSourceBindingChanges()
-    {
-        var processor = new FakeExternalProcessor(request =>
-            ExternalProcessorResult.Success(request.InputBytes, [], []));
-        var service = new CompositionRunService(
-            new FakeArtifactReader(new Dictionary<string, byte[]>
-            {
-                ["reference-artifact"] = [0x10, 0x20, 0x30, 0x40],
-                ["ctrlram-artifact"] = [0xAA, 0xBB],
-            }),
-            new FakeClock([FirstTimestamp, SecondTimestamp, ThirdTimestamp, FourthTimestamp]),
-            null,
-            processor);
-
-        CompositionRunResult first = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
-            CreateStagedSourceExternalProcessorRequest(new ByteRange(1, 2)), build: false,
-            CancellationToken.None));
-        CompositionRunResult second = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
-            CreateStagedSourceExternalProcessorRequest(new ByteRange(2, 2)), build: false,
-            CancellationToken.None));
-
-        Assert.Equal(first.OutputBytes.ToArray(), second.OutputBytes.ToArray());
-        Assert.NotEqual(first.Report.CompilationFingerprint, second.Report.CompilationFingerprint);
-    }
-
     /// <summary>Verifies compilation identity binds semantic sections used to explain postbuild writes.</summary>
     [Fact]
     public async Task CompilationFingerprintChangesWhenWriteSectionProvenanceChanges()
@@ -442,12 +378,12 @@ public sealed partial class CompositionRunServiceTests
             processor);
 
         CompositionRunResult first = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
-            CreateStagedSourceExternalProcessorRequest(
+            CreateMappedExternalProcessorRequest(
                 writeRangeSections:
                 [new ExternalProcessorWriteRangeSection("header-a", new ByteRange(0, 2), new ByteRange(0, 2))]), build: false,
             CancellationToken.None));
         CompositionRunResult second = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
-            CreateStagedSourceExternalProcessorRequest(
+            CreateMappedExternalProcessorRequest(
                 writeRangeSections:
                 [new ExternalProcessorWriteRangeSection("header-b", new ByteRange(0, 2), new ByteRange(2, 2))]), build: false,
             CancellationToken.None));

@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Tests.ExternalTools;
 
@@ -18,7 +19,7 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
         LegacyCombinerPostbuildCommandPlan plan = profile.ResolvePlan(new IcNumberSelection(IcNumberInputMode.CascadeSelector, ["cascade"]));
 
         Assert.Equal("nfc.nt51926.ctrlram-postbuild-fw1.4.1", profile.ProcessorId);
-        Assert.Equal(new LegacyCombinerCommonFwVersion(1, 0, 0), profile.EffectiveCommonFwVersion);
+        Assert.Equal(new CommonFirmwareVersion(1, 0, 0), profile.EffectiveCommonFwVersion);
         Assert.Contains("PostbuildSetup_51926_1.4.1.bat", profile.Evidence, StringComparison.Ordinal);
         Assert.Contains(
             plan.Commands.SelectMany(command => command.Blocks),
@@ -41,7 +42,7 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
         LegacyCombinerPostbuildProfile profile = Select("NT51926", commonFwVersion);
 
         Assert.Equal("nfc.nt51926.ctrlram-postbuild-v1", profile.ProcessorId);
-        Assert.Equal(new LegacyCombinerCommonFwVersion(2, 0, 0), profile.EffectiveCommonFwVersion);
+        Assert.Equal(new CommonFirmwareVersion(2, 0, 0), profile.EffectiveCommonFwVersion);
         Assert.Contains("PostbuildSetup_51926_2.0.0.bat", profile.Evidence, StringComparison.Ordinal);
     }
 
@@ -61,7 +62,8 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
         {
             LegacyCombinerPostbuildProfile selected = Select(group.Key, commonFwVersion: null);
             Assert.Same(Assert.Single(group), selected);
-            Assert.Equal(LegacyCombinerCommonFwVersion.MinimumSupported, selected.EffectiveCommonFwVersion);
+            Assert.Equal(CommonFirmwareVersion.MinimumSupported, selected.EffectiveCommonFwVersion);
+            Assert.Equal("1.0.0", selected.EffectiveCommonFwVersion.ToString());
         }
     }
 
@@ -122,7 +124,7 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
 
         Assert.Equal(icId, duplicate.Key);
         Assert.Equal(
-            [new LegacyCombinerCommonFwVersion(1, 0, 0), new LegacyCombinerCommonFwVersion(2, 0, 0)],
+            [new CommonFirmwareVersion(1, 0, 0), new CommonFirmwareVersion(2, 0, 0)],
             profiles.Select(static profile => profile.EffectiveCommonFwVersion));
         foreach (string version in new[] { "1.0.0", "1.4.0", "1.4.1", "1.255.255" })
         {

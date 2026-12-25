@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Infrastructure.Tests.FlashMaps;
 
@@ -70,7 +71,7 @@ public sealed class BuiltInTpFlashMapCatalogQueryTests
         foreach (string icId in BuiltInTpFlashMapCatalog.IcIds.Where(static id => id != "NT51925"))
         {
             Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? found));
-            Assert.Equal(LegacyCombinerCommonFwVersion.MinimumSupported, found!.EffectiveCommonFwVersion);
+            Assert.Equal(CommonFirmwareVersion.MinimumSupported, found!.EffectiveCommonFwVersion);
             Assert.True(BuiltInTpFlashMapCatalog.TrySelect(icId, null, out TpFlashMapProfile? selected, out string? issue));
             Assert.Null(issue);
             Assert.Same(found, selected);

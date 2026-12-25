@@ -45,17 +45,13 @@ public sealed partial class CompositionRunService
 
     private static OutputDifferenceSemantic CreateDeclaredReplacementSemantic(OutputDifferenceExpectation expectation)
     {
-        bool isCtrlRam = string.Equals(
-            expectation.SectionId,
-            PostbuildWriteSectionIds.CtrlRamReplacement,
-            StringComparison.Ordinal);
         return new OutputDifferenceSemantic(
-            isCtrlRam ? OutputDifferenceSemanticCategoryIds.CtrlRam : "replacement-data",
-            isCtrlRam ? "CtrlRAM" : "Replacement data",
-            expectation.SectionId ?? "declared-replacement",
+            "replacement-data",
+            "Replacement data",
+            "declared-replacement",
             expectation.SectionLabel,
             $"Expected: this run replaced {expectation.SectionLabel}.",
-            expectation.SectionId ?? (isCtrlRam ? OutputDifferenceSemanticCategoryIds.CtrlRam : "replacement-data"),
+            "replacement-data",
             expectation.SectionLabel);
     }
 

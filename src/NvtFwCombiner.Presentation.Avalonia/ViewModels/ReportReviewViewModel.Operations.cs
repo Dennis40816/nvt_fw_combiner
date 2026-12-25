@@ -43,8 +43,6 @@ internal sealed partial class ReportReviewViewModel
     {
         bool hasStatus = !string.IsNullOrWhiteSpace(operation.Status);
         string status = hasStatus ? operation.Status : "unknown";
-        string processor = operation.ProcessorId ?? operation.ToolBindingId ?? "-";
-        string source = FormatEndpoint(operation.SourceSpaceId, operation.SourceRange);
         string target = FormatEndpoint(operation.TargetSpaceId, operation.TargetRange);
         string provenance = operation.Provenance ?? text.Get("ReportSourceUnknown");
         (string reasonSummary, string commandBlock) = ExtractCombinerCommand(operation.Reason);
@@ -84,9 +82,7 @@ internal sealed partial class ReportReviewViewModel
             facts,
             CreateOperationRangeRows(operation, text),
             operationKind: operation.Kind,
-            operationSource: source,
             operationTarget: target,
-            operationProcessor: processor,
             operationStatus: status,
             codeBlockLabel: string.IsNullOrWhiteSpace(commandBlock)
                 ? string.Empty

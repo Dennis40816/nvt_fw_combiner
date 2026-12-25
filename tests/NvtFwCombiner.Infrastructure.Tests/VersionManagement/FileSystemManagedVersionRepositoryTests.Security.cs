@@ -580,13 +580,13 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
 
         ManagedLauncherResult result = await RunWithProbeBehaviorAsync(
             behavior,
+            statePath,
             new ManagedActivationCoordinator(
                 managedRoot,
                 store,
                 repository,
                 new AnonymousPipeManagedApplicationProcess(statePath),
-                TimeSpan.FromSeconds(5)));
-        await Task.Delay(500, TestContext.Current.CancellationToken);
+                TimeSpan.FromSeconds(5)).RunAsync);
         VersionManagerStateLoadResult state = await store.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedLauncherOutcome.RolledBack, result.Outcome);
@@ -632,13 +632,13 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
 
         ManagedLauncherResult result = await RunWithProbeBehaviorAsync(
             "ready-exit-candidate",
+            statePath,
             new ManagedActivationCoordinator(
                 managedRoot,
                 store,
                 repository,
                 new AnonymousPipeManagedApplicationProcess(statePath),
-                TimeSpan.FromSeconds(5)));
-        await Task.Delay(500, TestContext.Current.CancellationToken);
+                TimeSpan.FromSeconds(5)).RunAsync);
         VersionManagerStateLoadResult state = await store.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedLauncherOutcome.Ready, result.Outcome);

@@ -9,9 +9,7 @@ internal sealed class ReportLineViewModel(
     IEnumerable<ReportLineFactViewModel>? facts = null,
     IEnumerable<ReportRangeTableRowViewModel>? rangeRows = null,
     string operationKind = "",
-    string operationSource = "",
     string operationTarget = "",
-    string operationProcessor = "",
     string operationStatus = "",
     string severity = "",
     string classification = "",
@@ -20,10 +18,6 @@ internal sealed class ReportLineViewModel(
     string changedSummary = "",
     string reason = "",
     string sectionLabel = "",
-    string beforeLabel = "",
-    string beforeValue = "",
-    string afterLabel = "",
-    string afterValue = "",
     string inputRole = "",
     string inputSizeLabel = "",
     string inputAddressSpace = "",
@@ -50,12 +44,7 @@ internal sealed class ReportLineViewModel(
 
     public string OperationKind { get; } = operationKind ?? string.Empty;
 
-    public string OperationSource { get; } = operationSource ?? string.Empty;
-
     public string OperationTarget { get; } = operationTarget ?? string.Empty;
-
-    /// <summary>External processor or tool binding rendered in the report operation table.</summary>
-    public string OperationProcessor { get; } = operationProcessor ?? string.Empty;
 
     public string OperationStatus { get; } = operationStatus ?? string.Empty;
 
@@ -74,18 +63,6 @@ internal sealed class ReportLineViewModel(
     public string Reason { get; } = reason ?? string.Empty;
 
     public string SectionLabel { get; } = sectionLabel ?? string.Empty;
-
-    /// <summary>Label for the before comparison value.</summary>
-    public string BeforeLabel { get; } = beforeLabel ?? string.Empty;
-
-    /// <summary>Before comparison value, usually hex bytes or a range hash.</summary>
-    public string BeforeValue { get; } = beforeValue ?? string.Empty;
-
-    /// <summary>Label for the after comparison value.</summary>
-    public string AfterLabel { get; } = afterLabel ?? string.Empty;
-
-    /// <summary>After comparison value, usually hex bytes or a range hash.</summary>
-    public string AfterValue { get; } = afterValue ?? string.Empty;
 
     public string InputRole { get; } = inputRole ?? string.Empty;
 

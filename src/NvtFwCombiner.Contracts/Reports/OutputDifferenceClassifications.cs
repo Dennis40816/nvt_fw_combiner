@@ -3,7 +3,7 @@ namespace NvtFwCombiner.Contracts.Reports;
 /// <summary>Stable machine-readable classifications for Replace output difference report rows.</summary>
 public static class OutputDifferenceClassifications
 {
-    /// <summary>Difference bytes are produced by an explicit replacement mapping or staged replacement source.</summary>
+    /// <summary>Difference bytes are produced by an explicit replacement mapping.</summary>
     public const string DeclaredReplacement = "DeclaredReplacement";
 
     /// <summary>Difference bytes are produced by an approved postbuild CRC/header refresh range.</summary>

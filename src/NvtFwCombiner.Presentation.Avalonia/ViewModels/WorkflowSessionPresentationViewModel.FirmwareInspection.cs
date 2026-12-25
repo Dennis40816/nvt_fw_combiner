@@ -48,7 +48,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 clearSlotProjections: true);
             return;
         }
-        if (target is GeneralMappingRowViewModel mapping)
+        if (target is GeneralMergeMappingViewModel mapping)
         {
             if (!mapping.CanSelectFile)
             {
@@ -60,9 +60,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             if (rebindCurrentPath)
             {
                 mapping.InvalidateFileInspection();
-                if (mapping is GeneralMergeMappingViewModel { SlotName: not null } selected)
+                if (mapping.SlotName is not null)
                 {
-                    _merge.ShareSlotFile(selected);
+                    _merge.ShareSlotFile(mapping);
                 }
                 if (context.IsMerge)
                 {
