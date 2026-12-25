@@ -733,6 +733,8 @@ class Family:
         self.structures = _with_defaults(self.structures, compat.get("structures", {}))
         self.statements = shared["header-crc-statement"] | compat.get("header-crc-statement", {})
         self.logical_output = shared["logical-output"]
+        # sibling families already read; shared with them, so one generation reads each one once
+        self.siblings: dict[str, Family] = {}
 
     def evidence(self, workflow: str, ic: str, shape: str = "") -> list[str]:
         """Customized Merge states one list for every IC; CtrlRAM Replace may state one by shape."""
@@ -765,7 +767,10 @@ class Family:
 
     def _sibling(self, name: str) -> Family:
         """Another family of the same target folder, for what its documents and facts share."""
-        return load_family(name, *self.loaded_from)
+        if name not in self.siblings:
+            self.siblings[name] = load_family(name, *self.loaded_from)
+            self.siblings[name].siblings = self.siblings
+        return self.siblings[name]
 
     def member(self, ic: str) -> Family:
         """The family that states an IC a shared document lists."""
@@ -3868,12 +3873,14 @@ def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any
     expand_sources(documents)  # the tool file is shared, so it is expanded before its runs are replaced
     tool = documents[TOOL_FILE].root.plain()
     built = {TOOL_FILE: tool}
+    siblings: dict[str, Family] = {}  # gone with this call: the next one reads the targets again
     for name in names:
         stated = read(targets / f"{name}.target.yaml")
         # a target with an NF file per chip gives one IC file for each of its ICs
         others = stated["ics"][1:] if "nf-file" in stated.get("postbuild", {}) else []
         for member in ["", *others]:
             family = load_family(name, targets, tree / "definitions", member=member)
+            family.siblings = siblings
             ic = (member or name).lower()
             tool["invocations"] = _with_family_runs(tool["invocations"], ic, *family.invocations())
             built |= {

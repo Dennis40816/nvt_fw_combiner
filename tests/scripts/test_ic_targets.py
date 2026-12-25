@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -174,3 +175,20 @@ j:
 def test_reader_rejects(text, line):
     with pytest.raises(ValueError, match=f"<target>:{line}:"):
         ic_targets.parse(text)
+
+def test_the_next_generation_reads_a_changed_sibling_target(tmp_path):
+    # NT51926 shows NT51923's family documents, and one generation reads a sibling only once
+    targets = tmp_path / "ic-targets"
+    shutil.copytree(ic_targets.ROOT, targets)
+    pins = targets / "pins/nt51923.yaml"
+    document = "nt51923-nt51926-shared-facts/families/nt51923-nt51926.json"
+    old = ic_targets.read(pins)["source-content-hash"][document]
+    new = "0" * len(old)
+
+    def shown() -> str:
+        return repr(ic_targets.built_documents(IC_FILES, targets)["ic/nt51926.yaml"])
+
+    assert old in shown()
+    pins.write_text(pins.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+    after = shown()
+    assert new in after and old not in after
