@@ -98,8 +98,6 @@ internal static class IcCatalogProjector
             [.. selection.Plan.UsesInputs
                 .Where(id => !IcContractProjector.IsNotAnInput(selection, id))
                 .Select(id => selection.Layout.Inputs[id])],
-            [.. ProjectOptions(selection.Plan.Settings, IcCatalogOptionScope.Setting),
-                .. ProjectOptions(selection.Plan.OptionDefaults, IcCatalogOptionScope.Option)],
             selection.Facts,
             [.. selection.Binding.Variants.SelectMany(static variant => variant.Cases)
                 .Where(item => item.LayoutId == selection.Layout.Id).Select(static item => item.When)])
@@ -118,14 +116,6 @@ internal static class IcCatalogProjector
             ? new IcCatalogIssue(IcCatalogIssueCode.SelectionIdentityMismatch, axes, declaration.SourcePath, declaration.BindingId)
             : selection.Plan.Kind != axes.WorkflowId
             ? new IcCatalogIssue(IcCatalogIssueCode.WorkflowMismatch, axes, declaration.SourcePath, selection.Plan.Kind) : null;
-    }
-
-    private static ImmutableArray<IcCatalogOption> ProjectOptions(
-        ImmutableArray<IcSetting> settings, IcCatalogOptionScope scope)
-    {
-        return [.. settings.OrderBy(static setting => setting.Id, StringComparer.Ordinal)
-            .Select(setting => new IcCatalogOption(scope, setting.Id, setting.Type,
-                setting.Default, setting.Values, setting.MinimumLength, setting.MaximumLength))];
     }
 
     internal static bool SameSelection(IcCatalogSelectionDeclaration left, IcCatalogSelectionDeclaration right)
@@ -159,17 +149,11 @@ internal sealed record IcCatalogDeclarationIdentity(
     IcCatalogDocumentIdentity Document, string IcId, string BindingId,
     string RuleId, string LayoutId, string PlanId, string NamingId);
 
-internal enum IcCatalogOptionScope { Setting, Option }
-
-internal sealed record IcCatalogOption(
-    IcCatalogOptionScope Scope, string Id, string Type, IcFactValue? Default,
-    ImmutableArray<string> Values, long? MinimumLength, long? MaximumLength);
-
 internal sealed record IcCatalogSelectedFacts(
     IcCatalogDeclarationIdentity Identity, IcTopology? Topology,
     IcRuleBinding Binding, ImmutableArray<string> RuleIcRefs,
     IcLayout Layout, IcRulePlan Plan, IcNaming Naming,
-    ImmutableArray<IcInput> Inputs, ImmutableArray<IcCatalogOption> Options,
+    ImmutableArray<IcInput> Inputs,
     ImmutableDictionary<string, IcFactValue> SelectionFacts,
     ImmutableArray<IcWhen> VariantConditions)
 {
