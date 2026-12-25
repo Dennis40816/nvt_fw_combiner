@@ -20,25 +20,12 @@ internal sealed partial class MergePresentationViewModel
     private readonly ObservableCollection<string> _mergeModeChoices = [];
     private string? _abMergeTopologyChoicesIcId;
     private readonly MergeStateBindings _stateBindings;
-    internal FirmwareSlotViewModel MergeDpSlot { get; } = new(
-        CompositionSlotIds.MergeDp,
-        "DP BIN",
-        "Display payload for Standard Merge",
-        FirmwareSlotKind.Dp,
-        addressSpaceId: CompositionAddressSpaceIds.DpInput);
-    internal FirmwareSlotViewModel MergeTpSlot { get; } = new(
-        CompositionSlotIds.MergeTp,
-        "TP BIN",
-        "Touch payload for Standard Merge",
-        FirmwareSlotKind.Tp,
-        addressSpaceId: CompositionAddressSpaceIds.TpInput);
-    internal FirmwareSlotViewModel MergeLdcSlot { get; } = new(
-        CompositionSlotIds.MergeLdc,
-        "LDC BIN",
-        "Optional LDC payload when the selected profile exposes an LDC region",
-        FirmwareSlotKind.Dp,
-        isOptional: true,
-        addressSpaceId: CompositionAddressSpaceIds.LdcInput);
+    internal FirmwareSlotViewModel MergeDpSlot { get; } = ShellTextResources.Neutral.MergeDpCard.Create(
+        CompositionSlotIds.MergeDp, CompositionAddressSpaceIds.DpInput, isOptional: false);
+    internal FirmwareSlotViewModel MergeTpSlot { get; } = ShellTextResources.Neutral.MergeTpCard.Create(
+        CompositionSlotIds.MergeTp, CompositionAddressSpaceIds.TpInput, isOptional: false);
+    internal FirmwareSlotViewModel MergeLdcSlot { get; } = ShellTextResources.Neutral.MergeLdcCard.Create(
+        CompositionSlotIds.MergeLdc, CompositionAddressSpaceIds.LdcInput, isOptional: true);
     internal IReadOnlyList<FirmwareSlotViewModel> StandardMergeSlots => field ??= [MergeDpSlot, MergeTpSlot, MergeLdcSlot];
 
     private readonly Dictionary<string, WorkflowRunState> _runStates = new(StringComparer.Ordinal)
@@ -206,8 +193,8 @@ internal sealed partial class MergePresentationViewModel
             ? Text.GetAbMergeReadinessStatus(
                 SelectedIc,
                 IsAbMergeSupported,
-                MergeSlots.Count(static slot => slot.HasFile),
-                MergeSlots.Count,
+                MergeSlots.Count(static slot => !slot.IsOptional && slot.HasFile),
+                MergeSlots.Count(static slot => !slot.IsOptional),
                 MergeIssuePresentationViewModel.CountInputErrors(
                     MergeSlots, Issues.Projection.Model).Errors,
                 MergeSlots.Count(static slot => slot.IsInputInspectionWarning),
