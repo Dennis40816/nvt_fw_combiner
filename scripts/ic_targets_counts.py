@@ -8,7 +8,6 @@ scripts/ic_targets.py loads this class.
 
 from __future__ import annotations
 
-import copy
 from typing import Any
 
 from scripts.ic_metadata_documents import (
@@ -87,8 +86,6 @@ class CountFamily(VariantFamily):
         if layout := self.compat.get("envelope-id"):
             fields = self.target.fields
             fields["fwconfig"] = fields["fwconfig"]._replace(layout=layout)
-        self.uses = _with_defaults(self.uses, self.compat.get("uses", {}))
-        self.structures = _with_defaults(self.structures, self.compat.get("structures", {}))
 
     @classmethod
     def load(cls, name: str, root: Any, definitions: Any, **options: Any) -> Any:
@@ -161,27 +158,8 @@ class CountFamily(VariantFamily):
         return [_region(name, span, kind="unmapped", owner="unknown", access="hidden")]
 
     # ------------------------------------------------------------ Standard Merge per flash size
-    def _sized(self, fw: str) -> CountFamily:
-        """The family as the Standard Merge of one flash size sees it."""
-        if not fw:
-            return self
-        size = int(fw.removesuffix("k")) * 1024
-        renames = self.compat.get("row-names", {}).get(fw, {})
-        view, target = copy.copy(self), copy.copy(self.target)
-        view.target, target.bank = target, size
-        dp = (r._replace(name=renames.get(r.name, r.name)) for r in self.target.dp.values())
-        target.dp = {row.name: row for row in dp if row.end <= size}
-        target.standard_steps = [s for s in self.target.standard_steps if s.where in target.dp]
-        used = {step.source for step in target.standard_steps}
-        target.warn_if_uniform = [x for x in self.target.warn_if_uniform if x in used]
-        return view
-
-    def _sources(self, fw: str) -> set[str]:
-        return {step.source for step in self._sized(fw).target.standard_steps}
-
     def _layout_record(self, layout: Layout) -> dict[str, Any]:
-        sized = self._sized(layout.fw) if layout.function == "standard-merge" else self
-        record = VariantFamily._layout_record(sized, layout)
+        record = super()._layout_record(layout)
         if not layout.fw:  # one read view needs no naming
             record.pop("read-view", None)
         if layout.function == "standard-merge":
@@ -190,31 +168,11 @@ class CountFamily(VariantFamily):
                     del region["origin"]
         return record
 
-    def _version_fact(self, fw: str) -> dict[str, Any]:
-        if fw in self.compat["fw-labels"].values():
-            return super()._version_fact(fw)
-        # a flash size: whether its Standard Merge takes the optional file
-        [name] = [n for n, need in self.target.merge_inputs["standard-merge"].items() if not need]
-        kind = "present" if name in self._sources(fw) else "absent"
-        return {"fact": f"{name}-input", "kind": kind}
-
     def _merge_rule(self, function: str, ic: str, fw: str = "") -> dict[str, Any]:
         rule = super()._merge_rule(function, ic, fw)
         if contract := self.compat.get("merge-contracts", {}).get(fw):
             rule["contract"] = contract
         return rule
-
-    def _merge_discriminators(self, fws: list[str]) -> list[str]:
-        return []
-
-    def _merge_selections(
-        self, fw: str, chosen: list[list[str]], size: int
-    ) -> list[tuple[dict[str, Any], list[str]]]:
-        if not fw:
-            return super()._merge_selections(fw, chosen, size)
-        sources = {f"{source}-input" for source in self._sources(fw)}
-        facts = {"ic-count": self.target.min_count, "reference-base.length": self._sized(fw).target.bank}
-        return [(facts, [slot for slot in chosen[0] if slot in sources])]
 
     def _merge_trace(self, workflow: str, ic: str) -> dict[str, Any]:
         """What only some flash sizes do names those layouts."""

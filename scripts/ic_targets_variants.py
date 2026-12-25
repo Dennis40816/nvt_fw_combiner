@@ -296,7 +296,7 @@ class VariantFamily(Family):
 
     # ------------------------------------------------------------ layouts
     def layout_records(self) -> list[dict[str, Any]]:
-        return [self._layout_record(layout) for layout in self.layouts()]
+        return [self._sized(layout.fw)._layout_record(layout) for layout in self.layouts()]
 
     def _layout_record(self, layout: Layout) -> dict[str, Any]:
         if layout.function == "customized-merge":
@@ -341,7 +341,7 @@ class VariantFamily(Family):
         case = Case(layout.fw, layout.shape)
         run = self._run_name(layout.ic, case)
         return [
-            self._unknown_header_crc([self._header_span()]),
+            self._unknown_header_crc(self._header_locations()),
             {"id": "vendor-footer", "run": self.shared["vendor-footer-run"]},
             {"id": run, "run": f"{run}-for-{self._run_layout(layout.ic, case).id}"},
         ]
@@ -841,7 +841,7 @@ class VariantFamily(Family):
             for blocker, kind, reason in stated["rows"]
         ]
 
-    def _merge_blockers(self) -> list[dict[str, Any]]:
+    def _merge_blockers(self, workflow: str = "", ic: str = "") -> list[dict[str, Any]]:
         return self._candidate_blockers(self._cases())
 
     def _case_route(self, ic: str, case: Case, view: str) -> dict[str, Any]:
