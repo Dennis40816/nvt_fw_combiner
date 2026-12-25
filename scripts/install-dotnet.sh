@@ -62,7 +62,7 @@ else
   command -v curl >/dev/null 2>&1 || { echo "curl is required." >&2; exit 1; }
   tmp_dir="$(mktemp -d)"
   trap 'rm -rf "$tmp_dir"' EXIT
-  curl --fail --location --retry 3 --retry-delay 10 --proto '=https' --tlsv1.2 --silent --show-error \
+  curl --fail --location --retry 8 --retry-delay 15 --proto '=https' --tlsv1.2 --silent --show-error \
     "$installer_url" -o "$tmp_dir/dotnet-install.sh"
   chmod 0700 "$tmp_dir/dotnet-install.sh"
   installer_args=(--version "$sdk_version" --install-dir "$install_dir" --no-path)
