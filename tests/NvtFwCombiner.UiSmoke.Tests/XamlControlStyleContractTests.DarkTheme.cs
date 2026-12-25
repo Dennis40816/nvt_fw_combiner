@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using NvtFwCombiner.Presentation.Avalonia;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -43,14 +44,31 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
-    private static SolidColorBrush ResolveBrush(App app, string key, ThemeVariant theme)
+    /// <summary>Setup pairs the Core primary label with its accent background in both themes.</summary>
+    [AvaloniaFact]
+    public void LauncherPrimaryActionKeepsReadableCoreLabel()
+    {
+        string style = ExtractStyle(File.ReadAllText(RepositoryPaths.FromRepositoryRoot(
+            "src", "NvtFwCombiner.DistributionLauncher", "App.axaml")), "Button.launcher-primary");
+        Assert.Contains("Background\" Value=\"{DynamicResource NfcAccentBrush}", style, StringComparison.Ordinal);
+        Assert.Contains("Foreground\" Value=\"{DynamicResource Nvt.Button.PrimaryLabelBrush}", style, StringComparison.Ordinal);
+
+        var launcher = new DistributionLauncher.App();
+        launcher.Initialize();
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            AssertContrast(launcher, theme, "Nvt.Button.PrimaryLabelBrush", "NfcAccentBrush", 4.5);
+        }
+    }
+
+    private static SolidColorBrush ResolveBrush(Avalonia.Application app, string key, ThemeVariant theme)
     {
         Assert.True(app.TryGetResource(key, theme, out object? resource), $"Missing {theme} resource '{key}'.");
         return Assert.IsType<SolidColorBrush>(resource);
     }
 
     private static void AssertContrast(
-        App app,
+        Avalonia.Application app,
         ThemeVariant theme,
         string foregroundKey,
         string backgroundKey,

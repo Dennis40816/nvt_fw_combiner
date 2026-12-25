@@ -38,14 +38,17 @@ public sealed partial class IcRuleRouteComparisonTests
             byte[] input = compiled.BankLocals[0].Binding.Reference.Bytes.ToArray();
             byte[] original = [.. input];
             byte replacement = (byte)(input[checked((int)changed.Start)] ^ 0xFF);
-            byte[] staged = [replacement];
+            byte[] edited = [.. input];
+            edited[checked((int)changed.Start)] = replacement;
+            (ExternalProcessorProtocolPlan protocol, ExternalProcessorStagedArtifact[] artifacts) =
+                StageThroughArtifacts(Assert.IsType<ExternalProcessorProtocolPlan>(invocation.ProtocolPlan), changed, edited);
             IExternalProcessor processor = Assert.IsType<IExternalProcessor>(
                 ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, exactMatch: false);
 
             ExternalProcessorResult result = await processor.TransformAsync(new ExternalProcessorRequest(
                 $"null-policy-audit-{Guid.NewGuid():N}", invocation.ProcessorId, invocation.ToolBindingId,
-                input, invocation.AllowedWriteRanges, stagedSources: [new ExternalProcessorStagedSource(changed, staged)],
-                resolvedIcCount: 2, protocolPlan: invocation.ProtocolPlan), TestContext.Current.CancellationToken);
+                input, invocation.AllowedWriteRanges, stagedArtifacts: artifacts,
+                resolvedIcCount: 2, protocolPlan: protocol), TestContext.Current.CancellationToken);
 
             Comparison.CapturedOutput.WriteLine($"external audit result: {result.Succeeded}; issues: {CompositionExecutionTestSupport.FormatIssues(result.Issues)}");
             Assert.True(allowed == result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Issues));
@@ -60,6 +63,37 @@ public sealed partial class IcRuleRouteComparisonTests
             Comparison.CapturedOutput.WriteLine($"synthetic external audit {operation.TargetSpaceId} [0x{changed.Start:X},0x{changed.EndExclusive:X}): allowed={allowed}");
         }
 
+        // The Combiner cuts its BIN files from the input image. Every block that covers the changed byte
+        // reads it from an artifact instead, so the input stays untouched and the host sees the write.
+        private static (ExternalProcessorProtocolPlan Plan, ExternalProcessorStagedArtifact[] Artifacts) StageThroughArtifacts(
+            ExternalProcessorProtocolPlan plan, ByteRange changed, byte[] edited)
+        {
+            List<ExternalProcessorStagedArtifact> artifacts = [];
+            ExternalProcessorProtocolCommand[] commands = [.. plan.Commands.Select(command => new ExternalProcessorProtocolCommand(
+                command.CommandId,
+                command.Arguments,
+                [.. command.Blocks.Select(Redirect)],
+                command.RetainShortOutputTail))];
+            Assert.NotEmpty(artifacts);
+            return (new ExternalProcessorProtocolPlan(plan.ProtocolId, plan.TargetFileName, commands), [.. artifacts]);
+
+            ExternalProcessorProtocolBlock Redirect(ExternalProcessorProtocolBlock block)
+            {
+                if (block.SourceKind != ExternalProcessorProtocolBlockSourceKind.StagedFile ||
+                    !block.FirmwareRange.Contains(changed))
+                {
+                    return block;
+                }
+
+                byte[] bytes = new byte[checked((int)(block.SourceOffset + block.FirmwareRange.Length))];
+                edited.AsSpan((int)block.FirmwareRange.Start, (int)block.FirmwareRange.Length)
+                    .CopyTo(bytes.AsSpan((int)block.SourceOffset));
+                string id = $"audit-{artifacts.Count + 1}";
+                artifacts.Add(new ExternalProcessorStagedArtifact(id, bytes));
+                return new ExternalProcessorProtocolBlock(block.BlockId, ExternalProcessorProtocolBlockSourceKind.StagedArtifact,
+                    block.SourceFileName, block.SourceOffset, block.FirmwareRange, id);
+            }
+        }
     }
 
     private async Task<byte[]> NormalizeNullPolicyReferenceAsync()
@@ -85,9 +119,9 @@ public sealed partial class IcRuleRouteComparisonTests
         ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(prepared.AcceptedSession);
         CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
             await host.CtrlRamAuthoring.GetActionReadinessAsync("NT51929", number, paths, session, TestContext.Current.CancellationToken));
-        CompositionRunResult normalized = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(
-            session, build: true, outputPath: workspace.PathFor("normalized.bin"), actionReadiness: readiness),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult normalized = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(
+            session, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("normalized.bin"))), actionReadiness: readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(normalized.Succeeded, CompositionExecutionTestSupport.FormatIssues(normalized.Report.Issues));
         return normalized.OutputBytes.ToArray();
     }

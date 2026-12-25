@@ -51,7 +51,7 @@ public sealed class Nt51929AndesNormalCtrlRamGoldenTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         byte[] output = File.ReadAllBytes(outputPath);
         Assert.Equal(OutputSha256, Hash(output));
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
@@ -80,10 +80,10 @@ public sealed class Nt51929AndesNormalCtrlRamGoldenTests
         OwnerArtifact control110 = ownerCase.RequireRole("ctrlram-normal-control-110us");
         OwnerArtifact replacement115 = ownerCase.RequireRole("ctrlram-normal-input-115us");
 
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             control110.Bytes.AsSpan(0, NormalLength).ToArray(),
             base110.Bytes.AsSpan(NormalStart, NormalLength).ToArray());
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             replacement115.Bytes.AsSpan(0, NormalLength).ToArray(),
             ownerCase.Expected.Bytes.AsSpan(NormalStart, NormalLength).ToArray());
         Assert.NotEqual(

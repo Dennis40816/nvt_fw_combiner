@@ -212,14 +212,14 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task AbMergeFactsDoNotReplaceCanonicalStatus()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ab-canonical-gate");
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                 input.InspectionId,
                 new FirmwareInspectionSnapshot(null, null, null, null, null, null)
                 {
                     AbMergeFacts = new AbMergeInputFacts(
-                        input.AbMergeAddressSpaceId!,
+                        input.AddressSpaceId!,
                         []),
                 })),
         ]);

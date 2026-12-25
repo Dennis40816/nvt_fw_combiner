@@ -68,7 +68,7 @@
       <BoxShadows x:Key="NfcWorkflowCardHoverShadow">0 6 14 0 #143B821A</BoxShadows>
       <BoxShadows x:Key="NfcWorkflowCardPressedShadow">0 1 4 0 #143B8214</BoxShadows>
       <BoxShadows x:Key="NfcNavFocusRingShadow">0 0 0 2 #60A5FA</BoxShadows>
-      <BoxShadows x:Key="NfcShellBarFocusRingShadow">0 0 0 2 #1D4ED8</BoxShadows>
+      <BoxShadows x:Key="NfcShellBarFocusRingShadow">0 0 0 2 #1148BE</BoxShadows>
       <SolidColorBrush x:Key="NfcReportModalScrimBrush" Color="#990F172A" />
       <SolidColorBrush x:Key="NfcHexEditorAccentBrush" Color="#6366F1" />
     </ResourceDictionary>
@@ -138,7 +138,7 @@
       <BoxShadows x:Key="NfcWorkflowCardHoverShadow">0 10 24 0 #66000000</BoxShadows>
       <BoxShadows x:Key="NfcWorkflowCardPressedShadow">0 2 6 0 #52000000</BoxShadows>
       <BoxShadows x:Key="NfcNavFocusRingShadow">0 0 0 2 #60A5FA</BoxShadows>
-      <BoxShadows x:Key="NfcShellBarFocusRingShadow">0 0 0 2 #93C5FD</BoxShadows>
+      <BoxShadows x:Key="NfcShellBarFocusRingShadow">0 0 0 2 #8FBFFB</BoxShadows>
       <SolidColorBrush x:Key="NfcReportModalScrimBrush" Color="#D9000000" />
       <SolidColorBrush x:Key="NfcHexEditorAccentBrush" Color="#818CF8" />
     </ResourceDictionary>
@@ -146,5 +146,6 @@
   <StreamGeometry x:Key="NfcEyeIconGeometry">M1 8C2.5 4.8 5 3.2 8 3.2S13.5 4.8 15 8C13.5 11.2 11 12.8 8 12.8S2.5 11.2 1 8Z M8 5.8A2.2 2.2 0 1 0 8 10.2A2.2 2.2 0 1 0 8 5.8Z</StreamGeometry>
   <x:Double x:Key="NfcWorkflowGroupSpacing">14</x:Double>
   <x:Double x:Key="NfcWorkspaceColumnSpacing">18</x:Double>
+  <x:Double x:Key="NfcSettingsPageMaxWidth">880</x:Double>
   <FontFamily x:Key="NfcOutputLayoutFontFamily">Segoe UI, fonts:Inter#Inter, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC</FontFamily>
 </ResourceDictionary>

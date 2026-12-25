@@ -6,12 +6,13 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using Nvt.Core.Processes;
+using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
-using ManagedProcessLifetimeStatus = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeStatus;
 using ManagedProcessStartResult = Nvt.Core.Launcher.Coordination.ManagedProcessStartResult;
 using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
+using static NvtFwCombiner.Infrastructure.Tests.VersionManagement.ReadyProbeProcessWaits;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -19,6 +20,10 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
 {
     private static CoreTransport.ImmutableBootstrapWaitBudget CoreStartupBudget =>
         new(StartupBudget.RemainingOperation, StartupBudget.RemainingTotal);
+
+    // Core waits at most 500 ms of clock time for termination cleanup. This clock never advances, so a launch waits for
+    // the cleanup result itself and a loaded machine cannot turn a confirmed termination into an unconfirmed one.
+    private static ManualTimeProvider CleanupSignalClock => new();
 
     private static CoreTransport.ImmutableBootstrapProcessLaunch CreateBootstrapLaunch(
         Process process,
@@ -37,7 +42,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             new CoreTransport.BootstrapStartAuthorization(InheritedManagedProcessLifetime.ProtocolNames),
             lifetime,
             CoreTransport.ManagedProcessTermination.Instance,
-            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget);
+            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget)
+        { CleanupObservationClock = CleanupSignalClock };
 #pragma warning restore CA2000
     }
 
@@ -87,7 +93,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             startGate,
             lifetime,
             CoreTransport.ManagedProcessTermination.Instance,
-            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget);
+            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget)
+        { CleanupObservationClock = CleanupSignalClock };
     }
 
     private static void AssertProcessExited(int processId)
@@ -110,53 +117,6 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         startInfo.Environment[BehaviorEnvironment] = "tree-grandchild";
         startInfo.Environment["NVT_READY_PROBE_TREE_MARKER"] = Path.Combine(root, "silent-probe");
         return Process.Start(startInfo) ?? throw new InvalidOperationException("Probe did not start.");
-    }
-
-    internal static async Task<int> WaitForProcessMarkerAsync(string marker)
-    {
-        using CancellationTokenSource guard = new(ManagedLauncherEntryCoordinator.StartupHangGuard);
-        while (!guard.IsCancellationRequested)
-        {
-            try
-            {
-                if (File.Exists(marker))
-                {
-                    string value = await File.ReadAllTextAsync(
-                        marker,
-                        TestContext.Current.CancellationToken);
-                    if (int.TryParse(
-                            value,
-                            System.Globalization.NumberStyles.None,
-                            System.Globalization.CultureInfo.InvariantCulture,
-                            out int processId))
-                    {
-                        return processId;
-                    }
-                }
-            }
-            catch (IOException)
-            {
-            }
-            await Task.Delay(10, TestContext.Current.CancellationToken);
-        }
-        throw new Xunit.Sdk.XunitException("Process marker was not readable before its deadline.");
-    }
-
-    private static bool IsRunning(int processId)
-    {
-        if (processId == 0)
-        {
-            return false;
-        }
-        try
-        {
-            using Process process = Process.GetProcessById(processId);
-            return !process.HasExited;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
     }
 
     private static void TerminateProcess(int processId)
@@ -193,38 +153,6 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                 cleanup);
         }
         failure?.Throw();
-    }
-
-    private static async Task WaitForApplicationLifetimeExitAsync(
-        string statePath,
-        string marker,
-        ManagedProcessStartResult result)
-    {
-        int processId;
-        try
-        {
-            processId = await WaitForProcessMarkerAsync(marker);
-        }
-        catch (Xunit.Sdk.XunitException exception)
-        {
-            throw new Xunit.Sdk.XunitException(
-                $"Application child observation timed out: marker='{marker}', statePath='{statePath}', " +
-                $"outcome={result.Outcome}, exitCode={result.ExitCode}, " +
-                $"lifetime={ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Application)}. " +
-                exception.Message);
-        }
-
-        long deadline = Environment.TickCount64 + 10_000;
-        ManagedProcessLifetimeStatus status;
-        while ((status = ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Application)) != ManagedProcessLifetimeStatus.Exited &&
-               Environment.TickCount64 < deadline)
-        {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
-        }
-        Assert.True(
-            status == ManagedProcessLifetimeStatus.Exited,
-            $"Application lifetime exit timed out: pid={processId}, marker='{marker}', " +
-            $"statePath='{statePath}', lifetime={status}, outcome={result.Outcome}, exitCode={result.ExitCode}.");
     }
 
     private static async ValueTask<ManagedProcessStartResult> RunAsync(

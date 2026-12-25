@@ -308,7 +308,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task LocalFolderUpgradeLabSurvivesRelocationAndOfflineSwitching()
     {
-        using var workspace = TempWorkspace.Create();
+        TempWorkspace workspace = CreateLaunchWorkspace();
         string sourceRoot = workspace.PathFor("version-update-source-lab");
         string relocatedSource = workspace.PathFor("version-update-source-relocated");
         string managedRoot = CreateManagedRoot(workspace, "managed-root");
@@ -458,9 +458,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 new FileSystemManagedVersionRepository(),
                 new AnonymousPipeManagedApplicationProcess(statePath),
                 TimeSpan.FromSeconds(5));
-            ManagedLauncherResult result = await coordinator.RunAsync(TestContext.Current.CancellationToken);
-            await Task.Delay(500, TestContext.Current.CancellationToken);
-            return result;
+            return await RunWithProbeBehaviorAsync("ready", statePath, coordinator.RunAsync);
         }
     }
 

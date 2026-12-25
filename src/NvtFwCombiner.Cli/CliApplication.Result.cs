@@ -33,26 +33,16 @@ public static partial class CliApplication
             }
         }
 
-        // A loose Normal AB pair also has a manifest. Its optional A is committed separately.
-        CompositionOutputBundleDeliverySummary? manifest = result.Report.BundleDelivery;
-        if (manifest?.Artifacts is [{ Role: "output" }, { Role: "intermediate" } intermediate])
-        {
-            string path = Path.Combine(manifest.ResolvedDirectory, intermediate.DeliveredFileName);
-            await output.WriteLineAsync($"  intermediate: {path} ({intermediate.Sha256})").ConfigureAwait(false);
-        }
-        else if (manifest is not null)
+        // The destination says whether a folder was delivered. A loose Normal AB pair also has a manifest.
+        if (request.Destination is RunDestination.Bundle && result.Report.BundleDelivery is { } manifest)
         {
             await CliBundleOptions.PrintReceiptAsync(manifest, output).ConfigureAwait(false);
             return;
         }
 
-        if (request.AdditionalDeliveryOutputPath is not null)
+        foreach (CompositionDeliveryArtifact file in result.DeliveryArtifacts)
         {
-            foreach (CompositionDeliveryArtifact artifact in result.DeliveryArtifacts)
-            {
-                await output.WriteLineAsync($"  additional-delivery: {artifact.OutputPath} ({artifact.Sha256})")
-                    .ConfigureAwait(false);
-            }
+            await output.WriteLineAsync($"  {file.Role}: {file.OutputPath} ({file.Sha256})").ConfigureAwait(false);
         }
     }
 

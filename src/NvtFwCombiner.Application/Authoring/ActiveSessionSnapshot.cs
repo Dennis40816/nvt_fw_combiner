@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
@@ -10,10 +11,7 @@ public sealed class ActiveSessionSnapshot
 {
     internal ActiveSessionSnapshot(
         string workflowId,
-        ResolutionToken resolutionToken,
-        AuthoringRevision authoringRevision,
-        string selectedRouteId,
-        string capabilityFingerprint,
+        CapabilityPublicationIdentity publicationIdentity,
         bool executionAdmitted,
         string selectedIc,
         string selectedIcCount,
@@ -24,18 +22,13 @@ public sealed class ActiveSessionSnapshot
         AuthoringDraftState? draftState,
         string? draftCapabilityFingerprint,
         IEnumerable<AuthoringDerivedPublication> derivedPublications,
-        string? compilationFingerprint = null,
         ResolvedCapability? exactCapability = null,
         IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses = null,
         IEnumerable<InputSelectionMemberReadiness>? inputSelectionReadiness = null,
         MetadataInspectionSnapshot? metadataInspection = null)
     {
         WorkflowId = workflowId;
-        ResolutionToken = resolutionToken;
-        AuthoringRevision = authoringRevision;
-        SelectedRouteId = selectedRouteId;
-        CapabilityFingerprint = capabilityFingerprint;
-        CompilationFingerprint = compilationFingerprint;
+        PublicationIdentity = publicationIdentity;
         ExactCapability = exactCapability;
         ExecutionAdmitted = executionAdmitted;
         SelectedIc = selectedIc;
@@ -60,7 +53,7 @@ public sealed class ActiveSessionSnapshot
         if (metadataInspection is not null &&
             (exactCapability is null ||
              metadataInspection.ResolutionToken != exactCapability.MetadataPlan.ResolutionToken ||
-             metadataInspection.AuthoringRevision != authoringRevision.Value ||
+             metadataInspection.AuthoringRevision != AuthoringRevision.Value ||
              metadataInspection.Results.Count != exactCapability.MetadataPlan.Entries.Count ||
              metadataInspection.Results.Where((result, index) =>
                  !ReferenceEquals(
@@ -79,22 +72,21 @@ public sealed class ActiveSessionSnapshot
     public string WorkflowId { get; }
 
     /// <summary>Canonical catalog publication identity.</summary>
-    public ResolutionToken ResolutionToken { get; }
+    public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
 
     /// <summary>Current authoring-input revision.</summary>
-    public AuthoringRevision AuthoringRevision { get; }
+    public AuthoringRevision AuthoringRevision => PublicationIdentity.AuthoringRevision;
 
     /// <summary>Selected exact canonical route identity.</summary>
-    public string SelectedRouteId { get; }
+    public string SelectedRouteId => PublicationIdentity.RouteId;
 
     /// <summary>Selected firmware-semantic identity.</summary>
-    public string CapabilityFingerprint { get; }
+    public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 
     /// <summary>Exact compiled-composition identity for the active slot definitions.</summary>
-    public string? CompilationFingerprint { get; }
+    public string? CompilationFingerprint => PublicationIdentity.CompilationFingerprint;
 
-    internal CapabilityPublicationIdentity PublicationIdentity =>
-        new(SelectedRouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+    internal CapabilityPublicationIdentity PublicationIdentity { get; }
 
     /// <summary>The one exact immutable capability owned by this compiled session.</summary>
     public ResolvedCapability? ExactCapability { get; }
@@ -138,6 +130,24 @@ public sealed class ActiveSessionSnapshot
     public VendorFooterIntent? ReferenceFooter => InputSlotStatuses
         .SingleOrDefault(static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase)?.Inspection?.ReferenceFooter;
 
+    /// <summary>
+    /// The footer a Standard or AB Merge input proposes for the output, or null. DP decides; TP only when DP has none.
+    /// A method other than 0x0 proposes nothing. Execution never reads this, so only an explicit choice appends a footer.
+    /// </summary>
+    internal VendorFooterIntent? MergeOutputFooter
+    {
+        get
+        {
+            if (WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge)) { return null; }
+            string[] deciders = [CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.DpAbInput,
+                CompositionAddressSpaceIds.TpInput, CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput];
+            CompiledInputArtifactInspectionResult? source = deciders
+                .Select(id => InputSlotStatuses.SingleOrDefault(status => status.AddressSpaceId == id)?.Inspection)
+                .FirstOrDefault(static inspection => inspection?.FooterFields is not null);
+            return source?.FooterFields?.MethodCode == 0 ? source.ReferenceFooter : null;
+        }
+    }
+
     /// <summary>Canonical metadata inspection published with this exact input batch.</summary>
     public MetadataInspectionSnapshot? MetadataInspection { get; }
 
@@ -172,9 +182,8 @@ public sealed class ActiveSessionSnapshot
 
     internal ResolvedCapability? MatchingCapability =>
         ExactCapability is { } capability &&
-        capability.Identity.WorkflowId == WorkflowId && capability.Identity.RouteId == SelectedRouteId &&
-        capability.ResolutionToken == ResolutionToken && capability.CapabilityFingerprint == CapabilityFingerprint &&
-        capability.CompiledComposition.CompilationFingerprint == CompilationFingerprint
+        capability.Identity.WorkflowId == WorkflowId &&
+        PublicationIdentity == CapabilityPublicationIdentity.From(capability, AuthoringRevision)
             ? capability
             : null;
 

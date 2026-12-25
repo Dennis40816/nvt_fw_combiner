@@ -5,7 +5,6 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.InputInspection;
 
@@ -33,19 +32,14 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                 [new(AuthoringSessionIssueCodes.StaleInspection, "Reference classification requires the current catalog publication.")],
                 publication?.ResolutionToken ?? default, referenceStamp);
         }
-        (VendorFooterReadResult payload, VendorFooterIntent? intent) = adapter.ReadBaseFooter(icId, candidate.Span);
-        if (payload.Issue is { } issue)
+        CapturedBase capturedBase = CapturedBase.From(candidate, adapter.ReadBaseFooter(icId, candidate.Span));
+        if (capturedBase.Issue is { } issue)
         {
             return new(CtrlRamBaseKind.Unknown, draft, [], [issue], publication.ResolutionToken, referenceStamp);
         }
-        (ByteRange PayloadRange, VendorFooterIntent Intent)? footer = intent is not null && payload.PayloadRange is { } range
-            ? (range, intent) : null;
-        VendorFooterParseResult? footerFields = footer is { } parsedFooter
-            ? VendorFooterParser.Parse(candidate.Span[checked((int)parsedFooter.PayloadRange.EndExclusive)..]) : null;
-        if (footer is { } recognizedFooter)
-        {
-            candidate = candidate[..checked((int)recognizedFooter.PayloadRange.Length)];
-        }
+        VendorFooterParseResult? footerFields = capturedBase.Footer is null
+            ? null : VendorFooterParser.Parse(candidate.Span[capturedBase.Payload.Length..]);
+        candidate = capturedBase.Payload;
 
         if (adapter.ResolveAbReferenceRoute(ic, IcNumberSelectionTokens.SingleChip).Succeeded ||
             adapter.ResolveAbReferenceRoute(ic, IcNumberSelectionTokens.Cascade).Succeeded ||
@@ -87,11 +81,11 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                     : recognized.Length == 1
                     ? new(CtrlRamBaseKind.AbFlash, draft as AbCtrlRamDraftState ?? new AbCtrlRamDraftState(),
                         recognized[0].Facts, recognized[0].Issues, publication.ResolutionToken, referenceStamp,
-                        vendorFooter: footer, vendorFooterFields: footerFields)
+                        vendorFooter: capturedBase.Footer, vendorFooterFields: footerFields)
                     : new(CtrlRamBaseKind.AbFlash, draft as AbCtrlRamDraftState ?? new AbCtrlRamDraftState(), [],
                         [new("input.bank-reference.ambiguous", "More than one AB bank layout matches this Reference with equal evidence.",
                             CompositionSlotIds.ReplaceBase)], publication.ResolutionToken, referenceStamp,
-                            vendorFooter: footer, vendorFooterFields: footerFields);
+                            vendorFooter: capturedBase.Footer, vendorFooterFields: footerFields);
             }
         }
 
@@ -140,7 +134,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                 : kind == CtrlRamBaseKind.Unknown
                     ? [new("input.reference.unrecognized", "The captured Base is not an unambiguous Standard or trusted AB Reference.", CompositionSlotIds.ReplaceBase)]
                     : fallbackNotice is null ? [] : [fallbackNotice],
-            publication.ResolutionToken, referenceStamp, standardEventBufferFormat, standardTpSvn, footer, footerFields);
+            publication.ResolutionToken, referenceStamp, standardEventBufferFormat, standardTpSvn, capturedBase.Footer, footerFields);
     }
 
     private List<(CompiledComposition Layout, ResolvedCapability Capability)> CompileAbLayoutsForReference(
@@ -356,7 +350,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         ResolvedMetadataPlan plan = standard.MetadataPlan;
         return bankLength == map.CapacityBytes &&
             plan.Entries.Any(entry => entry.Definition.StructureDefinition.Definition.DefinitionId ==
-                FirmwareConfigGeneralParametersContract.StructureId && entry.Definition.MatchesClassificationContext(map))
+                FirmwareConfigGeneralParametersContract.StructureId && entry.Definition.MatchesCompilationContext(map))
             ? plan : null;
     }
 }

@@ -18,7 +18,7 @@ public sealed partial class CompositionIssueSnapshotTests
 
     private static CapabilityActionAvailability Availability(params CapabilityActionBlocker[] blockers)
     {
-        return new CapabilityActionAvailability(blockers.Select(static (blocker, index) => new RankedBlocker(index, blocker)));
+        return new CapabilityActionAvailability(blockers.Select(static (blocker, index) => new RankedBlocker((BlockerRank)index, blocker)));
     }
 
     private static AuthoringInputSlotStatus Slot(
@@ -31,11 +31,13 @@ public sealed partial class CompositionIssueSnapshotTests
     {
         CompiledInputArtifactInspectionResult? inspection = code is null ? null : new(
             "source-" + slotId, slotId, 6, Hash, 4, expectedLengths ?? [4], new ByteRange(0, 4), Hash,
-            new ByteRange(4, 2), severity, code, severity == CompiledInputArtifactInspectionSeverity.Blocking,
-            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
-        if (inspection is { Severity: not CompiledInputArtifactInspectionSeverity.Valid })
+            new ByteRange(4, 2));
+        if (inspection is not null && severity != CompiledInputArtifactInspectionSeverity.Valid)
         {
-            inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
+            inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(inspection, code!,
+                severity == CompiledInputArtifactInspectionSeverity.Blocking
+                    ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning,
+                CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
         }
         AuthoringSlotLifecycle health = lifecycle ?? (severity switch
         {
@@ -77,16 +79,21 @@ public sealed partial class CompositionIssueSnapshotTests
         AuthoringRevision? revision = null, string workflowId = ExperienceIds.StandardMerge,
         bool includeStatuses = true, ResolvedCapability? exactCapability = null, ResolutionToken? publication = null)
     {
+        // General Merge has no physical map, so it cannot carry a declaration. Its owner never reads one.
         ResolvedCapability capability = exactCapability ?? CreateCapability(workflowId,
-            metadataPlan: Metadata.TpSvnMetadataProjectorTests.CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+            metadataPlan: workflowId == ExperienceIds.GeneralMerge ? MetadataPlanDefinition.Empty
+                : Metadata.TpSvnMetadataProjectorTests.CapabilityPlan(workflowId),
+            sourceSpaceId: TpSpace);
         AuthoringRevision currentRevision = revision ?? Identity.Revision;
         CompiledInputSpaceBinding binding = Assert.Single(capability.CompiledComposition.V2Details.InputContract.SpaceBindings);
         status ??= InspectWithWorkflowOwner(capability, currentRevision,
             new InputSelectionMemberReadiness(binding.SlotId, true, ResolvedChildReadiness.Ready, true, null, null),
             binding.AddressSpaceId, new byte[4], "source.bin");
         CapabilityRouteIdentity route = capability.Identity;
-        return new ActiveSessionSnapshot(workflowId, publication ?? capability.ResolutionToken, currentRevision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        return new ActiveSessionSnapshot(workflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, capability.CompiledComposition.CompilationFingerprint,
+                publication ?? capability.ResolutionToken, currentRevision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant],
             [new AuthoringSlotState(binding.SlotId, "source.bin",
                 new FileStamp(4, "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"),
@@ -96,7 +103,7 @@ public sealed partial class CompositionIssueSnapshotTests
                 acceptedBytes: includeStatuses ? null : new byte[4])], null, null,
             publishInspection ? [new AuthoringDerivedPublication(AuthoringDerivedResultKind.Inspection,
                 "inspection", capability.CompiledComposition.CompilationFingerprint)] : [],
-            capability.CompiledComposition.CompilationFingerprint, capability, includeStatuses ? [status] : []);
+            capability, includeStatuses ? [status] : []);
     }
 
     private static AuthoringInputSlotStatus ForeignTpSvnStatus(ActiveSessionSnapshot original, int field)

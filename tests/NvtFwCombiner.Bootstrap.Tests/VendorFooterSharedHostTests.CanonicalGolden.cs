@@ -39,7 +39,7 @@ public sealed partial class VendorFooterSharedHostTests
         // Item 45 changed the blank fill from 00 to FF, and the footer's checksum32 covers the blank range.
         // Check the produced checksum against the produced image, then compare all owner bytes under the old fill.
         byte[] actual = executed.OutputBytes.ToArray();
-        Assert.Equal(Checksum32(actual.AsSpan(0, 0x40000)), actual.AsSpan(0x40008, 4).ToArray());
+        GoldenAssert.AssertEqualsGolden(Checksum32(actual.AsSpan(0, 0x40000)), actual.AsSpan(0x40008, 4).ToArray());
         byte[] previous = StandardMergeTestSupport.PreviousBlankFill("NT51929", actual);
         Checksum32(previous.AsSpan(0, 0x40000)).CopyTo(previous.AsSpan(0x40008));
         AssertCompleteFooterBytes(expected, previous);

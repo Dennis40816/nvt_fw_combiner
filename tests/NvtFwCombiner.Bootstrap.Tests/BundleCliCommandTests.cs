@@ -255,7 +255,7 @@ public sealed partial class BundleCliCommandTests
         Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivery.GetProperty("DeliveryKind").GetString());
         Assert.Equal(0, delivery.GetProperty("SourceRange").GetProperty("Start").GetInt64());
         Assert.Equal(additionalBytes.LongLength, delivery.GetProperty("SourceRange").GetProperty("Length").GetInt64());
-        Assert.True(primaryBytes.AsSpan(0, additionalBytes.Length).SequenceEqual(additionalBytes));
+        Assert.Equal(AFlashCodeByteOracle.Create(primaryBytes), additionalBytes);
         Assert.Equal(
             Convert.ToHexStringLower(SHA256.HashData(additionalBytes)),
             delivery.GetProperty("Sha256").GetString());
@@ -407,7 +407,7 @@ public sealed partial class BundleCliCommandTests
         Assert.Equal(sharedAdditional.LongLength, additional.GetProperty("Size").GetInt64());
         Assert.Equal(additionalSha256, additional.GetProperty("Sha256").GetString());
         Assert.Equal(additionalSha256, delivery.GetProperty("Sha256").GetString());
-        Assert.True(sharedOutput.AsSpan(0, sharedAdditional.Length).SequenceEqual(sharedAdditional));
+        Assert.Equal(AFlashCodeByteOracle.Create(sharedOutput), sharedAdditional);
         byte[] distinctOutput = await ReadDeliveredAsync(
             distinctBundle,
             Assert.Single(distinctArtifacts, artifact => artifact.GetProperty("Role").GetString() == "output"));
@@ -526,7 +526,8 @@ public sealed partial class BundleCliCommandTests
             Assert.Equal(0x40000, delivery.GetProperty("Size").GetInt64());
             Assert.Equal(artifacts[1].GetProperty("Sha256").GetString(), delivery.GetProperty("Sha256").GetString());
             Assert.True(delivery.GetProperty("Committed").GetBoolean());
-            Assert.Equal(build.Bytes[..0x40000], File.ReadAllBytes(Path.Combine(directory, name)));
+            GoldenAssert.AssertEqualsGolden(
+                AFlashCodeByteOracle.Create(build.Bytes), File.ReadAllBytes(Path.Combine(directory, name)));
         }
     }
 

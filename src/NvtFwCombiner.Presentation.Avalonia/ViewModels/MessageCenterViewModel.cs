@@ -89,7 +89,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DebugActivityActionLabel))]
-    public partial bool IsDebugActivityExpanded { get; private set; }
+    public partial bool IsDebugActivityExpanded { get; set; }
 
     partial void OnSelectedActivityFilterChanged(SystemActivityFilter value)
     {
@@ -141,11 +141,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         : GlobalBuildBlocker is { } blocker
             ? $"{(Text.FindSystemDiagnosticMessage(blocker, forBuildStatus: true) ?? blocker.Message)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
             : string.Empty;
-
-    /// <summary>Compact canonical catalog state and identity.</summary>
-    public string CatalogSummary => Current.CatalogVersion is null
-        ? Text.GetCatalogStateLabel(Current.CatalogState)
-        : $"{Text.GetCatalogStateLabel(Current.CatalogState)} 繚 {Current.CatalogVersion}";
 
     /// <summary>Compact external-tool publication state, work inventory, and generation.</summary>
     public string ExternalEnvironmentSummary =>
@@ -333,7 +328,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         NotifyActivityChanged();
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(ActiveDiagnostics));
-        OnPropertyChanged(nameof(CatalogSummary));
         OnPropertyChanged(nameof(ExternalEnvironmentSummary));
         OnPropertyChanged(nameof(MessageCenterAccessibleName));
         OnPropertyChanged(nameof(SystemStatusAnnouncement));
@@ -361,13 +355,13 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ActivityItems =
         [
             .. Current.ActiveDiagnostics
-                .Where(_ => SelectedActivityFilter != SystemActivityFilter.Errors)
+                .Where(diagnostic => MatchesActivityFilter(SelectedActivityFilter, diagnostic.GetActivitySeverity()))
                 .Select(diagnostic => new MessageCenterActivityItem(
                     Current.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
                     Text.GetSystemDiagnosticMessage(diagnostic),
                     ShellTextResources.GetSystemDiagnosticAction(diagnostic),
                     IsDebugActivityExpanded ? Text.GetSystemDiagnosticCategory(diagnostic.Category) : string.Empty,
-                    Text.GetSystemActivityStatus(SystemActivitySeverity.Warning), SystemActivitySeverity.Warning,
+                    Text.GetSystemActivityStatus(diagnostic.GetActivitySeverity()), diagnostic.GetActivitySeverity(),
                     $"{diagnostic.Code}: {diagnostic.Message}\n{diagnostic.Action}")),
             .. _systemInformation.Activity
                 .Where(activity => IsDebugActivityExpanded ||
@@ -375,13 +369,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                     (activity.Code != SystemActivityCodes.DiagnosticActivated ||
                         !Current.ActiveDiagnostics.Any(diagnostic =>
                             StringComparer.Ordinal.Equals(diagnostic.Code, activity.SubjectId)))))
-                .Where(activity => SelectedActivityFilter switch
-                {
-                    SystemActivityFilter.Important => true,
-                    SystemActivityFilter.Warnings => activity.Severity == SystemActivitySeverity.Warning,
-                    SystemActivityFilter.Errors => activity.Severity == SystemActivitySeverity.Error,
-                    _ => throw new ArgumentOutOfRangeException(),
-                })
+                .Where(activity => MatchesActivityFilter(SelectedActivityFilter, activity.Severity))
                 .OrderByDescending(static activity => activity.Sequence)
                 .Select(activity => new MessageCenterActivityItem(
                     activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
@@ -396,6 +384,17 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasNoActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(SessionActivitySummary)));
+    }
+
+    private static bool MatchesActivityFilter(SystemActivityFilter filter, SystemActivitySeverity severity)
+    {
+        return filter switch
+        {
+            SystemActivityFilter.Important => true,
+            SystemActivityFilter.Warnings => severity == SystemActivitySeverity.Warning,
+            SystemActivityFilter.Errors => severity == SystemActivitySeverity.Error,
+            _ => throw new ArgumentOutOfRangeException(nameof(filter)),
+        };
     }
 
     private void Open()
@@ -576,7 +575,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(GlobalBuildBlocker)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(IsGlobalBuildBlocked)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(GlobalBuildBlockerText)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(CatalogSummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MessageCenterAccessibleName)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(SystemStatusAnnouncement)));
@@ -606,6 +604,12 @@ internal sealed record MessageCenterActivityItem(
     public bool IsWarning => Severity == SystemActivitySeverity.Warning;
 
     public bool IsError => Severity == SystemActivitySeverity.Error;
+
+    /// <summary>The detail part of the second line, with its separator when a source precedes it.</summary>
+    public string DetailSuffix => Category.Length == 0 || Detail.Length == 0 ? Detail : $" · {Detail}";
+
+    /// <summary>The second line of a row has the source, then the detail; both are empty outside Debug activity.</summary>
+    public bool HasDetailLine => Category.Length > 0 || Detail.Length > 0;
 
     public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}. {ToolTip}";
 }

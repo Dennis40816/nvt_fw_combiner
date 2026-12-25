@@ -1,0 +1,437 @@
+"""A family whose CtrlRAM Replace branch follows the IC Count (N-70).
+
+One target states several ICs, and each gets its own IC file, rules and routes. A shape runs
+several Legacy Combiner commands: the CtrlRAM of each chip, the copies between them and two
+gen-crc steps. One NF file is cut into a shared prefix and one body per chip.
+scripts/ic_targets.py loads this class.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from scripts.ic_metadata_documents import (
+    MetadataDocument,
+    _content,
+    _document_regions,
+    _document_views,
+    _image_map,
+    _metadata_set,
+    _region_set,
+    _text,
+)
+from scripts.ic_targets import (
+    Block,
+    Layout,
+    Row,
+    _fill,
+    _hex,
+    _region,
+    _with_defaults,
+    read,
+)
+from scripts.ic_targets_variants import Case, VariantFamily
+
+# the chip a row name ends with, or a chip of the NF file
+CHIPS = {"-master": "master", "-slave-r": "right", "-slave-l": "left"}
+
+
+def _chip(name: str) -> tuple[str, str]:
+    """("normal", "right") for normal-slave-r, ("window", "left") for left-window-tail."""
+    for ending, chip in CHIPS.items():
+        if name.endswith(ending):
+            return name.removesuffix(ending), chip
+    return ("window", name.split("-")[0]) if "-window-" in name else (name, "")
+
+
+def _member_target(data: dict[str, Any], ic: str) -> dict[str, Any]:
+    """The target as one IC of the family has it: without the rows, steps and files of others."""
+
+    def rows(table: list[list[Any]]) -> list[list[Any]]:
+        return [row for row in table if len(row) < 8 or row[7] == ic or row[7] not in data["ics"]]
+
+    dp = rows(data["map"]["dp"]["standard"])
+    names = {row[0] for row in dp}
+    merge = data["standard-merge"]
+    steps = [step for step in merge["steps"] if step[2] in names]
+    used = {step[1] for step in steps}
+    merge = merge | {
+        "steps": steps,
+        "inputs": {name: need for name, need in merge["inputs"].items() if name in used},
+        "warn-if-uniform": [name for name in merge["warn-if-uniform"] if name in used],
+    }
+    return data | {
+        "ics": [ic],
+        "flash": data["per-ic"].get(ic, {}).get("flash", data["flash"]),
+        "standard-merge": merge,
+        "map": {"dp": {"standard": dp}, "tp": rows(data["map"]["tp"])},
+    }
+
+
+class CountFamily(VariantFamily):
+    def __init__(
+        self, target: dict[str, Any], compat: dict[str, Any], *facts: Any, member: str = ""
+    ):
+        ic = member or target["ics"][0]
+        compat = _with_defaults(compat, compat["per-ic"].get(ic, {}))
+        stated = compat["metadata-documents"]  # "like": the document the other keys are of
+        compat["metadata-documents"] = {
+            name: _with_defaults(stated.get(value.get("like"), {}), value)
+            for name, value in stated.items()
+        }
+        super().__init__(_member_target(target, ic), compat, *facts)
+        self.nf = target["postbuild"]["nf-file"]
+        self.gen_crc = target["postbuild"]["mode"][1:]  # the mode and word of the gen-crc step
+        self.target.versions |= self.compat.get("profile-versions", {})
+        if layout := self.compat.get("envelope-id"):
+            fields = self.target.fields
+            fields["fwconfig"] = fields["fwconfig"]._replace(layout=layout)
+
+    @classmethod
+    def load(cls, name: str, root: Any, definitions: Any, **options: Any) -> Any:
+        family: Any = super().load(name, root, definitions, **options)
+        if family.ic != name.upper():  # one pins file of fingerprints per IC file
+            family.pins |= read(root / "pins" / f"{family.ic.lower()}.yaml")
+        return family
+
+    # ------------------------------------------------------------ ids
+    @property
+    def ic(self) -> str:
+        return self.target.ics[0]
+
+    def _sizes_in_ids(self, ic: str) -> dict[str, str]:
+        base = (self.target.chips[self.ic].alias_of or self.ic).lower()
+        return super()._sizes_in_ids(ic) | {"base": base}
+
+    def _layout(
+        self, function: str, ic: str, shape: str = "", count: int = 1, fw: str = ""
+    ) -> Layout:
+        template = self.compat["id-templates"]["layout"][function]
+        values = self._sizes_in_ids(ic) | {
+            "variant": self._suffix(fw),
+            "profile": self._profile(function, ic),
+        }
+        return Layout(_fill(template, **values), ic, function, fw=fw, ic_count=count)
+
+    def _derive_ids(self) -> None:
+        labels, counts = self.compat["fw-labels"], self.target.counts
+        self.target.variants = {labels[s]: {"from": self.target.needs_version} for s in counts}
+        first, two, *_ = [self._profile("ctrlram-replace", self.ic, s, labels[s]) for s in counts]
+        # a rule that names no contract takes the two-chip one, which also names the output
+        self.compat["naming-refs"].setdefault(self.ic, two)
+        self.compat["rule-contracts"] = {"ctrlram-replace": {"base": first, "default": two}}
+        self.compat["rule-files"]["ctrlram-replace"] = f"ctrlram-replace.{self.ic.lower()}"
+        super()._derive_ids()
+
+    # ------------------------------------------------------------ cases
+    def _cases(self, shapes: list[str] | None = None) -> list[Case]:
+        return [Case(self.compat["fw-labels"][s], s) for s in shapes or self.target.counts]
+
+    def _applies(self, only: str | None, shape: str) -> bool:
+        return only in (None, shape) or (only == "cascade" and self.target.counts[shape][0] > 1)
+
+    def _written(self, case: Case) -> list[Row]:
+        return [row for row in self._rows_of(case) if row.rule in ("replace", "tool")]
+
+    def _reason(self, row: Row, case: Case) -> str:
+        """compat "refusal" states what differs by shape; "cascade" is every shape above one chip."""
+        texts = self.compat["texts"]["refusal"]
+        kind, chip = _chip(row.name)
+        groups = [texts.get(case.shape, {})]
+        if self.target.counts[case.shape][0] > 1:
+            groups.append(texts.get("cascade", {}))
+        for stated in groups:
+            for key in (row.name, kind):
+                if key in stated:
+                    return _fill(stated[key], len=_hex(row.end - row.start), chip=chip)
+        if "header-crc" in row.name:
+            return self.shared["refusal-text"]["header-crc"]
+        return super()._reason(row, case)
+
+    # ------------------------------------------------------------ sizes
+    def _flash_size(self) -> int:
+        return self.target.image  # the largest of its flash sizes
+
+    def _full_flash_rows(self) -> list[dict[str, Any]]:
+        span = (self._tp_area(), self.target.image)
+        name = self.compat["full-flash-tail"]
+        return [_region(name, span, kind="unmapped", owner="unknown", access="hidden")]
+
+    # ------------------------------------------------------------ Standard Merge per flash size
+    def _layout_record(self, layout: Layout) -> dict[str, Any]:
+        record = super()._layout_record(layout)
+        if not layout.fw:  # one read view needs no naming
+            record.pop("read-view", None)
+        if layout.function == "standard-merge":
+            for region in record["regions"]:
+                if region["id"] in self.compat.get("unstated-origin", []):
+                    del region["origin"]
+        return record
+
+    def _merge_trace(self, workflow: str, ic: str) -> dict[str, Any]:
+        """What only some flash sizes do names those layouts."""
+        trace = super()._merge_trace(workflow, ic)
+        for name, need in self.target.merge_inputs[workflow].items():
+            if need:
+                continue
+            layouts = [
+                self._layout(workflow, ic, fw=fw).id
+                for fw in self.merge_variants(workflow)
+                if name in self._sources(fw)
+            ]
+            for item in trace["operations"] + trace["validations"]:
+                if name in (item.get("operation-id", "")[5:], item.get("rule-id", "").split("-")[0]):
+                    item["layouts"] = layouts
+        return trace
+
+    # ------------------------------------------------------------ routes
+    def invocations(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        few, many = super().invocations()  # today's tool file lists them as one group
+        return sorted(few + many, key=lambda run: run["id"]), []
+
+    def _customized_route(self, ic: str) -> dict[str, Any]:
+        route = super()._customized_route(ic)  # names the Standard Merge document, not shared facts
+        family = self._source(self._merge_document("standard-merge"))["family"]
+        route["dynamic-publication"]["logical-family-id"] = family
+        return route
+
+    def _publication(self, ic: str, function: str) -> dict[str, Any]:
+        record = super()._publication(ic, function)
+        largest = self.merge_variants("standard-merge")[-1]
+        for link in record["report-metadata-routes"]:
+            link["map-id"] = self.map_variant("standard-merge", ic, fw=largest)
+        return record
+
+    def _case_route(self, ic: str, case: Case, view: str) -> dict[str, Any]:
+        route = super()._case_route(ic, case, view)
+        one = self.target.counts[case.shape][0] == 1
+        mode = "single-selector" if one else "numeric-selector"
+        route["profiles"][0]["ic-number-input-mode"] = mode
+        return route
+
+    def definition_documents(self) -> dict[str, dict[str, Any]]:
+        """An envelope is written by the IC it is named after."""
+        documents = super().definition_documents()
+        return {path: value for path, value in documents.items() if self.ic.lower() in path}
+
+    # ------------------------------------------------------------ postbuild
+    def _commands(self, ic: str, case: Case, rows: dict[str, Row]) -> list[dict[str, Any]]:
+        """The postbuild commands in order: block copies, and the CRC runs between them."""
+        bodies = [CHIPS[f"-{name}"] for name in self.nf["bodies"][case.shape]]
+        commands: list[tuple[str, list[Block]]] = []
+        crc_steps = 0
+        for item in self.target.copies:
+            if not self._applies(item.only, case.shape):
+                continue
+            if item.source == "gen-crc":
+                crc_steps += 1
+                commands.append((f"crc-{crc_steps}", []))
+                continue
+            if item.region not in rows:
+                continue
+            row, space = rows[item.region], "output-image"
+            kind, chip = _chip(row.name)
+            span = (row.start, row.end)
+            if item.own:
+                name = row.name
+                if kind == "window":
+                    name = f"copy-{chip}-window"
+                elif chip:  # a header copy, refreshed once the CRC words are written
+                    name = f"header-refresh-{chip}" if crc_steps else f"header-{chip}"
+                written = (row.start, row.start + item.own[1] - item.own[0])
+                blocks = [Block(name, space, item.own, written)]
+            elif item.from_region:
+                name = row.name.removesuffix("-copy")
+                start = rows[item.from_region].start
+                blocks = [Block(name, space, (start, start + row.end - row.start), span)]
+            else:
+                name, space, block = f"{chip}-ctrlram", f"postbuild-{item.source}", f"{kind}-{chip}"
+                index = bodies.index(chip) if kind == "nf" else 0
+                if index:  # a later chip takes the shared prefix, then its own body
+                    prefix, body = self.nf["prefix"], self.nf["body"]
+                    read = (prefix + index * body, prefix + (index + 1) * body)
+                    shared, own = (row.start, row.start + prefix), (row.start + prefix, row.end)
+                    blocks = [
+                        Block(f"{block}-prefix", space, (0, prefix), shared),
+                        Block(f"{block}-body", space, read, own),
+                    ]
+                else:
+                    read = (item.offset, item.offset + row.end - row.start)
+                    blocks = [Block(block, space, read, span)]
+            if commands and commands[-1][0] == name:
+                commands[-1][1].extend(blocks)
+            else:
+                commands.append((name, blocks))
+
+        tool = self.compat["tool"]
+        mode, word = self.gen_crc
+        crc = f"crc-{mode.removeprefix('mode-')}-{word}"
+        gen_crc = {"family": tool["crc-family-ref"], "mode": mode, "crc": crc}
+        refs = {"family": tool["family-ref"], "mode": self.target.mode}  # crc is the CRC runs' own
+        count = tool["count-words"][case.shape]
+        whole = (0, self._tp_area())
+        base = Block("base", "output-image", whole, whole)
+        return [
+            {
+                "id": _fill(tool["command"], ic=ic.lower(), count=count, name=name),
+                "blocks": [base, *blocks] if blocks else [],
+                "parameter-refs": refs if blocks else gen_crc,
+            }
+            for name, blocks in commands
+        ]
+
+    # ------------------------------------------------------------ views of the IC
+    def _read_view_id(self, fw: str = "") -> str:
+        map_id = _fill(self.compat["full-image-view"]["map"], variant=self._suffix(fw))
+        return f"{map_id}-full-image-metadata"
+
+    def read_views(self) -> list[dict[str, Any]]:
+        views = super().read_views()
+        for view, fw in zip(views, self.merge_variants("standard-merge")):
+            view["capacity"] = _hex(self._sized(fw).target.bank)
+        return views
+
+    def flash_maps(self) -> list[dict[str, Any]]:
+        """One map of the three-chip full flash, for every IC that compat "flash-map-proof" lists."""
+        proof = self.compat.get("flash-map-proof")
+        if not proof:
+            return []
+        shape = list(self.target.counts)[-1]
+        [case] = self._cases([shape])
+        members = [
+            {"ic": ic, "layout": self.member(ic)._variant_layout(ic, case, "full-flash").id}
+            | proof["members"][ic]
+            for ic in sorted(proof["members"])
+        ]
+        rows = sorted(self.target.shown, key=self._in_dp)  # the DP rows last
+        return [
+            {
+                "members": members,
+                "overview-source": proof["source"],
+                "base-shape-evidence": proof["base"],
+                "regions": [self._shown_area(row) for row in rows],
+            }
+        ]
+
+    def _dp_areas(self) -> dict[str, Row]:
+        """As the largest Standard Merge names them."""
+        return self._sized(self.merge_variants("standard-merge")[-1]).target.dp
+
+    def _place_in_dp(self, record: dict[str, Any], row: Row, area: Row) -> None:
+        largest = self.merge_variants("standard-merge")[-1]
+        record["layout"] = self._layout("standard-merge", self.ic, fw=largest).id
+        record["at"]["region"] = area.name
+        if row.start > area.start:
+            record["at"]["offset"] = _hex(row.start - area.start)
+
+    def _mark_shape(self, record: dict[str, Any], row: Row) -> None:
+        if row.only and not self._in_dp(row):
+            visibility = self.compat["flash-map-proof"]["visibility"][row.only]
+            record |= {"visibility": visibility, "tags": ["slave"]}
+
+    # ------------------------------------------------------------ metadata documents
+    def ic_file(self) -> dict[str, Any]:
+        return {key: value for key, value in super().ic_file().items() if value != []}
+
+    def member(self, ic: str) -> CountFamily:
+        if ic == self.ic:
+            return self
+        return CountFamily.load(self.name, *self.loaded_from, member=ic)
+
+    def _held(self) -> list[MetadataDocument]:
+        return [document for document in self.metadata if document.facts["in"] == self.ic]
+
+    def _merge_document(self, workflow: str) -> MetadataDocument:
+        """The Standard Merge document named after this IC, or after the one it is an alias of."""
+        base = self._sizes_in_ids(self.ic)["base"]
+        return next(d for d in self.metadata if d.folder == f"{base}-{workflow}")
+
+    def _shared_document(self) -> MetadataDocument:
+        for document in self.metadata:
+            if document.folder.endswith("-shared-facts") and self.ic in document.facts["members"]:
+                return document
+        return self._merge_document("standard-merge")
+
+    def _source(self, document: MetadataDocument) -> dict[str, str]:
+        facts = document.facts
+        return super()._source(document) | {"family": facts.get("family-id", facts["file"])}
+
+    def _topology(self, shape: str) -> dict[str, Any]:
+        count = self.target.counts[shape][0]
+        return {"kind": "single"} if count == 1 else {"kind": "exact-count", "chipCount": count}
+
+    def document_records(
+        self, part: str = "", fw: str = "", shape: str = "cascade"
+    ) -> list[dict[str, Any]]:
+        return super().document_records(part, fw, shape) if part else self._sized(fw)._standard()
+
+    def _merge_text(self, document: MetadataDocument) -> str:
+        """A Standard Merge or shared-facts document: the compat file states which rows and ICs
+        each region set and map has, the facts themselves come from the target."""
+        facts = document.facts
+        region_sets = []
+        for name, (ic, fw, ids, proof) in facts["region-sets"].items():
+            regions = _document_regions(self.member(ic), "", fw)
+            chosen = [region for region in regions if not ids or region["regionId"] in ids]
+            region_sets.append(_region_set(name, {"regions": chosen}, proof))
+        base = document.folder.split("-")[0].upper()
+        rows = [[name, *row] for name, row in facts["metadata-sets"].items()]
+        metadata_sets = [_metadata_set(document, base, row, self) for row in rows]
+        listed = list(facts["metadata-sets"])
+        maps = [
+            _image_map(map_id, members, modes, {"kind": "none"}, size, sets, listed, proof)
+            for map_id, members, modes, size, sets, proof in facts["maps"]
+        ]
+        mapped = [item["mapId"] for item in maps]
+        views = None
+        if viewed := facts.get("member-views"):
+            views = [view for ic in viewed for view in _document_views(self.member(ic))]
+        content = _content(
+            document,
+            facts.get("family-id", facts["file"]),
+            facts["members"],
+            region_sets,
+            metadata_sets,
+            maps,
+            aliases=[self._fact_alias(row) for row in facts.get("aliases", [])],
+            relationships=[
+                self._relationship([name, *row], mapped)
+                for name, row in facts.get("relationships", {}).items()
+            ],
+            views=views,
+        )
+        return _text(content, True)
+
+    def _fact_alias(self, row: list[Any]) -> dict[str, Any]:
+        alias_id, target, source, sets, modes, size, reason, proof = row
+        return {
+            "aliasId": alias_id,
+            "factKind": "region-set",
+            "targetMemberId": target[0],
+            "targetMapId": target[1],
+            "targetRegionSetId": sets[0],
+            "sourceMemberId": source[0],
+            "sourceMapId": source[1],
+            "sourceRegionSetId": sets[1],
+            "applicability": {
+                "modeIds": modes,
+                "topologyRequirement": {"kind": "none"},
+                "capacityBytes": size,
+            },
+            "reason": reason,
+            "evidenceRefs": proof,
+        }
+
+    def _relationship(self, row: list[Any], maps: list[str]) -> dict[str, Any]:
+        """id: [members, shared fact as [role, kind, id] or ~ (perfect alike), reason, evidence]"""
+        relation, members, fact, reason, proof = row
+        kind = "perfect-like-family" if fact is None else "shared-fact-relationship"
+        record = {"relationshipId": relation, "relationshipKind": kind, "memberIds": members}
+        if fact is not None:
+            role, kind, fact_id = fact
+            record |= {
+                "role": role,
+                "applicability": {"mapIds": maps},
+                "sharedFactReferences": [{"factKind": kind, "factId": fact_id}],
+            }
+        return record | {"reason": reason, "evidenceRefs": proof}

@@ -282,8 +282,11 @@ unchanged until that separate route is implemented and promoted.
 Schema 2.4 adds an explicit `compilationContext`. Existing `resolved-map` declarations retain their
 exact `mapBinding`; `logical-output` declarations bind an exact family and member allowlist without
 claiming a physical image map. Logical output is restricted to declarative Customized Merge: one
-per-binding auxiliary input template, one zero-filled runtime-request output, and no physical views,
-regions, metadata, validations, processors, or profile-owned byte operations.
+per-binding auxiliary input template, one blank runtime-request output, and no physical views,
+regions, metadata, validations, processors, or profile-owned byte operations. The schemas declare that
+blank initializer as `fillByte: 0`. The product's Customized Merge route does not take its fill from
+this declaration: unwritten bytes are `0xFF` by default
+(`GeneralMergeOutputInitializer.DefaultFillByte`).
 
 Schema 2.5 keeps the 2.4 logical-output shape, but its `logicalOutputBinding.memberIds` use canonical
 firmware IC IDs such as `NT51920`. Each declared logical member must be an exact member of the

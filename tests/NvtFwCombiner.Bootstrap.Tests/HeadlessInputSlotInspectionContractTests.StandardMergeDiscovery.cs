@@ -41,12 +41,12 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             });
         Assert.True(started.Succeeded, started.Issue?.Message);
         IReadOnlyList<FirmwareInspectionSnapshotResult> inspected = BuiltInFirmwareInspection.InspectFirmwareBatch(
-            _host.Canonical, "NT51950",
+            _host.Canonical, "NT51950", FirmwareInspectionWorkflow.StandardMerge,
             [
                 new FirmwareInspectionSnapshotInput("dp", "dp.bin", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput, ExactCapability: started.Snapshot.ExactCapability),
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput, ExactCapability: started.Snapshot.ExactCapability),
                 new FirmwareInspectionSnapshotInput("tp", "replacement.bin", AuthoringRevision: started.Snapshot.AuthoringRevision.Value,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput, ExactCapability: started.Snapshot.ExactCapability),
+                    AddressSpaceId: CompositionAddressSpaceIds.TpInput, ExactCapability: started.Snapshot.ExactCapability),
             ],
             path => path == "dp.bin" ? dp : replacement);
         AuthoringCapabilityCatalogSnapshot catalog = Assert.IsType<AuthoringCapabilityCatalogSnapshot>(
@@ -94,12 +94,12 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
 
         FirmwareInspectionSnapshot inspection = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical,
-                "NT51950",
+                "NT51950", FirmwareInspectionWorkflow.StandardMerge,
                 [new FirmwareInspectionSnapshotInput(
                     "dp",
                     path,
                     AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)],
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput)],
                 _ => new byte[dpLength])).Inspection;
         AuthoringCapabilityCatalogSnapshot exactCatalog =
             Assert.IsType<AuthoringCapabilityCatalogSnapshot>(inspection.InputSlotCatalog);

@@ -105,7 +105,7 @@ public sealed class GeneralMergePreparationTakeoverTests
         string outputPath, int targetStart, int outputLength)
     {
         ActiveSessionSnapshot current = prepared.AcceptedSession!;
-        CompositionOutputBundleProposal proposal = host.CompositionOutputNaming.ResolveAcceptedBundleProposal(current);
+        CompositionOutputBundleProposal proposal = host.CompositionOutputNaming.ResolveAcceptedBundleProposal(current).Proposal!;
         CompositionOutputBundleSourceSummary source = Assert.Single(proposal.Sources,
             source => source.OriginalFileName == Path.GetFileName(selectedPath));
         Assert.Equal(FileStamp.FromBytes(selectedBytes).Sha256, source.Sha256);
@@ -113,16 +113,15 @@ public sealed class GeneralMergePreparationTakeoverTests
         Array.Fill(expected, (byte)0xFF);
         selectedBytes.CopyTo(expected, targetStart);
         await File.WriteAllBytesAsync(selectedPath, [9, 9, 9, 9], TestContext.Current.CancellationToken);
-        CompositionRunResult preview = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(current, build: false, actionReadiness: prepared.Readiness),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(current, new RunDestination.Preview(), actionReadiness: prepared.Readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(preview.Succeeded, CompositionRunReportJson.Serialize(preview));
         Assert.Same(current.ExactCapability, preview.ResolvedCapability);
         Assert.Equal(expected, preview.OutputBytes.ToArray());
-        CompositionRunResult build = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(current, build: true, actionReadiness: prepared.Readiness,
-                outputBundle: proposal.CreateIntent(Path.GetDirectoryName(outputPath)!, "bundle")),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult build = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(current, new RunDestination.Bundle(proposal.CreateIntent(Path.GetDirectoryName(outputPath)!, "bundle")), actionReadiness: prepared.Readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
         Assert.True(build.IsDeliveryComplete, build.DeliveryFailureMessage);
         Assert.Equal(expected, build.OutputBytes.ToArray());

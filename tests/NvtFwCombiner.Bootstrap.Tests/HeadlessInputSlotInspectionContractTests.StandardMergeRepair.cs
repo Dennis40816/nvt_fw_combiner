@@ -29,7 +29,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(InputArtifactInspectionIssueCodes.TpChipCountUnreadable, error.InspectionIssueCode);
         Assert.True(error.BlocksBuild);
         Assert.Equal(FileStamp.FromBytes(tp), error.FileStamp);
-        Assert.Null(error.AcceptedBytes);
+        Assert.True(error.AcceptedBytes is null);
         Assert.False(snapshot.HasCurrentInputInspection);
 
         CompiledAuthoringSelectionSnapshot retained = _host.Services.StandardMergeAuthoring.GetAuthoringSnapshot(

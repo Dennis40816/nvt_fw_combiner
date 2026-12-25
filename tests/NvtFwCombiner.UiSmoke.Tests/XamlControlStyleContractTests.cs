@@ -31,11 +31,7 @@ public sealed partial class XamlControlStyleContractTests
 
     private static readonly Regex ThemeShadowTokenDefinitionPattern = ThemeShadowTokenDefinitionRegex();
 
-    private static readonly Regex ThemeCornerRadiusTokenDefinitionPattern = ThemeCornerRadiusTokenDefinitionRegex();
-
     private static readonly Regex ThemeSpacingTokenDefinitionPattern = ThemeSpacingTokenDefinitionRegex();
-
-    private static readonly Regex ThemeFontSizeTokenDefinitionPattern = ThemeFontSizeTokenDefinitionRegex();
 
     private static readonly Regex ThemeFontFamilyTokenDefinitionPattern = ThemeFontFamilyTokenDefinitionRegex();
 
@@ -239,7 +235,7 @@ public sealed partial class XamlControlStyleContractTests
             string pathText = context switch
             {
                 FirmwareSlotViewModel slot => slot.DisplayDetail,
-                GeneralMappingRowViewModel mapping => mapping.DisplayDetail,
+                GeneralMergeMappingViewModel mapping => mapping.DisplayDetail,
                 _ => throw new InvalidOperationException("Unknown file reveal context."),
             };
 
@@ -535,7 +531,6 @@ public sealed partial class XamlControlStyleContractTests
             "Border.listRow",
             "Border.settingRow",
             "Border.settingsNavigationSurface",
-            "Border.settingsOptionRow",
             "TextBlock.panelTitle",
             "TextBlock.compactTitle",
             "TextBlock.supportingText",
@@ -608,13 +603,6 @@ public sealed partial class XamlControlStyleContractTests
         return [.. ThemeShadowTokenDefinitionPattern.Matches(ReadPresentationFile("Styles/ThemeTokens.axaml")).Cast<Match>()];
     }
 
-    internal static Match[] ReadThemeCornerRadiusTokenDefinitions()
-    {
-        return [.. ThemeCornerRadiusTokenDefinitionPattern
-            .Matches(ReadPresentationFile("Styles/ThemeTokens.axaml"))
-            .Cast<Match>()];
-    }
-
     internal static Match[] ReadThemeFontFamilyTokenDefinitions()
     {
         return [.. ThemeFontFamilyTokenDefinitionPattern
@@ -629,27 +617,14 @@ public sealed partial class XamlControlStyleContractTests
             .Cast<Match>()];
     }
 
-    internal static Match[] ReadThemeFontSizeTokenDefinitions()
-    {
-        return [.. ThemeFontSizeTokenDefinitionPattern
-            .Matches(ReadPresentationFile("Styles/ThemeTokens.axaml"))
-            .Cast<Match>()];
-    }
-
     [GeneratedRegex("<SolidColorBrush\\s+x:Key=\"(?<key>Nfc[A-Za-z]+)\"\\s+Color=\"(?<color>#[0-9A-Fa-f]{6,8})\"\\s*/>", RegexOptions.CultureInvariant)]
     private static partial Regex ThemeTokenDefinitionRegex();
 
     [GeneratedRegex("<BoxShadows\\s+x:Key=\"(?<key>Nfc[A-Za-z]+)\">[^<]+</BoxShadows>", RegexOptions.CultureInvariant)]
     private static partial Regex ThemeShadowTokenDefinitionRegex();
 
-    [GeneratedRegex("<CornerRadius\\s+x:Key=\"(?<key>Nfc[A-Za-z]+)\">[^<]+</CornerRadius>", RegexOptions.CultureInvariant)]
-    private static partial Regex ThemeCornerRadiusTokenDefinitionRegex();
-
     [GeneratedRegex("<x:Double\\s+x:Key=\"(?<key>Nfc(?:Space[0-9]+|FieldSpacing|WorkflowGroupSpacing|WorkspaceColumnSpacing))\">(?<value>[^<]+)</x:Double>", RegexOptions.CultureInvariant)]
     private static partial Regex ThemeSpacingTokenDefinitionRegex();
-
-    [GeneratedRegex("<x:Double\\s+x:Key=\"(?<key>NfcFontSize[0-9]+)\">(?<value>[^<]+)</x:Double>", RegexOptions.CultureInvariant)]
-    private static partial Regex ThemeFontSizeTokenDefinitionRegex();
 
     [GeneratedRegex("<FontFamily\\s+x:Key=\"(?<key>Nfc[A-Za-z]+)\">(?<value>[^<]+)</FontFamily>", RegexOptions.CultureInvariant)]
     private static partial Regex ThemeFontFamilyTokenDefinitionRegex();

@@ -75,7 +75,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("x:Key=\"NfcRequiredMissingBorderBrush\" Color=\"#FCA5A5\"", tokens, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"NfcRequiredMissingBadgeSurfaceBrush\" Color=\"#FEE2E2\"", tokens, StringComparison.Ordinal);
         Assert.Contains("x:Key=\"NfcRequiredSelectedBorderBrush\" Color=\"#86EFAC\"", tokens, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"NfcSuccessEmphasisBrush\" Color=\"#15803D\"", tokens, StringComparison.Ordinal);
 
         Assert.Contains("NfcCriticalSurfaceBrush", missingSlot, StringComparison.Ordinal);
         Assert.Contains("NfcRequiredMissingBorderBrush", missingSlot, StringComparison.Ordinal);
@@ -98,6 +97,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("NfcAccentSurfaceBrush", optionalBadge, StringComparison.Ordinal);
         Assert.Contains("NfcAccentStrongBrush", optionalBadge, StringComparison.Ordinal);
         Assert.Contains("NfcRequiredSelectedBadgeSurfaceBrush", selectedBadge, StringComparison.Ordinal);
+        Assert.Contains("NfcSuccessEmphasisBrush", selectedBadge, StringComparison.Ordinal);
         Assert.Contains("Classes=\"fileDropZone firmwareSlot compactExperience\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Classes.hasFile=\"{Binding Display.HasFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.DoesNotContain("LegacySlotPresentation", slotCard, StringComparison.Ordinal);

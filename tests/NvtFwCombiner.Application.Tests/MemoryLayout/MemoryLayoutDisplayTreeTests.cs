@@ -204,8 +204,9 @@ public sealed class MemoryLayoutDisplayTreeTests
         CompiledComposition composition = CreateLogicalGeneralMergeComposition();
         ResolvedCapability capability = CreateLogicalGeneralMergeCapability(composition);
         CapabilityRouteIdentity route = capability.Identity;
-        var session = new ActiveSessionSnapshot(route.WorkflowId, Token, new(3), route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        var session = new ActiveSessionSnapshot(route.WorkflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, null, Token, new(3)),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant], [Slot("source-a", AuthoringSlotLifecycle.Verified, 2),
                 Slot("source-b", AuthoringSlotLifecycle.Verified, 2)], null, null, []);
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(capability, session, capability.CompiledComposition);

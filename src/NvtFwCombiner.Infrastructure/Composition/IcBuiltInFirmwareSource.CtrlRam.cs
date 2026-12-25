@@ -15,7 +15,8 @@ internal sealed partial class IcBuiltInFirmwareSource
 {
     public (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadCtrlRamBaseFooter(string icId, ReadOnlySpan<byte> bytes)
     {
-        return IcContractProjector.ReadCtrlRamBaseFooter(Catalog.Require(), IcIdentifier.Normalize(icId), bytes);
+        return IcContractProjector.ReadVendorFooter(
+            Catalog.Require(), IcIdentifier.Normalize(icId), ExperienceIds.CtrlRamReplace, bytes);
     }
 
     public bool HasCtrlRamBranch(LegacyCombinerPostbuildCommandPlan plan)
@@ -58,11 +59,19 @@ internal sealed partial class IcBuiltInFirmwareSource
                 referenceLength > selectedRule.Layout.Size.Length && selectedRule.Layout.SourceEnvelope is { } envelope
                     ? new V2RuntimeReferenceReplaceSourceEnvelope(selectedRule.Layout.Size.Length.Value,
                         envelope.Binding.ExpectedOuterLengths, envelope.Binding.UnexpectedLengthIssueCode) : null,
-                metadata.Require(), (topology, reference, request) => Compilation.CompileRuntimeReferenceReplace(
-                    selectedIdentity, selectedDeclaration, [reference], request, topology)));
+                metadata.Require(), (topology, reference, request) => IcDocument.Bind(() => Compilation.CompileRuntimeReferenceReplace(
+                    selectedIdentity, selectedDeclaration, [reference], request, topology),
+                    IcBuiltInFirmwareRouteCompilation.DynamicFailure<CompiledComposition>)));
     }
 
     internal BuiltInFirmwareSourceResult<List<(CapabilityRouteIdentity Identity, IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)>> ReadCtrlRamCandidates(
+        LegacyCombinerPostbuildCommandPlan plan)
+    {
+        return IcDocument.Bind(() => MatchCtrlRamCandidates(plan), IcBuiltInFirmwareRouteCompilation.DynamicFailure<List<(CapabilityRouteIdentity Identity,
+            IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)>>);
+    }
+
+    private BuiltInFirmwareSourceResult<List<(CapabilityRouteIdentity Identity, IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)>> MatchCtrlRamCandidates(
         LegacyCombinerPostbuildCommandPlan plan)
     {
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
@@ -132,17 +141,13 @@ internal sealed partial class IcBuiltInFirmwareSource
     private BuiltInFirmwareSourceResult<MetadataPlanDefinition> ReadCtrlRamReportMetadata(CapabilityRouteIdentity identity)
     {
         IcPublishedRoute row = Publication.FindDynamicPublication(identity)?.Route ?? throw new InvalidOperationException("An exact route is required.");
-        if (row.DynamicPublication is not { } publication)
+        if (row.DynamicPublication is not IcReferencePublication publication)
         {
             return Missing<MetadataPlanDefinition>("Dynamic.Publication.Counterparts");
         }
-        if (publication.ReportMetadataRoutes.IsEmpty)
+        if (publication.Report is not { } counterpart)
         {
             return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Available(MetadataPlanDefinition.Empty);
-        }
-        if (publication.ReportMetadataRoutes is not [IcDynamicCounterpart counterpart])
-        {
-            return Missing<MetadataPlanDefinition>("Dynamic.Publication.ExactReportCounterpart");
         }
         BuiltInFirmwareSourceResult<CanonicalCompiledRoute> result = ReadDynamicCounterpart(identity, counterpart);
         return result is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused refused

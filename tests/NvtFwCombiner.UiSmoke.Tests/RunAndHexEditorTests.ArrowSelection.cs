@@ -34,8 +34,8 @@ public sealed partial class RunAndHexEditorTests
         Assert.Equal(0, view.Snapshot!.SelectedAddress);
 
         Assert.True(view.Focus());
-        PressKey(host, Key.Right, PhysicalKey.ArrowRight);
-        PressKey(host, Key.Down, PhysicalKey.ArrowDown);
+        VendorOptionsDialogTests.Press(host, Key.Right, PhysicalKey.ArrowRight);
+        VendorOptionsDialogTests.Press(host, Key.Down, PhysicalKey.ArrowDown);
         const long Moved = 17;
         Assert.Equal(Moved, view.Snapshot!.SelectedAddress);
         Assert.Equal(editor.SelectedByteAddress, editor.RangeStartAddress);
@@ -52,13 +52,6 @@ public sealed partial class RunAndHexEditorTests
         Assert.True(view.Snapshot!.TryGetVisibleCell(Moved, out HexViewportCell written));
         Assert.Equal(0x5A, written.PrimaryValue);
         Assert.True(view.Snapshot.TryGetVisibleCell(0, out HexViewportCell untouched));
-        Assert.Equal(source[0], untouched.PrimaryValue);
-    }
-
-    private static void PressKey(MergeOutputLayoutTestHost host, Key key, PhysicalKey physicalKey)
-    {
-        host.Window.KeyPress(key, RawInputModifiers.None, physicalKey, null);
-        host.Window.KeyRelease(key, RawInputModifiers.None, physicalKey, null);
-        host.Render();
+        GoldenAssert.AssertValueEqualsGolden(source[0], untouched.PrimaryValue);
     }
 }

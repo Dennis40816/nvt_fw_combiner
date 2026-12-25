@@ -1,0 +1,108 @@
+# NT51929 family. The build generates this family's documents from here (scripts/ic_targets.py).
+# Addresses are hex, ranges are [start, end). Values the loader needs only to keep today's bytes: nt51929.compat.yaml.
+
+ics: [NT51929, NT51919, NT51932]
+flash: [256K, 512K]
+ic-count: {kind: numeric, min: 1}
+
+per-ic:
+  NT51929: {single: fw200, cascade: fw1x}
+  NT51919: {single: fw200, cascade: fw1x, alias-of: NT51929, standard-merge-skips: [tp-flash-header]}
+  NT51932: {single: fw1x,  cascade: fw200}
+
+# ============================================================ MEMORY MAP (one 256K bank)
+# row: [name, start, end, kind, owner, CtrlRAM Replace, shown name, only-in]
+#   CtrlRAM Replace:  replace = the user's file may overwrite it,  tool = Legacy Combiner rewrites it,  ~ = kept
+#   name ~ = no region of its own; the row only gives a shown name to part of the row above
+map:
+  dp:
+    standard:                  # Standard Merge view
+      - [dp-code,                               0x00000, 0x06000, code,     dp, ~, DP Region]
+      - [initial-code-before-cmd1-page0-anchor, 0x00000, 0x04004, code,     dp]
+      - [initial-code-cmd1-page0-anchor,        0x04004, 0x0401D, command,  dp]
+      - [initial-code-after-cmd1-page0-anchor,  0x0401D, 0x06000, code,     dp]
+      - [unmapped-gap,                          0x06000, 0x07000, unmapped, ~,  ~, Customer information]
+      - [tp-code,                               0x07000, 0x40000, code,     tp]
+    ab:                        # AB Merge view; X = a or b. Flash (512K) = bank A + bank B, B = A + 0x40000
+      - [dp-X-before-cmi,                       0x00000, 0x0401A, code,     dp]
+      - [X-cmi-dp-version,                      0x0401A, 0x0401D, command,  dp]     # DP initial-code version
+      - [dp-X-after-cmi,                        0x0401D, 0x07000, code,     dp]
+      - [tpX-code,                              0x07000, 0x40000, code,     tp]
+  tp:                          # CtrlRAM Replace view
+    - [header-crc-7100,                      0x07100, 0x07104, header,          system, tool]
+    - [header-crc-7118,                      0x07118, 0x0711C, header,          system, tool]
+    - [header-dlm-crc-offset7128-offset7144, 0x07128, 0x07144, header,          system, tool,    ~, cascade]
+    - [fw-config-source,                     0x1F200, 0x1F27C, firmware-config, tp]
+    - [nf-ctrlram,                           0x1FC00, 0x21B90, ctrlram,         tp,     replace, NF CtrlRAM]
+    - [normal-ctrlram,                       0x21B90, 0x26590, ctrlram,         tp,     replace, Normal CtrlRAM]
+    - [vn-ctrlram,                           0x26590, 0x27EF0, ctrlram,         tp,     replace, VN CtrlRAM]
+    - [header-copy,                          0x27EF0, 0x280F0, header,          system, tool]
+    - [diff-ctrlram,                         0x2D100, 0x35D00, ctrlram,         tp,     replace, DIFF CtrlRAM, cascade]   # 7 slots of 0x1400
+    - [fw-config-backup,                     0x2E000, 0x2F000, firmware-config, system, tool,    ~, single]
+    - [dynamic-diffdlm-layout-authority-tail, 0x35D00, 0x37000, data,           shared, tool,    ~, cascade]
+    - [~,                                    0x3F000, 0x3FFFC, label,           ~,      ~,       FW Information, NT51932-cascade]
+
+# ============================================================ FUNCTIONS
+standard-merge:
+  status: supported
+  profile: 0.7.0
+  inputs: {dp: required, tp: required}
+  steps:
+    - [copy, tp, tp-code]
+    - [copy, dp, dp-code]
+  warn-if-uniform: [dp, tp]
+
+ab-merge:
+  status: supported
+  profile: 0.4.0
+  fully-symmetric: true
+  inputs: {dp-ab: optional, tp-a: required, tp-b: required}
+  steps:
+    - [copy,     dp-ab, ab-image]                                   # only when a DP AB file is given
+    - [copy,     tp-a,  bank-a.tp]
+    - [relocate, tp-b,  [tp+0x164, tp+0x168, tp+0x16C], +0x40000]   # ILM, DLM, Diff pointers
+    - [copy,     tp-b,  bank-b.tp]
+  also-export-a-code-only: [0x00000, 0x40000]                       # "Also export A code only" = bank A
+  a-code-only-fills: unmapped-gap                                   # that file holds the fill byte there, not DP AB bytes
+
+ctrlram-replace:
+  status: supported
+  needs: common-fw-version >= 1.0.0
+  single:  {ic-count: 1,    profile: 0.3.0}
+  cascade: {ic-count: 2..8, profile: 0.5.0}
+  on-ab-image: {banks: [a, b, both], rebase-in-bank-b: [tp+0x164, tp+0x168, tp+0x16C], version: 1.0.0}
+
+customized-merge:
+  status: executable-candidate
+  profile: 0.1.0
+  blocked-by: [legacy-parity-review, support-decision]
+
+# ============================================================ POSTBUILD (Legacy Combiner, same for every case)
+postbuild:
+  mode: [mode-nt51932based-normal-mode, crc8]
+  copy:                                 # [file, region]; file length = region length
+    - [normal-ctrlram, normal-ctrlram]
+    - [diffdlm,        diff-ctrlram]    # cascade only, see diff-slots
+    - [vn-ctrlram,     vn-ctrlram]
+    - [nf-ctrlram,     nf-ctrlram]
+    - [tp+0x000..0x200, header-copy]    # copied again after the header CRC step
+  diff-slots: {stride: 0x1400, used: 0xB90, count: ic-count - 1}   # input file and flash use the same stride
+  fwconfig-backup-at:                   # ic-count 2..8. Observed vendor addresses; no formula fits.
+    [0x2F000, 0x30000, 0x31000, 0x33000, 0x34000, 0x35000, 0x36000]
+
+# ============================================================ FIELDS THE APP READS
+fields:                                 # [name, where, length, layout]
+  - [tp-flash-header,  tp+0x100, 0x100, type-ab-tp-flash-header]
+  - [tp-svn,           tp+0x024, 0x4,   tp-svn]
+  - [dpcmi,            initial-code-cmd1-page0-anchor, ~, dpcmi]     # ~ = the whole region
+  - [dp-version,       0x0401A,  3,     dp.initial-code]        # bank B: +0x40000
+  - [fwconfig,         marker 004e5654 minus 0xFFC, 0x1000, nt51929-fwconfig-envelope]
+  - [fwconfig-NT51932, marker 004e5654 minus 0xFFC, 0x1000, nt51932-fwconfig-backup-envelope]
+  - [fw-general,       marker 004e5654 minus 0xFFC, 0x29,   firmware-config-general-parameters]
+
+# ============================================================ OUTPUT NAMES
+output-name:
+  ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
+  ab-merge:        "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
+  ab-tp-firmware:  "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"   # locked; rule tp-firmware-v1
+  unknown:         {dp: Dxxxx, tp: Txxxx}

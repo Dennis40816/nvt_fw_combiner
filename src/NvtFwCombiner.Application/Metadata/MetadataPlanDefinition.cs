@@ -6,9 +6,6 @@ namespace NvtFwCombiner.Application.Metadata;
 /// <summary>Trusted profile or family-view source retained by one metadata plan.</summary>
 public sealed record MetadataPlanSourceIdentity
 {
-    /// <summary>Whether the owning IC includes the LDC version in automatic output names.</summary>
-    public bool IncludeLdcVersionInName { get; init; } = true;
-
     /// <summary>Creates one exact profile and bundle identity.</summary>
     public MetadataPlanSourceIdentity(
         string profileId,
@@ -87,7 +84,7 @@ public sealed record MetadataPlanSourceIdentity
         };
     }
 
-    /// <summary>Exact IC compilation closure, or null for a family-backed plan.</summary>
+    /// <summary>Exact IC compilation closure, or null for a full-image plan.</summary>
     public IcCompilationIdentity? IcIdentity { get; private init; }
 }
 

@@ -49,7 +49,7 @@ public sealed class Nt51926CtrlRamFw141SingleRouteTests
             build: true,
             TestContext.Current.CancellationToken,
             referencePath);
-        Assert.True(reference.Succeeded, CompositionRunReportJson.Serialize(reference));
+        Assert.True(reference.Succeeded, CompositionExecutionTestSupport.FormatIssues(reference.Report.Issues));
         File.WriteAllBytes(referencePath, StandardMergeTestSupport.PreviousBlankFill("NT51926", File.ReadAllBytes(referencePath)));
 
         string outputPath = workspace.PathFor("single-output.bin");
@@ -69,7 +69,7 @@ public sealed class Nt51926CtrlRamFw141SingleRouteTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         byte[] expected = File.ReadAllBytes(PathFor("expected-output"));
         byte[] actual = File.ReadAllBytes(outputPath);
         int[] differences = [

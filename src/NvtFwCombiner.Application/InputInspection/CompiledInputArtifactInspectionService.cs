@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
@@ -80,14 +81,28 @@ public sealed record CompiledInputArtifactInspectionResult(
     IReadOnlyList<long> ExpectedOuterLengths,
     ByteRange? AcceptedSnapshotRange,
     string? AcceptedSnapshotSha256,
-    ByteRange? IgnoredTrailingRange,
-    CompiledInputArtifactInspectionSeverity Severity,
-    string IssueCode,
-    bool BlocksBuild,
-    CompiledInputArtifactInspectionNextAction NextAction)
+    ByteRange? IgnoredTrailingRange)
 {
-    /// <summary>All evaluated findings in stable publication order, independently of the legacy summary.</summary>
+    /// <summary>All evaluated findings in stable publication order.</summary>
     public IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; internal init; } = [];
+
+    /// <summary>The one of <see cref="Findings"/> that decides admission; null when the source is Valid.</summary>
+    internal CompiledInputArtifactInspectionFinding? PrimaryFinding { get; init; }
+
+    /// <summary>Health priority of the source, decided by the primary finding.</summary>
+    public CompiledInputArtifactInspectionSeverity Severity =>
+        PrimaryFinding is null ? CompiledInputArtifactInspectionSeverity.Valid
+            : BlocksBuild ? CompiledInputArtifactInspectionSeverity.Blocking : CompiledInputArtifactInspectionSeverity.Warning;
+
+    /// <summary>Issue code of the primary finding, or the ready code without one.</summary>
+    public string IssueCode => PrimaryFinding?.Identity.IssueCode ?? InputArtifactInspectionIssueCodes.Ready;
+
+    /// <summary>True when the primary finding is an error.</summary>
+    public bool BlocksBuild => PrimaryFinding?.Severity == CompositionIssueSeverity.Error;
+
+    /// <summary>Corrective action of the primary finding.</summary>
+    public CompiledInputArtifactInspectionNextAction NextAction =>
+        PrimaryFinding?.NextAction ?? CompiledInputArtifactInspectionNextAction.None;
 
     /// <summary>Optional path-free evidence from the same compiled validation evaluation.</summary>
     public InputDiagnosticEvidence? DiagnosticEvidence { get; init; }
@@ -111,8 +126,24 @@ public sealed record CompiledInputArtifactInspectionResult(
     }
 
     internal TpInputInspection? Tp { get; init; }
-    /// <summary>Declared Base footer method retained with the accepted input; null for a Base without a footer.</summary>
+    /// <summary>Declared footer method of the accepted input, whose last 16 bytes are then not payload; null without a footer.</summary>
     public VendorFooterIntent? ReferenceFooter { get; internal init; }
+    /// <summary>Every declared field of that footer, in the stored order, for display.</summary>
+    public VendorFooterParseResult? FooterFields { get; internal init; }
+    /// <summary>Identity of the bytes before that footer, which are what the run consumes.</summary>
+    internal FileStamp? PayloadStamp { get; private init; }
+
+    /// <summary>Restates an inspection of the payload for the whole source file, whose remaining bytes are ignored.</summary>
+    internal CompiledInputArtifactInspectionResult ForSource(FileStamp source)
+    {
+        return this with
+        {
+            ActualLength = source.AcceptedLength,
+            ActualSha256 = source.Sha256,
+            PayloadStamp = new FileStamp(ActualLength, ActualSha256),
+            IgnoredTrailingRange = ByteRange.FromStartEndExclusive(IgnoredTrailingRange?.Start ?? ActualLength, source.AcceptedLength),
+        };
+    }
     internal TpPairInspection? AcceptedPair { get; init; }
     internal IReadOnlyList<(string RuleId, InputLoadValidationEvaluationResult Result)> InputLoad { get; init; } = [];
     internal IReadOnlyList<CompiledReferenceBankObservation> ReferenceBanks { get; init; } = [];
@@ -164,22 +195,24 @@ public static class CompiledInputArtifactInspectionService
                 "Unknown compiled input length requirement for content-read admission."),
         };
         long ceiling = Math.Min(MaximumContentReadBytes, declaredMaximum);
-        return addressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
-            composition.V2Details.ExperienceId == ExperienceIds.CtrlRamReplace
+        string experienceId = composition.V2Details.ExperienceId;
+        return experienceId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge ||
+            (addressSpaceId == CompositionAddressSpaceIds.ReferenceBase && experienceId == ExperienceIds.CtrlRamReplace)
                 ? Math.Min(MaximumContentReadBytes, checked(ceiling + VendorFooterReader.Length)) : ceiling;
     }
 
     /// <summary>Returns the strictest read ceiling for one logical path across its exact non-AB bindings.</summary>
     public static long ResolveMaximumContentReadBytes(
         string path,
+        FirmwareInspectionWorkflow workflow,
         IEnumerable<FirmwareInspectionSnapshotInput> inputs)
     {
         long maximum = MaximumContentReadBytes;
         foreach (FirmwareInspectionSnapshotInput input in inputs.Where(input =>
                      StringComparer.Ordinal.Equals(path, input.Path)))
         {
-            string? addressSpaceId = ResolveCompiledAddressSpaceId(input);
-            if (input.ExactCapability is null || addressSpaceId is null || input.AbMergeAddressSpaceId is not null)
+            if (input.ExactCapability is null || input.AddressSpaceId is not { } addressSpaceId ||
+                workflow == FirmwareInspectionWorkflow.AbMerge)
             {
                 continue;
             }
@@ -192,24 +225,6 @@ public static class CompiledInputArtifactInspectionService
         }
 
         return maximum;
-    }
-
-    private static string? ResolveCompiledAddressSpaceId(FirmwareInspectionSnapshotInput input)
-    {
-        string?[] candidates =
-        [
-            input.AbMergeAddressSpaceId,
-            input.StandardMergeAddressSpaceId,
-            input.CtrlRamReplaceAddressSpaceId,
-        ];
-        string[] declared = [.. candidates.OfType<string>()];
-        return declared.Length switch
-        {
-            0 => null,
-            1 => declared[0],
-            _ => throw new InvalidOperationException(
-                "A firmware inspection input cannot declare multiple compiled address-space bindings."),
-        };
     }
 
     /// <summary>
@@ -264,17 +279,12 @@ public static class CompiledInputArtifactInspectionService
             CompositionIssue? countIssue = tp.Issue;
             if (countIssue is not null)
             {
-                inspection = inspection with
+                inspection = WithPrimaryFinding(inspection with
                 {
-                    Severity = CompiledInputArtifactInspectionSeverity.Blocking,
-                    IssueCode = countIssue.Code,
                     AdmissionIssue = countIssue,
                     DiagnosticEvidence = tp.Evidence,
                     IssueOperationId = countIssue.OperationId,
-                    BlocksBuild = true,
-                    NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
-                };
-                inspection = PublishSummary(inspection);
+                }, countIssue.Code, CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
             }
             else if (FirmwareConfigMetadataReader.CreateFallbackNotice(metadata, addressSpaceId) is { } notice)
             {
@@ -351,14 +361,12 @@ public static class CompiledInputArtifactInspectionService
             string code = actual < end && view is not null
                 ? view.ShortInputIssueCode ?? CompositionIssueCodes.InputSourceViewIncomplete
                 : CompositionIssueCodes.InputAddressSpaceLengthMismatch;
-            return PublishSummary(new CompiledInputArtifactInspectionResult(
-                id, slot.SlotId, actual, sha256, end, expected, null, null, null,
-                CompiledInputArtifactInspectionSeverity.Blocking, code, true,
-                CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
+            return WithPrimaryFinding(new CompiledInputArtifactInspectionResult(
+                id, slot.SlotId, actual, sha256, end, expected, null, null, null)
             {
                 IssueOperationId = actual < end ? null : id,
                 DiagnosticEvidence = CreateLengthMismatchEvidence(id, actual, end),
-            });
+            }, code, CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
         }
 
         ByteRange? tail = actual > length ? ByteRange.FromStartEndExclusive(length, actual) : null;
@@ -367,31 +375,38 @@ public static class CompiledInputArtifactInspectionService
         bool unexpected = expected.Count > 0 && !expected.Contains(actual);
         bool declaredPrefix = truncation is not null || view?.RequiredEndExclusive is not null;
         CompiledInputArtifactInspectionResult inspection = new(
-            id, slot.SlotId, actual, sha256, end, expected, new ByteRange(0, end), acceptedSha256, tail,
-            unexpected ? CompiledInputArtifactInspectionSeverity.Warning : CompiledInputArtifactInspectionSeverity.Valid,
-            unexpected ? truncation?.WarningIssueCode ?? view!.UnexpectedOuterLengthIssueCode! : InputArtifactInspectionIssueCodes.Ready,
-            false,
-            !unexpected ? CompiledInputArtifactInspectionNextAction.None
-                : declaredPrefix && tail is not null ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
-                : CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength)
+            id, slot.SlotId, actual, sha256, end, expected, new ByteRange(0, end), acceptedSha256, tail)
         {
             IssueOperationId = id,
         };
-        return PublishSummary(ApplySourceEnvelopeWarning(composition.V2Details, slot, inspection));
+        return !unexpected
+            ? ApplySourceEnvelopeWarning(composition.V2Details, slot, inspection)
+            : WithPrimaryFinding(inspection, truncation?.WarningIssueCode ?? view!.UnexpectedOuterLengthIssueCode!,
+                CompositionIssueSeverity.Warning,
+                declaredPrefix && tail is not null ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
+                    : CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength);
     }
 
-    /// <summary>Preserves evaluated findings and publishes a missing non-Valid primary exactly once.</summary>
-    internal static CompiledInputArtifactInspectionResult PublishSummary(
-        CompiledInputArtifactInspectionResult inspection)
+    /// <summary>
+    /// Makes the finding that states this code, severity and action primary. It reuses an evaluated finding with
+    /// the inspection's detail and otherwise appends one.
+    /// </summary>
+    internal static CompiledInputArtifactInspectionResult WithPrimaryFinding(
+        CompiledInputArtifactInspectionResult inspection, string issueCode, string severity,
+        CompiledInputArtifactInspectionNextAction nextAction)
     {
-        return inspection.Severity == CompiledInputArtifactInspectionSeverity.Valid ||
-            inspection.Findings.Any(finding => finding.MatchesSummary(inspection))
-            ? inspection
-            : inspection with
+        CompiledInputArtifactInspectionFinding? primary = inspection.Findings.FirstOrDefault(finding =>
+            finding.Identity.IssueCode == issueCode && finding.Severity == severity &&
+            finding.NextAction == nextAction && finding.CarriesDetailOf(inspection));
+        if (primary is null)
+        {
+            primary = CompiledInputArtifactInspectionFinding.FromInspection(inspection, issueCode, severity, nextAction);
+            inspection = inspection with
             {
-                Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>(
-                    [.. inspection.Findings, CompiledInputArtifactInspectionFinding.FromSummary(inspection)]),
+                Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. inspection.Findings, primary]),
             };
+        }
+        return inspection with { PrimaryFinding = primary };
     }
 
     private static CompiledInputArtifactInspectionResult ApplySourceEnvelopeWarning(
@@ -403,16 +418,11 @@ public static class CompiledInputArtifactInspectionService
             ? null : (details.Provenance.Context as IPhysicalCompilationContext)?.SourceEnvelope;
         return envelope is null ||
             !StringComparer.Ordinal.Equals(slot.SlotId, envelope.SourceSlotId) ||
-            inspection.Severity != CompiledInputArtifactInspectionSeverity.Valid ||
             envelope.ExpectedOuterLengths.Contains(inspection.ActualLength)
             ? inspection
-            : inspection with
-            {
-                ExpectedOuterLengths = envelope.ExpectedOuterLengths,
-                Severity = CompiledInputArtifactInspectionSeverity.Warning,
-                IssueCode = envelope.UnexpectedLengthIssueCode,
-                NextAction = CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength,
-            };
+            : WithPrimaryFinding(inspection with { ExpectedOuterLengths = envelope.ExpectedOuterLengths },
+                envelope.UnexpectedLengthIssueCode, CompositionIssueSeverity.Warning,
+                CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength);
     }
 
     private static CompiledInputArtifactInspectionResult ApplyInputLoadValidation(
@@ -462,21 +472,14 @@ public static class CompiledInputArtifactInspectionService
         InputLoadValidationEvaluationResult? failed = evaluations.Select(static evaluation => evaluation.Result).FirstOrDefault(static evaluation =>
             evaluation.Issue is { Severity: not CompositionIssueSeverity.Info });
         bool blocksBuild = failed?.Issue?.Severity == CompositionIssueSeverity.Error;
-        return PublishSummary(failed is null || (!blocksBuild &&
-                inspection.Severity != CompiledInputArtifactInspectionSeverity.Valid)
+        return failed is null || (!blocksBuild && inspection.Severity != CompiledInputArtifactInspectionSeverity.Valid)
             ? inspection
-            : inspection with
+            : WithPrimaryFinding(inspection with
             {
-                Severity = blocksBuild
-                    ? CompiledInputArtifactInspectionSeverity.Blocking
-                    : CompiledInputArtifactInspectionSeverity.Warning,
-                IssueCode = failed.Issue!.Code,
-                IssueOperationId = failed.Issue.OperationId,
+                IssueOperationId = failed.Issue!.OperationId,
                 AdmissionIssue = blocksBuild ? failed.Issue : null,
-                BlocksBuild = blocksBuild,
-                NextAction = CompiledInputArtifactInspectionNextAction.None,
                 DiagnosticEvidence = failed.DiagnosticEvidence,
-            });
+            }, failed.Issue.Code, failed.Issue.Severity, CompiledInputArtifactInspectionNextAction.None);
     }
 
     private static (CompiledInputSpaceBinding Binding, CompiledInputSlotRequirement Slot) ResolveBinding(

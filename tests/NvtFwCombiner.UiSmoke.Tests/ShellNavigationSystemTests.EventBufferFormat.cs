@@ -147,12 +147,12 @@ public sealed partial class ShellNavigationSystemTests
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         var input = new CompiledAuthoringInputBinding("slot", "space", role);
-        string pending = text.GetAbSlotDescription(input);
+        string pending = text.GetAbCard(input).Description;
         Assert.Contains(chinese ? "偵測格式後" : "after format detection", pending, StringComparison.Ordinal);
-        string compiled = text.GetAbSlotDescription(input with { RequiredEndExclusive = 0x37000 });
+        string compiled = text.GetAbCard(input with { RequiredEndExclusive = 0x37000 }).Description;
         Assert.Contains(chinese ? "必要 prefix" : "Required prefix", compiled, StringComparison.Ordinal);
         Assert.DoesNotContain(chinese ? "偵測格式後" : "after format detection", compiled, StringComparison.Ordinal);
-        _ = Assert.Throws<InvalidOperationException>(() => text.GetAbSlotDescription(input with { Role = "unrecognized" }));
+        _ = Assert.Throws<InvalidOperationException>(() => text.GetAbCard(input with { Role = "unrecognized" }));
     }
 
     /// <summary>Saving recognition bytes or an alias updates loaded AB inputs without reopening BIN paths.</summary>
@@ -321,7 +321,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(invalidConfig, slot.BlocksBuild);
         if (invalidConfig)
         {
-            Assert.Null(slot.CurrentInspectionProjection!.InputSlotStatus?.AcceptedBytes);
+            Assert.True(slot.CurrentInspectionProjection!.InputSlotStatus?.AcceptedBytes is null);
             Assert.Null(slot.InputInspectionSeverity);
             Assert.Equal("AB_FORMAT_CONFIGURATION_INVALID", Assert.Single(viewModel.Merge.BuildAvailability.Blockers).Code);
         }
@@ -367,7 +367,7 @@ public sealed partial class ShellNavigationSystemTests
         {
             Assert.True(slot.BlocksBuild);
             Assert.Null(slot.InputInspectionSeverity);
-            Assert.Null(slot.CurrentInspectionProjection!.InputSlotStatus!.AcceptedBytes);
+            Assert.True(slot.CurrentInspectionProjection!.InputSlotStatus!.AcceptedBytes is null);
             Assert.NotNull(slot.CurrentInspectionProjection.InputSlotStatus.CapturedSource);
         }
         viewModel.SelectedLanguage = "Traditional Chinese";
@@ -447,13 +447,14 @@ public sealed partial class ShellNavigationSystemTests
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal CompositionRunResult? Result { get; private set; }
 
-        public async ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
+        public async ValueTask<CompositionRunOutcome> ExecuteAsync(AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress, CancellationToken cancellationToken)
         {
-            Result = await inner.ExecuteAsync(request, progress, cancellationToken);
+            CompositionRunOutcome outcome = await inner.ExecuteAsync(request, progress, cancellationToken);
+            Result = outcome as CompositionRunResult;
             Entered.SetResult();
             await Release.Task.WaitAsync(cancellationToken);
-            return Result;
+            return outcome;
         }
     }
 

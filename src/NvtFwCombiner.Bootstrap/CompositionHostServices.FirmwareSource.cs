@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.VendorOptions;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -31,11 +32,19 @@ public sealed partial class CompositionHostServices
             ReadVendorOptions(session.SelectedRouteId);
         CompositionPlan? plan = session.ExactCapability?.CompiledComposition.Plan;
         VendorOptionsSession options = new(session.SelectedIc, session.WorkflowId, vendors, capabilities,
-            (fileName, intent) => VendorFooterOutputNaming.Apply(fileName,
-                AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
-                    session.ExactCapability!.CompiledComposition, intent, Compiler.DynamicCompiler.Value)),
+            (fileName, intent) =>
+            {
+                (VendorFooterDefinition? footer, CompositionRefusal? refusal) =
+                    AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
+                        session.ExactCapability!.CompiledComposition, intent, Compiler.DynamicCompiler.Value);
+                // The vendor-options port returns only a name; the run itself returns this refusal.
+                return VendorFooterOutputNaming.Apply(fileName,
+                    footer ?? throw new InvalidOperationException(refusal!.Message));
+            },
             plan?.AddressSpaces.Single(space => space.AddressSpaceId == plan.OutputSpaceId).Length);
-        options.SetBaseFooter(session.ReferenceFooter);
+        // A route that declares no vendor cannot append the footer that its Merge input carries.
+        options.SetBaseFooter(session.ReferenceFooter ??
+            (session.MergeOutputFooter is { } input && vendors.Any(vendor => vendor.Id == input.VendorId) ? input : null));
         return options;
     }
 

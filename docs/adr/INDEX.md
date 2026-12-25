@@ -75,7 +75,7 @@ Archived records are retained for historical tracing.
 | 0074 | [Profile-owned AB Code symmetry](0074-profile-owned-ab-symmetry.md) | Accepted | — | AB Merge |
 | 0075 | [Bounded bundle preloading inside the required catalog stage](0075-bounded-catalog-bundle-preload.md) | Accepted | — | startup |
 | 0076 | [Layout-declared NVT end flag](0076-layout-declared-nvt-end-flag.md) | Proposed | — | FWConfig |
-| 0077 | [Pre-built profile catalog from build-time bundle admission](0077-prebuilt-profile-catalog.md) | Partially superseded | 0099 | catalog |
+| 0077 | [Pre-built profile catalog from build-time bundle admission](0077-prebuilt-profile-catalog.md) | Partially superseded | 0088, 0099 | catalog |
 | 0078 | [Predecessor comparison for 1.x releases](0078-predecessor-comparison-for-1x-releases.md) | Accepted | — | parity |
 | 0079 | [Test architecture: selection groups, categories, class size and UI smoke scheduling](0079-test-architecture.md) | Accepted | — | testing |
 | 0080 | [Retire capability-reuse history replay and reset the development flow](0080-governance-reset.md) | Accepted | — | governance · [clean base merge amendment](../governance/development-execution-workflow.md#review-records-after-clean-base-merges) |
@@ -92,10 +92,11 @@ Archived records are retained for historical tracing.
 | 0094 | [Launcher startup waits](0094-launcher-startup-waits.md) | Accepted | — | launcher |
 | 0095 | [Retire the unused IC file editor](0095-retire-ic-file-editor.md) | Accepted | — | IC files |
 | 0096 | [Declare Customization Features in the IC catalog](0096-customization-features.md) | Proposed | — | catalog |
-| 0097 | [Return pre-run refusals as results](0097-pre-run-refusal-result.md) | Proposed | — | composition |
+| 0097 | [Return pre-run refusals as results](0097-pre-run-refusal-result.md) | Accepted | — | composition |
 | 0098 | [Normal AB output delivery](0098-normal-ab-output-delivery.md) | Accepted | — | output delivery |
 | 0099 | [Retire General Replace](0099-retire-general-replace.md) | Accepted | — | composition |
 | 0100 | [Shared FlashCode footer finishing](0100-shared-flashcode-footer-finishing.md) | Accepted | — | output finishing |
+| 0103 | [Propose the output footer from a Merge input](0103-merge-input-footer-proposal.md) | Accepted | — | output finishing |
 
 ## Archived
 

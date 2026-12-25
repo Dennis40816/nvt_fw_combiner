@@ -34,13 +34,13 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     {
         if (!catalog.Invocations.TryGetValue(run, out IcInvocation? invocation) || invocation is not IcExternalInvocation declaration)
         {
-            throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference, selection.Plan.Mark, run));
+            return IcDocument.Refuse<IcResolvedProcessor>(new IcFileError(IcFileErrorCode.DanglingReference, selection.Plan.Mark, run));
         }
         ExternalCombinerInvocationProfile[] matches = [.. ExternalCombinerInvocationCatalog.All.Where(
             candidate => candidate.ProcessorId == declaration.InvocationId)];
         if (matches is not [ExternalCombinerInvocationProfile host])
         {
-            throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference,
+            return IcDocument.Refuse<IcResolvedProcessor>(new IcFileError(IcFileErrorCode.DanglingReference,
                 declaration.Stage.Mark, "manifest.invocation", declaration.InvocationId));
         }
 

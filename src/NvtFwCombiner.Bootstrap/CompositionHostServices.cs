@@ -1,8 +1,11 @@
+using ReplicatedUpdateSourceRegistry = Nvt.Core.Launcher.Integration.ReplicatedUpdateSourceRegistry;
 using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 using IManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.IManagedApplicationStartupCoordinator;
 using ManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupCoordinator;
 using System.Collections.Immutable;
+using System.Text;
+using NvtFwCombiner.Domain;
 using Nvt.Core.Processes;
 using ManagedInstallationLayout = Nvt.Core.Launcher.Integration.ManagedInstallationLayout;
 using NvtFwCombiner.Application.Authoring;
@@ -97,7 +100,8 @@ public sealed partial class CompositionHostServices
         FileContentSnapshotInspector contentInspector = new();
         GeneralAuthoring = new GeneralAuthoringExperience(
             new BuiltInGeneralAuthoringPlanner(builtInFirmwareSource, catalog, compiler, projection),
-            contentInspector);
+            contentInspector,
+            compiler);
         var artifactClassification = new FirmwareArtifactClassificationResolver(catalog, compiler);
         var ctrlRamAuthoring = new CtrlRamAuthoringExperience(
             new BuiltInCtrlRamAuthoringAdapter(builtInFirmwareSource, catalog, projection),
@@ -148,9 +152,9 @@ public sealed partial class CompositionHostServices
               {
                   UserScriptInterpreterSettingsResult settings = await _userScripts.ReadInterpreterSettingsAsync(cancellationToken).ConfigureAwait(false);
                   return settings is UserScriptInterpreterSettingsResult.Ready ready
-                      ? new UserScriptRunner(Path.Combine(userScriptsDirectory, "staging"), scriptProcessRunner, ready.Settings)
-                      : throw new CompositionPreRunRefusalException([new CompositionIssue("composition.script.settings-unavailable",
-                          "Script interpreter settings are unavailable.")]);
+                      ? (new UserScriptRunner(Path.Combine(userScriptsDirectory, "staging"), scriptProcessRunner, ready.Settings), null)
+                      : (null, new CompositionRefusal([new CompositionIssue("composition.script.settings-unavailable",
+                          "Script interpreter settings are unavailable.")]));
               });
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
@@ -370,10 +374,18 @@ public sealed partial class CompositionHostServices
         string? statePath,
         IReadOnlyList<string> updateSourceRegistryPaths)
     {
+        return CreateVersionManagementExperience(applicationVersion, managedRoot, statePath,
+            updateSourceRegistryPaths, AppContext.BaseDirectory, null);
+    }
+
+    internal static IVersionManagementExperience CreateVersionManagementExperience(
+        string applicationVersion, string? managedRoot, string? statePath,
+        IReadOnlyList<string> updateSourceRegistryPaths, string baseDirectory, string? defaultStatePath)
+    {
         ArgumentNullException.ThrowIfNull(updateSourceRegistryPaths);
         ManagedAppVersion version = ManagedAppVersion.Parse(applicationVersion);
-        string root = managedRoot ?? ManagedInstallationLayout.ResolveManagedRoot(AppContext.BaseDirectory);
-        string exactStatePath = statePath ?? JsonVersionManagerStateStore.GetDefaultPath();
+        string root = managedRoot ?? ManagedInstallationLayout.ResolveManagedRoot(baseDirectory);
+        string exactStatePath = ResolveDesktopVersionStatePath(managedRoot, statePath, baseDirectory, defaultStatePath);
         return CoreExperienceDependencies.CreateExperience(
             version,
             root,
@@ -382,6 +394,32 @@ public sealed partial class CompositionHostServices
             new FileSystemManagedVersionRepository(),
             new JsonLauncherMutationFence(exactStatePath),
             CreateUpdateSourceRegistry(updateSourceRegistryPaths));
+    }
+
+    /// <summary>Resolves Desktop state, isolating an unmanaged portable folder from Launcher state.</summary>
+    public static string ResolveDesktopVersionStatePath(string? managedRoot = null, string? statePath = null)
+    {
+        return ResolveDesktopVersionStatePath(managedRoot, statePath, AppContext.BaseDirectory, null);
+    }
+
+    internal static string ResolveDesktopVersionStatePath(
+        string? managedRoot, string? statePath, string baseDirectory, string? defaultStatePath)
+    {
+        if (statePath is not null)
+        {
+            return statePath;
+        }
+        string fallback = defaultStatePath ?? JsonVersionManagerStateStore.GetDefaultPath();
+        string folder = Path.TrimEndingDirectorySeparator(ProtectedPathGuard.CombineFullPath(baseDirectory, "."));
+        StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (managedRoot is not null ||
+            !string.Equals(folder, ManagedInstallationLayout.ResolveManagedRoot(folder), comparison))
+        {
+            return fallback;
+        }
+        string identity = OperatingSystem.IsWindows() ? folder.ToUpperInvariant() : folder;
+        string key = CanonicalSha256.Compute(Encoding.UTF8.GetBytes(identity));
+        return Path.Combine(Path.GetDirectoryName(fallback)!, "portable", key, JsonVersionManagerStateStore.StateFileName);
     }
 
     /// <summary>Wraps every Registry locator, even a single one, in the bounded replicated reader.</summary>
@@ -450,7 +488,7 @@ public sealed partial class CompositionHostServices
     {
         return new StableLauncherHandoff(
             managedRoot ?? ManagedInstallationLayout.ResolveManagedRoot(AppContext.BaseDirectory),
-            statePath,
+            ResolveDesktopVersionStatePath(managedRoot, statePath),
             expectedIdentity);
     }
 

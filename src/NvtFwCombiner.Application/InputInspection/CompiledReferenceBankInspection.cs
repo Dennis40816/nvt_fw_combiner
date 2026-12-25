@@ -25,15 +25,10 @@ internal static class CompiledReferenceBankInspection
             VerifiedBankReferenceInputs.Add(composition, slices, issues);
             if (issues.Count != 0)
             {
-                return CompiledInputArtifactInspectionService.PublishSummary(inspection with
-                {
-                    BlocksBuild = true,
-                    Severity = CompiledInputArtifactInspectionSeverity.Blocking,
-                    IssueCode = issues[0].Code,
-                    AdmissionIssue = issues[0],
-                    IssueOperationId = issues[0].OperationId,
-                    NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
-                });
+                return CompiledInputArtifactInspectionService.WithPrimaryFinding(
+                    inspection with { AdmissionIssue = issues[0], IssueOperationId = issues[0].OperationId },
+                    issues[0].Code, CompositionIssueSeverity.Error,
+                    CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
             }
         }
         List<CompiledReferenceBankObservation> observations = [];
@@ -74,16 +69,15 @@ internal static class CompiledReferenceBankInspection
     {
         CompiledInputArtifactInspectionResult projected = inspection with
         {
-            Severity = local.Severity,
-            BlocksBuild = local.BlocksBuild,
-            IssueCode = local.IssueCode,
             IssueOperationId = VerifiedBankReferenceInputs.ProjectOperationId(bank, local.IssueOperationId),
-            NextAction = local.NextAction,
             DiagnosticEvidence = VerifiedBankReferenceInputs.ProjectDiagnostic(bank, local.DiagnosticEvidence, referenceLength),
             AdmissionIssue = VerifiedBankReferenceInputs.ProjectIssue(bank, local.AdmissionIssue),
         };
-        return CompiledInputArtifactInspectionService.PublishSummary(
-            ProjectFindings(bank, local, projected, referenceLength));
+        // Callers promote only a local result that is not Valid, so it has a primary finding.
+        CompiledInputArtifactInspectionFinding primary = local.PrimaryFinding!;
+        return CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            ProjectFindings(bank, local, projected, referenceLength),
+            primary.Identity.IssueCode, primary.Severity, primary.NextAction);
     }
 
     private static CompiledInputArtifactInspectionResult ProjectFindings(CompiledReferenceBank bank,
@@ -106,7 +100,7 @@ internal static class CompiledReferenceBankInspection
                             SourceRange = evidence?.SourceRange ?? VerifiedBankReferenceInputs.ProjectSourceRange(
                                 bank, finding.Identity.AddressSpaceId, finding.Identity.SourceRange),
                             SubjectId = VerifiedBankReferenceInputs.ProjectOperationId(bank,
-                                finding.MatchesSummary(local) ? local.IssueOperationId : finding.Identity.SubjectId),
+                                ReferenceEquals(finding, local.PrimaryFinding) ? local.IssueOperationId : finding.Identity.SubjectId),
                         },
                         DiagnosticEvidence = evidence,
                         Issue = VerifiedBankReferenceInputs.ProjectIssue(bank, finding.Issue),

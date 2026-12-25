@@ -7,30 +7,6 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 /// <summary>Verifies General terminal health remains exact-compilation-bound.</summary>
 public sealed class GeneralSelectedFileExactCompilationTests
 {
-    /// <summary>Typed failures publish Error only against the current exact compilation.</summary>
-    [Fact]
-    public void ExactInspectionFailurePublishesTypedError()
-    {
-        (AuthoringSessionState session, AuthoringCapabilityCatalogSnapshot catalog) = CreateExactSession();
-        AuthoringCapabilityRoute route = Assert.Single(catalog.Routes);
-        AuthoringSlotInspectionStartResult started = session.BeginSlotFileInspection(
-            "mapping-1",
-            @"C:\firmware\source.bin");
-
-        AuthoringSessionTransitionResult rejected = session.TryRejectSlotFileInspection(
-            started.Lease!,
-            new GeneralSelectedFileInspectionIssue(
-                GeneralSelectedFileInspectionIssueCodes.InspectionFailed,
-                "Unreadable.",
-                "mapping-1"));
-
-        Assert.True(rejected.Succeeded);
-        AuthoringSlotState slot = Assert.Single(rejected.Snapshot!.Slots);
-        Assert.Equal(AuthoringSlotLifecycle.Error, slot.Lifecycle);
-        Assert.Equal(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, slot.BlockingIssue!.IssueId);
-        Assert.Equal(route.CompilationFingerprint, Assert.Single(rejected.Snapshot.DerivedPublications).CompilationFingerprint);
-    }
-
     /// <summary>An accepted hash cannot cross the exact candidate length compiled before Checking.</summary>
     [Fact]
     public void ExactInspectionRejectsObservedLengthChange()
@@ -64,7 +40,7 @@ public sealed class GeneralSelectedFileExactCompilationTests
                 new Dictionary<string, GeneralSelectedFileInspection>(StringComparer.Ordinal)
                 {
                     ["mapping-1"] = new GeneralSelectedFileInspection(
-                        "mapping-1", claim.Revision, @"C:\firmware\source.bin", stamp),
+                        @"C:\firmware\source.bin", stamp),
                 });
         }
     }

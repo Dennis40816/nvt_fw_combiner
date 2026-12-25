@@ -35,7 +35,7 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
             () => CanChangeAbDummyDp && IsAbDummyDpPromptOpen);
         CancelAbDummyDpCommand = new RelayCommand(CancelAbDummyDp);
         AddGeneralMergeMappingCommand = new RelayCommand(AddGeneralMergeMapping);
-        PreviewMergeCommand = new AsyncRelayCommand(() => RunMergeAsync(build: false, outputPath: null), CanRunMerge);
+        PreviewMergeCommand = new AsyncRelayCommand(() => RunMergeAsync(new RunDestination.Preview()), CanRunMerge);
         BuildMergeCommand = new AsyncRelayCommand(RequestBuildOutputDeliveryAsync, CanRunMerge);
     }
 
@@ -48,6 +48,8 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
     {
         ApplyDummyDpDisplayText();
         ApplyFirmwareSlotText();
+        GeneralMergeMappings.ToList().ForEach(
+            row => row.Footer = row.Footer is { } footer ? (footer.IcId, footer.Fields, footer.Algorithm, Text) : null);
         Issues.RefreshRuleText();
         ApplyAbSameTpPresentation();
         InspectionLifecycles.ForEach(lifecycle => lifecycle.ApplyText(Text));

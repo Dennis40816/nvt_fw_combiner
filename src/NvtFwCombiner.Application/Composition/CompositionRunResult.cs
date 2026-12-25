@@ -5,7 +5,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Application-level preview or build result with report summary.</summary>
-public sealed class CompositionRunResult
+public sealed class CompositionRunResult : CompositionRunOutcome
 {
     internal CompositionRunResult(
         CompositionExecutionStatus status,
@@ -109,7 +109,7 @@ public sealed class CompositionRunResult
     /// <summary>Exact immutable capability consumed by this run.</summary>
     public ResolvedCapability? ResolvedCapability { get; }
 
-    /// <summary>Additional artifacts committed from the completed primary output.</summary>
+    /// <summary>Every file delivered beside the primary output, in writer receipt order.</summary>
     public IReadOnlyList<CompositionDeliveryArtifact> DeliveryArtifacts { get; }
 
     /// <summary>True when every selected additional delivery completed.</summary>

@@ -1,0 +1,88 @@
+# NT51923. The build will generate this IC's documents from here (scripts/ic_targets.py).
+# Addresses are hex, ranges are [start, end). Values needed only to keep today's bytes: nt51923.compat.yaml.
+
+ics: [NT51923]
+flash: [256K]
+tp-size: 240K                      # TP work image; CtrlRAM Replace also takes it without the DP part
+ic-count: {kind: numeric, min: 1}
+
+# CtrlRAM Replace picks the variant from the reference's FWConfig common-fw-version.
+variants:
+  fw141: {from: 1.0.0}
+
+# ============================================================ MEMORY MAP (one 256K image)
+# row: [name, start, end, kind, owner, CtrlRAM Replace, shown name, only-in]
+#   CtrlRAM Replace:  replace = the user's file may overwrite it,  tool = Legacy Combiner rewrites it,  ~ = kept
+#   only-in "standard-merge" or "full-flash": the row exists only in that view of the DP part
+map:
+  dp:
+    standard:
+      - [tp-code,                 0x00000, 0x3C000, code,                 tp]
+      - [unmapped-gap,            0x3C000, 0x3E000, unmapped,             ~,      ~, ~,                    standard-merge]
+      - [project-id,              0x3C000, 0x3D000, data,                 system, ~, Project ID,           full-flash]
+      - [customer-info,           0x3D000, 0x3E000, customer-information, customer, ~, Customer information, full-flash]
+      - [dp-code,                 0x3E000, 0x40000, code,                 dp,     ~, DP Region]
+  tp:                             # CtrlRAM Replace view
+    - [header-crc-0018,           0x00018, 0x0001C, header,          system, tool]
+    - [header-crc-001c,           0x0001C, 0x00020, header,          system, tool]
+    - [header-crc-003c,           0x0003C, 0x00040, header,          system, tool]
+    - [header-crc-004c,           0x0004C, 0x00050, header,          system, tool]
+    - [header-crc-005c,           0x0005C, 0x00060, header,          system, tool]
+    - [header-crc-00fc,           0x000FC, 0x00100, header,          system, tool]
+    - [fw-config-source,          0x22000, 0x22800, firmware-config, tp]
+    - [normal-ctrlram,            0x22800, 0x26000, ctrlram,         tp,     replace, Normal CtrlRAM]
+    - [mp-ctrlram,                0x26000, 0x28800, ctrlram,         tp,     replace, MP CtrlRAM]
+    - [diff-ctrlram-0,            0x28800, 0x29400, ctrlram,         tp,     replace, DIFF CtrlRAM 0,   cascade]
+    - [diff-ctrlram-1,            0x29400, 0x2A000, ctrlram,         tp,     replace, DIFF CtrlRAM 1,   cascade]
+    - [nf-ctrlram,                0x2A000, 0x2E4B0, ctrlram,         tp,     replace, NF CtrlRAM]
+    - [vn-ctrlram,                0x2E800, 0x2FE60, ctrlram,         tp,     replace, VN CtrlRAM]
+    - [header-copy,               0x30310, 0x30410, header,          system, tool]
+    - [fw-config-backup-copy,     0x3B000, 0x3B800, firmware-config, system, tool,    FW Config]
+
+# ============================================================ FUNCTIONS
+standard-merge:
+  status: supported
+  profile: 0.6.0
+  inputs: {dp: required, tp: required}
+  steps:
+    - [copy, tp, tp-code]
+    - [copy, dp, dp-code]
+  warn-if-uniform: [dp, tp]
+
+ctrlram-replace:
+  status: supported
+  needs: common-fw-version >= 1.0.0
+  single:  {ic-count: 1,   profile: 0.4.0}
+  cascade: {ic-count: 2.., profile: 0.4.0}
+
+customized-merge:
+  status: executable-candidate
+  profile: 0.1.0
+  blocked-by: [legacy-parity-review, support-decision]
+
+# ============================================================ POSTBUILD (Legacy Combiner)
+postbuild:
+  mode: [mode-crc-enable]
+  copy:                                 # [source, destination region, only-in]; source: a file unless "region x"
+    - [normal-ctrlram,   normal-ctrlram]           # a copy runs where its destination region exists
+    - [diffdlm,          diff-ctrlram-0,   cascade]   # "file+offset": the copy starts there in the file
+    - [diffdlm+0x1400,   diff-ctrlram-1,   cascade]
+    - [mp-ctrlram,       mp-ctrlram]
+    - [vn-ctrlram,       vn-ctrlram]
+    - [nf-ctrlram,       nf-ctrlram]
+    - [region fw-config-source, fw-config-backup-copy]  # first bytes, as long as the backup region
+    - [tp+0x000..0x100,  header-copy]              # copied again after the header CRC step
+
+# ============================================================ FIELDS THE APP READS
+fields:                                 # [name, where, length, layout]
+  - [tp-flash-header,  tp+0x000, 0x100, nt51923-normal-tp-flash-header]
+  - [tp-svn,           tp+0x024, 0x4,   tp-svn]
+  - [dpcmi,            0x3E014,  3,     dpcmi]
+  - [dp-version,       0x3E014,  3,     dp.initial-code]
+  - [fwconfig,         marker 004e5654 at 0x3BFFC minus 0xFFC, 0x1000, nt51923-fwconfig-backup-envelope]
+  - [fw-general,       marker 004e5654 at 0x3BFFC minus 0xFFC, 0x29,   firmware-config-general-parameters]
+
+# ============================================================ OUTPUT NAMES
+output-name:
+  ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
+  unknown:         {dp: Dxxxx, tp: Txxxx}

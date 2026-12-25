@@ -69,7 +69,9 @@ internal sealed partial class MainWindowViewModel
 
     private void NotifyCompositionActionRailVisibilityChanged()
     {
-        if (IsSettingsModalOpen && IsOtherBlockingSurfaceOpen && !Navigation.IsExitConfirmationOpen)
+        // The exit and Hex discard questions lie over Settings and leave it open.
+        if (IsSettingsModalOpen && IsOtherBlockingSurfaceOpen && !Navigation.IsExitConfirmationOpen &&
+            !Navigation.IsHexDiscardConfirmation)
         {
             IsSettingsModalOpen = false;
         }
@@ -82,20 +84,25 @@ internal sealed partial class MainWindowViewModel
 
     private void OpenSettings()
     {
-        if (!IsFreeOfBlockingSurface)
-        {
-            return;
-        }
-
-        _deferredState.EnsureSettings(RefreshSettingsState);
-        Settings.SelectSectionCommand.Execute(
+        ShowSettings(() => Settings.SelectSectionCommand.Execute(
             Settings.IsVersionConfirmationOpen || Settings.HasRetentionReview
                 ? SettingsSection.Version
-                : SettingsSection.Preferences);
+                : SettingsSection.Preferences));
+    }
+
+    internal void OpenDiscoveredVersion()
+    {
+        ShowSettings(Settings.SelectDiscoveredVersion);
+    }
+
+    private void ShowSettings(Action selectSection)
+    {
+        if (!IsFreeOfBlockingSurface) { return; }
+
+        _deferredState.EnsureSettings(RefreshSettingsState);
+        selectSection();
         IsSettingsModalOpen = true;
-        RecordDebugActivity(
-            SystemActivityCodes.SettingsOpened,
-            SystemActivityCategory.Navigation,
+        RecordDebugActivity(SystemActivityCodes.SettingsOpened, SystemActivityCategory.Navigation,
             Settings.SelectedSection.ToString());
     }
 

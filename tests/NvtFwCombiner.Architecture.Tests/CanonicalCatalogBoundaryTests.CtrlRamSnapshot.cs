@@ -46,7 +46,10 @@ public sealed partial class CanonicalCatalogBoundaryTests
             Assert.DoesNotContain("File.ReadAllBytes", adapter, StringComparison.Ordinal);
         }
         Assert.Contains("AcceptedSessionExecutionInputs.CreateBindings(", runner, StringComparison.Ordinal);
-        Assert.Contains("IReadOnlyDictionary<string, byte[]> artifacts", runner, StringComparison.Ordinal);
+        Assert.Contains(
+            "byte[] bytes = binding.AcceptedBytes ??",
+            ReadText("src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs"),
+            StringComparison.Ordinal);
         Assert.DoesNotContain("requiredBaseSha256", runner, StringComparison.Ordinal);
         Assert.DoesNotContain("referencePayload.Sha256", runner, StringComparison.Ordinal);
         Assert.DoesNotContain("File.ReadAllBytes", runner, StringComparison.Ordinal);

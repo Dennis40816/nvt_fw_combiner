@@ -32,9 +32,9 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
-        Assert.Equal(expected, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
         Assert.Equal("c7e1e263ac8ca70f83a6f66fa268da4aa9be37c2c822a39d58fa9c153d66abe2", Hash(result.OutputBytes.Span));
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             inputs["tp-a-input"].AsSpan(0x7000, 0x39000).ToArray(),
             result.OutputBytes.Span.Slice(0x7000, 0x39000).ToArray());
         Assert.Equal(
@@ -50,7 +50,7 @@ public sealed partial class AbMergeGoldenRegressionTests
                     mutation.OperationId,
                     mutation.TargetSpaceId,
                     mutation.TargetRange)));
-        Assert.Equal(originalTpB, inputs["tp-b-input"]);
+        GoldenAssert.AssertEqualsGolden(originalTpB, inputs["tp-b-input"]);
     }
 
     /// <summary>
@@ -88,7 +88,7 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
-        Assert.Equal(expected, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
         Assert.Equal("c7e1e263ac8ca70f83a6f66fa268da4aa9be37c2c822a39d58fa9c153d66abe2", Hash(result.OutputBytes.Span));
     }
 
@@ -158,9 +158,9 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
         Assert.Equal(expectedSha256, Hash(pythonReferenceOutput));
-        Assert.Equal(pythonReferenceOutput, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(pythonReferenceOutput, result.OutputBytes.ToArray());
         Assert.Equal(expectedSha256, Hash(result.OutputBytes.Span));
-        Assert.Equal(originalTpB, tpB);
+        GoldenAssert.AssertEqualsGolden(originalTpB, tpB);
     }
 
     /// <summary>Verifies the approved 51950 Combiner command reproduces each owner-approved AB output byte-for-byte.</summary>
@@ -199,7 +199,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             inputs["tp-a-input"],
             inputs["tp-b-input"],
             TestContext.Current.CancellationToken);
-        Assert.Equal(expected, pythonReferenceOutput);
+        GoldenAssert.AssertEqualsGolden(expected, pythonReferenceOutput);
         string repositoryRoot = RepositoryPaths.FindRepositoryRoot();
         string stagingRoot = Path.Combine(Path.GetTempPath(), $"nfc-{caseId}-{Guid.NewGuid():N}");
         ExternalProcessorResult? externalResult = null;
@@ -227,9 +227,8 @@ public sealed partial class AbMergeGoldenRegressionTests
             CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
                 composition.Plan,
                 new CompositionExecutionInput(inputs),
-                async (operation, inputBytes, stagedSources, stagedArtifacts, cancellationToken) =>
+                async (operation, inputBytes, stagedArtifacts, cancellationToken) =>
                 {
-                    Assert.Empty(stagedSources);
                     ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(
                         operation.ExternalProcessorInvocation);
                     externalResult = await processor.TransformAsync(
@@ -249,10 +248,10 @@ public sealed partial class AbMergeGoldenRegressionTests
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
             Assert.Empty(result.Issues);
-            Assert.Equal(expected, result.OutputBytes.ToArray());
-            Assert.Equal(pythonReferenceOutput, result.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(pythonReferenceOutput, result.OutputBytes.ToArray());
             Assert.Equal(ExpectedArtifact(goldenCase).GetProperty("sha256").GetString(), Hash(result.OutputBytes.Span));
-            Assert.Equal(originalTpB, inputs["tp-b-input"]);
+            GoldenAssert.AssertEqualsGolden(originalTpB, inputs["tp-b-input"]);
             AssertPostbuildMpeg2Crc(result.OutputBytes.Span, bTpCodeStart: 0x4A000);
 
             ExternalProcessorResult toolResult = Assert.IsType<ExternalProcessorResult>(externalResult);
@@ -341,9 +340,8 @@ public sealed partial class AbMergeGoldenRegressionTests
                     ["tp-a-input"] = tpA,
                     ["tp-b-input"] = tpB,
                 }),
-                async (operation, inputBytes, stagedSources, stagedArtifacts, cancellationToken) =>
+                async (operation, inputBytes, stagedArtifacts, cancellationToken) =>
                 {
-                    Assert.Empty(stagedSources);
                     ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(
                         operation.ExternalProcessorInvocation);
                     externalResult = await processor.TransformAsync(
@@ -364,9 +362,9 @@ public sealed partial class AbMergeGoldenRegressionTests
             Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
             Assert.Empty(result.Issues);
             Assert.Equal(expectedSha256, Hash(result.OutputBytes.Span));
-            Assert.Equal(pythonReferenceOutput, result.OutputBytes.ToArray());
-            Assert.Equal(originalTpA, tpA);
-            Assert.Equal(originalTpB, tpB);
+            GoldenAssert.AssertEqualsGolden(pythonReferenceOutput, result.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(originalTpA, tpA);
+            GoldenAssert.AssertEqualsGolden(originalTpB, tpB);
             AssertPostbuildMpeg2Crc(result.OutputBytes.Span, bTpCodeStart: 0x8A000);
             ExternalProcessorResult toolResult = Assert.IsType<ExternalProcessorResult>(externalResult);
             Assert.Equal(
@@ -528,7 +526,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         const int CrcOutputOffset = 0x130;
         uint externalCrc = BinaryPrimitives.ReadUInt32LittleEndian(
             output.Slice(bTpCodeStart + CrcOutputOffset, sizeof(uint)));
-        Assert.Equal(
+        GoldenAssert.AssertValueEqualsGolden(
             externalCrc,
             CalculateCrc32Mpeg2(output.Slice(bTpCodeStart + CrcInputOffset, CrcInputLength)));
     }

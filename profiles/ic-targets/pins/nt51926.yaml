@@ -1,0 +1,16 @@
+# Values no fact of the target file can give. scripts/apply_ic_plan_fingerprints.py writes
+# plan-fingerprint (keep it last). Nobody reads this to learn the IC.
+source-content-hash:    # of the original V2 source files, not of the generated documents
+  nt51926-ctrlram-replace-candidate/families/nt51926-ctrlram-replace.json: "3778193d7064d7fcc510a0c2bc33f3f07bd2b4d43cce1712614c247112bba1b6"
+  nt51929-nt51932: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
+plan-fingerprint:
+  route-7-nt51926-15-ctrlram-replace-4-1-ic-37-nt51926-ctrlram-fw141-full-flash-256k: ["68faa18b9a41e56e6ada604518bae9bcf522ec776d53c71a3b7ce5e96509f77b"]
+  route-7-nt51926-15-ctrlram-replace-4-1-ic-34-nt51926-ctrlram-fw141-tp-work-240k: ["93e8f6bf93ad5ed4f43c0b492bcd31ba348f03a826c82f340d33a25beab83ebb"]
+  route-7-nt51926-15-ctrlram-replace-4-1-ic-37-nt51926-ctrlram-fw200-full-flash-256k: ["c7c400abe4e862ad3646a9007d24ae6c419afc7b27ab368747c13275b9508a50"]
+  route-7-nt51926-15-ctrlram-replace-4-1-ic-34-nt51926-ctrlram-fw200-tp-work-240k: ["22febda3cdd5f817b04caf5c7e046454f23741c0b9ccd23c5a4474998541a72e"]
+  route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw141-full-flash-256k: ["2e3422969f384e4cd7ad15bc216e6e686f31ee380afaeabcda440725f3bcba71"]
+  route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw141-tp-work-240k: ["b58bc56066fc644c4de23fdf78a31b74077a33c508de372f4a1c545664c4b342"]
+  route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw200-full-flash-256k: ["898738a876bf3ed0afa674dfe3701f85ee99f17f5be49ef6955aeca2666aa9a1"]
+  route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw200-tp-work-240k: ["a54ded51bf82f48aa704ef0165888c306f3facfa5d7a551299df5accb5ac5faf"]
+  route-7-nt51926-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
+  route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k: ["7317a49f7cfa90971dac60e9cf10ffb285a164b550c4c299c20d243cfa44dfe7"]

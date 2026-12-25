@@ -687,6 +687,9 @@ IC：{0}。模式：{1}。
   <data name="DarkThemeChoiceLabel" xml:space="preserve">
     <value>深色</value>
   </data>
+  <data name="DebugActivitySwitchLabel" xml:space="preserve">
+    <value>Debug</value>
+  </data>
   <data name="DeleteHistoryDetail" xml:space="preserve">
     <value>請核對此報告的日期、類型與 IC，再移除歷史紀錄。</value>
   </data>
@@ -731,13 +734,12 @@ IC：{0}。模式：{1}。
 請檢查外部工具設定檔。
 然後在「系統活動」按「重新整理」。</value>
   </data>
-  <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
-    <value>目前未使用預建目錄。
-請修復應用程式套件。</value>
-  </data>
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
     <value>系統活動無法匯出。
 請按「匯出」並選擇另一個本機資料夾。</value>
+  </data>
+  <data name="UiEventFailedTitle" xml:space="preserve">
+    <value>發生未預期的錯誤</value>
   </data>
   <data name="DiagnosticsExportedLabel" xml:space="preserve">
     <value>系統活動已匯出。</value>
@@ -1444,12 +1446,6 @@ Event Buffer Format 設定已儲存。
   <data name="HistoryExternalProcessorEnvironmentUnavailableResolved" xml:space="preserve">
     <value>外部工具可用性警告已解除。</value>
   </data>
-  <data name="HistoryPrebuiltCatalogUnusedActive" xml:space="preserve">
-    <value>當時未使用預建目錄。</value>
-  </data>
-  <data name="HistoryPrebuiltCatalogUnusedResolved" xml:space="preserve">
-    <value>預建目錄警告已解除。</value>
-  </data>
   <data name="HomeLabel" xml:space="preserve">
     <value>首頁</value>
   </data>
@@ -1610,6 +1606,24 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="InputIssueExtensionRejectedDetail" xml:space="preserve">
     <value>請選擇使用允許副檔名的 BIN。</value>
   </data>
+  <data name="InputIssueFooterNotChecked" xml:space="preserve">
+    <value>無法檢查 INX Footer 值。</value>
+  </data>
+  <data name="InputIssueFooterNotCheckedDetail" xml:space="preserve">
+    <value>請選擇不含 INX Footer 的 BIN，或確認 IC profile 是最新版本。</value>
+  </data>
+  <data name="InputIssueFooterNotCheckedFacts" xml:space="preserve">
+    <value>無法算出此檔案 INX Footer 應有的值。</value>
+  </data>
+  <data name="InputIssueFooterValueMismatch" xml:space="preserve">
+    <value>INX Footer 值與檔案內容不符。</value>
+  </data>
+  <data name="InputIssueFooterValueMismatchDetail" xml:space="preserve">
+    <value>請選擇 INX Footer 正確的 BIN，或不含 INX Footer 的 BIN。</value>
+  </data>
+  <data name="InputIssueFooterValueMismatchFacts" xml:space="preserve">
+    <value>INX Footer（檔案最後 16 位元組）記錄的值，與依前面資料算出的值不同。</value>
+  </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>第一個未通過的來源區段</value>
   </data>
@@ -1713,7 +1727,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>無法讀取所選 BIN。</value>
   </data>
   <data name="InputUnresolved" xml:space="preserve">
-    <value>The current capability has not resolved this input</value>
+    <value>目前還無法判定此輸入。</value>
   </data>
   <data name="InspectionStatusCollapseLabel" xml:space="preserve">
     <value>收合檢查狀態</value>
@@ -2432,6 +2446,9 @@ IC：{0}。
 {0}：輸入「{1}」；已還原為「{2}」。
 請輸入其他名稱。</value>
   </data>
+  <data name="OutputDeliveryRefusedName" xml:space="preserve">
+    <value>「{1}」（{0}）</value>
+  </data>
   <data name="OutputDeliveryParentLabel" xml:space="preserve">
     <value>上層資料夾</value>
   </data>
@@ -2481,9 +2498,6 @@ IC：{0}。
   </data>
   <data name="OutputImpactLabel" xml:space="preserve">
     <value>輸出影響</value>
-  </data>
-  <data name="OutputInputWarnings" xml:space="preserve">
-    <value>Build 前請確認輸入（{0}）。</value>
   </data>
   <data name="OutputLabel" xml:space="preserve">
     <value>輸出</value>
@@ -2689,26 +2703,8 @@ IC：{0}。模式：{1}。
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
     <value>{0} 預期 / {1} 待審查</value>
   </data>
-  <data name="ReportDifferenceAfterBytes" xml:space="preserve">
-    <value>變更後位元組</value>
-  </data>
-  <data name="ReportDifferenceAfterHash" xml:space="preserve">
-    <value>變更後範圍雜湊</value>
-  </data>
-  <data name="ReportDifferenceAfterPreview" xml:space="preserve">
-    <value>變更後預覽，前 {0} 位元組</value>
-  </data>
   <data name="ReportDifferenceApproved" xml:space="preserve">
     <value>設定檔核准的差異</value>
-  </data>
-  <data name="ReportDifferenceBeforeBytes" xml:space="preserve">
-    <value>變更前位元組</value>
-  </data>
-  <data name="ReportDifferenceBeforeHash" xml:space="preserve">
-    <value>變更前範圍雜湊</value>
-  </data>
-  <data name="ReportDifferenceBeforePreview" xml:space="preserve">
-    <value>變更前預覽，前 {0} 位元組</value>
   </data>
   <data name="ReportDifferenceBytesChanged" xml:space="preserve">
     <value>{0} 位元組變更</value>
@@ -3299,9 +3295,6 @@ IC：{0}。模式：{1}。
   <data name="ScriptEmpty" xml:space="preserve">
     <value>尚無全域指令碼。</value>
   </data>
-  <data name="ScriptExecutionDisabled" xml:space="preserve">
-    <value>全域指令碼僅在 Customized Merge Build 執行，每次 Build 都須同意。</value>
-  </data>
   <data name="ScriptExplanation" xml:space="preserve">
     <value>在 Customized Merge 映射完成後依此順序執行，每次 Build 都須同意。</value>
   </data>
@@ -3668,9 +3661,6 @@ IC：{0}。模式：{1}。
   </data>
   <data name="SettingsOverviewSubtitle" xml:space="preserve">
     <value>已安裝版本，以及目前目錄中的編輯可用性。</value>
-  </data>
-  <data name="SettingsOverviewTitle" xml:space="preserve">
-    <value>產品資訊</value>
   </data>
   <data name="SettingsPreferencesNavigationLabel" xml:space="preserve">
     <value>外觀</value>
@@ -4097,6 +4087,9 @@ Runtime 選擇已儲存。
   <data name="VendorOptionsNone" xml:space="preserve">
     <value>無</value>
   </data>
+  <data name="IssueHexReadOnly" xml:space="preserve">
+    <value>唯讀</value>
+  </data>
   <data name="VendorReadOnly" xml:space="preserve">
     <value>此廠商設定無法變更。
 請在「廠商」選擇「無」以略過此選項。</value>
@@ -4142,8 +4135,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionActivationUnavailable" xml:space="preserve">
     <value>無法準備啟用版本。
-版本狀態無法使用或已變更。
-請重新開啟「設定」以確認操作狀態。</value>
+請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionActive" xml:space="preserve">
     <value>使用中</value>
@@ -4180,6 +4172,13 @@ Runtime 選擇已儲存。
   <data name="VersionDeleteInstalled" xml:space="preserve">
     <value>刪除已安裝版本 {0}</value>
   </data>
+  <data name="VersionDeleteLauncherOwner" xml:space="preserve">
+    <value>啟動器仍需要這個版本。
+請透過啟動器重新開啟 NVT FW Combiner。</value>
+  </data>
+  <data name="VersionDeleteLauncherRollbackDetail" xml:space="preserve">
+    <value>刪除後，啟動器將無法回復到版本 {0}。若要保留，請按「取消」。</value>
+  </data>
   <data name="VersionDeleteRollbackDetail" xml:space="preserve">
     <value>版本 {0} 是目前最後正常的回復目標。刪除後，下一次啟用失敗時將無法自動回復到此版本。</value>
   </data>
@@ -4190,9 +4189,8 @@ Runtime 選擇已儲存。
     <value>刪除 {0}？</value>
   </data>
   <data name="VersionDeleteUnavailable" xml:space="preserve">
-    <value>版本無法刪除。
-版本狀態無法使用。
-請重新開啟「設定」以確認操作狀態。</value>
+    <value>無法確認是否已刪除版本。
+請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionDeleted" xml:space="preserve">
     <value>版本 {0} 已刪除。</value>
@@ -4204,9 +4202,8 @@ Runtime 選擇已儲存。
     <value>安裝 {0}？</value>
   </data>
   <data name="VersionInstallUnavailable" xml:space="preserve">
-    <value>版本無法安裝。
-版本狀態無法使用。
-請重新開啟「設定」以確認安裝狀態。</value>
+    <value>無法確認安裝是否完成。
+請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
     <value>已安裝 · 已驗證</value>
@@ -4220,14 +4217,17 @@ Runtime 選擇已儲存。
   <data name="VersionLabel" xml:space="preserve">
     <value>版本</value>
   </data>
+  <data name="VersionManagedElsewhere" xml:space="preserve">
+    <value>由另一份程式管理</value>
+  </data>
   <data name="VersionNeedReview" xml:space="preserve">
     <value> · {0} 個需要復原</value>
   </data>
+  <data name="VersionOpenOtherLauncher" xml:space="preserve">
+    <value>版本設定屬於另一個資料夾的程式。請改開那一份程式；如果它是安裝版，請開它的啟動器。</value>
+  </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>檢查、安裝及切換已驗證的應用程式版本。</value>
-  </data>
-  <data name="VersionPageTitle" xml:space="preserve">
-    <value>版本管理</value>
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>穩定啟動器無法啟動。
@@ -4264,7 +4264,7 @@ Runtime 選擇已儲存。
     <value>正在透過啟動器重新啟動…</value>
   </data>
   <data name="VersionRetentionReminder" xml:space="preserve">
-    <value>已安裝超過 {0} 個正常版本。可在下方逐一刪除非使用中版本，或全部保留。</value>
+    <value>已安裝超過 {0} 個正常版本。請查看下方清單，或全部保留。</value>
   </data>
   <data name="VersionRetentionUnavailable" xml:space="preserve">
     <value>無法清除版本保留提醒。
@@ -4756,9 +4756,6 @@ Runtime 選擇已儲存。
   <data name="DiagnosticCapabilityCatalogUnavailableBuild" xml:space="preserve">
     <value>無法取得功能目錄。
 請在訊息中心的「系統活動」按「重新整理」。</value>
-  </data>
-  <data name="DiagnosticPrebuiltCatalogUnusedBuild" xml:space="preserve">
-    <value>未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。</value>
   </data>
   <data name="DiagnosticCapabilityCatalogLastKnownGoodBuild" xml:space="preserve">
     <value>目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。</value>

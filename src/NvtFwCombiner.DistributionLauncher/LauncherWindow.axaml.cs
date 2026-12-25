@@ -4,7 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+using Nvt.Core.Threading;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
 using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
@@ -47,7 +50,25 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         Closed += Window_Closed;
     }
 
-    private async void Window_Opened(object? sender, EventArgs e)
+    private void Window_Opened(object? sender, EventArgs e)
+    {
+        RunUiEvent(OpenAsync);
+    }
+
+    private void RunUiEvent(Func<Task> action, [CallerMemberName] string handler = "")
+    {
+        var runner = new UiEventRunner(
+            (operation, failure) =>
+            {
+                Trace.TraceError("UI event '{0}' failed: {1}", operation, failure);
+                OutcomeText.Text = $"Unexpected error: {failure.Message}";
+                EditLocationButton.IsEnabled = _recovery is null;
+            },
+            static (_, _) => { }); // The failure is traced before anything that can throw.
+        runner.Run(handler, _ => action());
+    }
+
+    private async Task OpenAsync()
     {
         try
         {
@@ -73,6 +94,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
     private async Task PrepareSetupAsync()
     {
         SetBusy(true, "Checking verified update source…");
+        VerifiedBadge.IsVisible = false;
         ManagedFirstInstallationPlanResult prepared = await _setup!
             .PrepareAsync(_candidateRoot, _lifetime.Token);
         if (_lifetime.IsCancellationRequested)
@@ -80,8 +102,12 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             return;
         }
         _installationPlan = prepared.Plan;
-        PrimaryButton.IsEnabled = prepared.IsReady;
+        PrimaryButton.Content = prepared.IsReady ? "Install" : "Check again";
+        PrimaryButton.IsEnabled = true;
         EditLocationButton.IsEnabled = true;
+        VerifiedBadge.IsVisible = prepared.IsReady;
+        bool locationInUse = prepared.Outcome == ManagedFirstInstallationOutcome.RecoveryRequired;
+        SetupBenefitsPanel.IsVisible = !locationInUse;
         if (prepared.IsReady)
         {
             VersionText.Text = prepared.Plan!.Candidate.Package.Version.ToString();
@@ -91,8 +117,10 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         else
         {
             VersionText.Text = "Unavailable";
-            SourceStatusText.Text = "●  Update source not ready";
-            OutcomeText.Text = Describe(prepared.Outcome);
+            SourceStatusText.Text = locationInUse ? "●  Location in use" : "●  Update source not ready";
+            OutcomeText.Text = locationInUse
+                ? "This location is in use. Choose another location. To finish an earlier setup here, copy this Launcher next to the NvtFwCombiner folder and open it there."
+                : Describe(prepared.Outcome);
         }
     }
 
@@ -101,11 +129,13 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         SetBusy(true, "Checking installation health…");
         ManagedSetupRecoveryDiagnosis diagnosis = await _recovery!
             .DiagnoseAsync(_lifetime.Token);
+        Nvt.Core.Launcher.Activation.VersionManagerStateLoadResult state = await _recovery.StateReader.LoadAsync(_lifetime.Token);
         if (_lifetime.IsCancellationRequested)
         {
             return;
         }
         _recoveryPlan = diagnosis.Plan;
+        RecoveryIntroText.IsVisible = diagnosis.Plan is not null;
         RecoveryStatusText.Text = Describe(diagnosis.Outcome);
         PrimaryButton.Content = diagnosis.Plan?.Action switch
         {
@@ -114,12 +144,20 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             _ => "Check recovery",
         };
         PrimaryButton.IsEnabled = diagnosis.Plan is not null;
-        OutcomeText.Text = diagnosis.Outcome == ManagedSetupRecoveryOutcome.ManualInterventionRequired
-            ? "No automatic action is safe. Contact support with the diagnostic report."
+        OutcomeText.Text = diagnosis.Plan is null && diagnosis.Outcome is
+            ManagedSetupRecoveryOutcome.ManualInterventionRequired or ManagedSetupRecoveryOutcome.HealthUnavailable
+            ? state.Issue == Nvt.Core.Launcher.Activation.VersionManagerStateLoadIssue.Missing
+                ? "Copy this Launcher to a new folder on a local drive, with no NvtFwCombiner folder beside it, and open it there."
+                : "Check that this folder and its drive are available, then open the Launcher again. If the folder was deleted, contact support."
             : string.Empty;
     }
 
-    private async void EditLocation_Click(object? sender, RoutedEventArgs e)
+    private void EditLocation_Click(object? sender, RoutedEventArgs e)
+    {
+        RunUiEvent(EditLocationAsync);
+    }
+
+    private async Task EditLocationAsync()
     {
         try
         {
@@ -133,7 +171,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             {
                 return;
             }
-            _candidateRoot = Path.GetFullPath(selected);
+            _candidateRoot = GetSelectedManagedRoot(selected);
             InstallLocationText.Text = _candidateRoot;
             _installationPlan = null;
             await PrepareSetupAsync();
@@ -143,7 +181,18 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
     }
 
-    private async void Primary_Click(object? sender, RoutedEventArgs e)
+    internal static string GetSelectedManagedRoot(string selected)
+    {
+        return Path.GetFullPath(Path.Combine(
+            selected, ManagedDistributionLauncherHostServices.DefaultManagedRootDirectoryName));
+    }
+
+    private void Primary_Click(object? sender, RoutedEventArgs e)
+    {
+        RunUiEvent(PrimaryAsync);
+    }
+
+    private async Task PrimaryAsync()
     {
         try
         {
@@ -195,8 +244,26 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                     _complete(exitCode);
                     return;
                 }
-                OutcomeText.Text = result.Execution.Outcome.ToString();
-                PrimaryButton.IsEnabled = true;
+                SetBusy(false, "Recovery stopped");
+                OutcomeText.Text = result.Execution.Outcome switch
+                {
+                    ManagedSetupRecoveryExecutionOutcome.LifetimeActive or ManagedSetupRecoveryExecutionOutcome.Busy =>
+                        Describe(ManagedFirstInstallationOutcome.Busy),
+                    ManagedSetupRecoveryExecutionOutcome.PermissionDenied => "Allow access to the installation folder and try again.",
+                    ManagedSetupRecoveryExecutionOutcome.ManualInterventionRequired => "Contact support before trying recovery again.",
+                    ManagedSetupRecoveryExecutionOutcome.Completed or
+                        ManagedSetupRecoveryExecutionOutcome.ConfirmationRequired or
+                        ManagedSetupRecoveryExecutionOutcome.HealthUnavailable or
+                        ManagedSetupRecoveryExecutionOutcome.StateUnavailable or
+                        ManagedSetupRecoveryExecutionOutcome.SourceChanged or
+                        ManagedSetupRecoveryExecutionOutcome.RecoveryRequired or
+                        ManagedSetupRecoveryExecutionOutcome.Cancelled or
+                        _ => "Close Setup and reopen the Launcher to check recovery.",
+                };
+            }
+            else if (_setup is not null)
+            {
+                await PrepareSetupAsync();
             }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
@@ -295,11 +362,11 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             ManagedFirstInstallationOutcome.CandidateUnavailable => "No compatible verified version is available.",
             ManagedFirstInstallationOutcome.SourceChanged => "The verified source changed. Check again before installing.",
             ManagedFirstInstallationOutcome.InvalidDestination => "Choose an empty local install folder.",
-            ManagedFirstInstallationOutcome.PermissionDenied => "The selected folder cannot be written by this user.",
-            ManagedFirstInstallationOutcome.Busy => "Another NVT FW Combiner process is active.",
-            ManagedFirstInstallationOutcome.RecoveryRequired => "The installation needs recovery before continuing.",
+            ManagedFirstInstallationOutcome.PermissionDenied => "Setup cannot write to this folder. Choose another install location.",
+            ManagedFirstInstallationOutcome.Busy => "Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
+            ManagedFirstInstallationOutcome.RecoveryRequired => "Setup could not finish. Close NVT FW Combiner and Setup, then reopen the Launcher for recovery.",
             ManagedFirstInstallationOutcome.InstalledButLaunchFailed => "Installation completed, but the application did not report ready.",
-            ManagedFirstInstallationOutcome.StateUnavailable => "Installation state is temporarily unavailable.",
+            ManagedFirstInstallationOutcome.StateUnavailable => "Installation state is temporarily unavailable. Close Setup and reopen the Launcher.",
             ManagedFirstInstallationOutcome.Cancelled => "The operation was cancelled.",
             _ => throw new InvalidOperationException("Setup returned an undefined outcome."),
         };
@@ -330,8 +397,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             ? result.LaunchFailure is { } failure
                 ? Describe(failure)
                 : Describe(result.Outcome)
-            : "Setup returned an invalid post-install result. " +
-                "Close Setup, then reopen the Launcher to run recovery.";
+            : "Setup returned an invalid post-install result. " + DescribeRecoveryAction(null);
     }
 
     internal void PresentInstallationResult(ManagedFirstInstallationResult result)
@@ -341,14 +407,22 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         if (!HasValidResultShape(result) || result.IsRecoveryOwned)
         {
             _installationPlan = null;
+            SetupBenefitsPanel.IsVisible = false;
             SourceStatusText.Text = "●  Recovery required";
             PrimaryButton.Content = "Recovery required";
             PrimaryButton.IsEnabled = false;
             EditLocationButton.IsEnabled = false;
             return;
         }
-        PrimaryButton.IsEnabled = true;
-        EditLocationButton.IsEnabled = true;
+        bool checkAgain = result.Outcome is ManagedFirstInstallationOutcome.SourceChanged or ManagedFirstInstallationOutcome.SourceUnavailable;
+        SetBusy(false, checkAgain ? "Update source not ready" : "Installation stopped");
+        if (checkAgain)
+        {
+            _installationPlan = null;
+            PrimaryButton.Content = "Check again";
+            VersionText.Text = "Unavailable";
+            VerifiedBadge.IsVisible = false;
+        }
     }
 
     private static bool HasValidResultShape(ManagedFirstInstallationResult result)
@@ -436,10 +510,10 @@ internal sealed partial class LauncherWindow : Window, IDisposable
     private static string DescribeRecoveryAction(int? exitCode)
     {
         return exitCode is null
-            ? "Close Setup, then reopen the Launcher to run recovery; " +
-                "if recovery fails, report this stage."
-            : "Close Setup, then reopen the Launcher to run recovery; " +
-                "if recovery fails, report this stage and exit code.";
+            ? "Close Setup. If the Launcher offers recovery when reopened, run it; " +
+                "otherwise contact support and report this stage."
+            : "Close Setup. If the Launcher offers recovery when reopened, run it; " +
+                "otherwise contact support and report this stage and exit code.";
     }
 
     private static string Describe(ManagedSetupRecoveryOutcome outcome)
@@ -450,7 +524,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             ManagedSetupRecoveryOutcome.Busy => "Another NVT FW Combiner process is active.",
             ManagedSetupRecoveryOutcome.HealthUnavailable => "Installation health could not be checked completely.",
             ManagedSetupRecoveryOutcome.ManualInterventionRequired => "Automatic recovery is not safe for this installation.",
-            ManagedSetupRecoveryOutcome.NoRecoveryNeeded => "The installation is healthy.",
+            ManagedSetupRecoveryOutcome.NoRecoveryNeeded => "The installed files do not match this Launcher. Open NvtFwCombiner.DistributionLauncher.exe in the installed folder.",
             _ => outcome.ToString(),
         };
     }

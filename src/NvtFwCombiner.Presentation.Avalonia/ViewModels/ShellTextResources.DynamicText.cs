@@ -10,6 +10,16 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
+internal readonly record struct MergeCard(string Label, string Description, FirmwareSlotKind Kind)
+{
+    internal string Title => Label + " BIN";
+
+    internal FirmwareSlotViewModel Create(string slotId, string addressSpaceId, bool isOptional)
+    {
+        return new FirmwareSlotViewModel(slotId, Title, Description, Kind, isOptional, addressSpaceId: addressSpaceId);
+    }
+}
+
 internal sealed partial class ShellTextResources
 {
     // Still used by the output layout and report Hex Diff range views.
@@ -166,36 +176,30 @@ internal sealed partial class ShellTextResources
             : Format("IcFamilyTooltip", family.FamilyId, family.Scope);
     }
 
-    public static string GetAbSlotTitle(string role)
-    {
-        return role switch
-        {
-            "dp-ab" => "DP_AB BIN",
-            "ldc" => "LDC BIN",
-            "tp-a" => "TPA BIN",
-            "tp-b" => "TPB BIN",
-            _ => throw new InvalidOperationException($"Unknown AB input role '{role}'."),
-        };
-    }
+    internal MergeCard MergeDpCard => new("DP", MergeDpSlotDescription, FirmwareSlotKind.Dp);
+    internal MergeCard MergeTpCard => new("TP", MergeTpSlotDescription, FirmwareSlotKind.Tp);
+    internal MergeCard MergeLdcCard => new("LDC", MergeLdcSlotDescription, FirmwareSlotKind.Dp);
 
-    public string GetAbSlotDescription(CompiledAuthoringInputBinding input)
+    private const string AbDpLabel = "DP_AB";
+    private const string AbTpALabel = "TPA";
+    private const string AbTpBLabel = "TPB";
+
+    internal MergeCard GetAbCard(CompiledAuthoringInputBinding input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        string size = input.RequiredEndExclusive is { } required ? FormatInputLength(required) : string.Empty;
         return input.Role switch
         {
-            "ldc" => MergeLdcSlotDescription,
-            "dp-ab" => input.RequiredEndExclusive is null
-                ? Get("AbDpSlot")
-                : Format("AbDpSlotSize", size),
-            "tp-a" => input.RequiredEndExclusive is null
-                ? Get("AbTpASlot")
-                : Format("AbTpASlotSize", size),
-            "tp-b" => input.RequiredEndExclusive is null
-                ? Get("AbTpBSlot")
-                : Format("AbTpBSlotSize", size),
+            "ldc" => MergeLdcCard,
+            "dp-ab" => new(AbDpLabel, Description("AbDpSlot", "AbDpSlotSize"), FirmwareSlotKind.Dp),
+            "tp-a" => new(AbTpALabel, Description("AbTpASlot", "AbTpASlotSize"), FirmwareSlotKind.Tp),
+            "tp-b" => new(AbTpBLabel, Description("AbTpBSlot", "AbTpBSlotSize"), FirmwareSlotKind.Tp),
             _ => throw new InvalidOperationException($"Unknown AB input role '{input.Role}'."),
         };
+
+        string Description(string pendingKey, string sizeKey)
+        {
+            return input.RequiredEndExclusive is { } size ? Format(sizeKey, FormatInputLength(size)) : Get(pendingKey);
+        }
     }
 
     public static string GetAbVersionLabel(CompiledInputVersionKind kind)
@@ -249,7 +253,7 @@ internal sealed partial class ShellTextResources
             : blockingCount > 0 ? Get("AbInputBlocked") + Environment.NewLine +
                 Format("AbErrorCount", blockingCount) + selected
             : selectedCount < requiredCount ? Get("AbInputsMissing") + Environment.NewLine +
-                selected + " · " + (requiresDp ? "DP_AB, TPA, TPB" : "TPA, TPB")
+                selected + " · " + (requiresDp ? AbDpLabel + ", " : string.Empty) + AbTpALabel + ", " + AbTpBLabel
             : warningCount > 0 ? Get("AbInputWarnings") + Environment.NewLine +
                 Format("WarningCount", warningCount)
             : Get("AbReady");
@@ -409,7 +413,7 @@ internal sealed partial class ShellTextResources
         string sentence = string.IsNullOrWhiteSpace(value)
             ? fallback
             : value.Trim();
-        return sentence[^1] is '.' or '!' or '?'
+        return sentence[^1] is '.' or '!' or '?' or '。' or '！' or '？'
             ? sentence
             : $"{sentence}.";
     }

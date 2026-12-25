@@ -24,10 +24,11 @@ public sealed partial class AuthoringInputSlotInspectionTests
 
         FirmwareMetadataPlanAuthority exactStandard = resolver.Resolve(
             "NT-HEADLESS",
+            FirmwareInspectionWorkflow.StandardMerge,
             new FirmwareInspectionSnapshotInput(
                 "standard",
                 "dp.bin",
-                StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
+                AddressSpaceId: CompositionAddressSpaceIds.DpInput),
             inputLength: 8,
             standardBatch,
             FirmwareInspectionStatusBatch.Empty);
@@ -36,10 +37,11 @@ public sealed partial class AuthoringInputSlotInspectionTests
 
         FirmwareMetadataPlanAuthority rejectedRetained = resolver.Resolve(
             "NT-HEADLESS",
+            FirmwareInspectionWorkflow.StandardMerge,
             new FirmwareInspectionSnapshotInput(
                 "rejected",
                 "dp.bin",
-                StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput,
+                AddressSpaceId: CompositionAddressSpaceIds.DpInput,
                 ExactCapability: standard),
             inputLength: 8,
             FirmwareInspectionStatusBatch.Empty,
@@ -50,10 +52,11 @@ public sealed partial class AuthoringInputSlotInspectionTests
 
         FirmwareMetadataPlanAuthority exactCtrlRamBase = resolver.Resolve(
             "NT-HEADLESS",
+            FirmwareInspectionWorkflow.CtrlRamReplace,
             new FirmwareInspectionSnapshotInput(
                 "ctrlram-base",
                 "base.bin",
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
             inputLength: 8,
             FirmwareInspectionStatusBatch.Empty,
             ctrlRamBatch);
@@ -65,10 +68,11 @@ public sealed partial class AuthoringInputSlotInspectionTests
 
         FirmwareMetadataPlanAuthority ctrlRamReplacement = resolver.Resolve(
             "NT-HEADLESS",
+            FirmwareInspectionWorkflow.CtrlRamReplace,
             new FirmwareInspectionSnapshotInput(
                 "ctrlram-replacement",
                 "nf.bin",
-                CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"),
+                AddressSpaceId: "replace-ctrlram-nf"),
             inputLength: 8,
             FirmwareInspectionStatusBatch.Empty,
             ctrlRamBatch);
@@ -77,10 +81,11 @@ public sealed partial class AuthoringInputSlotInspectionTests
 
         FirmwareMetadataPlanAuthority ab = resolver.Resolve(
             "NT-HEADLESS",
+            FirmwareInspectionWorkflow.AbMerge,
             new FirmwareInspectionSnapshotInput(
                 "ab",
                 "ab.bin",
-                AbMergeAddressSpaceId: CompositionAddressSpaceIds.DpAbInput),
+                AddressSpaceId: CompositionAddressSpaceIds.DpAbInput),
             inputLength: 8,
             FirmwareInspectionStatusBatch.Empty,
             FirmwareInspectionStatusBatch.Empty);
@@ -89,10 +94,11 @@ public sealed partial class AuthoringInputSlotInspectionTests
 
         FirmwareMetadataPlanAuthority uncompiledCtrlRamBase = resolver.Resolve(
             "NT-HEADLESS",
+            FirmwareInspectionWorkflow.CtrlRamReplace,
             new FirmwareInspectionSnapshotInput(
                 "uncompiled-ctrlram-base",
                 "base.bin",
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
             inputLength: 7,
             FirmwareInspectionStatusBatch.Empty,
             FirmwareInspectionStatusBatch.Empty);
@@ -103,6 +109,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
 
         FirmwareMetadataPlanAuthority generic = resolver.Resolve(
             "NT-HEADLESS",
+            FirmwareInspectionWorkflow.MetadataOnly,
             new FirmwareInspectionSnapshotInput("generic", "base.bin"),
             inputLength: 8,
             FirmwareInspectionStatusBatch.Empty,
@@ -121,6 +128,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         query.Result = new MetadataPlanResolutionResult(null, ambiguity);
         FirmwareMetadataPlanAuthority ambiguous = resolver.Resolve(
             "NT-HEADLESS",
+            FirmwareInspectionWorkflow.MetadataOnly,
             new FirmwareInspectionSnapshotInput("ambiguous", "base.bin"),
             inputLength: 9,
             FirmwareInspectionStatusBatch.Empty,
@@ -146,9 +154,9 @@ public sealed partial class AuthoringInputSlotInspectionTests
             Result = new MetadataPlanResolutionResult(null, issue),
         };
         var resolver = new FirmwareMetadataPlanAuthorityResolver(query, query);
-        FirmwareMetadataPlanAuthority result = resolver.Resolve("NT-HEADLESS",
+        FirmwareMetadataPlanAuthority result = resolver.Resolve("NT-HEADLESS", FirmwareInspectionWorkflow.CtrlRamReplace,
             new FirmwareInspectionSnapshotInput("base", "base.bin",
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase), 262144,
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase), 262144,
             FirmwareInspectionStatusBatch.Empty,
             Batch(CreateCapability(ExperienceIds.CtrlRamReplace)));
         Assert.True(result.IsApplicable);
@@ -163,13 +171,14 @@ public sealed partial class AuthoringInputSlotInspectionTests
     [Fact]
     public void CtrlRamDeclaredDpcmiPlanDoesNotUseGenericMetadata()
     {
-        ResolvedMetadataPlan source = Metadata.FirmwareMetadataInspectorTests.CreateDpcmiPlan(expectedFirstByte: 0xAA);
+        ResolvedMetadataPlan source = Metadata.FirmwareMetadataInspectorTests.CreateDpcmiPlan(expectedFirstByte: 0xAA,
+            modeId: ExperienceIds.CtrlRamReplace, memberId: "NT-HEADLESS");
         ResolvedCapability capability = CreateCapability(ExperienceIds.CtrlRamReplace, metadataPlan: source.Definition);
         var query = new RecordingMetadataQuery(MetadataPlanDefinition.Empty.Resolve(new ResolutionToken("unused")));
         var resolver = new FirmwareMetadataPlanAuthorityResolver(query, query);
-        FirmwareMetadataPlanAuthority result = resolver.Resolve("NT-HEADLESS",
+        FirmwareMetadataPlanAuthority result = resolver.Resolve("NT-HEADLESS", FirmwareInspectionWorkflow.CtrlRamReplace,
             new FirmwareInspectionSnapshotInput("base", "base.bin",
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase), 8,
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase), 8,
             FirmwareInspectionStatusBatch.Empty, Batch(capability));
         Assert.True(result.IsApplicable);
         Assert.Same(capability.MetadataPlan, result.Plan);
@@ -187,7 +196,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
     {
         var query = new RecordingMetadataQuery(MetadataPlanDefinition.Empty.Resolve(new ResolutionToken("standard")));
         var resolver = new FirmwareMetadataPlanAuthorityResolver(query, query);
-        FirmwareMetadataPlanAuthority result = resolver.Resolve("NT-HEADLESS",
+        FirmwareMetadataPlanAuthority result = resolver.Resolve("NT-HEADLESS", FirmwareInspectionWorkflow.MetadataOnly,
             new FirmwareInspectionSnapshotInput("dp", "dp.bin", "tp.bin"), 8,
             FirmwareInspectionStatusBatch.Empty, FirmwareInspectionStatusBatch.Empty);
         Assert.Same(query.Result.MetadataPlan, result.Plan);
@@ -205,7 +214,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         query.DynamicResult = new MetadataPlanResolutionResult(null, issue);
         var resolver = new FirmwareMetadataPlanAuthorityResolver(query, query);
 
-        FirmwareMetadataPlanAuthority result = resolver.Resolve("NT-HEADLESS",
+        FirmwareMetadataPlanAuthority result = resolver.Resolve("NT-HEADLESS", FirmwareInspectionWorkflow.MetadataOnly,
             new FirmwareInspectionSnapshotInput("dp", "dp.bin", "tp.bin"), 8,
             FirmwareInspectionStatusBatch.Empty, FirmwareInspectionStatusBatch.Empty);
 

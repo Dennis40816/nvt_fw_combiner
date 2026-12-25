@@ -36,7 +36,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             Convert.ToHexString(SHA256.HashData(aInput)).ToLowerInvariant());
         byte[] bInput = ShiftNt51929StoredAddresses(aInput, 0x40000);
         byte[] normalizedInput = ShiftNt51929StoredAddresses(bInput, -0x40000);
-        Assert.Equal(aInput, normalizedInput);
+        GoldenAssert.AssertEqualsGolden(aInput, normalizedInput);
 
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile("NT51929", out LegacyCombinerPostbuildProfile? profile));
         var selection = new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]);
@@ -71,15 +71,16 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
             runtimeDeployment: null);
 
-        async Task<ExternalProcessorResult> RunAsync(string name, byte[] input)
+        async Task<ExternalProcessorResult> RunAsync(string name, byte[] source)
         {
+            byte[] input = [.. source];
+            replacement.CopyTo(input, (int)region.Range.Start);
             byte[] before = [.. input];
             File.WriteAllBytes(Path.Combine(evidenceRoot, name + "-input.bin"), input);
             ExternalProcessorResult result = await processor.TransformAsync(new ExternalProcessorRequest(
                 name, profile.ProcessorId, profile.ToolBindingId, input, allowedWrites, selection,
-                [new ExternalProcessorStagedSource(region.Range, replacement)],
                 protocolPlan: plan.ProtocolPlan), CancellationToken.None);
-            Assert.Equal(before, input);
+            GoldenAssert.AssertEqualsGolden(before, input);
             if (result.Succeeded)
             {
                 File.WriteAllBytes(Path.Combine(evidenceRoot, name + "-output.bin"), result.OutputBytes.ToArray());
@@ -141,18 +142,19 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         }, Nt51929EvidenceJsonOptions));
 
         // These establish the experiment's valid control, not the correctness of a B strategy.
+        // The input already holds the replacement, so the byte checks show that the Combiner keeps it.
         Assert.True(a.Succeeded, string.Join("; ", a.Issues.Select(issue => issue.Message)));
         Assert.True(normalized.Succeeded, string.Join("; ", normalized.Issues.Select(issue => issue.Message)));
         Assert.Equal(aInput.Length, a.OutputBytes.Length);
-        Assert.Equal(replacement[0], a.OutputBytes.Span[(int)region.Range.Start]);
-        Assert.Equal(a.OutputBytes.ToArray(), normalized.OutputBytes.ToArray());
+        GoldenAssert.AssertValueEqualsGolden(replacement[0], a.OutputBytes.Span[(int)region.Range.Start]);
+        GoldenAssert.AssertEqualsGolden(a.OutputBytes.ToArray(), normalized.OutputBytes.ToArray());
         if (direct.Succeeded)
         {
             Assert.Equal(bInput.Length, direct.OutputBytes.Length);
-            Assert.Equal(replacement[0], direct.OutputBytes.Span[(int)region.Range.Start]);
+            GoldenAssert.AssertValueEqualsGolden(replacement[0], direct.OutputBytes.Span[(int)region.Range.Start]);
         }
 
-        Assert.Equal(reference[..0x40000], aInput);
+        GoldenAssert.AssertEqualsGolden(reference[..0x40000], aInput);
     }
 
     private static byte[] ShiftNt51929StoredAddresses(byte[] input, int delta)

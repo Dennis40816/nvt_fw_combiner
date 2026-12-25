@@ -1,4 +1,3 @@
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Contracts.Reports;
 using NvtFwCombiner.Domain.Composition;
 
@@ -22,45 +21,28 @@ public sealed partial class CompositionRunService
             if (operation.Kind == CompositionOperationKind.RunExternalProcessor &&
                 operation.ExternalProcessorInvocation is { } invocation)
             {
-                ByteRange[] stagedRanges = [.. invocation.StagedSourceBindings.Select(binding => binding.FirmwareRange)];
-                foreach (ExternalProcessorStagedSourceBinding binding in invocation.StagedSourceBindings)
-                {
-                    yield return new OutputDifferenceExpectation(
-                        binding.FirmwareRange,
-                        OutputDifferenceClassifications.DeclaredReplacement,
-                        true,
-                        operation.OperationId,
-                        $"Accepted: staged replacement source '{binding.SourceSpaceId}' is pasted back by postbuild for {request.CompiledComposition.V2Details.Provenance.Context.MemberId} / {icNumber}.",
-                        FormatDifferenceSectionLabel(binding.SourceSpaceId, operation.Reason),
-                        PostbuildWriteSectionIds.CtrlRamReplacement,
-                        null);
-                }
-
                 foreach (ByteRange allowedWriteRange in invocation.AllowedWriteRanges)
                 {
-                    foreach (ByteRange processorOnlyRange in allowedWriteRange.Subtract(stagedRanges))
+                    foreach (ByteRange processorSegment in SplitRangeByWriteSectionBoundaries(
+                                 allowedWriteRange,
+                                 invocation.AllowedWriteRangeSections))
                     {
-                        foreach (ByteRange processorSegment in SplitRangeByWriteSectionBoundaries(
-                                     processorOnlyRange,
-                                     invocation.AllowedWriteRangeSections))
-                        {
-                            ExternalProcessorWriteRangeSection? section = FindProcessorWriteSection(
-                                invocation,
-                                processorSegment);
-                            string? sectionId = section?.SectionId;
-                            string sectionLabel = FormatProcessorWriteSectionLabel(sectionId);
-                            yield return new OutputDifferenceExpectation(
-                                processorSegment,
-                                OutputDifferenceClassifications.PostbuildCrcHeader,
-                                true,
-                                $"{operation.OperationId}: {invocation.ProcessorId}",
-                                $"Accepted: this range is inside the {request.CompiledComposition.V2Details.Provenance.Context.MemberId} / {icNumber} approved {sectionLabel} postbuild write ranges.",
-                                sectionLabel,
-                                sectionId,
-                                section is not null && section.TryMapRangeToSourceRange(processorSegment, out ByteRange sourceRange)
-                                    ? sourceRange
-                                    : null);
-                        }
+                        ExternalProcessorWriteRangeSection? section = FindProcessorWriteSection(
+                            invocation,
+                            processorSegment);
+                        string? sectionId = section?.SectionId;
+                        string sectionLabel = FormatProcessorWriteSectionLabel(sectionId);
+                        yield return new OutputDifferenceExpectation(
+                            processorSegment,
+                            OutputDifferenceClassifications.PostbuildCrcHeader,
+                            true,
+                            $"{operation.OperationId}: {invocation.ProcessorId}",
+                            $"Accepted: this range is inside the {request.CompiledComposition.V2Details.Provenance.Context.MemberId} / {icNumber} approved {sectionLabel} postbuild write ranges.",
+                            sectionLabel,
+                            sectionId,
+                            section is not null && section.TryMapRangeToSourceRange(processorSegment, out ByteRange sourceRange)
+                                ? sourceRange
+                                : null);
                     }
                 }
 

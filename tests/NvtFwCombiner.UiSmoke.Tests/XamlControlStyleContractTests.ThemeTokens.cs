@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
@@ -11,16 +12,14 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed partial class XamlControlStyleContractTests
 {
     /// <summary>Keeps shared shell visual tokens complete per theme and resolves every migrated resource reference.</summary>
-    [Fact]
+    [AvaloniaFact]
     public void SharedThemeTokensHaveUniqueDefinitionsAndOwnMigratedViews()
     {
-        string application = ReadPresentationFile("App.axaml");
+        IResourceProvider core = Avalonia.Application.Current!.Resources.MergedDictionaries[0];
         string tokens = ReadPresentationFile("Styles/ThemeTokens.axaml");
         Match[] colorDefinitions = ReadThemeTokenDefinitions();
         Match[] shadowDefinitions = ReadThemeShadowTokenDefinitions();
-        Match[] cornerRadiusDefinitions = ReadThemeCornerRadiusTokenDefinitions();
         Match[] spacingDefinitions = ReadThemeSpacingTokenDefinitions();
-        Match[] fontSizeDefinitions = ReadThemeFontSizeTokenDefinitions();
         Match[] fontFamilyDefinitions = ReadThemeFontFamilyTokenDefinitions();
         var visualKeys = colorDefinitions
             .Concat(shadowDefinitions)
@@ -28,9 +27,7 @@ public sealed partial class XamlControlStyleContractTests
             .ToHashSet(StringComparer.Ordinal);
         var definedKeys = colorDefinitions
             .Concat(shadowDefinitions)
-            .Concat(cornerRadiusDefinitions)
             .Concat(spacingDefinitions)
-            .Concat(fontSizeDefinitions)
             .Concat(fontFamilyDefinitions)
             .Select(static definition => definition.Groups["key"].Value)
             .ToHashSet(StringComparer.Ordinal);
@@ -48,14 +45,8 @@ public sealed partial class XamlControlStyleContractTests
                     .ToHashSet(StringComparer.Ordinal),
                 StringComparer.Ordinal);
 
-        Assert.Contains("<Application.Resources>", application, StringComparison.Ordinal);
-        Assert.Contains(
-            "<ResourceInclude Source=\"avares://NvtFwCombiner.Presentation.Avalonia/Styles/ThemeTokens.axaml\" />",
-            application,
-            StringComparison.Ordinal);
         Assert.NotEmpty(colorDefinitions);
         Assert.NotEmpty(shadowDefinitions);
-        Assert.NotEmpty(cornerRadiusDefinitions);
         Assert.Equal(["Dark", "Light"], themeKeys.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(themeKeys["Light"].Order(StringComparer.Ordinal), themeKeys["Dark"].Order(StringComparer.Ordinal));
         Assert.Equal(visualKeys.Order(StringComparer.Ordinal), themeKeys["Light"].Order(StringComparer.Ordinal));
@@ -65,57 +56,16 @@ public sealed partial class XamlControlStyleContractTests
         Assert.All(
             shadowDefinitions.GroupBy(static definition => definition.Groups["key"].Value, StringComparer.Ordinal),
             static definitions => Assert.Equal(2, definitions.Count()));
-        Assert.Equal(9, spacingDefinitions.Length);
-        Assert.Equal(6, fontSizeDefinitions.Length);
-        Assert.Equal(3, fontFamilyDefinitions.Length);
+        Assert.Equal(2, spacingDefinitions.Length);
+        Assert.Equal("NfcOutputLayoutFontFamily", Assert.Single(fontFamilyDefinitions).Groups["key"].Value);
         Assert.Equal(colorDefinitions.Length, tokens.Split("<SolidColorBrush", StringSplitOptions.None).Length - 1);
         Assert.Equal(shadowDefinitions.Length, tokens.Split("<BoxShadows", StringSplitOptions.None).Length - 1);
-        Assert.Equal(cornerRadiusDefinitions.Length, tokens.Split("<CornerRadius", StringSplitOptions.None).Length - 1);
-        Assert.Equal(spacingDefinitions.Length + fontSizeDefinitions.Length, tokens.Split("<x:Double", StringSplitOptions.None).Length - 1);
+        Assert.DoesNotContain("<CornerRadius", tokens, StringComparison.Ordinal);
+        // Settings shares one width in addition to the two NFC workflow spacings.
+        Assert.Contains("<x:Double x:Key=\"NfcSettingsPageMaxWidth\">880</x:Double>", tokens, StringComparison.Ordinal);
+        Assert.Equal(spacingDefinitions.Length + 1, tokens.Split("<x:Double", StringSplitOptions.None).Length - 1);
         Assert.Equal(fontFamilyDefinitions.Length, tokens.Split("<FontFamily", StringSplitOptions.None).Length - 1);
-        Assert.Equal(
-            visualKeys.Count + cornerRadiusDefinitions.Length + spacingDefinitions.Length + fontSizeDefinitions.Length + fontFamilyDefinitions.Length,
-            definedKeys.Count);
-        Assert.Contains(
-            fontFamilyDefinitions,
-            static definition => StringComparer.Ordinal.Equals("NfcUiFontFamily", definition.Groups["key"].Value) &&
-                                 StringComparer.Ordinal.Equals(
-                                     "fonts:Inter#Inter, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC, Segoe UI",
-                                     definition.Groups["value"].Value));
-        Assert.Contains(
-            fontFamilyDefinitions,
-            static definition => StringComparer.Ordinal.Equals("NfcTechnicalFontFamily", definition.Groups["key"].Value) &&
-                                 StringComparer.Ordinal.Equals("Cascadia Mono, Consolas", definition.Groups["value"].Value));
-        foreach ((string key, string value) in new[]
-                 {
-                     ("NfcSpace2", "2"),
-                     ("NfcSpace4", "4"),
-                     ("NfcSpace8", "8"),
-                     ("NfcSpace12", "12"),
-                     ("NfcSpace16", "16"),
-                     ("NfcSpace24", "24"),
-                 })
-        {
-            Assert.Contains(
-                spacingDefinitions,
-                definition => StringComparer.Ordinal.Equals(key, definition.Groups["key"].Value) &&
-                              StringComparer.Ordinal.Equals(value, definition.Groups["value"].Value));
-        }
-        foreach ((string key, string value) in new[]
-                 {
-                     ("NfcFontSize10", "10"),
-                     ("NfcFontSize11", "11"),
-                     ("NfcFontSize12", "12"),
-                     ("NfcFontSize13", "13"),
-                     ("NfcFontSize14", "14"),
-                     ("NfcFontSize16", "16"),
-                 })
-        {
-            Assert.Contains(
-                fontSizeDefinitions,
-                definition => StringComparer.Ordinal.Equals(key, definition.Groups["key"].Value) &&
-                              StringComparer.Ordinal.Equals(value, definition.Groups["value"].Value));
-        }
+        Assert.Equal(visualKeys.Count + spacingDefinitions.Length + fontFamilyDefinitions.Length, definedKeys.Count);
 
         // The drop-down popup tokens mirror Core values and live in their own file next to the theme tokens.
         definedKeys.UnionWith(ResourceKeyRegex().Matches(ReadPresentationFile("Styles/ComboBoxPopupTokens.axaml"))
@@ -163,9 +113,6 @@ public sealed partial class XamlControlStyleContractTests
             string[] colorLiterals = [.. ColorLiteralPattern.Matches(content).Select(static literal => literal.Value)];
 
             Assert.NotEmpty(references);
-            Assert.Empty(references
-                .Select(static reference => reference.Groups["key"].Value)
-                .Except(definedKeys, StringComparer.Ordinal));
             Assert.Empty(colorLiterals);
         }
 
@@ -209,7 +156,12 @@ public sealed partial class XamlControlStyleContractTests
             // The output layout composes these keys from the fill role in C#.
             _ = referencedKeys.Add(key);
         }
-        Assert.Empty(referencedKeys.Except(definedKeys, StringComparer.Ordinal));
+        // Every dynamic reference outside the NFC dictionaries must come from Core in both themes.
+        foreach (string key in referencedKeys.Except(definedKeys, StringComparer.Ordinal))
+        {
+            Assert.True(core.TryGetResource(key, ThemeVariant.Light, out _), key);
+            Assert.True(core.TryGetResource(key, ThemeVariant.Dark, out _), key);
+        }
         Assert.Empty(definedKeys.Except(referencedKeys, StringComparer.Ordinal));
     }
 

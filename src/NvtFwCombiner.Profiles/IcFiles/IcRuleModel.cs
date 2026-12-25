@@ -112,6 +112,7 @@ internal sealed record IcLayout(
     internal FirmwareMapGeometry? Geometry { get; init; }
     internal string? ReadViewId { get; init; }
     internal ImmutableArray<string> AdditionalDeliveryKinds { get; init; }
+    internal ByteRange? AdditionalDeliveryFill { get; init; }
 
     internal IcSourceEnvelope? SourceEnvelope { get; init; }
     internal ImmutableArray<IcSourceCheck> SourceChecks { get; init; } = [];
@@ -282,9 +283,55 @@ internal sealed record IcRulePlan(
     internal bool RequireAddendSource { get; init; }
 }
 
-internal sealed record IcSetting(
-    string Id, string Type, IcFactValue? Default, ImmutableArray<string> Values,
-    long? MinimumLength, long? MaximumLength);
+internal abstract record IcSetting
+{
+    private IcSetting(string id) { Id = id; }
+
+    internal string Id { get; }
+    internal virtual IcFactValue? Default => null;
+    internal abstract bool Accepts(IcFactValue value, SourceMark mark);
+
+    internal sealed record Toggle(string Id, bool DefaultValue) : IcSetting(Id)
+    {
+        internal override IcFactValue Default => IcFactValue.Boolean(DefaultValue);
+        internal override bool Accepts(IcFactValue value, SourceMark mark)
+        {
+            return value.Kind == YamlScalarKind.Boolean;
+        }
+    }
+
+    internal sealed record Choice(string Id, string DefaultValue, ImmutableArray<string> Values) : IcSetting(Id)
+    {
+        internal override IcFactValue Default => IcFactValue.String(DefaultValue);
+        internal override bool Accepts(IcFactValue value, SourceMark mark)
+        {
+            return value.Kind == YamlScalarKind.String && Values.Contains(value.Text, StringComparer.Ordinal);
+        }
+    }
+
+    internal sealed record HexLength(string Id, long MinimumLength, long MaximumLength) : IcSetting(Id)
+    {
+        internal override bool Accepts(IcFactValue value, SourceMark mark)
+        {
+            if (value.Kind != YamlScalarKind.String)
+            {
+                return false;
+            }
+
+            ulong length = IcDocument.Value(HexRangeParser.ParseUnsigned(value.Text, mark));
+            return length >= (ulong)MinimumLength && length <= (ulong)MaximumLength;
+        }
+    }
+
+    internal sealed record FillByte(string Id) : IcSetting(Id)
+    {
+        internal override IcFactValue Default { get; } = IcFactValue.Integer(GeneralMergeOutputInitializer.DefaultFillByte);
+        internal override bool Accepts(IcFactValue value, SourceMark mark)
+        {
+            return value.Kind == YamlScalarKind.Integer && IcRuleSelector.ParseInteger(value) is >= 0 and <= byte.MaxValue;
+        }
+    }
+}
 
 internal sealed record IcMappingPolicy(
     string Input, string Root, ImmutableArray<string> AllowedRegions,

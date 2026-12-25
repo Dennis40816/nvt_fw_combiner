@@ -264,18 +264,18 @@
                     <TextBox x:Name="CtrlRamFirmwareVersionInput" Classes="technicalCenteredInput hexByteInput"
                              FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
                              AutomationProperties.Name="{Binding CtrlRamOptions.Text.CtrlRamFirmwareVersionByteLabel}"
-                             Text="{Binding CtrlRamOptions.CtrlRamFirmwareVersionText, Mode=TwoWay}" />
+                             Text="{Binding CtrlRamOptions.StandardVersionEditor.VersionText, Mode=TwoWay}" />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Spacing="5">
                     <TextBlock Classes="fieldLabel" FontWeight="Medium" Text="{Binding CtrlRamOptions.Text.CtrlRamFirmwareSubVersionByteLabel}" />
                     <TextBox x:Name="CtrlRamFirmwareSubVersionInput" Classes="technicalCenteredInput hexByteInput"
                              FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
                              AutomationProperties.Name="{Binding CtrlRamOptions.Text.CtrlRamFirmwareSubVersionByteLabel}"
-                             Text="{Binding CtrlRamOptions.CtrlRamFirmwareSubVersionText, Mode=TwoWay}" />
+                             Text="{Binding CtrlRamOptions.StandardVersionEditor.SubVersionText, Mode=TwoWay}" />
                   </StackPanel>
                 </Grid>
-                <TextBlock Classes="warningText" IsVisible="{Binding CtrlRamOptions.HasCtrlRamFirmwareVersionValidation}"
-                           Text="{Binding CtrlRamOptions.CtrlRamFirmwareVersionValidationDetail}" TextWrapping="Wrap" />
+                <TextBlock Classes="warningText" IsVisible="{Binding CtrlRamOptions.StandardVersionEditor.HasValidation, FallbackValue=False}"
+                           Text="{Binding CtrlRamOptions.StandardVersionEditor.Validation}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <ItemsControl x:Name="AbCtrlRamVersionEditors" ItemsSource="{Binding CtrlRamOptions.AbCtrlRamVersionEditors}"
@@ -337,7 +337,7 @@
                     <DataTemplate x:DataType="vm:OutputConfirmationWarningRow">
                       <StackPanel Spacing="{DynamicResource NfcSpace2}" Margin="0,0,0,4">
                         <TextBlock FontWeight="Medium" Text="{Binding Role}" />
-                        <TextBlock Foreground="{DynamicResource NfcWarningTextBrush}" Text="{Binding Detail}" TextWrapping="Wrap" />
+                        <TextBlock Foreground="{DynamicResource NfcWarningTextBrush}" Text="{Binding Detail}" TextWrapping="Wrap" ToolTip.Tip="{Binding Code}" />
                       </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>

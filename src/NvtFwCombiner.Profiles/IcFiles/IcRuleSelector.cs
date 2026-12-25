@@ -85,53 +85,29 @@ internal static class IcRuleSelector
         ImmutableDictionary<string, IcFactValue>.Builder active, IcSetting setting, string prefix, SourceMark mark)
     {
         string key = prefix + setting.Id;
-        if (!active.ContainsKey(key) && setting.Default is { } defaultValue)
-        {
-            active.Add(key, defaultValue);
-        }
-
         if (!active.TryGetValue(key, out IcFactValue? value))
         {
-            throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, mark, key));
+            value = setting.Default ?? throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, mark, key));
+            active.Add(key, value);
         }
 
-        bool valid = setting.Type switch
-        {
-            "boolean" => value.Kind == YamlScalarKind.Boolean,
-            "choice" => value.Kind == YamlScalarKind.String && setting.Values.Contains(value.Text, StringComparer.Ordinal),
-            "hex-length" => ValidLength(value, setting, mark),
-            "fill-byte" => value.Kind == YamlScalarKind.Integer && ParseInteger(value) is >= 0 and <= byte.MaxValue,
-            _ => false,
-        };
-        if (!valid)
+        if (!setting.Accepts(value, mark))
         {
             throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, mark, key));
         }
-    }
-
-    private static bool ValidLength(IcFactValue value, IcSetting setting, SourceMark mark)
-    {
-        if (value.Kind != YamlScalarKind.String)
-        {
-            return false;
-        }
-
-        ulong length = Value(HexRangeParser.ParseUnsigned(value.Text, mark));
-        return length >= (ulong)setting.MinimumLength!.Value && length <= (ulong)setting.MaximumLength!.Value;
     }
 
     internal static ImmutableDictionary<string, IcFactValue> RequestDefaults(
         IcRuleCatalog catalog, IcCatalogSelectionDeclaration declaration)
     {
         IcRuleBinding binding = catalog.Ics[declaration.SourcePath].Bindings[declaration.BindingId];
-        return catalog.Rules[binding.RuleId].Plans[declaration.PlanId].Settings
-            .Where(static setting => setting.Type == "fill-byte")
-            .ToImmutableDictionary(static setting => "setting." + setting.Id, static setting => setting.Default!, StringComparer.Ordinal);
+        return catalog.Rules[binding.RuleId].Plans[declaration.PlanId].Settings.OfType<IcSetting.FillByte>()
+            .ToImmutableDictionary(static setting => "setting." + setting.Id, static setting => setting.Default, StringComparer.Ordinal);
     }
 
     internal static IcRulePlan ResolveInitializer(IcRulePlan plan, ImmutableDictionary<string, IcFactValue>.Builder active)
     {
-        return !plan.Settings.Any(static setting => setting.Type == "fill-byte") ? plan
+        return !plan.Settings.Any(static setting => setting is IcSetting.FillByte) ? plan
             : plan is { Traits.IsLogical: true, Initial.Kind: IcInitialKind.Blank }
             ? plan with { Initial = plan.Initial with { Fill = checked((byte)ParseInteger(active["setting.requested-fill-byte"])) } }
             : throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, plan.Mark, "setting.requested-fill-byte"));
@@ -142,24 +118,30 @@ internal static class IcRuleSelector
         IcRuleCatalog catalog, IcPublishedRoute route, IcCatalogSelectionDeclaration declaration,
         ImmutableDictionary<string, IcFactValue> requestFacts)
     {
-        if (requestFacts.Any(pair => !route.RequestFacts.Contains(pair.Key, StringComparer.Ordinal) &&
-            !DeclaresCtrlRamFact(catalog, route, declaration, pair.Key, pair.Value)))
+        ImmutableDictionary<string, IcFactValue> overrides = requestFacts.RemoveRange(route.RequestFacts);
+        IcFactValue? bankOverride = overrides.GetValueOrDefault("setting.banks");
+        // Select drops null facts, which would silently restore the bank default.
+        return bankOverride?.Kind == YamlScalarKind.Null || overrides.Keys.Any(key => !DeclaresCtrlRamFact(catalog, route, declaration, key))
+            ? Reject(ProfileCompilationIssueCodes.SelectionStale)
+            : Select(catalog, route.Publication.Axes.IcId, declaration.BindingId, declaration.Facts.SetItems(requestFacts)) switch
+            {
+                IcFileResult<IcRuleSelection>.Failure { Error: { Code: IcFileErrorCode.InvalidField, Subject: "setting.banks" } }
+                    when bankOverride is not null => Reject(ProfileCompilationIssueCodes.SelectionStale),
+                IcFileResult<IcRuleSelection>.Success success when PublishedSelectionIdentityIssue(catalog, route,
+                    declaration, success.Value, requestFacts) is { } issue => Reject(issue.Code.ToString()),
+                var result => result,
+            };
+
+        IcFileResult<IcRuleSelection>.Failure Reject(string subject)
         {
-            return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
-                new SourceMark(1, 1, declaration.SourcePath), ProfileCompilationIssueCodes.SelectionStale));
+            return new(new IcFileError(IcFileErrorCode.InvalidCompilation, new SourceMark(1, 1, declaration.SourcePath), subject));
         }
-        IcFileResult<IcRuleSelection> result = Select(catalog, route.Publication.Axes.IcId, declaration.BindingId,
-            declaration.Facts.SetItems(requestFacts));
-        return result is IcFileResult<IcRuleSelection>.Success success &&
-            PublishedSelectionIdentityIssue(catalog, route, declaration, success.Value, requestFacts) is { } issue
-            ? new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
-                new SourceMark(1, 1, declaration.SourcePath), issue.Code.ToString())) : result;
     }
 
     private static bool DeclaresCtrlRamFact(IcRuleCatalog catalog, IcPublishedRoute route,
-        IcCatalogSelectionDeclaration declaration, string key, IcFactValue value)
+        IcCatalogSelectionDeclaration declaration, string key)
     {
-        return route.Traits.IsCtrlRam && route.DynamicPublication is not null &&
+        return route.Traits.IsCtrlRam && route.DynamicPublication is IcReferencePublication publication &&
             catalog.Ics.TryGetValue(declaration.SourcePath, out IcFacts? ic) &&
             ic.Bindings.TryGetValue(declaration.BindingId, out IcRuleBinding? binding) &&
             key switch
@@ -169,10 +151,9 @@ internal static class IcRuleSelector
                     .SelectMany(static item => item.When.Conditions)
                     .Any(static condition => condition.FactId == "ic-count" &&
                         condition is WhenCondition<IcFactValue>.EqualTo or WhenCondition<IcFactValue>.AtLeast),
-                "setting.banks" => route.DynamicPublication.CompositeProfileId is { Length: > 0 } &&
-                    catalog.Rules[binding.RuleId].Plans[declaration.PlanId].Settings.Any(setting =>
-                        setting.Id == "banks" && setting.Type == "choice" && value.Kind == YamlScalarKind.String &&
-                        setting.Values.Contains(value.Text, StringComparer.Ordinal)),
+                "setting.banks" => publication.Composite is { Id.Length: > 0 } &&
+                    catalog.Rules[binding.RuleId].Plans[declaration.PlanId].Settings.Any(static setting =>
+                        setting is IcSetting.Choice { Id: "banks" }),
                 _ => false,
             };
     }
@@ -184,7 +165,7 @@ internal static class IcRuleSelector
         IcCatalogIssue? issue = IcCatalogProjector.SelectionIdentityIssue(catalog, route.Publication.Axes, declaration, selection);
         if (issue?.Code != IcCatalogIssueCode.SelectionIdentityMismatch ||
             !route.Traits.IsCtrlRam ||
-            route.DynamicPublication is not { CompositeProfileId: null } ||
+            route.DynamicPublication is not IcReferencePublication { Composite: null } ||
             !selection.Layout.Banks.IsEmpty || requestFacts.Count != 1 || !requestFacts.ContainsKey("ic-count"))
         {
             return issue;

@@ -69,7 +69,7 @@ COMPILED_RULES = tuple(
     (tuple(compile_pattern(pattern) for pattern in patterns), scope)
     for patterns, scope in RULES
 )
-# Owner decision C (2026-12-10): until the NFC 1.3.0 release on 2026-12-18, a
+# Owner decision C (2026-12-10): until NFC 1.3.0 is released (planned 2026-12-18), a
 # pull request runs the mirror for pinned data and mirror checks, including
 # the NT51925 private Golden tests and recipes. Pushes still run it every time.
 # Restore per-PR mirror coverage after that release by setting this to True.

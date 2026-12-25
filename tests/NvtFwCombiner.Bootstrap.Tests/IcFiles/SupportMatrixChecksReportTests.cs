@@ -5,6 +5,7 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -28,6 +29,16 @@ public sealed partial class SupportMatrixChecksReportTests(ITestOutputHelper out
         {
             output.WriteLine($"{kind.Key}={kind.Count()}");
         }
+    }
+
+    /// <summary>A reader can open every file the report names.</summary>
+    [Fact]
+    public void CompositionStepsNameOnlyCommittedSourceFiles()
+    {
+        string root = RepositoryPaths.FindRepositoryRoot();
+        string[] missing = [.. Report.Rows.Select(static row => row.Fields[13]).Where(static path => path.Length > 0)
+            .Distinct(StringComparer.Ordinal).Where(path => !File.Exists(Path.Combine(root, path)))];
+        Assert.Empty(missing);
     }
 
     /// <summary>Rendered row groups preserve every complete selection identity visited by the comparison walk.</summary>
@@ -119,7 +130,7 @@ public sealed partial class SupportMatrixChecksReportTests(ITestOutputHelper out
                 {
                     IcRuleBinding binding = products.Catalog.Ics[selection.File].Bindings[selection.Binding];
                     IcRulePlan rule = products.Catalog.Rules[binding.RuleId].Plans[selection.Plan];
-                    fields[13] = "profiles/ic-files/" + rule.Mark.SourcePath;
+                    fields[13] = SourceFile(rule.Mark.SourcePath);
                     steps = rule.AllSteps;
                     result = new("PASS", true, "IC plan compiled") { Plan = CompilePlan(identity, route, selection) };
                 }
@@ -155,7 +166,7 @@ public sealed partial class SupportMatrixChecksReportTests(ITestOutputHelper out
             if (step is not null)
             {
                 fields[4] += " | when=" + FormatWhen(step.When.Conditions);
-                fields[13] = "profiles/ic-files/" + step.Mark.SourcePath;
+                fields[13] = SourceFile(step.Mark.SourcePath);
             }
             fields[5] = operation.Sequence.ToString(CultureInfo.InvariantCulture);
             // Keep the descriptive source-label suffix after the current primitive name.
@@ -177,6 +188,21 @@ public sealed partial class SupportMatrixChecksReportTests(ITestOutputHelper out
             fields[12] = operation.OverlapPolicy.ToString();
             rows.Add(new(operation.Kind, fields));
         }
+    }
+
+    /// <summary>The committed file a rule or step comes from. A build writes some rule files from a target file.</summary>
+    private static string SourceFile(string? path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        string authored = "profiles/ic-files/" + path;
+        if (File.Exists(Path.Combine(RepositoryPaths.FindRepositoryRoot(), authored)))
+        {
+            return authored;
+        }
+
+        // rules/<workflow>.<family>.yaml is built from that family's target file
+        string family = Path.GetFileNameWithoutExtension(path).Split('.')[^1];
+        return $"profiles/ic-targets/{family}.target.yaml";
     }
 
     private static string SelectionKey(string[] fields)

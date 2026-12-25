@@ -129,51 +129,6 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         Assert.Equal(new ByteRange(0x32A70, 1), Assert.Single(result.ChangedRanges));
     }
 
-    /// <summary>Verifies replacement source bytes are staged for Combiner pasteback without pre-writing the firmware file.</summary>
-    [Fact]
-    public async Task TransformUsesStagedSourceOverridesWithoutPrePaste()
-    {
-        using var workspace = TempWorkspace.Create();
-        string sha256 = workspace.CreateToolExecutable();
-        byte[] firmware = [0x10, 0x20, 0x30, 0x40];
-        bool inspected = false;
-        FakeProcessRunner runner = new(startInfo =>
-        {
-            string firmwarePath = startInfo.Arguments[1];
-            Assert.Equal(firmware, File.ReadAllBytes(firmwarePath));
-
-            string replacementPath = Path.Combine(startInfo.WorkingDirectory, "BIN", "Replacement.bin");
-            Assert.Equal([0xAA, 0xBB], File.ReadAllBytes(replacementPath));
-
-            byte[] output = File.ReadAllBytes(firmwarePath);
-            output[1] = 0xAA;
-            output[2] = 0xBB;
-            File.WriteAllBytes(firmwarePath, output);
-            inspected = true;
-            return new ExternalProcessResult(0, false, string.Empty, string.Empty);
-        });
-        LegacyCombinerPostbuildProfile profile = CreateStagedReplacementProfile();
-        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
-        ExternalProcessorRequest request = new(
-            "run-staged-source",
-            profile.ProcessorId,
-            "legacy-combiner-1.14.0",
-            firmware,
-            [new ByteRange(1, 2)],
-            new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
-            [new ExternalProcessorStagedSource(new ByteRange(1, 2), new byte[] { 0xAA, 0xBB })],
-            protocolPlan: CompileProtocolPlan(
-                profile,
-                new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"])));
-
-        ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
-
-        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
-        Assert.True(inspected);
-        Assert.Equal([0x10, 0xAA, 0xBB, 0x40], result.OutputBytes.ToArray());
-        Assert.Equal(new ByteRange(1, 2), Assert.Single(result.ChangedRanges));
-    }
-
     /// <summary>Verifies source-offset-zero blocks preserve a shorter immutable BIN for Legacy Combiner EOF semantics.</summary>
     [Fact]
     public async Task TransformPreservesShortExactStagedFile()

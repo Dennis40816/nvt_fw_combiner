@@ -51,7 +51,7 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.False(shell.OutputDelivery.IsOpen);
         string outputPath = workspace.PathFor("cleared.bin");
-        await shell.OutputDelivery.ConfirmLooseAsync(outputPath, null, false, false);
+        await shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(outputPath)));
         Assert.False(File.Exists(outputPath));
         Assert.False(shell.RunSession.IsRunInProgress);
     }
@@ -137,7 +137,7 @@ public sealed partial class ShellNavigationSystemTests
         }
         Assert.False(shell.OutputDelivery.IsOpen);
         string outputPath = workspace.PathFor("cleared.bin");
-        await shell.OutputDelivery.ConfirmLooseAsync(outputPath, null, false, false);
+        await shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(outputPath)));
         Assert.False(File.Exists(outputPath));
     }
 

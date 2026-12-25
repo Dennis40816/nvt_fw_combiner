@@ -34,19 +34,19 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         ResolvedCapability capability = new(accepted.Identity, accepted.CapabilityFingerprint, changed,
             accepted.Authoring, accepted.Publication, accepted.Evidence, accepted.MetadataPlan, accepted.ResolutionToken);
         string fingerprint = capability.CompiledComposition.CompilationFingerprint;
-        ActiveSessionSnapshot session = new(original.WorkflowId, original.ResolutionToken, original.AuthoringRevision,
-            original.SelectedRouteId, original.CapabilityFingerprint, original.ExecutionAdmitted, original.SelectedIc,
+        ActiveSessionSnapshot session = new(original.WorkflowId,
+            original.PublicationIdentity with { CompilationFingerprint = fingerprint },
+            original.ExecutionAdmitted, original.SelectedIc,
             original.SelectedIcCount, original.SelectedMapVariant, original.IcChoices, original.IcCountChoices,
             original.Slots, original.DraftState, original.DraftCapabilityFingerprint,
             [new AuthoringDerivedPublication(AuthoringDerivedResultKind.Inspection, "mandatory-dp-inspection", fingerprint)],
-            fingerprint, capability,
+            capability,
             original.InputSlotStatuses.Select(status => status.RebindEquivalentCapability(capability, original.AuthoringRevision)),
             original.InputSelectionReadiness);
         Assert.True(session.HasCurrentInputInspection);
         AbMergeAuthoringExperience authoring = Assert.IsType<AbMergeAuthoringExperience>(host.AbMergeAuthoring);
 
-        CompositionPreRunRefusalException refusal = Assert.Throws<CompositionPreRunRefusalException>(() =>
-            authoring.CompileIntermediateCapability(session, out _));
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(authoring.CompileIntermediateCapability(session).Refusal);
 
         Assert.Equal("ab-merge.intermediate.dp-required", Assert.Single(refusal.Issues).Code);
     }

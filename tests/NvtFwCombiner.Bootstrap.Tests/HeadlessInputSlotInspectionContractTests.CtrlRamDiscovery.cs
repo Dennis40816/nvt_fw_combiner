@@ -30,12 +30,12 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         FirmwareInspectionSnapshot inspection = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 _host.Canonical,
-                "NT51950",
+                "NT51950", FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new FirmwareInspectionSnapshotInput(
                     "base",
                     "base.bin",
                     CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => unreadable ? null : baseBytes)).Inspection;
 
         Assert.Equal(expected, inspection.CtrlRamBaseDiscoveryReadiness);

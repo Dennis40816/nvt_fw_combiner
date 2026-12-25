@@ -149,7 +149,6 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
         string nfPath = workspace.Write("NF_Ctrlram.bin", nfBytes);
         var processor = new InspectingProcessor(request =>
         {
-            Assert.Empty(request.StagedSources);
             AssertMappedBytes(request, nfBytes, 0x0000, 0x16800, 0x0010);
             AssertMappedBytes(request, nfBytes, 0x0FD0, 0x16810, 0x0FC0);
             AssertMappedBytes(request, nfBytes, 0x0000, 0x1F800, 0x0010);
@@ -173,7 +172,7 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
             externalProcessor: processor,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
     }
 
     /// <summary>A zero chip count is warning-only when the selected route does not consume IC Count.</summary>
@@ -205,9 +204,9 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
             externalProcessor: processor,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(1, processor.CallCount);
-        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement issue = Assert.Single(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
@@ -247,7 +246,7 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
 
         Assert.Null(snapshot);
         Assert.Equal(0, processor.CallCount);
-        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
         CompositionIssue issue = Assert.Single(issues);
         Assert.Equal(CompositionPlanningIssueCodes.ReplaceCtrlRamIcNumberMismatch, issue.Code);
         Assert.Contains("Selected Number is 1 IC", issue.Message, StringComparison.Ordinal);
@@ -290,7 +289,7 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
         int firmwareStart,
         int length)
     {
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             sourceBytes[sourceOffset..(sourceOffset + length)],
             request.InputBytes.Slice(firmwareStart, length).ToArray());
     }

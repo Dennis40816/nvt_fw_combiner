@@ -19,7 +19,7 @@
     <Style Selector="Button.launcher-primary">
       <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Foreground" Value="{DynamicResource Nvt.Button.PrimaryLabelBrush}" />
     </Style>
     <Style Selector="Button.launcher-icon">
       <Setter Property="Width" Value="34" />

@@ -17,10 +17,10 @@ public sealed partial class CompositionRunServiceTests
 
         Assert.False(progress.IsAttached);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             CreateRequest(), build: false,
             progress,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -44,11 +44,11 @@ public sealed partial class CompositionRunServiceTests
         CompositionRunService service = CreateService(out FakeOutputWriter writer);
         var progress = new CompositionRunProgressFeed();
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             CreateRequest(),
             build: true,
             progress,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -83,10 +83,10 @@ public sealed partial class CompositionRunServiceTests
             processor);
         var progress = new CompositionRunProgressFeed();
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             CreateMultipleExternalProcessorRequest(), build: false,
             progress,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -112,10 +112,10 @@ public sealed partial class CompositionRunServiceTests
             new FakeClock([FirstTimestamp, SecondTimestamp]));
         var progress = new CompositionRunProgressFeed();
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             CreateRequest(), build: false,
             progress,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -174,11 +174,11 @@ public sealed partial class CompositionRunServiceTests
             processor);
         var progress = new CompositionRunProgressFeed();
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             CreateFirmwareConfigBackupValidationRequest(),
             build: true,
             progress,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
         List<CompositionRunProgressSnapshot> snapshots = await ReadProgressAsync(progress);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -322,7 +322,7 @@ public sealed partial class CompositionRunServiceTests
 
     private sealed class ThrowingOutputWriter : ICompositionOutputWriter
     {
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName,
             ReadOnlyMemory<byte> outputBytes,
             CancellationToken cancellationToken)

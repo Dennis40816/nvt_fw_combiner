@@ -95,7 +95,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.Equal("NT51929", definition.Identity.IcId);
         Assert.Equal("nt51929-standard-merge-256k", definition.Identity.MapVariant);
         Assert.Equal(
-            "2963f9f86fa3f4b227b5af4034992e98408ffb2c2178141d4f9fb6e87b6c2a41",
+            "edf9efe434469e39f52020c9825cb54886467bb7945908089ad9c47d7e1125bd",
             definition.CapabilityFingerprint);
         Assert.NotEqual(
             definition.CapabilityFingerprint,
@@ -391,11 +391,11 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         FirmwareInspectionSnapshot inspection = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 host.Canonical,
-                icId,
+                icId, FirmwareInspectionWorkflow.StandardMerge,
                 [new FirmwareInspectionSnapshotInput(
                     "standard-dp",
                     dpPath,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
             .Inspection;
 
         Assert.Equal("030A", Assert.IsType<DpVersionMetadata>(inspection.DpVersion).VersionToken);
@@ -429,11 +429,11 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         FirmwareInspectionSnapshot inspection = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 host.Canonical,
-                "NT51929",
+                "NT51929", FirmwareInspectionWorkflow.StandardMerge,
                 [new FirmwareInspectionSnapshotInput(
                     "standard-dp",
                     dpPath,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
             .Inspection;
 
         Assert.Null(inspection.DpVersion);

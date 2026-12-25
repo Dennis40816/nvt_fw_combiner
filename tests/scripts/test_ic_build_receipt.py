@@ -28,6 +28,8 @@ class BuildReceiptTests(unittest.TestCase):
         self.root = Path(self.workspace.name) / "tree"
         self.output = Path(self.workspace.name) / "generated/receipt.json"
         shutil.copytree(REPOSITORY / "profiles/ic-files", self.root)
+        self.targets = Path(self.workspace.name) / "ic-targets"
+        shutil.copytree(REPOSITORY / "profiles/ic-targets", self.targets)
 
     def generate(self):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -55,19 +57,35 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(1, lf["SchemaVersion"])
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 
-    def test_expansion_preserves_every_embedded_path_and_byte(self):
-        # Expanded UTF-8/LF tree including the lock, schemas, customizations and vendor options,
-        # minus item 44 General Replace, with the item 46 rename, item 45 Standard Merge FF fill, and the NT51951 256 KiB route removed (item 92).
+    def test_the_built_tree_keeps_its_digest(self):
+        # The one pin of the shipped IC data: it moves only with an intended data or expansion change.
+        from scripts import ic_targets
+
         embedded = Path(self.workspace.name) / "embedded"
-        build_receipt.generate(self.root, self.output, embedded)
-        files = sorted((p.relative_to(embedded).as_posix(), p.read_bytes())
-                       for p in embedded.rglob("*") if p.is_file())
-        payload = b"".join(name.encode() + b"\0" + raw + b"\0" for name, raw in files)
-        self.assertEqual("b624a1305fa9b52eaaf6548ef89e08029a68f16b344c0236d23be404308b9e2a",
-                         hashlib.sha256(payload).hexdigest())
+        receipt = build_receipt.generate(self.root, self.output, embedded)
+        built = {entry["Path"]: entry["RawSha256"] for entry in receipt["Files"]}
+        with_targets = sorted(ic_targets.built_documents(self.root, self.targets))
+        self.assertEqual("21257026f0f4f3c5b5af31fe3f9a8c8b4f0871e3d8c2fe86e3a5bb7e633afff1",
+                         receipt["TreeDigest"],
+                         "documents built from profiles/ic-targets are now:\n"
+                         + "\n".join(f"  {built[path]}  {path}" for path in with_targets))
+        # Schemas are copied, not locked, so the tree digest does not cover them. They have their own pin,
+        # over the files found in the folder, so an added or removed schema moves it too.
+        schemas = sorted(path.relative_to(self.root).as_posix()
+                         for path in (self.root / "schema").rglob("*") if path.is_file())
+        hashes = {schema: hashlib.sha256((self.root / schema).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+                  for schema in schemas}
+        rows = "".join(f"{schema} {hashes[schema]}\n" for schema in schemas)
+        self.assertEqual("164afedb4f0756f82258a1f923ae8e3505cbc3efa543a69b8385c6860589b286",
+                         hashlib.sha256(rows.encode("utf-8")).hexdigest(),
+                         "schema files are now:\n" + "\n".join(f"  {hashes[schema]}  {schema}" for schema in schemas))
+        for schema in schemas:
+            with self.subTest(schema=schema):
+                self.assertEqual((self.root / schema).read_bytes().replace(b"\r\n", b"\n"),
+                                 (embedded / schema).read_bytes())
 
     def test_unknown_source_loader_version_stops_before_embedding(self):
-        path = self.root / "ic/nt51929.yaml"
+        path = self.root / "ic/nt51917.yaml"
         path.write_bytes(path.read_bytes().replace(b"loader-version: 2", b"loader-version: 3"))
         with self.assertRaisesRegex(build_receipt.ic_files.FormatError,
                                     "unsupported IC source loader version"):
@@ -208,17 +226,22 @@ class BuildReceiptTests(unittest.TestCase):
             self.generate()
 
     def test_unit_digests_use_the_existing_h3_owner(self):
-        receipt = self.generate()
-        entries = self.lock()
+        embedded = Path(self.workspace.name) / "embedded"
+        receipt = build_receipt.generate(self.root, self.output, embedded)
+        entries = build_receipt.ic_files.YamlDocument(
+            "ic-files.lock.yaml", (embedded / "ic-files.lock.yaml").read_bytes()).root.plain()
         sources = {entry["path"]: SimpleNamespace(uses=entry["uses"]) for entry in entries}
         hashes = {entry["path"]: entry["sha256"] for entry in entries}
         version = json.loads((REPOSITORY / "scripts/ic_files_refs.json").read_text(encoding="utf-8"))["loaderSemanticVersion"]
-        for path in self.root.joinpath("ic").glob("*.yaml"):
-            relative = path.relative_to(self.root).as_posix()
+        identities = []
+        for path in embedded.joinpath("ic").glob("*.yaml"):
+            relative = path.relative_to(embedded).as_posix()
             ids = build_receipt.ic_files.YamlDocument(relative, path.read_bytes()).root.plain()["ic"]
             digest = build_receipt.ic_files.ic_unit_sha256(relative, sources, hashes, version)
             for identity in ids:
                 self.assertEqual(digest, receipt["UnitHashes"][identity])
+            identities.extend(ids)
+        self.assertEqual(sorted(receipt["UnitHashes"]), sorted(identities))
 
     def test_receipt_lengths_and_raw_hashes_match_actual_canonical_embedded_files(self):
         embedded = Path(self.workspace.name) / "embedded"
@@ -232,12 +255,20 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(sorted(entry["Path"] for entry in receipt["Files"]),
                          [entry["Path"] for entry in receipt["Files"]])
 
-    def test_check_compares_two_generations_and_all_existing_build_products(self):
+    def test_check_compares_one_generation_with_all_existing_build_products(self):
         version = self.output.with_suffix(".g.cs")
         embedded = Path(self.workspace.name) / "embedded"
         build_receipt.generate(self.root, self.output, embedded)
         build_receipt.write_loader_version(version)
-        build_receipt.check(self.root, self.output, version, embedded)
+        with mock.patch.object(build_receipt, "generate", wraps=build_receipt.generate) as generate:
+            build_receipt.check(self.root, self.output, version, embedded)
+        self.assertEqual(1, generate.call_count)
+
+    def test_check_generates_twice_when_it_lacks_an_existing_output(self):
+        self.generate()
+        with mock.patch.object(build_receipt, "generate", wraps=build_receipt.generate) as generate:
+            build_receipt.check(self.root, self.output, None)
+        self.assertEqual(2, generate.call_count)
 
     def test_check_refuses_changed_receipt_without_rewriting_it(self):
         self.generate()
@@ -276,6 +307,32 @@ class BuildReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Stale generated IC resource"):
             build_receipt.generate(self.root, self.output, embedded)
         self.assertEqual(b"preserved", extra.read_bytes())
+
+    def test_documents_of_the_target_files_are_built_and_the_authored_tree_is_not_rewritten(self):
+        authored = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
+        embedded = Path(self.workspace.name) / "embedded"
+
+        receipt = build_receipt.generate(self.root, self.output, embedded)
+
+        self.assertEqual(authored, {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()})
+        self.assertIn("ic/nt51929.yaml", [entry["Path"] for entry in receipt["Files"]])
+        self.assertIn("NT51932", receipt["UnitHashes"])
+
+    def test_a_missing_target_folder_is_refused_by_name(self):
+        shutil.rmtree(self.targets)
+
+        with self.assertRaisesRegex(ValueError, "Missing IC target folder: .*ic-targets"):
+            self.generate()
+        self.assertFalse(self.output.exists())
+
+    def test_a_hand_written_copy_of_a_built_document_is_refused(self):
+        name = "definitions/field-common-fw-version-from-nt51929-fwconfig-envelope.yaml"
+        embedded = Path(self.workspace.name) / "embedded"
+        build_receipt.generate(self.root, self.output, embedded)
+        shutil.copyfile(embedded / name, self.root / name)
+
+        with self.assertRaisesRegex(ValueError, f"{name} is built from"):
+            self.generate()
 
     def test_empty_source_tree_fails_closed(self):
         shutil.rmtree(self.root)

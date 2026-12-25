@@ -129,7 +129,7 @@ internal sealed partial class CtrlRamAuthoringExperience
                 started.Snapshot!.AuthoringRevision,
                 inputBytes,
                 selectedPaths,
-                selectedPaths.Keys, pair: null, baseInspection);
+                selectedPaths.Keys, pair: null, space => baseInspection?.FooterFor(space));
         AuthoringSessionTransitionResult completed =
             session.TryCompleteSlotFileInspectionBatch(
                 catalog,

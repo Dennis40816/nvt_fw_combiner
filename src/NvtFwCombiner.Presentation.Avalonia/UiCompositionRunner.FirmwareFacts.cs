@@ -26,8 +26,16 @@ internal static partial class UiCompositionRunner
             : facts;
     }
 
-    // Q304: every declared INX footer field of a Base is shown, as stored.
-    private static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
+    /// <summary>Appends the footer found in one Merge input, whatever the output footer choice is.</summary>
+    internal static IReadOnlyList<FirmwareSlotFactViewModel> WithInputFooterFacts(
+        IReadOnlyList<FirmwareSlotFactViewModel> facts, FirmwareInspectionSnapshot inspection, ShellTextResources text)
+    {
+        return inspection.InputSlotStatus?.Inspection is { FooterFields: { } footer, ReferenceFooter: { } recognized }
+            ? [.. facts, .. CreateFooterFacts(footer, recognized.Algorithm, text)] : facts;
+    }
+
+    // Q304: every declared INX footer field of an input is shown, as stored.
+    internal static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
     {
         bool unsupported = footer.State == VendorFooterParseState.NotSupported;
         return

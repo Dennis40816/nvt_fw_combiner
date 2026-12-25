@@ -144,7 +144,7 @@ public sealed class UnreadableInputBatchTests
         Assert.Equal(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
         Assert.Equal(InputArtifactInspectionIssueCodes.SourceUnreadable, status.InspectionIssueCode);
         Assert.Null(status.FileStamp);
-        Assert.Null(status.AcceptedBytes);
+        Assert.True(status.AcceptedBytes is null);
         WorkflowInspectionLifecycle inspection = ctrlRam ? shell.Replace.Inspection : shell.Merge.Inspection;
         Assert.Equal(WorkflowInspectionAttemptState.Failed, inspection.State);
         Assert.True(inspection.Loading.CanRetry);

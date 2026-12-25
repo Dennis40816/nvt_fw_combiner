@@ -92,8 +92,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssue primaryIssue = new("input.primary", "Primary range.", "check", CompositionIssueSeverity.Warning);
         InputDiagnosticEvidence primaryEvidence = new(space, null, null, new ByteRange(0, 2), 0xAA);
         InputDiagnosticEvidence secondaryEvidence = new(space, null, null, new ByteRange(2, 2), 0xBB);
-        CompiledInputArtifactInspectionResult local = new(space, "local-slot", 6, Hash, 6, [6], new ByteRange(0, 6), Hash,
-            null, CompiledInputArtifactInspectionSeverity.Warning, "input.primary", false, CompiledInputArtifactInspectionNextAction.None)
+        CompiledInputArtifactInspectionResult local = new(space, "local-slot", 6, Hash, 6, [6], new ByteRange(0, 6), Hash, null)
         {
             IssueOperationId = "check",
             DiagnosticEvidence = primaryEvidence,
@@ -104,19 +103,18 @@ public sealed partial class CompositionIssueSnapshotTests
                     CompiledInputArtifactInspectionNextAction.None, secondaryEvidence,
                     new("input.secondary", "Secondary range.", "secondary", CompositionIssueSeverity.Warning))],
         };
+        local = local with { PrimaryFinding = local.Findings[0] };
         CompositionIssue error = new("input.primary", "Primary range.", "check");
         CompiledInputArtifactInspectionResult secondLocal = local with
         {
-            Severity = CompiledInputArtifactInspectionSeverity.Blocking,
-            BlocksBuild = true,
             AdmissionIssue = error,
             Findings = [local.Findings[0] with { Severity = CompositionIssueSeverity.Error, Issue = error }, local.Findings[1],
                 new(new("local-slot", space, "input.tail", new ByteRange(4, 2), space), CompositionIssueSeverity.Warning,
                     CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes, null)],
         };
+        secondLocal = secondLocal with { PrimaryFinding = secondLocal.Findings[0] };
         CompiledInputArtifactInspectionResult outer = new("outer-reference", "base", 12, Hash, 12, [12], new ByteRange(0, 12), Hash,
-            null, CompiledInputArtifactInspectionSeverity.Valid, InputArtifactInspectionIssueCodes.Ready, false,
-            CompiledInputArtifactInspectionNextAction.None);
+            null);
         CompiledInputArtifactInspectionResult first = CompiledReferenceBankInspection.ProjectFinding(firstBank, local, outer, 12);
         CompiledInputArtifactInspectionResult projected = CompiledReferenceBankInspection.ProjectFinding(secondBank, secondLocal, first, 12);
         AuthoringInputSlotStatus slot = new(capability.Identity, capability.ResolutionToken, Identity.Revision, Hash, Hash,
@@ -211,8 +209,9 @@ public sealed partial class CompositionIssueSnapshotTests
         CapabilityRouteIdentity route = capability.Identity;
         AuthoringSlotState[] slots = [.. capability.CompiledComposition.V2Details.InputContract.Slots.Select(static requirement =>
             new AuthoringSlotState(requirement.SlotId, null, null, AuthoringSlotLifecycle.Empty, null))];
-        ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, revision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        ActiveSessionSnapshot session = new(route.WorkflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, null, capability.ResolutionToken, revision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant], slots, null, null, []);
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(capability, session, null);
         // Published write facts isolate the issue join, as in CompositionIssueCoordinateTests.

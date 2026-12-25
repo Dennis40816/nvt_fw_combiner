@@ -2,8 +2,9 @@
 
 The accepted target contract is
 [composition-profile-v2](../contracts/composition-profile-v2.md), paired with the canonical
-[firmware-family-v1](../contracts/firmware-family-v1.md) physical map. Current
-production routes load trust-anchored V2 bundles. The
+[firmware-family-v1](../contracts/firmware-family-v1.md) physical map. Built-in
+profiles are the embedded IC files bound to the release by
+[ADR 0088](../adr/0088-embedded-ic-file-receipt.md). The
 [composition-profile-v1](../contracts/composition-profile-v1.md) contract is
 retained as historical migration evidence only and cannot own a new production
 route.

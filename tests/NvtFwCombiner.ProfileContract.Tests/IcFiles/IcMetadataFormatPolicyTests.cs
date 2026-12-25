@@ -53,7 +53,7 @@ public sealed class IcMetadataFormatPolicyTests
     {
         IcFileSource source = Assert.Single(IcFileTreeLoaderTests.Snapshot(),
             static source => source.Path == "definitions/field-nt51950-partial-family-ab-event-buffer.yaml");
-        YamlMapping declaration = (YamlMapping)IcDocument.WithSource(IcFileAssertions.Success(RestrictedYamlReader.Read(source.Text)), source.Path);
+        YamlMapping declaration = (YamlMapping)IcFileAssertions.Success(RestrictedYamlReader.Read(source.Text, source.Path));
         YamlNode policy = Assert.Single(IcDocument.Items(declaration, "format-policy"));
 
         FirmwareAbFormatPolicy projected = IcFileAssertions.Success(IcMetadataProjector.ProjectFormatPolicy(policy));

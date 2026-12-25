@@ -40,7 +40,7 @@ public sealed partial class ShellNavigationSystemTests
             .Where(static slot => slot.HasFile && slot.SlotId != CompositionSlotIds.ReplaceBase)
             .ToDictionary(static slot => slot.SlotId, static slot => Assert.IsType<string>(slot.FilePath));
         Assert.NotEmpty(selectedInputs);
-        Task<bool> preparing = viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted);
+        Task<bool> preparing = PrepareCtrlRamSuccessorAsync(viewModel);
         try
         {
             Assert.Same(accepted, await naming.Entered.Task.WaitAsync(TestContext.Current.CancellationToken));
@@ -66,7 +66,7 @@ public sealed partial class ShellNavigationSystemTests
         }
         Assert.False(await preparing.WaitAsync(TestContext.Current.CancellationToken));
         Assert.False(viewModel.OutputDelivery.IsOpen);
-        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(baseBytes, File.ReadAllBytes(basePath));
         Assert.All(selectedInputs.Values, static path => Assert.True(File.Exists(path)));
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -78,11 +78,9 @@ public sealed partial class ShellNavigationSystemTests
         ActiveSessionSnapshot current = Assert.IsType<ActiveSessionSnapshot>(rebound.AcceptedSession);
         Assert.NotSame(accepted, current);
         Assert.True(rebound.IsPublicationCurrent);
-        Assert.False(await viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted));
-        Assert.False(viewModel.OutputDelivery.IsOpen);
-        Assert.True(await viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: current));
+        Assert.True(await PrepareCtrlRamSuccessorAsync(viewModel));
         Assert.True(viewModel.OutputDelivery.IsOpen);
-        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(baseBytes, File.ReadAllBytes(basePath));
     }
 
     private static async Task RestoreCtrlRamInputsAsync(

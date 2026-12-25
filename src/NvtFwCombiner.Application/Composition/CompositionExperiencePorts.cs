@@ -287,6 +287,10 @@ public sealed record GeneralAuthoringSessionPreparation(
     /// <summary>True only when one exact accepted session is available.</summary>
     public bool Succeeded => AcceptedSession is not null && Issues.Count == 0;
 
+    /// <summary>The recognized footer of each selected file by mapping, for display only.</summary>
+    public IReadOnlyDictionary<string, (VendorFooterParseResult Fields, string Algorithm)> InputFooters { get; init; } =
+        new Dictionary<string, (VendorFooterParseResult Fields, string Algorithm)>();
+
     /// <summary>Projects one mapping-scoped issue without exposing Domain policy to Presentation.</summary>
     public GeneralSelectedFileInspectionIssue? GetSelectedFileIssue(string definitionId)
     {
@@ -320,6 +324,7 @@ public interface IFirmwareInspection
     /// <summary>Inspects every distinct path once and reports content-authoritative stability.</summary>
     ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
         string icId,
+        FirmwareInspectionWorkflow workflow,
         IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress = null);
@@ -335,12 +340,12 @@ public interface IFirmwareInspection
 public interface ICompositionOutputNaming
 {
     /// <summary>Captures current accepted output and format facts without reopening input files.</summary>
-    ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+    ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
         ActiveSessionSnapshot acceptedSession, CancellationToken cancellationToken,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null);
 
     /// <summary>Prepares confirmation using the exact published output and authoring issues without reevaluating their owners.</summary>
-    ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+    ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
         ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
         CompositionIssueSnapshot issues, CancellationToken cancellationToken);
 
@@ -358,7 +363,7 @@ public interface ICompositionOutputNaming
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null);
 
     /// <summary>Resolves one editable bundle default from the same accepted output-name facts and UTC instant.</summary>
-    CompositionOutputBundleProposal ResolveAcceptedBundleProposal(
+    (CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal) ResolveAcceptedBundleProposal(
         ActiveSessionSnapshot acceptedSession,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null);
 
@@ -380,7 +385,7 @@ public interface ICompositionOutputNaming
 public interface ICompositionExecution
 {
     /// <summary>Executes any accepted workflow through the single shared Application operation.</summary>
-    ValueTask<CompositionRunResult> ExecuteAsync(
+    ValueTask<CompositionRunOutcome> ExecuteAsync(
         AcceptedCompositionExecutionRequest request,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken);

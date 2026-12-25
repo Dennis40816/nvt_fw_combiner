@@ -14,6 +14,11 @@ internal static partial class BuiltInTpFlashMapCatalog
     internal static IcFileResult<Catalog> Project(IcBuiltInFirmwareSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        return IcDocument.Bind(() => ProjectMaps(source), static error => new IcFileResult<Catalog>.Failure(error));
+    }
+
+    private static IcFileResult<Catalog> ProjectMaps(IcBuiltInFirmwareSource source)
+    {
         IcRuleCatalog catalog = source.Catalog.Require();
         IReadOnlyList<LegacyCombinerPostbuildProfile> postbuild = source.Publication.ReadPostbuildProfiles().Require();
         IcFlashMap[] maps = [.. catalog.Ics.Values.SelectMany(static ic => ic.FlashMaps)];
@@ -34,7 +39,7 @@ internal static partial class BuiltInTpFlashMapCatalog
         {
             LegacyCombinerPostbuildProfile[] candidates = [.. postbuild.Where(profile => profile.IcId == map.IcId)
                 .OrderBy(static profile => profile.EffectiveCommonFwVersion)];
-            if (CommonFwVersionIntervalSelector.Select(candidates, static profile => profile.EffectiveCommonFwVersion.CanonicalVersion,
+            if (CommonFwVersionIntervalSelector.Select(candidates, static profile => profile.EffectiveCommonFwVersion,
                 map.EffectiveVersion, out int index) != CommonFwVersionIntervalSelector.SelectionResult.Selected)
             {
                 return new IcFileResult<Catalog>.Failure(new IcFileError(IcFileErrorCode.DanglingReference, map.Mark, map.IcId));
@@ -64,10 +69,9 @@ internal static partial class BuiltInTpFlashMapCatalog
                 return new IcFileResult<Catalog>.Failure(new IcFileError(IcFileErrorCode.DuplicateId, map.Mark, map.IcId));
             }
 
-            CommonFirmwareVersion version = map.EffectiveVersion;
             profiles.Add(new TpFlashMapProfile(map.IcId, map.OverviewSource, map.FirmwareConfigPrimaryStart,
                 map.TpPrefixLength, map.FullFlashCapacities, map.BaseShapeEvidence, regions, map.Evidence,
-                new LegacyCombinerCommonFwVersion(version.Major, version.Minor, version.Additional), map.UseDeclaredRegionRanges));
+                map.EffectiveVersion, map.UseDeclaredRegionRanges));
         }
         return new IcFileResult<Catalog>.Success(new Catalog(profiles));
     }
@@ -84,7 +88,7 @@ internal static partial class BuiltInTpFlashMapCatalog
                 "customer-info" => TpFlashMapRegionKind.CustomerInfo,
                 "project-id" => TpFlashMapRegionKind.ProjectId,
                 "other" => TpFlashMapRegionKind.Other,
-                _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, source.Mark, source.Id)),
+                _ => IcDocument.Refuse<TpFlashMapRegionKind>(new IcFileError(IcFileErrorCode.InvalidField, source.Mark, source.Id)),
             },
             source.Range,
             source.Visibility switch
@@ -94,7 +98,7 @@ internal static partial class BuiltInTpFlashMapCatalog
                 "multi-chip-only" => TpFlashMapRegionVisibility.MultiChipOnly,
                 "two-chip-and-above" => TpFlashMapRegionVisibility.TwoChipAndAbove,
                 "three-chip-and-above" => TpFlashMapRegionVisibility.ThreeChipAndAbove,
-                _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, source.Mark, source.Id)),
+                _ => IcDocument.Refuse<TpFlashMapRegionVisibility>(new IcFileError(IcFileErrorCode.InvalidField, source.Mark, source.Id)),
             },
             file,
             source.Tags);

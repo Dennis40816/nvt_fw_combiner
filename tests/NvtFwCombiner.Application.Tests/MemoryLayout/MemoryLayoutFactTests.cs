@@ -36,8 +36,9 @@ public sealed class MemoryLayoutFactTests
         AuthoringSlotState[] slots = [.. capability.CompiledComposition.V2Details.InputContract.SpaceBindings.Select(binding =>
             Slot(binding.AddressSpaceId, AuthoringSlotLifecycle.Verified,
                 capability.CompiledComposition.Plan.AddressSpaces.First(space => space.AddressSpaceId == binding.AddressSpaceId).Length))];
-        var session = new ActiveSessionSnapshot(route.WorkflowId, Token, new AuthoringRevision(3), route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        var session = new ActiveSessionSnapshot(route.WorkflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, null, Token, new AuthoringRevision(3)),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant], slots, null, null, []);
 
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(capability, session, capability.CompiledComposition);

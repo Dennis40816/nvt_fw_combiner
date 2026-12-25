@@ -61,7 +61,7 @@ public sealed class ConfidentialReferenceTestDataTests
         _ = workspace.Write("nfc/references/SHA256SUMS",
             Encoding.UTF8.GetBytes($"{digest}  synthetic/reference.dat\n"));
 
-        Assert.Equal(expected, ConfidentialReferenceTestData.ReadVerifiedBytes(digest, workspace.Root));
+        GoldenAssert.AssertEqualsGolden(expected, ConfidentialReferenceTestData.ReadVerifiedBytes(digest, workspace.Root));
     }
 
     /// <summary>Changed private bytes fail the pinned digest check.</summary>

@@ -12,8 +12,8 @@ namespace NvtFwCombiner.Application.InputInspection;
 /// <param name="SourceRange">The source range the finding is about, when it has one.</param>
 /// <param name="SubjectId">
 /// What the finding is about inside the slot: the validation rule id for a range finding, the
-/// inspection operation id or else the address space for the inspection summary, and the slot id for advisories and
-/// unreadable sources. Use it only as part of the identity, not as a typed reference.
+/// inspection operation id or else the address space for a finding the inspection adds as primary, and the slot id
+/// for advisories and unreadable sources. Use it only as part of the identity, not as a typed reference.
 /// </param>
 public sealed record CompiledInputArtifactFindingIdentity(
     string SlotId,
@@ -22,7 +22,7 @@ public sealed record CompiledInputArtifactFindingIdentity(
     ByteRange? SourceRange,
     string? SubjectId);
 
-/// <summary>One evaluated diagnostic; the inspection result separately retains its admission summary.</summary>
+/// <summary>One evaluated diagnostic; an inspection result names at most one of its findings as primary.</summary>
 public sealed record CompiledInputArtifactInspectionFinding(
     CompiledInputArtifactFindingIdentity Identity,
     string Severity,
@@ -49,28 +49,29 @@ public sealed record CompiledInputArtifactInspectionFinding(
             Identity.SlotId, operationId: operationId ?? Issue?.OperationId, sourceRange: Identity.SourceRange);
     }
 
-    internal static CompiledInputArtifactInspectionFinding FromSummary(
-        CompiledInputArtifactInspectionResult inspection)
+    internal static CompiledInputArtifactInspectionFinding FromInspection(
+        CompiledInputArtifactInspectionResult inspection, string issueCode, string severity,
+        CompiledInputArtifactInspectionNextAction nextAction)
     {
         return new CompiledInputArtifactInspectionFinding(
             new CompiledInputArtifactFindingIdentity(
                 inspection.SlotId,
                 inspection.AddressSpaceId,
-                inspection.IssueCode,
+                issueCode,
                 inspection.DiagnosticEvidence?.SourceRange ??
                     (inspection.AdmissionIssue is null ? inspection.IgnoredTrailingRange : null),
                 inspection.IssueOperationId ?? inspection.AdmissionIssue?.OperationId ?? inspection.AddressSpaceId),
-            inspection.BlocksBuild ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning,
-            inspection.NextAction,
+            severity,
+            nextAction,
             inspection.DiagnosticEvidence,
             inspection.AdmissionIssue);
     }
 
-    internal bool MatchesSummary(CompiledInputArtifactInspectionResult inspection)
+    /// <summary>Whether this finding has the evidence and operation that the inspection names.</summary>
+    internal bool CarriesDetailOf(CompiledInputArtifactInspectionResult inspection)
     {
         string? operationId = inspection.IssueOperationId ?? inspection.AdmissionIssue?.OperationId;
-        return Identity.IssueCode == inspection.IssueCode && DiagnosticEvidence == inspection.DiagnosticEvidence &&
-            NextAction == inspection.NextAction &&
+        return DiagnosticEvidence == inspection.DiagnosticEvidence &&
             (Issue is { } issue ? issue.OperationId == operationId :
                 Identity.SubjectId == (operationId ?? inspection.AddressSpaceId));
     }

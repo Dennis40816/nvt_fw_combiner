@@ -76,16 +76,8 @@ public sealed partial class ApplicationBoundaryTests
             "src/NvtFwCombiner.Domain/Composition/CompositionEngine.ExternalProcessors.cs");
         string artifact = ReadText(
             "src/NvtFwCombiner.Domain/Composition/ExternalProcessorStagedArtifact.cs");
-        string source = ReadText(
-            "src/NvtFwCombiner.Domain/Composition/ExternalProcessorStagedSource.cs");
         string normalizedEngine = engine.ReplaceLineEndings("\n");
 
-        Assert.Contains(
-            "byte[] sourceBytes = ReadSlice(sourceBuffer, binding.SourceRange);\n"
-                + "            stagedSources.Add(new ExternalProcessorStagedSource("
-                + "binding.FirmwareRange, sourceBytes));",
-            normalizedEngine,
-            StringComparison.Ordinal);
         Assert.Contains(
             "stagedArtifacts.Add(new ExternalProcessorStagedArtifact(\n"
                 + "                binding.ArtifactId,\n"
@@ -93,9 +85,7 @@ public sealed partial class ApplicationBoundaryTests
             normalizedEngine,
             StringComparison.Ordinal);
         Assert.Contains(": this(artifactId, ClonePublicBytes(artifactId, bytes))", artifact, StringComparison.Ordinal);
-        Assert.Contains(": this(firmwareRange, ClonePublicBytes(firmwareRange, bytes))", source, StringComparison.Ordinal);
         Assert.Contains(": bytes.ToArray();", artifact, StringComparison.Ordinal);
-        Assert.Contains(": bytes.ToArray();", source, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies typed run progress stays Application-owned and cannot invoke host callbacks inline.</summary>

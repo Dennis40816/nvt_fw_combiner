@@ -46,13 +46,8 @@ def test_tp_reference_must_resolve_inside_its_physical_bank(ab_layout, target, m
 
 @pytest.mark.parametrize("space", ["flash", "reference-base"])
 def test_tp_code_space_is_the_only_changed_fact(ab_layout, space) -> None:
-    tree, _ = ab_layout
-    tp = next(
-        region
-        for fact_set in tree.parts["parts/nt51929.facts.yaml"]["fact-sets"]
-        for region in fact_set.get("regions", [])
-        if region["id"] == "tpa-code"
-    )
+    tree, layout = ab_layout
+    tp = next(region for region in layout["regions"] if region["id"] == "tpa-code")
     tp["space"] = space
 
     if space == "flash":
@@ -73,9 +68,8 @@ def test_padded_bank_start_has_the_same_numeric_origin(ab_layout) -> None:
 
 
 def test_different_numeric_bank_origin_still_fails(ab_layout) -> None:
-    tree, _ = ab_layout
-    regions = tree.parts["parts/nt51929.facts.yaml"]["fact-sets"][0]["regions"]
-    bank = next(region for region in regions if region["id"] == "b-bank")
+    tree, layout = ab_layout
+    bank = next(region for region in layout["regions"] if region["id"] == "b-bank")
     bank["start"] = "0x40001"
 
     with pytest.raises(ValueError, match="Bank origin differs from region b-bank"):

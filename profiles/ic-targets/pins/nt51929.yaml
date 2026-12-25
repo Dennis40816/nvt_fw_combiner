@@ -1,0 +1,31 @@
+# Values no fact of the target file can give. scripts/apply_ic_plan_fingerprints.py writes
+# plan-fingerprint (keep it last). Nobody reads this to learn the IC.
+source-content-hash:    # of the original V2 source files, not of the generated documents
+  nt51919-nt51929-nt51932-shared-facts/families/nt51929-nt51932.json: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
+  nt51929-standard-merge/families/nt51929-nt51932.json: "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c"
+  nt51929-ctrlram-replace-candidate/families/nt51929-ctrlram-replace.json: "99b4feec715194858c58b5b638b3397ea7c7d3b6ff420997c68f2b10ff0234ad"
+  nt51932-ctrlram-replace-candidate/families/nt51932-ctrlram-replace.json: "9a0f4d86859c6f38a680f527828d534ee52949dc6fa0e1752d6e698c5c5e5771"
+  nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+  nt51917-nt51927-nt51928-canonical-container: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+plan-fingerprint:
+  route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k: ["3146fb0af503c0d6e52cdbcabeba3d97691fe2d6fa399bf9f3faf5ded391129b", "f865d9111ce4d50230da0be1d52cadddacb63cfe8b99382ad451da0dd0dfdc62"]
+  route-7-nt51919-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash: ["8da410b404466302f0da15d79d918e35be2bd7c767820d6dc5884b7d8f9c2373"]
+  route-7-nt51919-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash: ["ca11a028b288cc2835e3ce3197090fed541ad1cd27be9133f3961f13e3cb52aa"]
+  route-7-nt51919-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
+  route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k: ["54eb2ce415d2d889bc80a2f4c582e2e740e2fb980e7657b8fc683f8997edf5aa"]
+  route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k: ["2e700277a3a317f8aa59a8c4984fa40de3925f615315b27c1c8ea90c2c30dd40"]
+  route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k: ["4d1579877db43d6eaa858b374db9a6015fa04b24782c6c6a716900f715ef6b0f"]
+  route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k: ["3146fb0af503c0d6e52cdbcabeba3d97691fe2d6fa399bf9f3faf5ded391129b", "f865d9111ce4d50230da0be1d52cadddacb63cfe8b99382ad451da0dd0dfdc62"]
+  route-7-nt51929-15-ctrlram-replace-4-1-ic-21-nt51929-ab-merge-512k: ["f5e5142118309a850c060e1829e960fb7a00db8abff2b7ab77e5e29035fb2fdc"]
+  route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash: ["9716ed016d85a3775e819295ec6764c383a2fb84b207dd6ba274bec8b4a22cf4"]
+  route-7-nt51929-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash: ["8fde3d6939f72b9449e74be012d07aabcf5f4d4f6c93b9e3e1ddb8c0d1588506"]
+  route-7-nt51929-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
+  route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k: ["54eb2ce415d2d889bc80a2f4c582e2e740e2fb980e7657b8fc683f8997edf5aa"]
+  route-7-nt51929-15-ctrlram-replace-6-2-8-ic-21-nt51929-ab-merge-512k: ["4867d21783af57b6a58b9be8478a1dd310f3269166bc1e1abe27424e0dc7164c"]
+  route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k: ["3146fb0af503c0d6e52cdbcabeba3d97691fe2d6fa399bf9f3faf5ded391129b", "f865d9111ce4d50230da0be1d52cadddacb63cfe8b99382ad451da0dd0dfdc62"]
+  route-7-nt51932-15-ctrlram-replace-4-1-ic-38-nt51932-ctrlram-fw1x-single-full-flash: ["23d10e07174ead510a821ed9c2dd027e54cb9e2aeec2e13e692e67332f138e64"]
+  route-7-nt51932-15-ctrlram-replace-6-2-8-ic-40-nt51932-ctrlram-fw200-cascade-full-flash: ["eb6d23b375767cb514bbcac7ff933a0225918fd0ee7e3d48361ddef3690617f4"]
+  route-7-nt51932-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
+  route-7-nt51932-14-standard-merge-13-selector-free-27-nt51932-standard-merge-256k: ["54eb2ce415d2d889bc80a2f4c582e2e740e2fb980e7657b8fc683f8997edf5aa"]
+  route-7-nt51932-15-ctrlram-replace-4-1-ic-21-nt51932-ab-merge-512k: ["3576e3b32f666656ca72aee4b6aa3330e48df92535e4a1ede3b4f8e7177b2648"]
+  route-7-nt51932-15-ctrlram-replace-6-2-8-ic-21-nt51932-ab-merge-512k: ["f4ca10169cdc94a96e6d682105ca1af0afc06ca93f8f66133cdb9fd01d4b9548"]

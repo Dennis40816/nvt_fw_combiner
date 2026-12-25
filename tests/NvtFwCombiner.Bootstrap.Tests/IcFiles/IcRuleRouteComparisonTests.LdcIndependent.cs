@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -58,8 +59,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(length, result.OutputBytes.Length);
-        Assert.Equal(expected, result.OutputBytes.ToArray());
-        Assert.Equal(originalLdc, ldc);
+        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(originalLdc, ldc);
         Assert.DoesNotContain(result.Issues, static issue =>
             issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
 
@@ -68,21 +69,17 @@ public sealed partial class IcRuleRouteComparisonTests
         ldc[0xA000] = 5;
         CompositionExecutionResult outsideWindow = CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
         Assert.Equal(CompositionExecutionStatus.Succeeded, outsideWindow.Status);
-        Assert.Equal(expected, outsideWindow.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, outsideWindow.OutputBytes.ToArray());
         Assert.DoesNotContain(outsideWindow.Issues, static issue =>
             issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
     }
 
     internal static void CopyExpectedLdcPrimary(byte[] expected, byte[] ldc, byte count)
     {
-        if (count == 1)
+        foreach (ByteRange window in SyntheticAbLdcImage.LdcPrimaryWindows(count))
         {
-            ldc.AsSpan(0x41000, 0x1000).CopyTo(expected.AsSpan(0x41000));
-            ldc.AsSpan(0x43000, 0x1B000).CopyTo(expected.AsSpan(0x43000));
-        }
-        else
-        {
-            ldc.AsSpan(0x41000, 0x1D000).CopyTo(expected.AsSpan(0x41000));
+            ldc.AsSpan(checked((int)window.Start), checked((int)window.Length))
+                .CopyTo(expected.AsSpan(checked((int)window.Start)));
         }
     }
 }

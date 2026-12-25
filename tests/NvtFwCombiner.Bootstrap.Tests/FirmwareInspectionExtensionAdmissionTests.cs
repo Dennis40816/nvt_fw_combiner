@@ -16,16 +16,16 @@ public sealed class FirmwareInspectionExtensionAdmissionTests
         IReadOnlyList<FirmwareInspectionSnapshotResult> results =
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 BootstrapTestHost.Canonical,
-                "NT51926",
+                "NT51926", FirmwareInspectionWorkflow.StandardMerge,
                 [
                     new FirmwareInspectionSnapshotInput(
                         "dp",
                         "standard-dp.txt",
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.DpInput),
                     new FirmwareInspectionSnapshotInput(
                         "tp",
                         "standard-tp.bin",
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.TpInput),
                 ],
                 path => new byte[path == "standard-dp.txt" ? 0x40000 : 0x35000]);
 
@@ -42,20 +42,20 @@ public sealed class FirmwareInspectionExtensionAdmissionTests
         string tpBPath = workspace.Write("ab-tp-b.bin", CreateSingleIcTp());
         FirmwareInspectionBatchResult result =
             await BootstrapTestHost.Services.FirmwareInspectionExperience.InspectFirmwareBatchAsync(
-                "NT51929",
+                "NT51929", FirmwareInspectionWorkflow.AbMerge,
                 [
                     new FirmwareInspectionSnapshotInput(
                         CompositionAddressSpaceIds.DpAbInput,
                         dpPath,
-                        AbMergeAddressSpaceId: CompositionAddressSpaceIds.DpAbInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.DpAbInput),
                     new FirmwareInspectionSnapshotInput(
                         CompositionAddressSpaceIds.TpAInput,
                         tpAPath,
-                        AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.TpAInput),
                     new FirmwareInspectionSnapshotInput(
                         CompositionAddressSpaceIds.TpBInput,
                         tpBPath,
-                        AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpBInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.TpBInput),
                 ],
                 TestContext.Current.CancellationToken);
 
@@ -88,17 +88,17 @@ public sealed class FirmwareInspectionExtensionAdmissionTests
         IReadOnlyList<FirmwareInspectionSnapshotResult> results =
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 BootstrapTestHost.Canonical,
-                "NT51950",
+                "NT51950", FirmwareInspectionWorkflow.CtrlRamReplace,
                 [
                     new FirmwareInspectionSnapshotInput(
                         CompositionSlotIds.ReplaceBase,
                         basePath,
                         CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                        CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                        AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
                     new FirmwareInspectionSnapshotInput(
                         replacementSlot.SlotId,
                         replacementPath,
-                        CtrlRamReplaceAddressSpaceId: replacementSlot.AddressSpaceId),
+                        AddressSpaceId: replacementSlot.AddressSpaceId),
                 ],
                 path => path == basePath ? baseBytes : replacementBytes);
 
@@ -118,7 +118,7 @@ public sealed class FirmwareInspectionExtensionAdmissionTests
         Assert.Equal(selectedPath, status.SelectedPathHint);
         Assert.True(status.BlocksBuild);
         Assert.Null(status.FileStamp);
-        Assert.Null(status.AcceptedBytes);
+        Assert.True(status.AcceptedBytes is null);
     }
 
     /// <summary>Creates a single-IC TP image with its original marker and count.</summary>

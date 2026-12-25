@@ -64,7 +64,7 @@ public sealed partial class IcRuleRouteComparisonTests
             ["build", .. options, "--bundle-parent", parent,
                 "--bundle-name", "delivery"], reportPath, workflow);
         Assert.Equal(occupied + " (2)", report["BundleDelivery"]!["ResolvedDirectory"]!.GetValue<string>());
-        Assert.Equal<byte>([0x2A], File.ReadAllBytes(sentinel));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x2A], File.ReadAllBytes(sentinel));
         Assert.Equal(2, Directory.EnumerateDirectories(parent).Count());
         return (report, publication);
     }

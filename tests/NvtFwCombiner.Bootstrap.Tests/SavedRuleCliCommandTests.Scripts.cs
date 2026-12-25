@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.TestSupport;
 
@@ -52,9 +53,10 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.False(File.Exists(workspace.PathFor("out.bin")));
     }
 
-    private static async Task<CliRunResult> RunScriptRuleAsync(TempWorkspace workspace, string state, string[] flags)
+    private static async Task<CliRunResult> RunScriptRuleAsync(
+        TempWorkspace workspace, string state, string[] flags, JsonObject? json = null)
     {
-        string rule = await WriteRuleAsync(workspace, SmallRule());
+        string rule = await WriteRuleAsync(workspace, json ?? SmallRule());
         string tp = workspace.Write("tp.bin", [1, 2, 3]);
         string dp = workspace.Write("dp.bin", [4, 5]);
         using StringWriter output = new();

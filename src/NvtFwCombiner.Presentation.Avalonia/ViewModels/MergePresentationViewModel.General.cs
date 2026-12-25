@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -95,6 +96,7 @@ internal sealed partial class MergePresentationViewModel
             mapping.SetFileSelectionAvailability(
                 isAuthorable,
                 Text.FirmwareSlotPendingFactDetail);
+            mapping.Footer = mapping.Footer?.IcId == SelectedIc ? mapping.Footer : null;
         }
 
         IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
@@ -179,6 +181,9 @@ internal sealed partial class MergePresentationViewModel
                     foreach (GeneralMergeMappingViewModel mapping in GeneralMergeMappings)
                     {
                         mapping.ApplyPreparation(prepared);
+                        mapping.Footer = prepared.InputFooters.TryGetValue(
+                            mapping.MappingId, out (VendorFooterParseResult Fields, string Algorithm) found)
+                            ? (icId, found.Fields, found.Algorithm, Text) : null;
                     }
                 }
                 finally
@@ -240,7 +245,14 @@ internal sealed partial class MergePresentationViewModel
     // With no source left, the next rows are a new layout, so Save must not write to the opened file.
     private void ForgetRuleWithoutSources()
     {
-        if (_rulePath is null || GeneralMergeMappings.Any(row => row.HasCopy))
+        if (GeneralMergeMappings.Any(row => row.HasCopy))
+        {
+            return;
+        }
+
+        // A Build choice made on the old layout does not belong to the next one either.
+        _scriptSkips.Skipped = [];
+        if (_rulePath is null)
         {
             return;
         }
@@ -272,16 +284,16 @@ internal sealed partial class MergePresentationViewModel
 
     private void GeneralMergeMappingPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_isApplyingGeneralMergePreparation || ((GeneralMappingRowViewModel)sender!).IsZeroPaddingChange(e.PropertyName) ||
+        if (_isApplyingGeneralMergePreparation || ((GeneralMergeMappingViewModel)sender!).IsZeroPaddingChange(e.PropertyName) ||
             e.PropertyName is not (
-                nameof(GeneralMappingRowViewModel.FilePath) or
-                nameof(GeneralMappingRowViewModel.SourceStartAddress) or
-                nameof(GeneralMappingRowViewModel.TargetStartAddress) or
-                nameof(GeneralMappingRowViewModel.Length)))
+                nameof(GeneralMergeMappingViewModel.FilePath) or
+                nameof(GeneralMergeMappingViewModel.SourceStartAddress) or
+                nameof(GeneralMergeMappingViewModel.TargetStartAddress) or
+                nameof(GeneralMergeMappingViewModel.Length)))
         {
             return;
         }
-        if (e.PropertyName == nameof(GeneralMappingRowViewModel.FilePath) &&
+        if (e.PropertyName == nameof(GeneralMergeMappingViewModel.FilePath) &&
             sender is GeneralMergeMappingViewModel { SlotName: not null } selected)
         {
             ShareSlotFile(selected);

@@ -45,7 +45,7 @@ public sealed partial class CtrlRamV2PlanClosureProfileTests
                 RequireArtifactById(goldenCase, identicalTpArtifactId));
             Assert.Equal("input", tpArtifact.Role);
             Assert.Equal(length, tpArtifact.Bytes.Length);
-            Assert.Equal(expectedView, tpArtifact.Bytes);
+            GoldenAssert.AssertEqualsGolden(expectedView, tpArtifact.Bytes);
         }
 
         Assert.Equal(expectedArtifact.ManifestSha256, Hash(File.ReadAllBytes(expectedArtifact.Path)));
@@ -111,8 +111,8 @@ public sealed partial class CtrlRamV2PlanClosureProfileTests
             TestContext.Current.CancellationToken,
             tpOutputPath);
 
-        Assert.True(full.Succeeded, CompositionRunReportJson.Serialize(full));
-        Assert.True(tp.Succeeded, CompositionRunReportJson.Serialize(tp));
+        Assert.True(full.Succeeded, CompositionExecutionTestSupport.FormatIssues(full.Report.Issues));
+        Assert.True(tp.Succeeded, CompositionExecutionTestSupport.FormatIssues(tp.Report.Issues));
         byte[] fullOutput = File.ReadAllBytes(fullOutputPath);
         byte[] tpOutput = File.ReadAllBytes(tpOutputPath);
         Assert.Equal("fdb8fef05bdb375e175091eb75d555c2b1c5ddb216a2815f02e25c6533020ab9", Hash(fullOutput));
@@ -122,7 +122,7 @@ public sealed partial class CtrlRamV2PlanClosureProfileTests
             fullOutput);
         Assert.Equal(24, differences.DifferenceCount);
         Assert.Equal(0x35000, tpOutput.Length);
-        Assert.Equal(fullOutput.AsSpan(0, 0x35000).ToArray(), tpOutput);
+        GoldenAssert.AssertEqualsGolden(fullOutput.AsSpan(0, 0x35000).ToArray(), tpOutput);
         Assert.All(
             artifacts,
             artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));

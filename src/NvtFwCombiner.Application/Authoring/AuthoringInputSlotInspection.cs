@@ -1,5 +1,4 @@
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
@@ -47,10 +46,8 @@ public sealed class AuthoringInputSlotStatus
                 nameof(compilationFingerprint));
         }
         _identity = identity;
-        ResolutionToken = resolutionToken;
-        AuthoringRevision = authoringRevision;
-        CapabilityFingerprint = capabilityFingerprint;
-        CompilationFingerprint = compilationFingerprint;
+        PublicationIdentity = new(identity.RouteId, capabilityFingerprint, compilationFingerprint,
+            resolutionToken, authoringRevision);
         SelectionReadiness = selectionReadiness;
         AddressSpaceId = addressSpaceId;
         SelectedPathHint = selectedPathHint;
@@ -202,25 +199,26 @@ public sealed class AuthoringInputSlotStatus
     public string WorkflowId => _identity.WorkflowId;
 
     /// <summary>Exact selected route identity.</summary>
-    public string RouteId => _identity.RouteId;
+    public string RouteId => PublicationIdentity.RouteId;
+
+    internal CapabilityPublicationIdentity PublicationIdentity { get; }
 
     /// <summary>Catalog publication that owns this projection.</summary>
-    public ResolutionToken ResolutionToken { get; }
+    public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
 
     /// <summary>Authoring-input revision that owns this projection.</summary>
-    public AuthoringRevision AuthoringRevision { get; }
+    public AuthoringRevision AuthoringRevision => PublicationIdentity.AuthoringRevision;
 
     /// <summary>Reviewed capability-definition identity.</summary>
-    public string CapabilityFingerprint { get; }
+    public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 
     /// <summary>Exact compiled-composition identity, or null while a prerequisite prevents compilation.</summary>
-    public string? CompilationFingerprint { get; }
+    public string? CompilationFingerprint => PublicationIdentity.CompilationFingerprint;
 
     /// <summary>Whether this status was published for the session's workflow and exact publication.</summary>
     internal bool BelongsTo(ActiveSessionSnapshot session)
     {
-        return WorkflowId == session.WorkflowId && session.PublicationIdentity ==
-            new CapabilityPublicationIdentity(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+        return WorkflowId == session.WorkflowId && PublicationIdentity == session.PublicationIdentity;
     }
 
     /// <summary>Compiler-owned immutable address-space binding.</summary>
@@ -366,7 +364,7 @@ public static class AuthoringInputSlotInspectionService
         ResolvedCapability capability, AuthoringRevision authoringRevision,
         InputSelectionMemberReadiness selectionReadiness, string addressSpaceId,
         ReadOnlyMemory<byte>? sourceBytes, string? selectedPathHint,
-        TpPairInspection? pair, CtrlRamBaseInspection? baseInspection = null)
+        TpPairInspection? pair, InputVendorFooter? footer = null)
     {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(selectionReadiness);
@@ -405,23 +403,27 @@ public static class AuthoringInputSlotInspectionService
                 selectedPathHint, unreadableObservation);
         }
 
-        ReadOnlyMemory<byte> inspectedBytes = addressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
-            baseInspection?.VendorFooter is { } footer
-                ? sourceBytes.Value[..checked((int)footer.PayloadRange.Length)] : sourceBytes.Value;
+        ReadOnlyMemory<byte> inspectedBytes = footer is null
+            ? sourceBytes.Value : sourceBytes.Value[..footer.PayloadLength];
         CompiledInputArtifactInspectionResult inspection =
             CompiledInputArtifactInspectionService.Inspect(
                 capability.CompiledComposition,
                 addressSpaceId,
                 inspectedBytes, pair);
-        if (inspectedBytes.Length != sourceBytes.Value.Length)
+        if (footer is not null)
         {
-            inspection = inspection with
+            inspection = inspection.ForSource(footer.SourceStamp) with
             {
-                ActualLength = sourceBytes.Value.Length,
-                ActualSha256 = baseInspection!.ReferenceStamp.Sha256,
-                IgnoredTrailingRange = ByteRange.FromStartEndExclusive(inspectedBytes.Length, sourceBytes.Value.Length),
-                ReferenceFooter = baseInspection.VendorFooter!.Value.Intent,
+                ReferenceFooter = footer.Intent,
+                FooterFields = footer.Fields,
             };
+            if (footer.Issue is { } issue && !inspection.BlocksBuild)
+            {
+                inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+                    inspection with { AdmissionIssue = issue, IssueOperationId = addressSpaceId },
+                    issue.Code, CompositionIssueSeverity.Error,
+                    CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
+            }
         }
         var fileStamp = new FileStamp(
             inspection.ActualLength,
@@ -460,7 +462,7 @@ public static class AuthoringInputSlotInspectionService
         ResolvedCapability capability, AuthoringRevision authoringRevision,
         IReadOnlyDictionary<string, ReadOnlyMemory<byte>?> sourceBytesByAddressSpaceId,
         IReadOnlyDictionary<string, string>? selectedPathsByAddressSpaceId, IReadOnlyCollection<string>? selectedSlotIds,
-        TpPairInspection? pair, CtrlRamBaseInspection? baseInspection = null)
+        TpPairInspection? pair, Func<string, InputVendorFooter?>? footerFor = null)
     {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(sourceBytesByAddressSpaceId);
@@ -493,7 +495,8 @@ public static class AuthoringInputSlotInspectionService
                 member.IsSelected && member.Readiness == ResolvedChildReadiness.Ready
                     ? Inspect(
                         capability, authoringRevision, member, addressSpaceId, sourceBytes,
-                        selectedPathsByAddressSpaceId?.GetValueOrDefault(addressSpaceId), pair, baseInspection)
+                        selectedPathsByAddressSpaceId?.GetValueOrDefault(addressSpaceId), pair,
+                        sourceBytes is null ? null : footerFor?.Invoke(addressSpaceId))
                     : ProjectReadiness(capability, authoringRevision, member, addressSpaceId));
         }
 

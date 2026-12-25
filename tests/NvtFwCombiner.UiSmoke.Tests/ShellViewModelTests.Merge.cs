@@ -367,8 +367,9 @@ public sealed partial class MergeWorkflowTests
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         viewModel.OutputDelivery.SetBundleEnabled(false);
         viewModel.OutputDelivery.SetAdditionalDeliveryEnabled(true);
-        await viewModel.OutputDelivery.ConfirmLooseAsync(
-            automaticOutputPath, automaticAFlashCodeOutputPath, true, true);
+        await viewModel.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(
+            OutputTarget.FromPath(automaticOutputPath, usesAutomaticName: true),
+            OutputTarget.FromPath(automaticAFlashCodeOutputPath, usesAutomaticName: true)));
         Assert.False(viewModel.OutputDelivery.IsOpen, viewModel.OutputDelivery.ValidationMessage);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
@@ -574,7 +575,7 @@ public sealed partial class MergeWorkflowTests
             viewModel.RunSession.LastRunResult.Detail,
             StringComparison.Ordinal);
         Assert.True(File.Exists(outputPath), outputPath);
-        Assert.Equal(File.ReadAllBytes(expectedPath), File.ReadAllBytes(outputPath));
+        GoldenAssert.AssertEqualsGolden(File.ReadAllBytes(expectedPath), File.ReadAllBytes(outputPath));
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.True(viewModel.Reports.LoadedReport.HasOutputArtifactPath);
         Assert.Equal(outputPath, viewModel.Reports.LoadedReport.OutputArtifactPath);
@@ -649,8 +650,8 @@ public sealed partial class MergeWorkflowTests
             await viewModel.Merge.RequestBuildOutputDeliveryAsync();
             await viewModel.ConfirmLooseBuildAsync(outputPath);
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-            Assert.Equal(
-                [0xA5, 0xA5, 0xA5, 0xA5, 0x11, 0x12, 0x13, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5],
+            GoldenAssert.AssertEqualsGolden(
+                (byte[])[0xA5, 0xA5, 0xA5, 0xA5, 0x11, 0x12, 0x13, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5],
                 File.ReadAllBytes(outputPath));
 
             await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -664,8 +665,8 @@ public sealed partial class MergeWorkflowTests
             await viewModel.ConfirmLooseBuildAsync(outputPath);
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);
-            Assert.Equal(
-                [0xA5, 0xA5, 0xA5, 0xA5, 0x11, 0x99, 0x13, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5],
+            GoldenAssert.AssertEqualsGolden(
+                (byte[])[0xA5, 0xA5, 0xA5, 0xA5, 0x11, 0x99, 0x13, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5],
                 File.ReadAllBytes(outputPath));
             using var document = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
             JsonElement root = document.RootElement;

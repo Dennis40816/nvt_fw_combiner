@@ -37,7 +37,7 @@ internal sealed partial class ReplacePresentationViewModel
     internal void BeginReplaceInputInspection(IReadOnlyList<FirmwareInspectionItemRequest> items)
     {
         if (SelectedReplaceMode == CtrlRamReplaceMode &&
-            items.Any(static item => item.CtrlRamReplaceAddressSpaceId is not null))
+            items.Any(static item => item.AddressSpaceId is not null))
         {
             ClearCtrlRamActionReadiness();
         }
@@ -49,7 +49,7 @@ internal sealed partial class ReplacePresentationViewModel
     {
         FirmwareInspectionItemRequest[] selected =
         [
-            .. items.Where(static item => item.CtrlRamReplaceAddressSpaceId is not null),
+            .. items.Where(static item => item.AddressSpaceId is not null),
         ];
         if (selected.Length == 0)
         {
@@ -161,11 +161,19 @@ internal sealed partial class ReplacePresentationViewModel
             StringComparer.Ordinal.Equals(icId, SelectedIc) &&
             StringComparer.Ordinal.Equals(number, SelectedNumber))
         {
-            _ctrlRamActionReadiness = readiness;
-            _ctrlRamReadinessSession = session;
-            _ctrlRamReadinessIc = icId;
-            _ctrlRamReadinessNumber = number;
+            PublishCtrlRamActionReadiness(readiness, session, icId, number);
+            return;
         }
+        PresentationObserver.Invoke(NotifyCommandAvailabilityChanged);
+    }
+
+    private void PublishCtrlRamActionReadiness(
+        CapabilityActionReadinessSnapshot? readiness, ActiveSessionSnapshot session, string icId, string number)
+    {
+        _ctrlRamActionReadiness = readiness;
+        _ctrlRamReadinessSession = session;
+        _ctrlRamReadinessIc = icId;
+        _ctrlRamReadinessNumber = number;
         PresentationObserver.Invoke(NotifyCommandAvailabilityChanged);
     }
 

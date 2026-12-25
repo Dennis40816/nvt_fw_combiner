@@ -141,7 +141,7 @@ passing.
 - In AB Normal mode (Dummy DP Off), NT51919, NT51929, NT51932, NT51950, and NT51951 must initialize from a full submitted DP_AB container before applying profile-declared TPA/TPB overlays. NT51919/NT51929/NT51932 consume one owner-declared `PerfectFamilyRelationship` firmware definition; requested-member evidence and publication remain explicit. This direction does not infer NT51950/NT51951 ranges, topology branches, CRC behavior, output sizes, or support promotion from Normal Merge.
 - `v1.1.4` adds explicitly selected AB Dummy DP for NT51919/NT51929/NT51932, NT51950 single/cascade and selector-free NT51951, excluding NT51952. It defaults Off. Enabling requires confirmation that Dummy Byte `0xFF` replaces all non-TP output; Cancel leaves state unchanged. Confirmation clears only the DP selection, never its source file, disables DP input and preserves TP selections and same-TP behavior. Switching Off does not restore DP selection. The existing profile/compiler/planner/executor retains the approved TP placements, relocation and processor semantics while all non-TP output, including gaps and tails, is `0xFF`; absent DP never implicitly enables this mode. The [accepted Dummy map inventory](docs/ui/v1.1.x-ab-dummy-dp-handoff.md) owns the detailed ranges. Independent complete-output map-based tests and exact-write-range review verify Dummy behavior without claiming certified Dummy Golden or support promotion; AB Normal/Off retains its existing Golden obligations and firmware-owner gates.
 - The first `v0.9.14` AB pilot treats NT51919/NT51929/NT51932 as one owner-confirmed perfect family whose AB layout is version-independent and whose route does not depend on IC Number. Its exact 512 KiB DP_AB container exposes DP1 `[0x00000,0x40000)` and DP2 `[0x40000,0x80000)`; both banks reuse the same IC-owned three-byte CMI DP layout through separate typed views. TPA and TPB each require the complete compiled 256 KiB TP-native source view, may use the same or different firmware versions, and must each expose its own decoded TP version. Version metadata is informational and cannot select or reject the route; unreadable metadata displays `Unknown` plus a non-blocking warning. A shorter input remains Build-blocking because it does not cover the compiled required end. A compatible FlashCode may supply either TP view; non-authoritative trailing bytes are ignored without mutating the source, while the report preserves the actual source identity and accepted execution snapshot.
-- Firmware ranges, aliases, metadata locators, capability evidence, workflow profiles, and execution promotion must converge through the versioned family/profile bundle and one compiled composition boundary defined by ADR 0015. Migration preserves current promotion stages and blockers; map coverage never grants Build authority.
+- Firmware ranges, aliases, metadata locators, capability evidence, workflow profiles, and execution promotion must converge through the embedded IC files (ADR 0088) and one compiled composition boundary defined by ADR 0015. Migration preserves current promotion stages and blockers; map coverage never grants Build authority.
 - The 1.1.10 [TP count admission amendment](docs/adr/0035-ab-topology-operator-selection.md#2026-09-21-amendment-tp-count-validity-and-ab-pair-equality) requires each compiled `TpFirmware` input to expose a readable positive IC Count from its accepted source prefix. Zero and unreadable counts are distinct blocking errors in authoring and execution. Only AB compares TPA/TPB counts for equality; raw CtrlRAM sections, ReferenceImage and arbitrary General inputs retain their declared contracts.
 - Normal/Standard Merge includes NT51950 and NT51951 through the DP Perspective selected-container policy. Current owner golden cases are recorded; firmware-owner sign-off is still required before production promotion.
 - From 1.3.0, every AB Merge Build whose current profile permits Dummy DP also saves the Dummy DP intermediate by default, without an opt-out. Normal mode publishes the normal image and the intermediate as one required delivery; explicit Dummy mode publishes only its existing output, and profiles that do not permit Dummy retain one normal output. The intermediate uses the same accepted TP snapshots, topology, compiled Dummy map, processors, validations and naming renderer as explicit Dummy mode. Primary filename/path overrides apply only to the primary image; the intermediate keeps its canonical Dummy filename in the same destination. Equal primary/intermediate names are rejected. Both outputs must pass input/reference/report alias protection. A loose intermediate follows the same overwrite policy as the primary output: an existing file is replaced only where the primary could be replaced, and a read-only one is refused before anything is published. Both images form one required delivery: a compilation or validation failure publishes neither. Bundle delivery promotes both at once. Loose delivery of two files is not atomic: it publishes the intermediate first and the primary image last, so a new primary image never exists without its intermediate. An existing primary output that is read-only is refused before anything is published. If the primary replacement fails, the app removes the intermediate it created, or restores the earlier intermediate it replaced, and the earlier primary output stays unchanged. If that removal or restore fails, the refusal names the leftover path. If the process stops between the two moves, the intermediate can remain without a new primary image. Cancellation is honored before publication starts and not between the two moves. The Report retains the intermediate filename, byte length and SHA-256 in its delivery manifest. AB CtrlRAM Replace is outside this change.
@@ -599,11 +599,11 @@ The current Python worker is a constrained pure CRC calculation prototype. It is
 
 ### 5.3 Profile 與契約格式
 
-- Current compatibility loader：JSON `composition-profile-v1`；accepted target authority is trusted
-  `firmware-family-v1` + `composition-profile-v2` + `profile-bundle-v1`. V1 becomes migration
-  evidence only after v2 production loading and parity gates pass.
+- Built-in IC 資料：`profiles/ic-files` 的 YAML IC files。build 時嵌入 executable，由
+  [ADR 0088](docs/adr/0088-embedded-ic-file-receipt.md) 的 receipt 綁定到 release。profile bundle
+  loader、registry 與 prebuilt catalog 已在 1.3.0 移除。`composition-profile-v1` compiler 已在 0.9.9 退役。
 - Schema：JSON Schema Draft 2020-12。
-- Human authoring：第一階段直接編輯 JSON；後續可加入 Excel importer/compiler。
+- Human authoring：直接編輯 YAML IC files；後續可加入 Excel importer/compiler。
 - Automated IC intake（規劃於 0.9.4）：輸入必須是宣告完整的 IC intake manifest 與其檔案；輸出只能是 candidate bundle、materialization/validation report 與待補 evidence 清單。它不得成為 runtime source of truth，不得掃描未宣告的目錄、網路或使用者 BIN，也不得直接變更已核准 profile、support catalog 或 promotion。
 - Customized Merge：UI 或 CLI產生 typed mapping overlay，可保存成 versioned saved rule/profile fragment；不得產生 script、shell command 或 executable path。Saved-rule inspection projects the same typed mappings without execution. A 2.0 rule references one exact separately installed Trusted Parent. A 3.0 rule checks the selected IC against the current catalog. Local authoring files may be edited and saved in place. For catalog promotion, semantic changes require a new hash and Draft. Installed Catalog versions stay read-only and republication requires a new rule version.
 - Processor/tool recipe：JSON/typed declaration，與 memory mapping 分離但由 profile 明確引用。
@@ -816,11 +816,11 @@ The supported Replace/Merge authoring policies, operation algebra, integrity aut
 
 ## 8. Profile Schema
 
-The accepted target contracts are [firmware-family-v1](docs/contracts/firmware-family-v1.md),
-[composition-profile-v2](docs/contracts/composition-profile-v2.md), and
-[profile-bundle-v1](docs/contracts/profile-bundle-v1.md). The current v1 loader remains a compatibility
-boundary until trusted loading and byte/name/trace parity pass. Product-level expectations are in
-[Profile Schema Summary](docs/specs/profile-schema.md).
+The accepted semantic contracts are [firmware-family-v1](docs/contracts/firmware-family-v1.md) and
+[composition-profile-v2](docs/contracts/composition-profile-v2.md). Built-in profiles are the embedded
+IC files bound to the release by [ADR 0088](docs/adr/0088-embedded-ic-file-receipt.md). The
+[profile-bundle-v1](docs/contracts/profile-bundle-v1.md) loaders were removed in 1.3.0.
+Product-level expectations are in [Profile Schema Summary](docs/specs/profile-schema.md).
 
 ## 9. External Processor Protocols
 
@@ -1326,8 +1326,8 @@ to each `0.10.x` version.
    postbuild validation authority, and metadata-located firmware-version
    backup fields.
    Routes whose reviewed profile has no report-classification entry omit those
-   report bindings and must omit the counterpart declaration. The package
-   trust index owns only the cross-workflow counterpart reference; the
+   report bindings and must omit the counterpart declaration. The IC files'
+   route publication owns only the cross-workflow counterpart reference; the
    Standard profile/family and profile compiler remain the sole owners of map
    geometry, metadata purpose, and materialization. No raw adapter binding may
    compensate for another owner's missing semantics.
@@ -1343,21 +1343,21 @@ to each `0.10.x` version.
    definition, authoring state, and optional compiled composition. It is not a
    persisted resolved child or another map authority.
 9. Trusted IC, artifact, map, relationship, metadata, workflow, and integrity
-   definitions converge into typed, versioned, hash-closed bundles. Runtime
-   reads only the current schema; legacy conversion is explicit, offline, and
-   temporary. A future UI may create untrusted candidate bundles but cannot
-   approve or promote them.
+   definitions converge into typed, versioned IC files whose embedded receipt
+   closes their hashes. Runtime reads only the current schema; legacy conversion
+   is explicit, offline, and temporary. A future UI may create untrusted
+   candidate IC files but cannot approve or promote them.
 
 #### Capability authority, admission, and portable onboarding
 
 - Application owns the runtime `CanonicalCapabilityCatalog` query and join
   policy. Profiles owns trusted firmware-definition normalization, map
   resolution, and canonical compilation. Infrastructure reads and hash-validates
-  trusted bundles, authoring policy, evidence, and publication data through
+  trusted IC files, authoring policy, evidence, and publication data through
   ports. Bootstrap performs DI/composition wiring only. UI and CLI query
-  Application and never maintain a private IC list or deserialize profile JSON.
-- The catalog joins typed references to independently owned facts. The trusted
-  bundle index trusts exact bytes; composition profiles declare firmware
+  Application and never maintain a private IC list or deserialize profile files.
+- The catalog joins typed references to independently owned facts. The embedded
+  IC file receipt binds exact bytes; composition profiles declare firmware
   behavior; exact-route authoring policy declares one shared
   `Available`/`Unavailable` result for UI and CLI; evidence classifies regression
   authority; publication policy classifies the support claim. UI and CLI cannot
@@ -1416,11 +1416,11 @@ to each `0.10.x` version.
   hash-invalid evidence/policy source data is instead a catalog integrity
   failure and follows the last-known-good/cold-start fail-closed rules.
 - By the end of `0.10.x`, adding an IC that uses the existing closed vocabulary
-  is data-only onboarding: a versioned trusted bundle declares IC identity,
+  is data-only onboarding: versioned IC files declare IC identity,
   perfect-family membership or typed shared-fact relationships, maps and IC Count
   applicability, artifacts, metadata structures, workflow profiles, and
-  evidence references; the package's versioned hash-pinned trust index admits
-  the reviewed bytes.
+  evidence references; the release build embeds the reviewed bytes and binds
+  them with its receipt.
   Compiler/Domain/Application/Bootstrap/CLI production code may branch only on
   closed semantic kinds, never IC, family, or workflow identity/name.
   Single/Cascade, IC Count, topology, map, capacity, and family variation are
@@ -1432,7 +1432,7 @@ to each `0.10.x` version.
   Deterministic validation, resolution, compilation, fingerprints, conformance
   tests, and golden vectors must be host- and language-neutral. They cannot
   depend on Avalonia, Workbench DTOs, C# reflection, or private UI state.
-- IC bundles cannot supply executable code, scripts, dynamic assemblies, or
+- IC files cannot supply executable code, scripts, dynamic assemblies, or
   arbitrary processor implementations. New firmware semantics require a
   reviewed version of the closed schema/domain vocabulary. Approved external
   processors remain manifest-pinned host adapters selected only by canonical
@@ -1440,8 +1440,8 @@ to each `0.10.x` version.
 - A later IC-authoring UI may create, validate, and export an untrusted
   candidate. It cannot mutate the live catalog or promote itself. Independent
   review, CI/evidence, and the required firmware-owner gate promote exact bytes
-  by updating the hash-pinned trust index; runtime then atomically publishes a
-  new immutable catalog snapshot. `Trusted`, `execution-admitted`, and
+  by admitting the IC files into a reviewed release build; runtime then
+  atomically publishes a new immutable catalog snapshot. `Trusted`, `execution-admitted`, and
   `published/supported` remain independent conditions. An exact-route key is
   unique: duplicate entries or conflicting definition identities/hashes never
   use load order, version preference, or last-write-wins. They reject the new
@@ -1454,7 +1454,7 @@ to each `0.10.x` version.
   are forbidden. Reload validates a complete candidate catalog before one
   atomic publication; failure retains the last-known-good snapshot and updates
   the separate system diagnostic. A later authoring UI may request this same
-  command only after its reviewed trust-index promotion has completed
+  command only after its reviewed promotion has completed
   atomically. Each CLI process loads the current trusted catalog at startup.
 
 #### NT51929 Standard Merge canonical tracer
@@ -1496,7 +1496,7 @@ to each `0.10.x` version.
   authority merely because they are declared `public`; they may change or be
   deleted after repository callers, bindings, and tests migrate. The refactor
   does not retain indefinite shims for unknown DLL consumers.
-- All executable routes ultimately converge on one current trusted-bundle/
+- All executable routes ultimately converge on one current IC file/
   profile compiler path. Legacy C# built-in profiles, legacy compilation
   identity/admission, `LegacyRuntimeExecutable`, and their catalogs are
   migration seams rather than a permanent second runtime. `CompiledComposition`
@@ -1713,7 +1713,13 @@ to each `0.10.x` version.
   groups panel makers, Tier 1 and OEM in that order, with None first and selected
   by default. Feature rows appear only after selecting a vendor. The footer
   switch defaults off; its method drop-down appears only while on and defaults
-  to the published checksum32 value. The output size row shows the complete
+  to the published checksum32 value. In the GUI, Standard Merge and AB Merge turn
+  the switch on when the deciding input has an INX footer with method 0x0: DP, or
+  TP when DP has none. Only the switch turns off a footer proposed from an input;
+  selecting vendor None does not. The Merge CLI is unchanged: it adds a footer
+  only with `--inx-footer <method>`. See
+  [ADR 0103](docs/adr/0103-merge-input-footer-proposal.md).
+  The output size row shows the complete
   length supplied by the port. An unverified method turns the bottom status
   line into a warning with a triangle icon. The section is hidden when no vendor
   capability is declared; a declared but unavailable switch is disabled with its
@@ -1725,7 +1731,7 @@ to each `0.10.x` version.
   [ADR 0092](docs/adr/0092-generic-vendor-options-port.md) and
   [UI data ports v1](docs/contracts/ui-ports-v1.md#c5-generic-vendor-options)
   own the port and staged implementation boundary; data/schema and Standard
-  Merge wiring remain unbuilt, and None leaves the existing output unchanged.
+  Merge wiring remain unbuilt, and None activates no vendor capability.
 - The 2026-08-09 outer-boundary decision makes Bootstrap a composition root
   only. Presentation does not reference Bootstrap; CLI parsing, diagnostics,
   and console rendering live in `NvtFwCombiner.Cli`; both clients invoke the
@@ -2770,11 +2776,13 @@ same ceiling over actual manifest, checksum, and payload bytes.
 
 Launcher/update state is a separate versioned local document under the existing
 per-user application-data root. It owns the configured source, active-version
-reference, admitted installed-version inventory, and recovery journal. Those
-fields must not be added to the existing cross-version
-`preferences.v1.json` or `report-history.v1.json` documents: switching to an
-older application must not erase or reinterpret launcher state. Existing shell
-preference and report-history formats remain unchanged by the updater.
+reference, admitted installed-version inventory, and recovery journal. A
+portable (unmanaged) application folder uses its own copy of that document,
+keyed by the normalized folder path. Those fields must not be added to the
+existing cross-version `preferences.v1.json` or `report-history.v1.json`
+documents: switching to an older application must not erase or reinterpret
+launcher state. Existing shell preference and report-history formats remain
+unchanged by the updater.
 
 The owner approved installed-version integrity inventory and explicit damaged
 cleanup on 2026-08-21. The Version page summarizes healthy and damaged installed

@@ -299,10 +299,9 @@ public sealed partial class AbMergeCliCommandTests
             "NT51929",
             slots,
             build: true,
-            outputPath: null,
-            previewOutputFileName: null,
+            outputPath: workspace.PathFor("automatic.bin"),
+            outputPathUsesAutomaticName: true,
             topologySelection: null,
-            automaticOutputDirectory: workspace.Root,
             reportPath: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
@@ -338,10 +337,9 @@ public sealed partial class AbMergeCliCommandTests
                 "NT51929",
                 slots,
                 build: true,
-                outputPath: null,
-                previewOutputFileName: null,
+                outputPath: workspace.PathFor("automatic.bin"),
+                outputPathUsesAutomaticName: true,
                 topologySelection: null,
-                automaticOutputDirectory: workspace.Root,
                 reportPath: reportPath,
                 cancellationToken: TestContext.Current.CancellationToken));
 
@@ -420,7 +418,7 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(70, result.ExitCode);
         Assert.Contains("input.artifact.read-failed [dp-ab-input]", result.Error, StringComparison.Ordinal);
         Assert.Contains("100000001", result.Error, StringComparison.Ordinal);
-        Assert.Contains("524288-byte limit", result.Error, StringComparison.Ordinal);
+        Assert.Contains("524304-byte limit", result.Error, StringComparison.Ordinal);
         Assert.Empty(result.Output);
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));

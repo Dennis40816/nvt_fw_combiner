@@ -57,9 +57,11 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
         CancellationToken cancellationToken = default)
     {
         long generation;
+        long revision;
         lock (_loadGate)
         {
             generation = ++_loadGeneration;
+            revision = _editor.WorkingRevision;
         }
 
         if (string.IsNullOrWhiteSpace(sourcePath))
@@ -82,14 +84,19 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
                     $"The selected BIN exceeds the {RawBinaryEditorSession.MaximumDocumentLength} byte Hex Editor limit.");
             }
 
-            ReadOnlyMemory<byte> bytes = await _readFile(fullPath, cancellationToken)
-                .ConfigureAwait(false);
+            // Resume on the caller's context because editor commands do not take the load lock.
+            ReadOnlyMemory<byte> bytes = await _readFile(fullPath, cancellationToken).ConfigureAwait(true);
             lock (_loadGate)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (generation != _loadGeneration)
                 {
                     return RawBinaryEditorFileResult.Failure("A newer BIN selection superseded this read.");
+                }
+
+                if (revision != _editor.WorkingRevision)
+                {
+                    return RawBinaryEditorFileResult.Failure("The raw-BIN document changed during the read.");
                 }
 
                 _asciiSearchSnapshot = null;
@@ -213,13 +220,13 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
             }
 
             var writer = new AtomicFileCompositionOutputWriter(outputDirectory);
-            CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
+            (CompositionOutputCommitReceipt? receipt, _) = await writer.CommitAsync(
                     outputFileName,
                     bytes,
                     cancellationToken)
                 .ConfigureAwait(false);
             _editor.MarkSaved(exportedPoint);
-            return RawBinaryEditorFileResult.Success(receipt.OutputId, _editor.State);
+            return RawBinaryEditorFileResult.Success(receipt!.OutputId, _editor.State);
         }
         catch (IOException) when (File.Exists(outputPath))
         {

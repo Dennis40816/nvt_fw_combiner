@@ -105,7 +105,8 @@ internal static class DeliveredReportComparison
             }
             return;
         }
-        Assert.True(JsonNode.DeepEquals(expected, actual), $"{path}: expected={expected}; actual={actual}");
+        // Report leaves can hold firmware previews, so a failure names only the path.
+        Assert.True(JsonNode.DeepEquals(expected, actual), $"{path}: values differ.");
     }
 
     internal static void AssertDeliveredBundlesEqual(JsonObject expectedReport, JsonObject actualReport)
@@ -125,7 +126,7 @@ internal static class DeliveredReportComparison
         Assert.Empty(Directory.EnumerateDirectories(right));
         Assert.Equal(files, expected["Artifacts"]!.AsArray()
             .Select(static artifact => artifact!["DeliveredFileName"]!.GetValue<string>()).Order(StringComparer.Ordinal));
-        Assert.All(files, name => Assert.Equal(File.ReadAllBytes(Path.Combine(left, name)),
+        Assert.All(files, name => GoldenAssert.AssertEqualsGolden(File.ReadAllBytes(Path.Combine(left, name)),
             File.ReadAllBytes(Path.Combine(right, name))));
         Assert.All(expected["Artifacts"]!.AsArray(), artifact =>
         {

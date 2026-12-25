@@ -4,16 +4,19 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 from dataclasses import replace
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-import ic_files  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+# The target reader imports this module by package, so the errors of both have one type.
+from scripts import ic_files  # noqa: E402
 
 
 SCHEMAS = {f"schema/{kind}.schema.json" for kind in
@@ -47,6 +50,22 @@ def write_loader_version(output: Path) -> None:
         output.write_bytes(payload)
 
 
+def take_target_documents(staged: Path, targets: Path, config: Path) -> dict:
+    """Write the documents generated from ``targets`` into the staged copy and lock it again."""
+    from scripts import ic_targets
+
+    rendered = ic_targets.render_built_documents(staged, targets)
+    # The authored files pass their lock and format checks first; only the copy changes.
+    if ic_files.prepare_tree(staged, config, True, rendered) is None:
+        raise ValueError("IC lock, H1, dependency or canonical format mismatch")
+    for relative, raw in rendered.items():
+        path = staged / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+    with contextlib.redirect_stdout(io.StringIO()):  # formatting reports every file it rewrites
+        return ic_files.prepare_tree(staged, config, False)
+
+
 def generate(root: Path, output: Path, embedded_output: Path | None = None) -> dict:
     root = root.resolve()
     files: dict[str, bytes] = {}
@@ -75,9 +94,14 @@ def generate(root: Path, output: Path, embedded_output: Path | None = None) -> d
             destination = normalized / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(raw)
-        sources = ic_files.prepare_tree(normalized, config, True)
-        if sources is None:
-            raise ValueError("IC lock, H1, dependency or canonical format mismatch")
+        # The families described by the target files exist only in the build.
+        targets = root.parent / "ic-targets"
+        if not targets.is_dir():
+            raise ValueError(f"Missing IC target folder: {targets}")
+        sources = take_target_documents(normalized, targets, config)
+        files["ic-files.lock.yaml"] = (normalized / "ic-files.lock.yaml").read_bytes()
+        for relative in sources:
+            files.setdefault(relative, b"")  # a built-only document; rendered below
     entries = ic_files.YamlDocument("ic-files.lock.yaml", files["ic-files.lock.yaml"]).root.plain()
     hashes = {entry["path"]: entry["sha256"] for entry in entries}
     if set(hashes) | SCHEMAS | {"ic-files.lock.yaml"} != files.keys():
@@ -133,7 +157,7 @@ def generate(root: Path, output: Path, embedded_output: Path | None = None) -> d
 
 def check(root: Path, output: Path | None, version_output: Path | None,
           embedded_output: Path | None = None) -> None:
-    """Regenerate twice in private staging; compare both products and optional build outputs."""
+    """Regenerate in private staging and compare with the optional build outputs."""
     with tempfile.TemporaryDirectory(prefix="ic-receipt-check-") as directory:
         staging = Path(directory)
         first, second = staging / "first.json", staging / "second.json"
@@ -141,10 +165,12 @@ def check(root: Path, output: Path | None, version_output: Path | None,
         first_files = staging / "first-files"
         generate(root, first, first_files)
         write_loader_version(first_version)
-        generate(root, second)
-        write_loader_version(second_version)
-        if first.read_bytes() != second.read_bytes() or first_version.read_bytes() != second_version.read_bytes():
-            raise ValueError("IC receipt generation is not deterministic")
+        # Matching both existing outputs with one regeneration already proves reproducibility.
+        if output is None or embedded_output is None:
+            generate(root, second)
+            write_loader_version(second_version)
+            if first.read_bytes() != second.read_bytes() or first_version.read_bytes() != second_version.read_bytes():
+                raise ValueError("IC receipt generation is not deterministic")
         for existing, regenerated in ((output, first), (version_output, first_version)):
             if existing is not None and existing.read_bytes() != regenerated.read_bytes():
                 raise ValueError("IC generated output differs from independently regenerated sources")

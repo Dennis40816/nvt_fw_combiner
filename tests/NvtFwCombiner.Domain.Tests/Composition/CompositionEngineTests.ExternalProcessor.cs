@@ -15,11 +15,10 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
             plan,
             EmptyInput(),
-            (operation, inputBytes, stagedSources, stagedArtifacts, _) =>
+            (operation, inputBytes, stagedArtifacts, _) =>
             {
                 Assert.Equal("run-crc", operation.OperationId);
                 Assert.Equal([0xFF, 0xFF, 0xFF, 0xFF], inputBytes.ToArray());
-                Assert.Empty(stagedSources);
                 Assert.Empty(stagedArtifacts);
                 byte[] output = inputBytes.ToArray();
                 output[2] = 0x44;
@@ -57,7 +56,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
             plan,
             EmptyInput(),
-            (_, inputBytes, _, _, _) =>
+            (_, inputBytes, _, _) =>
             {
                 byte[] output = inputBytes.ToArray();
                 output[2] = 0x43;
@@ -69,66 +68,6 @@ public sealed partial class CompositionEngineTests
         CompositionIssue issue = Assert.Single(result.Issues);
         Assert.Equal(CompositionIssueCodes.ExecutionExternalProcessorPostconditionFailed, issue.Code);
         Assert.Equal("run-crc", issue.OperationId);
-    }
-
-    /// <summary>Verifies staged source bytes reach the external hook without first changing the target image.</summary>
-    [Fact]
-    public async Task ExternalProcessorReceivesStagedSourcesWithoutHostPrePaste()
-    {
-        AddressSpace[] addressSpaces =
-        [
-            new("reference-base", 4, AddressSpaceMutability.Immutable),
-            new("ctrlram-input", 2, AddressSpaceMutability.Immutable, inputOversizePolicy: InputOversizePolicy.TruncateWithWarning),
-            new("output-image", 4, AddressSpaceMutability.Mutable),
-        ];
-        var plan = new CompositionPlan(
-            ImageInitialization.Reference("output-image", "reference-base", 4),
-            addressSpaces,
-            [
-                CompositionOperation.RunExternalProcessor(
-                    "run-postbuild",
-                    10,
-                    "output-image",
-                    new ByteRange(0, 4),
-                    new ExternalProcessorInvocation(
-                        "processor-v1",
-                        "tool-v1",
-                        [new ByteRange(0, 4)],
-                        [new ByteRange(1, 2)],
-                        [
-                            new ExternalProcessorStagedSourceBinding(
-                                "ctrlram-input",
-                                new ByteRange(0, 2),
-                                new ByteRange(1, 2)),
-                        ]),
-                    OverlapPolicy.ReplaceExisting,
-                    "run combiner pasteback"),
-            ]);
-        var input = new CompositionExecutionInput(new Dictionary<string, byte[]>
-        {
-            ["reference-base"] = [0x10, 0x20, 0x30, 0x40],
-            ["ctrlram-input"] = [0xAA, 0xBB, 0xCC],
-        });
-
-        CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
-            plan,
-            input,
-            (_, inputBytes, stagedSources, stagedArtifacts, _) =>
-            {
-                Assert.Equal([0x10, 0x20, 0x30, 0x40], inputBytes.ToArray());
-                Assert.Empty(stagedArtifacts);
-                ExternalProcessorStagedSource stagedSource = Assert.Single(stagedSources);
-                Assert.Equal(new ByteRange(1, 2), stagedSource.FirmwareRange);
-                Assert.Equal([0xAA, 0xBB], stagedSource.Bytes.ToArray());
-                byte[] output = inputBytes.ToArray();
-                stagedSource.Bytes.CopyTo(output.AsMemory((int)stagedSource.FirmwareRange.Start));
-                return ValueTask.FromResult(CompositionExternalProcessorResult.Success(output));
-            },
-            CancellationToken.None);
-
-        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal([0x10, 0xAA, 0xBB, 0x40], result.OutputBytes.ToArray());
-        Assert.Contains(result.Issues, issue => issue.Code == CompositionIssueCodes.InputAddressSpaceTruncated);
     }
 
     /// <summary>Verifies truncation diagnostics remain visible when a later processor fails.</summary>
@@ -172,7 +111,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
             plan,
             input,
-            (_, _, _, _, _) => ValueTask.FromResult(CompositionExternalProcessorResult.Failed([
+            (_, _, _, _) => ValueTask.FromResult(CompositionExternalProcessorResult.Failed([
                 new CompositionIssue("external-tool.process.failed", "processor failed", "run-crc"),
             ])),
             CancellationToken.None);
@@ -279,7 +218,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
             plan,
             EmptyInput(),
-            (_, inputBytes, _, _, _) =>
+            (_, inputBytes, _, _) =>
             {
                 Assert.Equal([0xFF, 0xFF, 0xFF], inputBytes.ToArray());
                 byte[] output = inputBytes.ToArray();
@@ -350,9 +289,8 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
             plan,
             EmptyInput(),
-            (_, inputBytes, stagedSources, stagedArtifacts, _) =>
+            (_, inputBytes, stagedArtifacts, _) =>
             {
-                Assert.Empty(stagedSources);
                 Assert.Equal(
                     ["a-bank", "b-bank"],
                     stagedArtifacts.Select(static artifact => artifact.ArtifactId));

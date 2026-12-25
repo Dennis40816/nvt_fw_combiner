@@ -23,7 +23,10 @@ public sealed partial class ProfileBoundaryTests
             "src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog.Ic.cs",
         ];
 
-        foreach (string source in productionOwners.Select(ReadText).Append(ReadPostbuildCatalog()).Append(ReadFlashMapCatalogPartials()))
+        IEnumerable<string> targetFiles = Directory
+            .EnumerateFiles(Path.Combine(Root.FullName, "profiles", "ic-targets"), "*.yaml", SearchOption.AllDirectories)
+            .Select(File.ReadAllText);
+        foreach (string source in productionOwners.Select(ReadText).Concat(targetFiles).Append(ReadPostbuildCatalog()).Append(ReadFlashMapCatalogPartials()))
         {
             Assert.All(retiredIds, retiredId =>
                 Assert.DoesNotContain(retiredId, source, StringComparison.Ordinal));

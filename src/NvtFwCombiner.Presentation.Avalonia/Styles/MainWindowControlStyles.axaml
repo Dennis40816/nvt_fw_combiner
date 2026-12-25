@@ -1,7 +1,8 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus">
   <!-- Semantic visual roles shared by pages, report templates, and modal views. -->
   <Style Selector="Border.surface, Border.modalSurface, Border.fileDropZone">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
@@ -373,31 +374,39 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
   </Style>
+  <!-- The keyboard focus ring of the settings pages; each owner sets how far outside itself it sits. -->
+  <Style Selector="Border.focusRing">
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+  </Style>
+  <!-- A settings row: flat, divided by a line. The background makes the whole row hover its tooltip. -->
   <Style Selector="Border.settingRow">
-    <Setter Property="Padding" Value="0,0,0,9" />
+    <Setter Property="MinHeight" Value="60" />
+    <Setter Property="Padding" Value="0,8" />
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDividerBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <!-- The rows have no side padding, so the focus ring sits 8 px outside them instead of on the text. -->
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Classes="focusRing" Margin="-8,0" AdornerLayer.IsClipEnabled="False" />
+      </FocusAdornerTemplate>
+    </Setter>
   </Style>
   <Style Selector="TextBlock.settingsGroupLabel">
-    <Setter Property="Margin" Value="16,0,0,0" />
+    <Setter Property="Margin" Value="14,0,0,4" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
   </Style>
   <Style Selector="Border.settingsNavigationSurface">
-    <Setter Property="Padding" Value="14,28" />
+    <Setter Property="Padding" Value="12,20" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
     <Setter Property="BorderThickness" Value="0,0,2,0" />
   </Style>
   <Style Selector="Border.settingsBodySurface">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
-    <Setter Property="ClipToBounds" Value="True" />
-  </Style>
-  <Style Selector="Border.settingsOptionRow">
-    <Setter Property="Padding" Value="16,14" />
   </Style>
 
   <Style Selector="TextBlock.pageTitle">
@@ -436,6 +445,27 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
   </Style>
+  <Style Selector="TextBlock.modalPageTitle">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize16}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Margin" Value="0,6" />
+  </Style>
+  <!-- A title whose helper line is its tooltip, on hover or keyboard focus. -->
+  <Style Selector="TextBlock.describedTitle">
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="ToolTip.Placement" Value="BottomEdgeAlignedLeft" />
+    <Setter Property="focus:FocusToolTipBehavior.IsEnabled" Value="True" />
+  </Style>
+  <!-- Body text that is a Tab stop has no padding: the ring sits outside it and leaves 2 between ring and text. -->
+  <Style Selector="TextBlock.describedTitle.supportingText">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Classes="focusRing" Margin="-4" AdornerLayer.IsClipEnabled="False" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
   <Style Selector="TextBlock.cardTitle">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -444,6 +474,11 @@
   <Style Selector="TextBlock.strongText">
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+  </Style>
+  <!-- After the general style: the later style wins, so a settings row label stays bold. -->
+  <Style Selector="Border.settingRow TextBlock.strongText">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
+    <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="TextBlock.panelTitle">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />

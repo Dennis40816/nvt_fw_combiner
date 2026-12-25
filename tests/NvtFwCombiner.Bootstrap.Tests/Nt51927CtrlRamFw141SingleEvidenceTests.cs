@@ -68,13 +68,13 @@ public sealed class Nt51927CtrlRamFw141SingleEvidenceTests
             build: true,
             TestContext.Current.CancellationToken,
             referencePath);
-        Assert.True(standardMerge.Succeeded, CompositionRunReportJson.Serialize(standardMerge));
+        Assert.True(standardMerge.Succeeded, CompositionExecutionTestSupport.FormatIssues(standardMerge.Report.Issues));
         using (var standardMergeReport = JsonDocument.Parse(CompositionRunReportJson.Serialize(standardMerge)))
         {
             Assert.Equal("nt51927-standard-merge-gen-flash", ReadProfileId(standardMergeReport.RootElement));
         }
 
-        Assert.Equal(ownerCase.Expected.Bytes, StandardMergeTestSupport.PreviousBlankFill("NT51927", File.ReadAllBytes(referencePath)));
+        GoldenAssert.AssertEqualsGolden(ownerCase.Expected.Bytes, StandardMergeTestSupport.PreviousBlankFill("NT51927", File.ReadAllBytes(referencePath)));
         File.WriteAllBytes(referencePath, ownerCase.Expected.Bytes);
         IReadOnlyDictionary<string, string> slots = CreateSlotPaths(ownerCase, referencePath);
         string v2OutputPath = workspace.PathFor("v2-output.bin");
@@ -87,7 +87,7 @@ public sealed class Nt51927CtrlRamFw141SingleEvidenceTests
             TestContext.Current.CancellationToken,
             v2OutputPath);
 
-        Assert.True(v2.Succeeded, CompositionRunReportJson.Serialize(v2));
+        Assert.True(v2.Succeeded, CompositionExecutionTestSupport.FormatIssues(v2.Report.Issues));
         byte[] v2Bytes = File.ReadAllBytes(v2OutputPath);
         const string outputSha256 = "fdb8fef05bdb375e175091eb75d555c2b1c5ddb216a2815f02e25c6533020ab9";
         Assert.Equal(outputSha256, Hash(v2Bytes));
@@ -167,7 +167,7 @@ public sealed class Nt51927CtrlRamFw141SingleEvidenceTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.True(File.Exists(outputPath));
         using (var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result)))
         {

@@ -37,10 +37,10 @@ from pathlib import Path
 
 if __package__:
     from . import ic_files_profile_checks as profile_checks
-    from .ic_files import GROUP_REFS, Schemas, YamlDocument, expand_sources, unique_pairs
+    from .ic_files import GROUP_REFS, Schemas, YamlDocument, built_beside, expand_sources, unique_pairs
 else:
     import ic_files_profile_checks as profile_checks
-    from ic_files import GROUP_REFS, Schemas, YamlDocument, expand_sources, unique_pairs
+    from ic_files import GROUP_REFS, Schemas, YamlDocument, built_beside, expand_sources, unique_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "profiles/ic-files"
@@ -58,11 +58,15 @@ FOLDERS = {
 
 
 def load_documents(base):
+    """The documents of the built tree: the files of ``base`` and what a build writes into it."""
     documents = {
         path.relative_to(base).as_posix(): YamlDocument(path, path.read_bytes())
         for folder in FOLDERS.values()
         for path in sorted([*(base / folder).rglob("*.yaml"), *(base / folder).rglob("*.yml")])
     }
+    documents.update((relative, YamlDocument(base / relative, raw))
+                     for relative, raw in built_beside(base).items())
+    documents = dict(sorted(documents.items()))
     expand_sources(documents)
     return {path: doc.root.plain() for path, doc in documents.items()}
 
@@ -1744,10 +1748,15 @@ def layout_uses(tree, file, layout):
                 pending.append(tree.invocations[value])
 
 
+# No built layout selects from this file any more (profiles/ic-targets replaced its consumers).
+# Delete the entry together with the file.
+UNSELECTED_PARTS = {"parts/nt51929.facts.yaml"}
+
+
 def declaration_usage_checks(tree):
     selected = set()
     selected_records = set()
-    record_uses = {}
+    record_uses, declared_in = {}, {}
     count = 0
     for file, document in tree.documents.items():
         if not file.startswith("ic/"):
@@ -1757,7 +1766,7 @@ def declaration_usage_checks(tree):
         for raw in document["layouts"]:
             layout = tree.layout(file, raw["id"])
             context = file + ":" + raw["id"]
-            origins = {(group, r["id"]): (file, raw["id"], group, r["id"]) for group in ("inputs", "extents", "regions") for r in raw.get(group, [])}
+            origins = {}
             for entry in raw.get("include", []):
                 if any(entry.get(refs) for refs in GROUP_REFS.values()):
                     selected.add((entry["file"], entry.get("fact-set")))
@@ -1777,15 +1786,23 @@ def declaration_usage_checks(tree):
                         used = any(isinstance(n, dict) and n.get("extent") == name for n in consumers)
                     else:
                         used = name in strings
-                    origin = origins.get((group, name), (file, raw["id"], group, name))
+                    # A built document (no file on disk) spells a shared declaration out in
+                    # each layout, so identical ones there are one declaration.
+                    origin = origins.get((group, name)) or (
+                        (file, raw["id"], group, name) if (tree.base / file).is_file()
+                        else (file, None, group, name, json.dumps(item, sort_keys=True)))
+                    declared_in.setdefault(origin, raw["id"])
                     # A shared declaration is live only through one of its selecting
                     # layouts, not an unrelated declaration with the same public ID.
                     record_uses[origin] = record_uses.get(origin, False) or used
             count += 1
-    for (file, scope, group, name), used in record_uses.items():
+    for origin, used in record_uses.items():
+        file, scope, group, name = origin[:4]
         label = {"inputs": "input", "extents": "extent", "regions": "private slice"}[group]
-        require(used, "Unused " + label + ": " + file + ":" + str(scope) + ":" + name)
+        require(used, "Unused " + label + ": " + file + ":" + str(declared_in[origin] if scope is None else scope) + ":" + name)
     for file, part in tree.parts.items():
+        if file in UNSELECTED_PARTS:
+            continue
         for facts in part.get("fact-sets", []):
             require((file, facts["id"]) in selected, "Unused fact set: " + file + ":" + facts["id"])
         for facts in [part, *part.get("fact-sets", [])]:

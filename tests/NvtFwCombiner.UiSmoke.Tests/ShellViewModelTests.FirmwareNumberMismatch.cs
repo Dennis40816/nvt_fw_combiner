@@ -16,12 +16,12 @@ public sealed partial class CtrlRamWorkflowTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-context-preservation");
         string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         int reads = 0;
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, workflow, inputs) =>
         {
             reads += inputs.Count;
             return BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                icId,
+                icId, workflow,
                 inputs);
         });
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
@@ -76,7 +76,7 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-number-mismatch-cancel");
         string basePath = workspace.Write("base.bin", [0x01]);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                 input.InspectionId,
@@ -111,7 +111,7 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ab-number-context");
         string tpPath = workspace.Write("tp-a.bin", [0x01]);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                 input.InspectionId,
@@ -148,7 +148,7 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-standard-number-context");
         string tpPath = workspace.Write("tp.bin", [0x01]);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                 input.InspectionId,
@@ -186,7 +186,7 @@ public sealed partial class CtrlRamWorkflowTests
         using var firstInspectionStarted = new ManualResetEventSlim();
         using var releaseFirstInspection = new ManualResetEventSlim();
         int batchCount = 0;
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             if (Interlocked.Increment(ref batchCount) == 1)
             {
@@ -271,7 +271,7 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-number-mismatch-duplicate");
         string basePath = workspace.Write("base.bin", [0x01]);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                 input.InspectionId,
@@ -346,7 +346,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Same(before, viewModel.RunSession.LastRunResult);
         Assert.Equal(IcNumberSelectionTokens.SingleChip, viewModel.WorkflowSession.SelectedNumber);
         Assert.False(File.Exists(outputPath));
-        Assert.Equal(immutableBase, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(immutableBase, File.ReadAllBytes(basePath));
         Assert.False(viewModel.BuildResult.HasLatestCommittedOutput);
         Assert.False(viewModel.Reports.IsReportModalOpen);
         Assert.False(viewModel.Reports.HasLoadedReport);

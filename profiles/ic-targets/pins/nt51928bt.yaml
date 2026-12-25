@@ -1,0 +1,9 @@
+# Values no fact of the target file can give. scripts/apply_ic_plan_fingerprints.py writes
+# plan-fingerprint (keep it last). Nobody reads this to learn the IC.
+source-content-hash:    # of the original V2 source files, not of the generated documents
+  nt51928bt-standard-merge-candidate/families/nt51928bt-standard-merge.json: "25ee217c3a55b8c72822fb59bf3cd55be27cc67c75bb3b9b4fbda5d81cbba52a"
+  nt51917-nt51927-nt51928-canonical-container: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+plan-fingerprint:
+  route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-256k: ["154f7776fdea5a73d3f3ae84a9ee55b1cf6761552ceff2244255370e7429675a"]
+  route-9-nt51928bt-14-standard-merge-13-selector-free-29-nt51928bt-standard-merge-512k: ["40c4bc26ba12db358ff5867bc666008b60aacf7320af24eaf622865802f9005e"]
+  route-9-nt51928bt-14-standard-merge-13-selector-free-30-nt51928bt-standard-merge-1024k: ["d22c696483d988b7f6a981e9930f454f741f5d128be3838e90028485fd2ea9d1"]

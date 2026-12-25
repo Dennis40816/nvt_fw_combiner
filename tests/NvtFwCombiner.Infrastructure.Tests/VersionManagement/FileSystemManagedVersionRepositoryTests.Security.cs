@@ -549,7 +549,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     public async Task RealCandidateProcessFailureRollsBackToVerifiedPriorVersion(string behavior)
     {
         ArgumentNullException.ThrowIfNull(behavior);
-        using var workspace = TempWorkspace.Create();
+        TempWorkspace workspace = CreateLaunchWorkspace();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         string statePath = workspace.PathFor("version-manager.v1.json");
@@ -580,13 +580,13 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
 
         ManagedLauncherResult result = await RunWithProbeBehaviorAsync(
             behavior,
+            statePath,
             new ManagedActivationCoordinator(
                 managedRoot,
                 store,
                 repository,
                 new AnonymousPipeManagedApplicationProcess(statePath),
-                TimeSpan.FromSeconds(5)));
-        await Task.Delay(500, TestContext.Current.CancellationToken);
+                TimeSpan.FromSeconds(5)).RunAsync);
         VersionManagerStateLoadResult state = await store.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedLauncherOutcome.RolledBack, result.Outcome);
@@ -601,7 +601,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task RealCrashAfterReadyDoesNotTriggerAutomaticRollback()
     {
-        using var workspace = TempWorkspace.Create();
+        TempWorkspace workspace = CreateLaunchWorkspace();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         string statePath = workspace.PathFor("version-manager.v1.json");
@@ -632,13 +632,13 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
 
         ManagedLauncherResult result = await RunWithProbeBehaviorAsync(
             "ready-exit-candidate",
+            statePath,
             new ManagedActivationCoordinator(
                 managedRoot,
                 store,
                 repository,
                 new AnonymousPipeManagedApplicationProcess(statePath),
-                TimeSpan.FromSeconds(5)));
-        await Task.Delay(500, TestContext.Current.CancellationToken);
+                TimeSpan.FromSeconds(5)).RunAsync);
         VersionManagerStateLoadResult state = await store.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedLauncherOutcome.Ready, result.Outcome);

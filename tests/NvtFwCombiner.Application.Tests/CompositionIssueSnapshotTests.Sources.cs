@@ -185,18 +185,19 @@ public sealed partial class CompositionIssueSnapshotTests
         ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge,
             validationRequirement: CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
                 "input.uniform", TpSpace, [new ByteRange(0, 4)]),
-            metadataPlan: Metadata.TpSvnMetadataProjectorTests.CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+            metadataPlan: Metadata.TpSvnMetadataProjectorTests.CapabilityPlan(), sourceSpaceId: TpSpace);
         AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, Identity.Revision,
             new InputSelectionMemberReadiness(TpSlot, true, ResolvedChildReadiness.Ready, true, null, null),
             TpSpace, new byte[4], "source.bin");
         CapabilityRouteIdentity route = capability.Identity;
-        ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, Identity.Revision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        ActiveSessionSnapshot session = new(route.WorkflowId,
+            CapabilityPublicationIdentity.From(capability, Identity.Revision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant],
             [new AuthoringSlotState(TpSlot, "source.bin", status.FileStamp, AuthoringSlotLifecycle.Error,
                 new AuthoringSlotIssueReference(AuthoringDerivedResultKind.Inspection, "inspection", "input.uniform"))],
             null, null, [new AuthoringDerivedPublication(AuthoringDerivedResultKind.Inspection, "inspection",
-                capability.CompiledComposition.CompilationFingerprint)], capability.CompiledComposition.CompilationFingerprint, capability, [status]);
+                capability.CompiledComposition.CompilationFingerprint)], capability, [status]);
         CompositionIssueSnapshotIdentity identity = TpSvnIdentity(session);
 
         IReadOnlyList<CompositionIssueTpSvnInput> inputs = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity);

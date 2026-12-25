@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
@@ -11,12 +12,15 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
 {
     private readonly IGeneralAuthoringPlanner _planner;
     private readonly GeneralSelectedFileInspectionService _selectedFileInspector;
+    private readonly CanonicalCapabilityCompilerAdapter? _footerDeclarations;
 
     internal GeneralAuthoringExperience(
         IGeneralAuthoringPlanner planner,
-        ISelectedFileContentInspector contentInspector)
+        ISelectedFileContentInspector contentInspector,
+        CanonicalCapabilityCompilerAdapter? footerDeclarations = null)
     {
         _planner = planner ?? throw new ArgumentNullException(nameof(planner));
+        _footerDeclarations = footerDeclarations;
         _selectedFileInspector = new GeneralSelectedFileInspectionService(
             contentInspector,
             GeneralAuthoringTechnicalLimits.Default.MaximumFileBytes);
@@ -61,8 +65,10 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             ? new GeneralMergeDraftState(new GeneralMergeOutputInitializer(draft.OutputInitializer.Capacity, fill), draft.Mappings)
             : draft;
         GeneralMergePreparationClaim claim = session.BeginGeneralMergePreparation();
-        return await PrepareAndAcceptMergeAsync(session, claim, icId, draft, cancellationToken, progress)
-            .ConfigureAwait(false);
+        Dictionary<string, (VendorFooterParseResult Fields, string Algorithm)> footers = new(StringComparer.Ordinal);
+        GeneralAuthoringSessionPreparation prepared = await PrepareAndAcceptMergeAsync(
+            session, claim, icId, draft, footers, cancellationToken, progress).ConfigureAwait(false);
+        return prepared with { InputFooters = footers };
     }
 
     private static CapabilityActionReadinessSnapshot ResolveGeneralMergeReadiness(

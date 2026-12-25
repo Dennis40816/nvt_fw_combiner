@@ -35,12 +35,13 @@ public sealed partial class IcFileSchemaReuseTests
                 {
                     continue;
                 }
-                IcFileResult<YamlNode> parsed = RestrictedYamlReader.Read(content);
+                IcFileResult<YamlNode> parsed = RestrictedYamlReader.Read(content, path);
                 if (parsed is IcFileResult<YamlNode>.Failure failure)
                 {
+                    // Keep the expected failure path independent of the reader's mark.
                     throw new IcBindingException(failure.Error with { Mark = failure.Error.Mark with { SourcePath = path } });
                 }
-                YamlMapping document = Map(WithSource(Value(parsed), path));
+                YamlMapping document = Map(Value(parsed));
                 using JsonDocument schema = IcFileTreeLoader.ReadSourceSchema(text[$"schema/{SchemaKind(path)}.schema.json"], text);
                 IcSchemaValidator.Validate(document, schema.RootElement);
                 documents.Add(path, document);

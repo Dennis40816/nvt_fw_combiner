@@ -302,19 +302,40 @@ public sealed record CtrlRamInspectionDisplay(
 /// <summary>One declared flash-map region shown as a display-only input card.</summary>
 public sealed record CtrlRamLayoutSlotRegion(string RegionId, ByteRange Range);
 
+/// <summary>The one workflow that owns the compiled input bindings of an inspection batch.</summary>
+public enum FirmwareInspectionWorkflow
+{
+    /// <summary>Files are read for metadata only; no input is bound.</summary>
+    MetadataOnly,
+
+    /// <summary>Normal Standard Merge input slots.</summary>
+    StandardMerge,
+
+    /// <summary>AB code merge input slots.</summary>
+    AbMerge,
+
+    /// <summary>CtrlRAM Replace Base and replacement inputs.</summary>
+    CtrlRamReplace,
+}
+
 /// <summary>One named firmware projection requested from a shared distinct-path read batch.</summary>
 public sealed record FirmwareInspectionSnapshotInput(
     string InspectionId,
     string Path,
     string? TpPath = null,
     CtrlRamInspectionRequest? CtrlRamRequest = null,
-    string? AbMergeAddressSpaceId = null,
+    string? AddressSpaceId = null,
     string? AbMergeTopologyToken = null,
     long AuthoringRevision = 1,
-    string? StandardMergeAddressSpaceId = null,
-    string? CtrlRamReplaceAddressSpaceId = null,
     ResolvedCapability? ExactCapability = null,
-    AbMergeDpMode AbMergeDpMode = AbMergeDpMode.Normal);
+    AbMergeDpMode AbMergeDpMode = AbMergeDpMode.Normal)
+{
+    /// <summary>The batch workflow when this input is bound to one of its address spaces; otherwise only its file is read.</summary>
+    public FirmwareInspectionWorkflow BindingIn(FirmwareInspectionWorkflow batch)
+    {
+        return AddressSpaceId is null ? FirmwareInspectionWorkflow.MetadataOnly : batch;
+    }
+}
 
 /// <summary>One coherent compiled input-inspection batch mapped to client inspection ids.</summary>
 public sealed record FirmwareInspectionStatusBatch(
@@ -457,22 +478,20 @@ public sealed record CtrlRamInputGuidanceTarget(
 /// <summary>Structured CtrlRAM input facts retained independently from display text.</summary>
 public sealed record CtrlRamInputDescriptionFacts
 {
+    /// <summary>Creates input facts with a nonempty list of distinct physical targets.</summary>
     public CtrlRamInputDescriptionFacts(
         string SourceFileName,
         IReadOnlyList<CtrlRamInputDescriptionSection> Sections,
         bool RequiresDiffNfMerge,
         string TitleStem,
-        bool IsShared,
-        int TargetRegionCount,
         IReadOnlyList<CtrlRamInputGuidanceTarget> InputGuidanceTargets)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(SourceFileName);
         ArgumentNullException.ThrowIfNull(Sections);
         ArgumentException.ThrowIfNullOrWhiteSpace(TitleStem);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(TargetRegionCount);
         ArgumentNullException.ThrowIfNull(InputGuidanceTargets);
-        if (InputGuidanceTargets.Count != TargetRegionCount ||
-            InputGuidanceTargets.Select(static target => target.RegionId).Distinct(StringComparer.Ordinal).Count() != TargetRegionCount)
+        if (InputGuidanceTargets.Count == 0 ||
+            InputGuidanceTargets.Select(static target => target.RegionId).Distinct(StringComparer.Ordinal).Count() != InputGuidanceTargets.Count)
         {
             throw new ArgumentException("CtrlRAM guidance must identify each physical target exactly once.", nameof(InputGuidanceTargets));
         }
@@ -482,19 +501,11 @@ public sealed record CtrlRamInputDescriptionFacts
             ArgumentOutOfRangeException.ThrowIfNegative(target.TargetStart);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(target.RequiredInputLength);
         }
-        if (IsShared != (TargetRegionCount > 1))
-        {
-            throw new ArgumentException(
-                "CtrlRAM shared state must exactly match whether more than one physical region is targeted.",
-                nameof(IsShared));
-        }
 
         this.SourceFileName = SourceFileName;
         this.Sections = Sections;
         this.RequiresDiffNfMerge = RequiresDiffNfMerge;
         this.TitleStem = TitleStem;
-        this.IsShared = IsShared;
-        this.TargetRegionCount = TargetRegionCount;
         this.InputGuidanceTargets = Array.AsReadOnly(InputGuidanceTargets.ToArray());
     }
 
@@ -509,10 +520,11 @@ public sealed record CtrlRamInputDescriptionFacts
 
     public string TitleStem { get; }
 
-    public bool IsShared { get; }
+    /// <summary>Whether the input targets more than one distinct physical region.</summary>
+    public bool IsShared => TargetRegionCount > 1;
 
     /// <summary>Positive count of distinct topology-resolved physical target region ids.</summary>
-    public int TargetRegionCount { get; }
+    public int TargetRegionCount => InputGuidanceTargets.Count;
 }
 
 /// <summary>Closed CtrlRAM family role used by detailed memory presentation.</summary>

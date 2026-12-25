@@ -1,4 +1,4 @@
-using NvtFwCombiner.Infrastructure.VersionManagement;
+using ReplicatedUpdateSourceRegistry = Nvt.Core.Launcher.Integration.ReplicatedUpdateSourceRegistry;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 

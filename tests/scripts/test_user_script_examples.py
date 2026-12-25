@@ -46,7 +46,9 @@ class ScriptExampleFixture(unittest.TestCase):
 
     def run_script(self, command):
         # Watchdog only, never an assertion about performance.
-        return subprocess.run(command, cwd=self.folder, capture_output=True, text=True, timeout=60, check=False)
+        # PowerShell writes redirected errors in the console code page, not always UTF-8.
+        return subprocess.run(command, cwd=self.folder, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=60, check=False)
 
 
 class ScriptExamples(ScriptExampleFixture):

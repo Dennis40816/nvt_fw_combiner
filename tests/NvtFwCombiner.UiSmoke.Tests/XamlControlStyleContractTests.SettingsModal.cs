@@ -84,7 +84,7 @@ public sealed partial class XamlControlStyleContractTests
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
 
             Border surface = Assert.IsType<Border>(modal.FindControl<Control>("SettingsSurface"));
-            Grid header = Assert.IsType<Grid>(modal.FindControl<Control>("SettingsHeader"));
+            Border header = Assert.IsType<Border>(modal.FindControl<Control>("SettingsHeader"));
             Border body = Assert.IsType<Border>(modal.FindControl<Control>("SettingsBody"));
             Border navigation = Assert.Single(
                 modal.GetVisualDescendants().OfType<Border>(),
@@ -110,9 +110,6 @@ public sealed partial class XamlControlStyleContractTests
             TextBlock pageTitle = Assert.Single(
                 modal.GetVisualDescendants().OfType<TextBlock>(),
                 control => control.Classes.Contains("versionPageTitle"));
-            TextBlock pageSubtitle = Assert.Single(
-                modal.GetVisualDescendants().OfType<TextBlock>(),
-                control => control.Classes.Contains("versionPageSubtitle"));
             TextBlock updateMessage = Assert.Single(
                 modal.GetVisualDescendants().OfType<TextBlock>(),
                 control => control.Classes.Contains("versionUpdateMessage"));
@@ -128,12 +125,12 @@ public sealed partial class XamlControlStyleContractTests
                     !control.Classes.Contains("versionSourceAction"));
             Button close = Assert.IsType<Button>(modal.FindControl<Control>("CloseButton"));
 
-            Assert.InRange(surface.Bounds.Width, 1555.5, 1556.5);
-            Assert.InRange(surface.Bounds.Height, 974.5, 975.5);
-            Assert.InRange(header.Bounds.Height, 59.5, 60.5);
-            Assert.InRange(body.Bounds.Width, 1527.5, 1528.5);
-            Assert.InRange(navigation.Bounds.Width, 317.5, 318.5);
-            Assert.Equal(40, close.Bounds.Width);
+            Assert.InRange(surface.Bounds.Width, 1535.5, 1536.5);
+            Assert.InRange(surface.Bounds.Height, 964.5, 965.5);
+            Assert.InRange(header.Bounds.Height, 63.5, 64.5);
+            Assert.InRange(body.Bounds.Width, 1531.5, 1532.5);
+            Assert.InRange(navigation.Bounds.Width, 295.5, 296.5);
+            Assert.Equal(32, close.Bounds.Width);
             Assert.Equal(close.Bounds.Width, close.Bounds.Height);
             ContentPresenter closePresenter = Assert.Single(
                 close.GetVisualDescendants().OfType<ContentPresenter>(),
@@ -147,22 +144,22 @@ public sealed partial class XamlControlStyleContractTests
                 Assert.IsType<ISolidColorBrush>(closePresenter.BorderBrush, exactMatch: false).Color);
 
             Point bodyOrigin = Assert.IsType<Point>(body.TranslatePoint(default, surface));
-            Point contentOrigin = Assert.IsType<Point>(content.TranslatePoint(default, body));
-            Point pageOrigin = Assert.IsType<Point>(versionPage.TranslatePoint(default, body));
-            Assert.InRange(bodyOrigin.X, 13.5, 14.5);
-            Assert.InRange(bodyOrigin.Y, 61.5, 62.5);
-            Assert.InRange(contentOrigin.X, 362.5, 363.5);
-            Assert.InRange(contentOrigin.Y, 19.5, 20.5);
+            Point contentOrigin = Assert.IsType<Point>(content.TranslatePoint(new Point(2, 2), body));
+            Point pageOrigin = Assert.IsType<Point>(versionPage.TranslatePoint(new Point(2, 2), body));
+            Assert.InRange(bodyOrigin.X, 1.5, 2.5);
+            Assert.InRange(bodyOrigin.Y, 65.5, 66.5);
+            Assert.InRange(contentOrigin.X, 329.5, 330.5);
+            Assert.InRange(contentOrigin.Y, 25.5, 26.5);
             Assert.InRange(Math.Abs(pageOrigin.X - contentOrigin.X), 0, 0.5);
             Assert.InRange(Math.Abs(pageOrigin.Y - contentOrigin.Y), 0, 0.5);
 
-            Point currentOrigin = Assert.IsType<Point>(currentSection.TranslatePoint(default, body));
-            Point bannerOrigin = Assert.IsType<Point>(updateBanner.TranslatePoint(default, body));
-            Point sourceOrigin = Assert.IsType<Point>(sourceSection.TranslatePoint(default, body));
-            Point tableOrigin = Assert.IsType<Point>(versionTable.TranslatePoint(default, body));
-            AssertControlGeometry(currentOrigin, currentSection.Bounds.Size, 363, 145, 1121, 74);
-            AssertControlGeometry(bannerOrigin, updateBanner.Bounds.Size, 363, 247, 1121, 64);
-            AssertControlGeometry(sourceOrigin, sourceSection.Bounds.Size, 363, 339, 1121, 110);
+            Point currentOrigin = Assert.IsType<Point>(currentSection.TranslatePoint(new Point(2, 2), body));
+            Point bannerOrigin = Assert.IsType<Point>(updateBanner.TranslatePoint(new Point(2, 2), body));
+            Point sourceOrigin = Assert.IsType<Point>(sourceSection.TranslatePoint(new Point(2, 2), body));
+            Point tableOrigin = Assert.IsType<Point>(versionTable.TranslatePoint(new Point(2, 2), body));
+            AssertControlGeometry(currentOrigin, currentSection.Bounds.Size, 330, 119, 880, 74);
+            AssertControlGeometry(bannerOrigin, updateBanner.Bounds.Size, 330, 221, 880, 64);
+            AssertControlGeometry(sourceOrigin, sourceSection.Bounds.Size, 330, 313, 880, 110);
             Assert.InRange(Math.Abs(sourceEditor.Bounds.Width - versionTable.Bounds.Width), 0, 0.5);
             StackPanel tableSection = versionTable.GetVisualAncestors().OfType<StackPanel>().First();
             Grid tableHeading = tableSection.Children.OfType<Grid>().First();
@@ -178,15 +175,15 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(Math.Abs(tableHeading.Bounds.Height - headingHeight), 0, 0.5);
             Assert.All(tableHeading.GetVisualDescendants().OfType<TextBlock>(),
                 static text => Assert.InRange(text.TextLayout.Height, 0, text.Bounds.Height));
-            Point headingOrigin = Assert.IsType<Point>(tableHeading.TranslatePoint(default, body));
-            AssertControlGeometry(headingOrigin, tableHeading.Bounds.Size, 363, 477, 1121, headingHeight);
+            Point headingOrigin = Assert.IsType<Point>(tableHeading.TranslatePoint(new Point(2, 2), body));
+            AssertControlGeometry(headingOrigin, tableHeading.Bounds.Size, 330, 451, 880, headingHeight);
             // The approved 1.1.4 reference keeps the modal/rail/current-version
             // anchors and gives the list heading its own secondary check action.
-            double tableY = 339 + 110 + 28 + headingHeight + 12;
-            AssertControlGeometry(tableOrigin, versionTable.Bounds.Size, 363, tableY, 1121, 225);
-            Assert.Equal(24, pageTitle.FontSize);
-            Assert.Equal(FontWeight.SemiBold, pageTitle.FontWeight);
-            Assert.Equal(13, pageSubtitle.FontSize);
+            double tableY = 313 + 110 + 28 + headingHeight + 12;
+            AssertControlGeometry(tableOrigin, versionTable.Bounds.Size, 330, tableY, 880, 225);
+            Assert.Equal(16, pageTitle.FontSize);
+            Assert.Equal(FontWeight.Bold, pageTitle.FontWeight);
+            Assert.Equal(viewModel.Settings.VersionPageSubtitle, ToolTip.GetTip(pageTitle));
             Assert.Equal(14, updateMessage.FontSize);
             Assert.Equal(new Thickness(2), updateBanner.BorderThickness);
             Assert.Equal(new CornerRadius(6), updateBanner.CornerRadius);
@@ -297,7 +294,7 @@ public sealed partial class XamlControlStyleContractTests
             System.Xml.Linq.XElement contentGrid = Assert.Single(
                 (entry.Attribute("ContentTemplate") is null ? entry : shared).Elements(),
                 element => element.Name.LocalName == "Grid");
-            Assert.Equal("32,*,32", (string?)contentGrid.Attribute("ColumnDefinitions"));
+            Assert.Equal("24,*,24", (string?)contentGrid.Attribute("ColumnDefinitions"));
             System.Xml.Linq.XElement label = Assert.Single(contentGrid.Elements(), element => element.Name.LocalName == "TextBlock");
             Assert.Equal("1", (string?)label.Attribute("Grid.Column"));
             Assert.Equal("Left", (string?)label.Attribute("HorizontalAlignment"));
@@ -324,8 +321,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("ColumnDefinitions=\"Auto,*,Auto,Auto\"", versionPage, StringComparison.Ordinal);
         Assert.Contains("ColumnDefinitions=\"40,*,Auto,Auto\"", versionPage, StringComparison.Ordinal);
         Assert.Equal(2, CountOccurrences(pageTemplates + versionPage, "ColumnDefinitions=\"1.1*,1.4*,1*,Auto,32,32\""));
-        Assert.Contains("FontSize\" Value=\"24", ExtractStyle(versionStyles, "TextBlock.versionPageTitle"), StringComparison.Ordinal);
-        Assert.Contains("NfcFontSize13", ExtractStyle(versionStyles, "TextBlock.versionPageSubtitle"), StringComparison.Ordinal);
+        Assert.Contains("NfcFontSize16", ExtractStyle(versionStyles, "TextBlock.versionPageTitle"), StringComparison.Ordinal);
         Assert.Contains("FontSize\" Value=\"18", ExtractStyle(versionStyles, "TextBlock.versionSectionTitle"), StringComparison.Ordinal);
         Assert.Contains("BorderThickness\" Value=\"2", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("NfcCompactCornerRadius", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
@@ -578,8 +574,8 @@ public sealed partial class XamlControlStyleContractTests
     {
         string codeBehind = ReadPresentationFile("MainWindow.axaml.cs");
         string lifetime = ReadPresentationFile("MainWindow.Lifetime.cs");
-        Assert.Contains("protected override void OnClosing", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("CloseAttempt = RunCloseAttemptAsync();", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("protected override void OnClosing", lifetime, StringComparison.Ordinal);
+        Assert.Contains("CloseAttempt = RunCloseAttemptAsync();", lifetime, StringComparison.Ordinal);
         Assert.Contains("if (!await TryCompleteStableLauncherHandoffAsync())", lifetime, StringComparison.Ordinal);
         Assert.Contains("_windowPublication.Revoke();", lifetime, StringComparison.Ordinal);
         Assert.Contains("Dispatcher.UIThread.Post(() =>", lifetime, StringComparison.Ordinal);
