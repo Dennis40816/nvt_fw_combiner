@@ -1,0 +1,33 @@
+# NT51928 BT/JT. Standard Merge only: the DP file is the whole flash, then the TP replaces its range.
+# Addresses are hex, ranges are [start, end). Values needed only to keep today's bytes: nt51928bt.compat.yaml.
+
+ics: [NT51928BT]
+flash: [256K, 512K, 1024K]
+ic-count: {kind: numeric, min: 1, max: 1}
+
+# ============================================================ MEMORY MAP
+# row: [name, start, end, kind, owner]
+map:
+  dp:
+    standard:                     # Standard Merge view; "dp-container" is the whole flash
+      - [dp-code,        0x00000, 0x0D000, code,   dp]
+      - [tp-code,        0x0D000, 0x3F000, code,   tp]
+      - [fw-header,      0x0D000, 0x0D200, header, tp]
+      - [tp-body,        0x0D200, 0x3F000, code,   tp]
+      - [mp-test-record, 0x3F000, 0x40000, data,   system]
+
+# ============================================================ FUNCTIONS
+standard-merge:
+  status: executable-candidate    # no firmware sample yet
+  profile: 0.1.0
+  blocked-by: [nt51928bt-standard-merge-golden, nt51928bt-standard-merge-review]
+  inputs: {dp: required, tp: required}
+  steps:
+    - [copy,    dp, dp-container]
+    - [replace, tp, tp-code]
+  warn-if-uniform: [dp, tp]
+
+# ============================================================ FIELDS THE APP READS
+fields:                                 # [name, where, length, layout]
+  - [fw-general, 0x25200,                       0x29, firmware-config-general-parameters]
+  - [fw-backup,  marker 004e5654 minus 0xFFC,   0x29, firmware-config-general-parameters]
