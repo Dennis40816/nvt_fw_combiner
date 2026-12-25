@@ -40,8 +40,8 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         Assert.True(viewModel.OutputDelivery.IsOpen);
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-        viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "2A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "0C";
         viewModel.OutputDelivery.SetBundleEnabled(bundle);
         viewModel.OutputDelivery.SetParentDirectory(workspace.Root);
         viewModel.OutputDelivery.SetBundleFolderName("cancelled-bundle");
@@ -78,8 +78,8 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         CtrlRamAuthoringDraftState? previousDraft = viewModel.Replace.CurrentCtrlRamDraft;
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-        viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "2A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "0C";
 
         ActiveSessionSnapshot accepted = Accepted(viewModel);
         Task namingHeld = harness.Naming.Arm();
@@ -115,8 +115,8 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         CtrlRamAuthoringDraftState? previousDraft = viewModel.Replace.CurrentCtrlRamDraft;
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-        viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "2A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "0C";
 
         ActiveSessionSnapshot accepted = Accepted(viewModel);
         Task namingHeld = harness.Naming.Arm();
@@ -131,8 +131,8 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         if (edit)
         {
             viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-            viewModel.Replace.CtrlRamFirmwareVersionText = "33";
-            viewModel.Replace.CtrlRamFirmwareSubVersionText = "44";
+            viewModel.Replace.StandardVersionEditor!.VersionText = "33";
+            viewModel.Replace.StandardVersionEditor!.SubVersionText = "44";
         }
         else
         {
@@ -274,8 +274,8 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.NotEqual(0x2A, source.FirmwareVersion);
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-        viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "2A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "0C";
         ActiveSessionSnapshot accepted = Accepted(viewModel);
         Task readinessHeld = harness.Readiness.Arm();
         Task<bool> firstConfirm = viewModel.OutputDelivery.PrepareModeSpecificAsync();
@@ -297,8 +297,8 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         else
         {
             viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-            viewModel.Replace.CtrlRamFirmwareVersionText = "33";
-            viewModel.Replace.CtrlRamFirmwareSubVersionText = "44";
+            viewModel.Replace.StandardVersionEditor!.VersionText = "33";
+            viewModel.Replace.StandardVersionEditor!.SubVersionText = "44";
             Assert.True(viewModel.Replace.IsCtrlRamFirmwareVersionEditSelected);
         }
 

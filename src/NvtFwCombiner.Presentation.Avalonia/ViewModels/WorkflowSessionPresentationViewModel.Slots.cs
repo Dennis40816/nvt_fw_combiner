@@ -2,16 +2,11 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class WorkflowSessionPresentationViewModel
 {
-    public void RemoveGeneralMappingRow(GeneralMappingRowViewModel mapping)
+    public void RemoveGeneralMappingRow(GeneralMergeMappingViewModel mapping)
     {
         ArgumentNullException.ThrowIfNull(mapping);
 
-        bool removed = mapping switch
-        {
-            GeneralMergeMappingViewModel merge => _merge.RemoveGeneralMapping(merge),
-            _ => false,
-        };
-        if (removed)
+        if (_merge.RemoveGeneralMapping(mapping))
         {
             InvalidatePickerSelection(mapping);
         }

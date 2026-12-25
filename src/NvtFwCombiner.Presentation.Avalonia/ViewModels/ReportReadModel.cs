@@ -187,10 +187,6 @@ internal sealed record ReportDifferencesRead(
                     AuthoringByteRangeCodec.FormatRange(difference.Range),
                     difference.BeforeSha256,
                     difference.AfterSha256,
-                    difference.BeforeHexPreview,
-                    difference.AfterHexPreview,
-                    difference.IsHexPreviewComplete,
-                    difference.HexPreviewByteCount,
                     withReplay ? difference.Replay : null);
             },
             RangeCheckSize: null);
@@ -225,10 +221,6 @@ internal sealed record ReportDifferenceDetailRead(
     string Range,
     string BeforeSha256,
     string AfterSha256,
-    string BeforeHex,
-    string AfterHex,
-    bool IsHexComplete,
-    long HexPreviewByteCount,
     OutputDifferenceReplaySegment? Replay);
 
 internal sealed record ReportIssueRead(

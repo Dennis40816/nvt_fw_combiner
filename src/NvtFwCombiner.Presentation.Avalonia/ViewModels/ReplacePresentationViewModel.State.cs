@@ -329,7 +329,6 @@ internal sealed partial class ReplacePresentationViewModel
         PublishReplaceMemoryContext();
         OnPropertyChanged(nameof(CtrlRamFirmwareVersionCurrentValue));
         OnPropertyChanged(nameof(CtrlRamFirmwareVersionMetadataDetail));
-        OnPropertyChanged(nameof(CtrlRamFirmwareVersionValidationDetail));
     }
 
     internal void NotifyOutputFileNamesChanged()
