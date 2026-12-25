@@ -55,7 +55,7 @@ public sealed partial class MainWindow
         if (SettingsViewModel.HasVersionInventory(snapshot) &&
             (snapshot.ShouldPromptForUpdate || snapshot.State?.RetentionReviewDue == true))
         {
-            viewModel.OpenSettingsCommand.Execute(null);
+            viewModel.OpenDiscoveredVersion();
         }
     }
 

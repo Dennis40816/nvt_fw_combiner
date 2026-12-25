@@ -39,6 +39,8 @@ internal sealed partial class ReportReviewViewModel
 
     private static ReportLineViewModel CreateOperationLine(
         ReportOperationRead operation,
+        string name,
+        bool isProcessor,
         ShellTextResources text)
     {
         bool hasStatus = !string.IsNullOrWhiteSpace(operation.Status);
@@ -61,13 +63,8 @@ internal sealed partial class ReportReviewViewModel
         }
 
         return new ReportLineViewModel(
-            FormatOperationTitle(operation.Sequence, operation.Kind, operation.OperationId, text),
-            FormatOperationDetail(
-                operation.Kind,
-                target,
-                operation.ProcessorId,
-                operation.ToolBindingId,
-                text),
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{operation.Sequence}. {name}"),
+            isProcessor ? FormatProcessorDetail(operation, target, text) : target,
             reasonSummary,
             commandBlock,
             [
@@ -135,31 +132,10 @@ internal sealed partial class ReportReviewViewModel
         return builder.ToString();
     }
 
-    private static string FormatOperationTitle(long sequence, string kind, string operationId, ShellTextResources text)
+    private static string FormatProcessorDetail(ReportOperationRead operation, string target, ShellTextResources text)
     {
-        string title = string.Equals(kind, "RunExternalProcessor", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(kind, "run-external-processor", StringComparison.OrdinalIgnoreCase)
-            ? text.Get("ReportPostbuildRefresh")
-            : string.IsNullOrWhiteSpace(operationId) ? kind : operationId;
-
-        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{sequence}. {title}");
-    }
-
-    private static string FormatOperationDetail(
-        string kind,
-        string target,
-        string? processorId,
-        string? toolBindingId,
-        ShellTextResources text)
-    {
-        if (!string.Equals(kind, "RunExternalProcessor", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(kind, "run-external-processor", StringComparison.OrdinalIgnoreCase))
-        {
-            return target;
-        }
-
-        string tool = string.IsNullOrWhiteSpace(toolBindingId) ? text.Get("ReportApprovedTool") : toolBindingId;
-        string processor = string.IsNullOrWhiteSpace(processorId) ? string.Empty : text.Format("ReportViaProcessor", processorId);
+        string tool = string.IsNullOrWhiteSpace(operation.ToolBindingId) ? text.Get("ReportApprovedTool") : operation.ToolBindingId;
+        string processor = string.IsNullOrWhiteSpace(operation.ProcessorId) ? string.Empty : text.Format("ReportViaProcessor", operation.ProcessorId);
         return text.Format("ReportUpdatesTarget", tool, processor, target);
     }
 
@@ -222,12 +198,6 @@ internal sealed partial class ReportReviewViewModel
         return string.IsNullOrWhiteSpace(addressSpaceId)
             ? "(none)"
             : $"{addressSpaceId} {range ?? string.Empty}".Trim();
-    }
-
-    private static int CountRuntimeInvocations(IEnumerable<ReportLineViewModel> operations)
-    {
-        ArgumentNullException.ThrowIfNull(operations);
-        return operations.Sum(operation => operation.RuntimeCommands.Count);
     }
 
     private static (string ReasonSummary, string CommandBlock) ExtractCombinerCommand(string reason)

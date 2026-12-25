@@ -153,7 +153,35 @@ public sealed partial class DistributionLauncherLayoutTests
         previous.Close();
     }
 
-    /// <summary>Success, cancellation and the dedicated Setup and Recovery flows add no failure window.</summary>
+    /// <summary>A damaged state file leaves no recovery session, so startup must explain why it cannot continue.</summary>
+    [AvaloniaFact]
+    public async Task DamagedSavedStateShowsMessageAndCloseWithoutRecoverySession()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        _ = await PrepareMediaAsync(workspace);
+        using ManagedDistributionLauncherHostServices host = CreateHost(workspace);
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(host.StatePath)!);
+        File.WriteAllText(host.StatePath, "{}");
+        ManagedDistributionLauncherHostResult entry = await host.RunAsync(TestContext.Current.CancellationToken);
+        Assert.Null(entry.Recovery);
+        Assert.Null(entry.Setup);
+        DistributionLauncherExitCode code = NvtFwCombiner.DistributionLauncher.Program.MapExitCode(
+            entry.PayloadIssue, entry.Entry?.Outcome, hasSetup: false);
+        Assert.Equal(DistributionLauncherExitCode.RecoveryRequired, code);
+
+        Window window = Assert.IsType<Window>(App.CreateOutcomeWindow(code));
+        window.Show();
+        StackPanel panel = Assert.IsType<StackPanel>(window.Content);
+        Assert.Equal("The Launcher could not read the saved installation location. Contact support.",
+            Assert.Single(panel.Children.OfType<TextBlock>()).Text);
+        Button close = Assert.Single(panel.Children.OfType<Button>());
+        Assert.Equal("Close", close.Content);
+        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.False(window.IsVisible);
+        Assert.Equal("{}", File.ReadAllText(host.StatePath));
+    }
+
+    /// <summary>Success and deliberate cancellation of Setup, Recovery or startup close without a second window.</summary>
     [AvaloniaTheory]
     [InlineData(0)]
     [InlineData(10)]
@@ -161,7 +189,16 @@ public sealed partial class DistributionLauncherLayoutTests
     [InlineData(1223)]
     public void NonFailureEntryDoesNotCreateMessageWindow(int exitCode)
     {
-        Assert.Null(App.CreateOutcomeWindow((DistributionLauncherExitCode)exitCode));
+        IClassicDesktopStyleApplicationLifetime desktop = DispatchProxy.Create<IClassicDesktopStyleApplicationLifetime, RunReportsListTests.ReportStorageProxy>();
+        int shutdowns = 0;
+        ((RunReportsListTests.ReportStorageProxy)desktop).Call = (method, _) =>
+        {
+            Assert.Equal(nameof(IClassicDesktopStyleApplicationLifetime.Shutdown), method);
+            shutdowns++;
+            return null;
+        };
+        App.Complete(desktop, (DistributionLauncherExitCode)exitCode);
+        Assert.Equal(1, shutdowns);
     }
 
     /// <summary>A failed command-line invocation returns its exit code without opening any window.</summary>

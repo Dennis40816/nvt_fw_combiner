@@ -261,15 +261,14 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         string sourceName,
         string? outputArtifactPath,
         CancellationToken cancellationToken,
-        bool materializationErrorsAsReport = true,
-        CompositionRunInspectionSnapshot? inspectionSnapshot = null)
+        bool materializationErrorsAsReport = true)
     {
         return ProjectReportAsync(language =>
         {
             try
             {
                 return ReportReviewViewModel.FromJsonCancellable(
-                    json, sourceName, outputArtifactPath, inspectionSnapshot, language, cancellationToken);
+                    json, sourceName, outputArtifactPath, language, cancellationToken);
             }
             catch (Exception exception) when (materializationErrorsAsReport && IsReportMaterializationException(exception))
             {
@@ -364,7 +363,6 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
             sourceName,
             message,
             "report-load",
-            "Load failed",
             Text.Language);
         LoadedReportJson = string.Empty;
         CaptureLoadedReportInHistory();

@@ -18,23 +18,26 @@ internal static partial class IcContractProjector
     }
 
     internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(
-        IcRuleSelection selection, IcCompiledRulePlan compiled, string? compiledMemberId = null)
+        IcRuleSelection selection, IcCompiledRulePlan compiled, string? compiledMemberId = null, bool ldcVersionNamingEnabled = true)
     {
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(compiled);
         return compiled.Naming != selection.Naming
             ? NamingFailure(selection.Naming.Mark, IcFileErrorCode.InvalidCompilation,
                 "OutputNamingRequirement", "compiled naming differs from selection")
-            : ProjectNaming(selection, compiledMemberId);
+            : ProjectNaming(selection, compiledMemberId,
+                ldcVersionNamingEnabled && compiled.Plan.TryGetAddressSpace(CompositionAddressSpaceIds.LdcInput, out _));
     }
 
-    internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(IcRuleSelection selection, string? compiledMemberId = null)
+    internal static IcFileResult<CompiledOutputNamingRequirement> ProjectNaming(
+        IcRuleSelection selection, string? compiledMemberId = null, bool ldcVersionNamingEnabled = false)
     {
         ArgumentNullException.ThrowIfNull(selection);
-        return Capture(selection, () => ProjectDeclaredNaming(selection, compiledMemberId));
+        return Capture(selection, () => ProjectDeclaredNaming(selection, compiledMemberId, ldcVersionNamingEnabled));
     }
 
-    private static IcFileResult<CompiledOutputNamingRequirement> ProjectDeclaredNaming(IcRuleSelection selection, string? compiledMemberId)
+    private static IcFileResult<CompiledOutputNamingRequirement> ProjectDeclaredNaming(
+        IcRuleSelection selection, string? compiledMemberId, bool ldcVersionNamingEnabled)
     {
         IcNaming naming = selection.Naming;
         IcNamingAdmission.CheckMetadata(naming, selection.Layout);
@@ -51,19 +54,12 @@ internal static partial class IcContractProjector
             _ => CompiledOutputArtifactType.Unspecified,
         };
         CompiledOutputTokenRequirement[] tokens = [.. naming.Tokens.Select(token => ProjectToken(token, selection.Layout))];
-        return ConstructNaming(naming, invalidCharacters, artifact, tokens);
-    }
-
-    private static IcFileResult<CompiledOutputNamingRequirement> ConstructNaming(IcNaming naming,
-        CompiledOutputInvalidCharacterPolicy invalidCharacters, CompiledOutputArtifactType artifact,
-        CompiledOutputTokenRequirement[] tokens)
-    {
         CompiledOutputNamingRequirement requirement;
         try
         {
             requirement = new CompiledOutputNamingRequirement(naming.Template, !naming.Locked, invalidCharacters,
                 naming.Tokens.Select(static token => token.Id), naming.RuleId, artifact,
-                naming.RuleId is null ? null : tokens);
+                naming.RuleId is null ? null : tokens, ldcVersionNamingEnabled);
         }
         catch (ArgumentException error)
         {

@@ -1,42 +1,37 @@
+using System.Globalization;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
-    private static List<ReportPostbuildInvocationViewModel> CreatePostbuildInvocations(
-        IReadOnlyList<ReportLineViewModel> operations,
-        ShellLanguage language)
+    private static void AddPostbuildInvocations(
+        List<ReportPostbuildInvocationViewModel> invocations,
+        long sequence,
+        ReportLineViewModel operation,
+        ShellTextResources text)
     {
-        var text = ShellTextResources.For(language);
-        List<ReportPostbuildInvocationViewModel> invocations = [];
-        foreach (ReportLineViewModel operation in operations.Where(operation =>
-                     operation.HasRuntimeCommands || operation.HasCodeBlock))
+        if (!operation.HasRuntimeCommands)
         {
-            string operationNumber = ExtractOperationFlowNumber(operation.Title);
-            if (operation.RuntimeCommands.Count == 0)
-            {
-                invocations.Add(new ReportPostbuildInvocationViewModel(
-                    $"{operationNumber}.00",
-                    text.Get("ReportProfilePlan"),
-                    operation.Title,
-                    operation.OperationStatus,
-                    operation.CodeBlock,
-                    text.Get("ReportNoRuntimeInvocation")));
-                continue;
-            }
-
-            for (int index = 0; index < operation.RuntimeCommands.Count; index++)
-            {
-                ReportRuntimeCommandViewModel command = operation.RuntimeCommands[index];
-                invocations.Add(new ReportPostbuildInvocationViewModel(
-                    $"{operationNumber}.{(index + 1).ToString("D2", System.Globalization.CultureInfo.InvariantCulture)}",
-                    text.Get("ReportRuntimeInvocation"),
-                    operation.Title,
-                    operation.OperationStatus,
-                    command.ArgumentListEvidence,
-                    command.WorkingDirectoryDetail));
-            }
+            invocations.Add(new ReportPostbuildInvocationViewModel(
+                string.Create(CultureInfo.InvariantCulture, $"{sequence}.00"),
+                text.Get("ReportProfilePlan"),
+                operation.Title,
+                operation.OperationStatus,
+                operation.CodeBlock,
+                text.Get("ReportNoRuntimeInvocation")));
+            return;
         }
 
-        return invocations;
+        for (int index = 0; index < operation.RuntimeCommands.Count; index++)
+        {
+            ReportRuntimeCommandViewModel command = operation.RuntimeCommands[index];
+            invocations.Add(new ReportPostbuildInvocationViewModel(
+                string.Create(CultureInfo.InvariantCulture, $"{sequence}.{index + 1:D2}"),
+                text.Get("ReportRuntimeInvocation"),
+                operation.Title,
+                operation.OperationStatus,
+                command.ArgumentListEvidence,
+                command.WorkingDirectoryDetail));
+        }
     }
 }

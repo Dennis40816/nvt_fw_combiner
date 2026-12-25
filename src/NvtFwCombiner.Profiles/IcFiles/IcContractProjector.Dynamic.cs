@@ -16,7 +16,7 @@ internal static partial class IcContractProjector
         IcPublishedProfile profile, string mapId, ImmutableArray<IcResolvedInput> inputs,
         TopologySelection? topology = null, ImmutableArray<FirmwareArtifactIdentity> capturedArtifacts = default,
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? physicalFacts = null,
-        bool additionalFlashCodeEnabled = true)
+        bool additionalFlashCodeEnabled = true, bool ldcVersionNamingEnabled = true)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(selection);
@@ -26,7 +26,7 @@ internal static partial class IcContractProjector
         return Capture<CompiledComposition>(selection, () =>
         {
             IcContractProjection projection = new IcProjectionIdentityMap(selection.Ic.IdentityAliases)
-                .Translate(Project(selection, compiled, inputs, identity.MemberId));
+                .Translate(Project(selection, compiled, inputs, identity.MemberId, ldcVersionNamingEnabled));
             IcFileError? error = DynamicProjectionFailure(projection);
             if (error is not null)
             {
@@ -73,7 +73,7 @@ internal static partial class IcContractProjector
                 geometry = physicalFacts?.ImageMap.Geometry ?? geometry;
                 bool runtimeReference = selection.Plan.Traits.IsReference;
                 bool conditional = runtimeReference && (selection.Plan.AllSteps.Any(static step => step.Kind == IcStepKind.Integrity) ||
-                    selection.Plan.Settings.Any(static setting => setting.Id == "recompute-header-crc" && setting.Type == "boolean"));
+                    selection.Plan.Settings.Any(static setting => setting is IcSetting.Toggle { Id: "recompute-header-crc" }));
                 string[] writeViews = runtimeReference ? ProjectProcessorWriteViews(catalog, selection, access,
                     geometry.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal)) : [];
                 context = new IcPhysicalMapCompilationContext(identity, selection.Plan.Kind, mapId,

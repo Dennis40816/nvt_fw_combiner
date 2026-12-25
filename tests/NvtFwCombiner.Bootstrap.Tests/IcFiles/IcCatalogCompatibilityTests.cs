@@ -34,17 +34,8 @@ public sealed partial class IcCatalogCompatibilityTests(IcCatalogBaselineFixture
             Assert.Equal(expected.Ic.IcIds.Order(StringComparer.Ordinal), selection.Identity.Document.IcIds);
             Assert.Equal(expected.Facts.OrderBy(static pair => pair.Key, StringComparer.Ordinal),
                 selection.SelectionFacts.OrderBy(static pair => pair.Key, StringComparer.Ordinal));
-            Assert.All(selection.Options, option =>
-            {
-                IcSetting expectedOption = (option.Scope == IcCatalogOptionScope.Setting ? expected.Plan.Settings : expected.Plan.OptionDefaults)
-                    .First(setting => setting.Id == option.Id);
-                Assert.Equal(expectedOption.Default, option.Default);
-                Assert.Equal(expectedOption.Type, option.Type);
-                Assert.Equal(expectedOption.Values, option.Values);
-                Assert.Equal(expectedOption.MinimumLength, option.MinimumLength);
-                Assert.Equal(expectedOption.MaximumLength, option.MaximumLength);
-            });
-            Assert.Equal(expected.Plan.Settings.Length + expected.Plan.OptionDefaults.Length, selection.Options.Length);
+            Assert.Equal(expected.Plan.Settings, selection.Plan.Settings);
+            Assert.Equal(expected.Plan.OptionDefaults, selection.Plan.OptionDefaults);
         }));
     }
 

@@ -274,7 +274,8 @@ public sealed class SystemExternalProcessRunnerTests
         string content = $$"""
             $child = $null
             try {
-              $child = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList '/d /c ping -n 30 127.0.0.1 > NUL' -WindowStyle Hidden -PassThru
+              # Outside the workspace: the test holds no handle to ping, so it must not keep the workspace in use.
+              $child = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList '/d /c ping -n 30 127.0.0.1 > NUL' -WorkingDirectory $env:SystemRoot -WindowStyle Hidden -PassThru
               $pipe = [System.IO.Pipes.NamedPipeClientStream]::new('.', '{{escapedPipeName}}', [System.IO.Pipes.PipeDirection]::Out)
               try {
                 $pipe.Connect()
@@ -348,8 +349,10 @@ public sealed class SystemExternalProcessRunnerTests
 
     private static TestProcessIdentity CaptureProcessIdentity(int processId)
     {
-        using var process = Process.GetProcessById(processId);
-        return new TestProcessIdentity(processId, process.StartTime);
+        var process = Process.GetProcessById(processId);
+        // Opened while the process is alive, so cleanup can wait on this process object; cleanup disposes it.
+        _ = process.SafeHandle;
+        return new TestProcessIdentity(processId, process.StartTime, process);
     }
 
     private static async Task AssertProcessExitedAsync(TestProcessIdentity expected, CancellationToken cancellationToken)
@@ -388,19 +391,16 @@ public sealed class SystemExternalProcessRunnerTests
             return;
         }
 
-        try
+        using Process process = value.Handle;
+        if (!process.HasExited)
         {
-            using var process = Process.GetProcessById(value.ProcessId);
-            if (!process.HasExited && process.StartTime == value.StartTime)
-            {
-                process.Kill(entireProcessTree: true);
-            }
+            process.Kill(entireProcessTree: true);
         }
-        catch (ArgumentException)
-        {
-            // The process already exited, which is the expected outcome.
-        }
+
+        // Windows releases a process's current directory, here the test workspace, only when it signals the process
+        // object. The exit code can be readable before that, so wait before the workspace is deleted.
+        _ = process.WaitForExit(TimeSpan.FromSeconds(10));
     }
 
-    private readonly record struct TestProcessIdentity(int ProcessId, DateTime StartTime);
+    private readonly record struct TestProcessIdentity(int ProcessId, DateTime StartTime, Process Handle);
 }

@@ -1,3 +1,4 @@
+using ReplicatedUpdateSourceRegistry = Nvt.Core.Launcher.Integration.ReplicatedUpdateSourceRegistry;
 using UpdateSourceRegistryEntryStatus = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntryStatus;
 using UpdateSourceRegistryEntry = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntry;
 using UpdateCatalogPublicationAssertion = Nvt.Core.Launcher.Integration.UpdateCatalogPublicationAssertion;
@@ -7,7 +8,6 @@ using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourc
 using UpdateSourceRegistryReplicaObservation = Nvt.Core.Launcher.Integration.UpdateSourceRegistryReplicaObservation;
 using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Infrastructure.VersionManagement;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

@@ -3,9 +3,11 @@ using CoreReportPagedListViewModel = Nvt.Core.Avalonia.ReportList.ReportPagedLis
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-/// <summary>Readable UI projection of a CLI/application run report JSON file.</summary>
+/// <summary>Localized review of a live or saved run report.</summary>
 internal sealed partial class ReportReviewViewModel
 {
+    private readonly ReportReadModel? _report;
+    private readonly (string Code, string Message)? _failure;
     private readonly bool? outputCommitted;
     private readonly OutputDifferenceProjection _outputDifferenceProjection;
 
@@ -13,87 +15,96 @@ internal sealed partial class ReportReviewViewModel
     public string VerificationStatusLabel { get; }
     public string VerificationSummary { get; }
 
-    internal ReportReviewViewModel(
-        bool isEmpty,
+    private ReportReviewViewModel(
+        ReportReadModel? report,
         string sourceName,
-        long? reportJsonUtf8ByteCount,
-        string profileId,
-        string icId,
-        string modeId,
-        string experienceId,
-        string compositionKind,
-        string runId,
-        string startedAtUtc,
-        string title,
-        string subtitle,
-        string status,
-        string output,
-        string outputFileName,
-        long outputSize,
-        bool? outputCommitted,
-        string outputSha256,
-        string outputArtifactPath,
-        CompositionRunInspectionSnapshot? inspectionSnapshot,
-        IReadOnlyList<ReportLineViewModel> inputs,
-        IReadOnlyList<ReportLineViewModel> operations,
-        IReadOnlyList<ReportLineViewModel> mutations,
-        OutputDifferenceProjection outputDifferences,
-        IReadOnlyList<ReportLineViewModel> issues,
-        ShellLanguage language = ShellLanguage.English,
-        bool isOutcomeUnknown = false, CapabilityRunSummary? capability = null)
+        ShellLanguage language,
+        long? reportJsonUtf8ByteCount = null,
+        string? outputArtifactPath = null,
+        CompositionRunInspectionSnapshot? inspectionSnapshot = null,
+        (string Code, string Message)? failure = null,
+        bool isEmpty = false,
+        CancellationToken cancellationToken = default)
     {
         var text = ShellTextResources.For(language);
-        Capability = capability;
-        (VerificationStatusLabel, VerificationSummary) = VerificationText.ForReport(language, capability);
+        _report = report;
+        _failure = failure;
+        Capability = report?.Capability;
+        (VerificationStatusLabel, VerificationSummary) = VerificationText.ForReport(language, Capability);
         IsEmpty = isEmpty;
-        IsOutcomeUnknown = isOutcomeUnknown;
         SourceName = sourceName;
         ReportJsonUtf8ByteCount = reportJsonUtf8ByteCount;
-        ProfileId = profileId;
-        IcId = icId;
-        ModeId = modeId;
-        ExperienceId = experienceId;
-        CompositionKind = compositionKind;
-        RunId = runId;
-        StartedAtUtc = startedAtUtc;
-        Title = title;
-        Subtitle = subtitle;
-        RawStatus = status;
-        Status = text.GetReportActionStatus(hasLoadedReport: true, status);
-        Output = output;
-        OutputFileName = outputFileName;
-        OutputSize = outputSize;
-        this.outputCommitted = isOutcomeUnknown ? null : outputCommitted;
-        IsOutputNotGenerated = !isOutcomeUnknown && outputCommitted == false && outputSize <= 0 &&
-            issues.Any(IsBlocking);
-        OutputSizeLabel = CreateOutputSizeLabel(outputSize, IsOutputNotGenerated, language);
-        OutputCommitmentLabel = CreateOutputCommitmentLabel(this.outputCommitted, IsOutputNotGenerated, language);
-        OutputSha256 = outputSha256;
-        OutputHashLabel = IsOutputNotGenerated || string.IsNullOrWhiteSpace(outputSha256)
+        ProfileId = report?.ProfileId ?? string.Empty;
+        IcId = report?.IcId ?? string.Empty;
+        ModeId = report?.ModeId ?? string.Empty;
+        ExperienceId = report?.ExperienceId ?? string.Empty;
+        CompositionKind = report?.CompositionKind ?? string.Empty;
+        RunId = report?.RunId ?? string.Empty;
+        StartedAtUtc = report?.StartedAtUtc ?? string.Empty;
+        Inputs = ReportReadModel.Map(report?.Inputs ?? [], CreateInputLine, cancellationToken);
+        Mutations = ReportReadModel.Map(report?.Mutations ?? [], CreateMutationLine, cancellationToken);
+        if (isEmpty)
+        {
+            Issues = [];
+            Title = text.Get("ReportEmptyTitle");
+            Subtitle = text.Get("ReportEmptyDetail");
+            RawStatus = text.Get("ReportIdle");
+        }
+        else if (failure is { } error)
+        {
+            bool loadFailed = error.Code == "report-load";
+            Title = text.Get(loadFailed ? "ReportLoadFailedStatus" : "ReportLoadError");
+            Subtitle = sourceName;
+            RawStatus = loadFailed ? "Load failed" : "report-json";
+            Issues = [new ReportLineViewModel(
+                error.Code, text.Format(loadFailed ? "ReportLoadHint" : "ReportReadHint", sourceName),
+                error.Code, codeBlock: error.Message, codeBlockLabel: text.Get("ReportOriginalDiagnostic"),
+                issueSummary: Title)];
+        }
+        else
+        {
+            // Unreadable nested rows leave only the original JSON and its source.
+            IsOutcomeUnknown = report?.IsOutcomeUnknown ?? true;
+            Issues = ReportReadModel.Map(report?.Issues ?? [], issue => CreateIssueLine(issue, language), cancellationToken);
+            Title = IsOutcomeUnknown ? text.Get("ReportIncomplete") : $"{ProfileId} ({IcId})";
+            Subtitle = IsOutcomeUnknown ? sourceName
+                : $"{CompositionKind} / {ExperienceId} / {Shorten(RunId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(StartedAtUtc)}";
+            RawStatus = IsOutcomeUnknown ? text.Get("UnknownLabel") : CreateStatus(Issues, language);
+        }
+
+        Status = text.GetReportActionStatus(hasLoadedReport: true, RawStatus);
+        ReportOutputRead? output = report?.Output;
+        Output = report is null ? string.Empty : FormatOutput(output);
+        OutputFileName = output?.FileName ?? string.Empty;
+        OutputSize = output?.Size ?? 0;
+        outputCommitted = IsOutcomeUnknown ? null : output?.Committed;
+        IsOutputNotGenerated = outputCommitted == false && OutputSize <= 0 && Issues.Any(IsBlocking);
+        OutputSizeLabel = CreateOutputSizeLabel(OutputSize, IsOutputNotGenerated, language);
+        OutputCommitmentLabel = CreateOutputCommitmentLabel(outputCommitted, IsOutputNotGenerated, language);
+        OutputSha256 = output?.Sha256 ?? string.Empty;
+        OutputHashLabel = IsOutputNotGenerated || string.IsNullOrWhiteSpace(OutputSha256)
             ? text.Get("ReportNoOutputHash")
-            : Shorten(outputSha256, 16);
-        OutputArtifactPath = isOutcomeUnknown || string.IsNullOrWhiteSpace(outputArtifactPath) ? string.Empty : outputArtifactPath;
+            : Shorten(OutputSha256, 16);
+        OutputArtifactPath = IsOutcomeUnknown || string.IsNullOrWhiteSpace(outputArtifactPath) ? string.Empty : outputArtifactPath;
         InspectionSnapshot = inspectionSnapshot;
-        Inputs = inputs;
-        Operations = operations;
-        StepOperations = [.. operations.Where(operation => !operation.HasCodeBlock && !operation.HasRuntimeCommands)];
-        PostbuildInvocations = CreatePostbuildInvocations(operations, language);
-        Mutations = mutations;
+        (Operations, StepOperations, OperationFlow, PostbuildInvocations) =
+            CreateOperationRows(report?.Operations ?? [], text, cancellationToken);
+        OutputDifferenceProjection outputDifferences = CreateOutputDifferenceProjection(
+            report?.Differences ?? ReportDifferencesRead.Empty,
+            inspectionSnapshot?.OutputSpaceId ?? "reported-output", OutputSize, language, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         _outputDifferenceProjection = outputDifferences;
         HexDiff = ReportHexDiffViewModel.Create(
-            inspectionSnapshot, outputDifferences.HexDiffSource, runId,
-            outputSize, outputSha256, language);
+            inspectionSnapshot, outputDifferences.HexDiffSource, RunId, OutputSize, OutputSha256, language);
         OutputDifferences = outputDifferences.Rows;
         OutputDifferenceGroups = outputDifferences.Groups;
-        Issues = issues;
-        SummaryIssueDescriptions = CreateIssueSummary(issues, language);
-        PrimaryIssue = issues.FirstOrDefault(IsBlocking) ?? ReportLineViewModel.Empty;
-        InputGroups = CreateInputGroups(inputs, language);
-        OperationFlow = CreateOperationFlow(inputs, operations, outputFileName, status, language);
+        SummaryIssueDescriptions = CreateIssueSummary(Issues, language);
+        PrimaryIssue = Issues.FirstOrDefault(IsBlocking) ?? ReportLineViewModel.Empty;
+        InputGroups = CreateInputGroups(Inputs, language);
         OutcomeTitle = HasPrimaryIssue ? PrimaryIssue.IssueDescription
-            : HasWarnings ? Issues.First(IsWarning).IssueDescription : CreateOutcomeTitle(status, issues, language);
-        OutcomeDetail = CreateOutcomeDetail(IsOutputNotGenerated ? string.Empty : output, issues, compositionKind, outputDifferences, language);
-        OutcomeMeta = CreateOutcomeMeta(issues, language);
+            : HasWarnings ? Issues.First(IsWarning).IssueDescription : CreateOutcomeTitle(RawStatus, Issues, language);
+        OutcomeDetail = CreateOutcomeDetail(IsOutputNotGenerated ? string.Empty : Output, Issues, CompositionKind, outputDifferences, language);
+        OutcomeMeta = CreateOutcomeMeta(Issues, language);
         OutcomeIcon = HasPrimaryIssue || HasWarnings ? "!" : "✓";
         OutcomeAccessibilityLabel = HasPrimaryIssue
             ? text.Get("ReportHasIssues")
@@ -111,9 +122,9 @@ internal sealed partial class ReportReviewViewModel
             : HasWarnings
             ? Issues.First(IsWarning).Title == CompositionIssueCodes.InputAddressSpaceTruncated
                 ? CreateIssueAction(Issues.First(IsWarning), language) : text.Get("ReportFirstWarningAction")
-            : CreateCleanNextStepDetail(outputDifferences, operations, language);
-        ByteDifferenceTitle = CreateByteDifferenceTitle(compositionKind, outputDifferences, language);
-        ByteDifferenceDetail = CreateByteDifferenceDetail(compositionKind, outputDifferences, language);
+            : CreateCleanNextStepDetail(outputDifferences, Operations, language);
+        ByteDifferenceTitle = CreateByteDifferenceTitle(CompositionKind, outputDifferences, language);
+        ByteDifferenceDetail = CreateByteDifferenceDetail(CompositionKind, outputDifferences, language);
         ByteDifferenceMeta = CreateByteDifferenceMeta(outputDifferences, language);
         OutputDifferenceSummaryRows = outputDifferences.SummaryRows;
         Nvt.Core.Avalonia.ReportList.ReportListLabels reportListLabels = text.CreateReportListLabels();
@@ -124,7 +135,7 @@ internal sealed partial class ReportReviewViewModel
         StepOperationPage = CoreReportPagedListViewModel.Create(StepOperations, 24, reportListLabels);
         PostbuildInvocationPage = CoreReportPagedListViewModel.Create(PostbuildInvocations, 24, reportListLabels);
         IssuePage = CoreReportPagedListViewModel.Create(Issues, 40, reportListLabels);
-        if (isOutcomeUnknown)
+        if (IsOutcomeUnknown)
         {
             OutcomeTitle = text.Get("ReportOutcomeUnknown");
             OutcomeDetail = text.Format("ReportIncompleteOutcome", sourceName);
@@ -139,32 +150,7 @@ internal sealed partial class ReportReviewViewModel
         }
     }
 
-    public static ReportReviewViewModel Empty { get; } = new(
-        true,
-        string.Empty,
-        null,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        ShellTextResources.Neutral.Get("ReportEmptyTitle"),
-        ShellTextResources.Neutral.Get("ReportEmptyDetail"),
-        ShellTextResources.Neutral.Get("ReportIdle"),
-        string.Empty,
-        string.Empty,
-        0,
-        null,
-        string.Empty,
-        string.Empty,
-        null,
-        [],
-        [],
-        [],
-        OutputDifferenceProjection.Empty,
-        []);
+    public static ReportReviewViewModel Empty { get; } = new(null, string.Empty, ShellLanguage.English, isEmpty: true);
 
     internal long? ReportJsonUtf8ByteCount { get; }
 }
