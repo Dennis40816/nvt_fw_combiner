@@ -141,7 +141,8 @@
               Classes.available="{Binding IsAvailable}"
               Classes.damaged="{Binding IsDamaged}"
               Classes.healthy="{Binding IsHealthyInstalled}" />
-          <TextBlock VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap" />
+          <TextBlock VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap"
+                     ToolTip.Tip="{Binding StatusTip}" AutomationProperties.HelpText="{Binding StatusTip}" />
         </StackPanel>
         <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="technicalCaption versionRowPublished" Text="{Binding PublishedLabel}" />
         <Panel Grid.Column="3" MinWidth="88">

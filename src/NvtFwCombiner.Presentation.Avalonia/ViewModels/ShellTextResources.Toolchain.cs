@@ -20,9 +20,14 @@ internal sealed partial class ShellTextResources
     public string ToolchainFailedLabel => Get(nameof(ToolchainFailedLabel));
     public string ToolchainUnknownLabel => Get(nameof(ToolchainUnknownLabel));
     public string ToolchainHint => Get(nameof(ToolchainHint));
-    public string ToolchainInvalidHint => Get(nameof(ToolchainInvalidHint));
     public string ToolchainNoCandidatesLabel => Get(nameof(ToolchainNoCandidatesLabel));
     public string ToolchainOperationFailedLabel => Get(nameof(ToolchainOperationFailedLabel));
     public string ToolchainRefreshFailedLabel => Get(nameof(ToolchainRefreshFailedLabel));
     public string ToolchainDiscardDetail => Get(nameof(ToolchainDiscardDetail));
+
+    internal string FormatToolchainFailure(string key, string? path)
+    {
+        string? file = Path.GetFileName(path?.Replace('\\', '/'));
+        return Format(key, string.IsNullOrEmpty(file) ? string.Empty : file + "\n");
+    }
 }

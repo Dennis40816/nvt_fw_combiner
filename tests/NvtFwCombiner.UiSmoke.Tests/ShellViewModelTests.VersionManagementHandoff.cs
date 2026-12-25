@@ -1484,8 +1484,8 @@ public sealed partial class VersionManagementSettingsTests
 
     /// <summary>The version page reports a changed or unavailable state in the selected language.</summary>
     [AvaloniaTheory]
-    [InlineData("English", "Version activation could not be prepared.\nOpen Settings → Version before trying again.")]
-    [InlineData("Traditional Chinese", "無法準備啟用版本。\n請先開啟設定 → 版本，再重試。")]
+    [InlineData("English", "Version activation could not be prepared.\nVersion: 0.10.4 · Status unavailable or changed\nOpen Settings → Version before trying again.")]
+    [InlineData("Traditional Chinese", "無法準備啟用版本。\n版本：0.10.4 · 狀態無法取得或已變更\n請先開啟設定 → 版本，再重試。")]
     public async Task ActivationPreparationShowsTheLocalizedStateRefusal(string language, string expected)
     {
         var experience = new RecordingVersionExperience(Snapshot(false)) { FailActivationPreparation = true };

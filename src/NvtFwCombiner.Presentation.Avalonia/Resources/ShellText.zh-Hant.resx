@@ -840,7 +840,8 @@ IC：{0}。模式：{1}。
     <value>捨棄變更</value>
   </data>
   <data name="EventBufferFormatDiscardConfirmationDetail" xml:space="preserve">
-    <value>關閉 Settings 前會還原事件緩衝區格式草稿。</value>
+    <value>事件緩衝區格式草稿會還原。
+請按「捨棄變更」關閉「設定」。</value>
   </data>
   <data name="EventBufferFormatDiscardConfirmationTitle" xml:space="preserve">
     <value>捨棄未儲存的變更？</value>
@@ -856,8 +857,12 @@ IC：{0}。模式：{1}。
 請移除重複的值。</value>
   </data>
   <data name="EventBufferFormatEntryRequiredLabel" xml:space="preserve">
-    <value>缺少 Event Buffer Format 項目。
+    <value>缺少事件緩衝區格式項目。
+項目：{0}
 請按「還原預設值」。</value>
+  </data>
+  <data name="EventBufferFormatAllEntries" xml:space="preserve">
+    <value>全部</value>
   </data>
   <data name="EventBufferFormatIdentityHint" xml:space="preserve">
     <value>唯一識別碼決定輸出行為；別名只會變更顯示文字。</value>
@@ -869,7 +874,8 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatInvalidDocumentLabel" xml:space="preserve">
     <value>設定檔格式無法使用。
-請確認草稿後按「儲存並套用」以取代設定檔。</value>
+檔案：event-buffer-format.v1.json
+請確認草稿後按「儲存並套用」取代設定檔。</value>
   </data>
   <data name="EventBufferFormatInvalidHexLabel" xml:space="preserve">
     <value>辨識值不是十六進位數字。
@@ -885,8 +891,9 @@ IC：{0}。模式：{1}。
     <value>繼續編輯</value>
   </data>
   <data name="EventBufferFormatLoadFailedLabel" xml:space="preserve">
-    <value>Event Buffer Format 設定無法載入。
-請檢查已安裝的應用程式檔案。</value>
+    <value>無法載入設定。
+事件緩衝區格式
+請按「重新載入」。</value>
   </data>
   <data name="EventBufferFormatLoadingLabel" xml:space="preserve">
     <value>正在載入設定…</value>
@@ -957,8 +964,9 @@ Event Buffer Format 設定已儲存。
     <value>正在儲存設定…</value>
   </data>
   <data name="EventBufferFormatScopeMismatchLabel" xml:space="preserve">
-    <value>已儲存的設定屬於另一個群組。
-請確認此群組的草稿後按「儲存並套用」。</value>
+    <value>這份檔案屬於其他設定群組。
+檔案：event-buffer-format.v1.json
+請確認目前的草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatSubtitle" xml:space="preserve">
     <value>選擇格式、設定顯示別名，並管理辨識值。</value>
@@ -3958,16 +3966,24 @@ IC：{0}。模式：{1}。
     <value>隨應用程式提供</value>
   </data>
   <data name="ToolchainInvalidHint" xml:space="preserve">
-    <value>所選 Runtime 無法通過驗證。
-請選擇「內附 Runtime」。</value>
+    <value>Runtime 驗證失敗。
+{0}請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainNoCandidatesLabel" xml:space="preserve">
     <value>找不到本機 Runtime。
 請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainOperationFailedLabel" xml:space="preserve">
-    <value>Runtime 操作無法完成。
-請重試剛才的 Runtime 操作。</value>
+    <value>無法選取 Runtime 檔案。
+請再按一次「瀏覽」。</value>
+  </data>
+  <data name="ToolchainLoadFailed" xml:space="preserve">
+    <value>無法載入 Runtime 設定。
+請重新開啟「設定」並選擇「Toolchain」。</value>
+  </data>
+  <data name="ToolchainDetectFailed" xml:space="preserve">
+    <value>Runtime 偵測失敗。
+請再按一次「偵測」。</value>
   </data>
   <data name="ToolchainRefreshFailedLabel" xml:space="preserve">
     <value>Runtime 就緒狀態無法重新整理。
@@ -4135,6 +4151,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionActivationUnavailable" xml:space="preserve">
     <value>無法準備啟用版本。
+版本：{0} · 狀態無法取得或已變更
 請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionActive" xml:space="preserve">
@@ -4142,6 +4159,11 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionActiveDamaged" xml:space="preserve">
     <value>使用中 · 已損壞</value>
+  </data>
+  <data name="VersionActiveDamagedTip" xml:space="preserve">
+    <value>使用中的版本已損壞。
+版本：{0}
+請切換到其他正常版本。</value>
   </data>
   <data name="VersionActiveVerified" xml:space="preserve">
     <value>使用中 · 已驗證</value>
@@ -4153,11 +4175,17 @@ Runtime 選擇已儲存。
     <value>可用 · 已驗證</value>
   </data>
   <data name="VersionCleanupIncomplete" xml:space="preserve">
-    <value>安裝清理無法完成。
+    <value>安裝清理未完成。
+版本：{0}
 請重新啟動啟動器後再重試安裝。</value>
   </data>
   <data name="VersionDamaged" xml:space="preserve">
     <value>已損壞</value>
+  </data>
+  <data name="VersionDamagedTip" xml:space="preserve">
+    <value>版本已損壞。
+版本：{0}
+請改用其他正常版本。</value>
   </data>
   <data name="VersionDeleteAnyway" xml:space="preserve">
     <value>仍要刪除</value>
@@ -4167,7 +4195,8 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionDeleteFailed" xml:space="preserve">
     <value>版本無法刪除。
-請重新開啟「設定」後重試刪除。</value>
+版本：{0}
+請重新開啟「設定」後再試一次。</value>
   </data>
   <data name="VersionDeleteInstalled" xml:space="preserve">
     <value>刪除已安裝版本 {0}</value>
@@ -4190,6 +4219,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionDeleteUnavailable" xml:space="preserve">
     <value>無法確認是否已刪除版本。
+版本：{0} · 無法取得狀態
 請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionDeleted" xml:space="preserve">
@@ -4203,6 +4233,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionInstallUnavailable" xml:space="preserve">
     <value>無法確認安裝是否完成。
+版本：{0} · 無法取得狀態
 請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
@@ -4214,6 +4245,11 @@ Runtime 選擇已儲存。
   <data name="VersionInventoryUnavailable" xml:space="preserve">
     <value>版本清單無法使用</value>
   </data>
+  <data name="VersionInventoryUnavailableTip" xml:space="preserve">
+    <value>無法讀取版本清單。
+目前未顯示已安裝的版本。
+請重新開啟設定 → 版本。</value>
+  </data>
   <data name="VersionLabel" xml:space="preserve">
     <value>版本</value>
   </data>
@@ -4222,6 +4258,11 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionNeedReview" xml:space="preserve">
     <value> · {0} 個需要復原</value>
+  </data>
+  <data name="VersionNeedReviewTip" xml:space="preserve">
+    <value>版本需要復原。
+受影響的版本數：{0}
+請逐一查看標示需要復原的版本。</value>
   </data>
   <data name="VersionOpenOtherLauncher" xml:space="preserve">
     <value>版本設定屬於另一個資料夾的程式。請改開那一份程式；如果它是安裝版，請開它的啟動器。</value>
@@ -4252,8 +4293,18 @@ Runtime 選擇已儲存。
   <data name="VersionRecoveryPending" xml:space="preserve">
     <value>等待復原</value>
   </data>
+  <data name="VersionRecoveryPendingTip" xml:space="preserve">
+    <value>版本正在等待復原。
+版本：{0}
+請重新開啟設定 → 版本，確認狀態。</value>
+  </data>
   <data name="VersionRecoveryRequired" xml:space="preserve">
     <value>需要復原</value>
+  </data>
+  <data name="VersionRecoveryRequiredTip" xml:space="preserve">
+    <value>版本需要復原。
+版本：{0}
+請重新開啟設定 → 版本，確認狀態。</value>
   </data>
   <data name="VersionRecoveryUnknown" xml:space="preserve">
     <value>穩定啟動器無法啟動。
@@ -4278,8 +4329,8 @@ Runtime 選擇已儲存。
     <value>已連線</value>
   </data>
   <data name="VersionSourceInvalid" xml:space="preserve">
-    <value>更新來源無法通過驗證。
-請按「編輯」選擇有效的更新來源。</value>
+    <value>更新來源驗證失敗。
+{0}請按「編輯」選擇其他來源。</value>
   </data>
   <data name="VersionSourceNotConfigured" xml:space="preserve">
     <value>尚未設定更新來源。
@@ -4287,11 +4338,11 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionSourceOffline" xml:space="preserve">
     <value>無法連線至更新來源。
-請檢查更新來源的連線。</value>
+{0}請確認連線後按「立即檢查」。</value>
   </data>
   <data name="VersionSourcePermissionDenied" xml:space="preserve">
-    <value>更新來源無法讀取。
-請允許讀取更新來源。</value>
+    <value>沒有權限讀取更新來源。
+{0}請取得讀取權限後按「立即檢查」。</value>
   </data>
   <data name="VersionSwitch" xml:space="preserve">
     <value>切換</value>
@@ -4308,12 +4359,18 @@ Runtime 選擇已儲存。
   <data name="VersionUnmanagedRecovery" xml:space="preserve">
     <value>非受管資料夾 · 需要復原</value>
   </data>
+  <data name="VersionUnmanagedRecoveryTip" xml:space="preserve">
+    <value>未受管理的資料夾需要復原。
+資料夾：{0}
+請檢查受管理的應用程式資料夾。</value>
+  </data>
   <data name="VersionUpdateAvailable" xml:space="preserve">
     <value>版本 {0} 已驗證並可安裝。</value>
   </data>
   <data name="VersionVerificationFailed" xml:space="preserve">
-    <value>安裝無法通過驗證。
-請執行更新環境自我測試。</value>
+    <value>安裝驗證失敗。
+版本：{0}{1}
+請按「執行自我測試」。</value>
   </data>
   <data name="ViewInHex" xml:space="preserve">
     <value>以 Hex 檢視</value>
@@ -4705,17 +4762,16 @@ Runtime 選擇已儲存。
 請再按一次「儲存並套用」。</value>
   </data>
   <data name="ToolchainReadFailed" xml:space="preserve">
-    <value>已儲存的 Runtime 選擇無法讀取。
+    <value>無法讀取已儲存的 Runtime 選擇。
 請檢查 Runtime 設定檔的讀取權限。</value>
   </data>
   <data name="ToolchainConfigurationInvalid" xml:space="preserve">
-    <value>已儲存的 Runtime 設定無法使用。
+    <value>已儲存的 Runtime 設定無效。
 請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainIdentityChanged" xml:space="preserve">
     <value>所選 Runtime 已變更。
-檢查的檔案不再符合已儲存的路徑與 SHA-256。
-請重新瀏覽選擇 Runtime。</value>
+{0}請按「瀏覽」重新選取。</value>
   </data>
   <data name="ToolchainBundledMissing" xml:space="preserve">
     <value>內附 Runtime 無法使用。
@@ -4738,12 +4794,12 @@ Runtime 選擇已儲存。
 請檢查網路連線，然後再試一次。</value>
   </data>
   <data name="ToolchainInspectFailed" xml:space="preserve">
-    <value>所選 Runtime 無法讀取或檢查。
-請瀏覽選擇可讀取的 Runtime 檔案。</value>
+    <value>無法檢查 Runtime。
+{0}請按「瀏覽」選擇可讀取的檔案。</value>
   </data>
   <data name="ToolchainImageInvalid" xml:space="preserve">
-    <value>所選檔案不是有效的 Runtime 映像。
-請選擇「內附 Runtime」。</value>
+    <value>這個檔案不是有效的 Runtime。
+{0}請選擇「內附 Runtime」。</value>
   </data>
   <data name="SelfTestResultNeedsAttention" xml:space="preserve">
     <value>{0}。
