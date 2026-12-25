@@ -11,4 +11,17 @@ internal readonly record struct CapabilityPublicationIdentity(
     string CapabilityFingerprint,
     string? CompilationFingerprint,
     ResolutionToken ResolutionToken,
-    AuthoringRevision AuthoringRevision);
+    AuthoringRevision AuthoringRevision)
+{
+    internal static CapabilityPublicationIdentity From(ResolvedCapability capability, AuthoringRevision revision)
+    {
+        return new(capability.Identity.RouteId, capability.CapabilityFingerprint,
+            capability.CompiledComposition.CompilationFingerprint, capability.ResolutionToken, revision);
+    }
+
+    internal static CapabilityPublicationIdentity From(
+        AuthoringCapabilityRoute route, ResolutionToken token, AuthoringRevision revision)
+    {
+        return new(route.Identity.RouteId, route.CapabilityFingerprint, route.CompilationFingerprint, token, revision);
+    }
+}

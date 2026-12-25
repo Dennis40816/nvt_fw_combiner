@@ -115,7 +115,8 @@ public sealed class UserScriptRunPreparationTests
         UserScriptIdentity script = new("prepare.py", new string('a', 64));
         List<UserScriptIdentity> skips = [script];
         UserScriptRunPreparationRequest preparation = new(7, skippedScripts: skips);
-        ActiveSessionSnapshot session = new(ExperienceIds.GeneralMerge, default, default, "route", "fingerprint", true,
+        ActiveSessionSnapshot session = new(ExperienceIds.GeneralMerge,
+            new("route", "fingerprint", null, default, default), true,
             "IC", "single", "map", [], [], [], null, null, []);
         AcceptedCompositionExecutionRequest request = new(session, new RunDestination.Loose(new OutputTarget.Automatic("output")), userScriptSettingsRevision: 7, skippedScripts: skips);
         skips.Clear();
@@ -163,7 +164,8 @@ public sealed class UserScriptRunPreparationTests
     {
         List<string> hashes = [new('A', 64)];
         UserScriptRunPreparationRequest preparation = new(7, hashes);
-        ActiveSessionSnapshot session = new(ExperienceIds.GeneralMerge, default, default, "route", "fingerprint", true,
+        ActiveSessionSnapshot session = new(ExperienceIds.GeneralMerge,
+            new("route", "fingerprint", null, default, default), true,
             "IC", "single", "map", [], [], [], null, null, []);
         AcceptedCompositionExecutionRequest request = new(session, new RunDestination.Loose(new OutputTarget.Automatic("output")),
             allowedScriptHashes: hashes, userScriptSettingsRevision: 7);

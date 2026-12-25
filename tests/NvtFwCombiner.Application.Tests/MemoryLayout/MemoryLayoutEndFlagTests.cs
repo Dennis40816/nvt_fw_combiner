@@ -50,12 +50,13 @@ public sealed class MemoryLayoutEndFlagTests
                 new(binding.SlotId, true, ResolvedChildReadiness.Ready, true, null, null), binding.AddressSpaceId,
                 AuthoringSlotLifecycle.Verified, status.FileStamp, null, observation: new([], [], backup: backup));
         }
-        ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, revision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        ActiveSessionSnapshot session = new(route.WorkflowId,
+            CapabilityPublicationIdentity.From(capability, revision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant],
             [state == 1 ? Slot(binding.SlotId, AuthoringSlotLifecycle.Empty) :
                 new AuthoringSlotState(binding.SlotId, "tp.bin", status.FileStamp, status.InspectionLifecycle!.Value)],
-            null, null, [], composition.CompilationFingerprint, capability, state == 1 ? [] : [status]);
+            null, null, [], capability, state == 1 ? [] : [status]);
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(capability, session, composition);
         MemoryLayoutEndFlag flag = Assert.Single(layout.EndFlags, flag => !flag.IsExpected);
         Assert.Equal(state == 1, flag.IsPending);

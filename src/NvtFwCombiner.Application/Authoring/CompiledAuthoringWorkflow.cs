@@ -478,7 +478,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 : null;
     }
 
-    private static ResolvedCapability RetainEquivalentExactCapability(
+    internal static ResolvedCapability RetainEquivalentExactCapability(
         ResolvedCapability? retained,
         ResolvedCapability resolved)
     {

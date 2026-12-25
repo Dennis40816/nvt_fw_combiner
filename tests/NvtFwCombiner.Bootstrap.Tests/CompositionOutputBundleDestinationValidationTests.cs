@@ -250,10 +250,11 @@ public sealed class CompositionOutputBundleDestinationValidationTests
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         ResolvedCapability capability = Assert.IsType<ResolvedCapability>(host.Canonical.Catalog.ResolveUniqueRoute(
             "NT51929", ExperienceIds.StandardMerge, "selector-free").Capability);
-        var session = new ActiveSessionSnapshot(ExperienceIds.StandardMerge, capability.ResolutionToken,
-            new AuthoringRevision(1), "test-route", capability.CapabilityFingerprint, true,
-            "NT51929", "selector-free", "test-map", [], [], [], null, null, [],
-            capability.CompiledComposition.CompilationFingerprint, capability);
+        var session = new ActiveSessionSnapshot(ExperienceIds.StandardMerge,
+            new("test-route", capability.CapabilityFingerprint, capability.CompiledComposition.CompilationFingerprint,
+                capability.ResolutionToken, new AuthoringRevision(1)),
+            true,
+            "NT51929", "selector-free", "test-map", [], [], [], null, null, [], capability);
         CompositionAdditionalDeliveryPlan[] additionalPlans = additional is null ? [] :
             [new CompositionAdditionalDeliveryPlan("test-profile", "test-delivery", new ByteRange(0, 1), additional)];
         var preparation = new CompositionOutputPreparation(new CompositionOutputNamePreview(output, null, []),
