@@ -281,8 +281,6 @@ public sealed partial class CompiledCompositionTests
             CreateProcessorComposition(writeStart: 1),
             CreateProcessorComposition(writeSectionId: "header-b"),
             CreateProcessorComposition(writeSectionSourceStart: 1),
-            CreateProcessorComposition(stagedSourceStart: 1),
-            CreateProcessorComposition(stagedFirmwareStart: 1),
             CreateProcessorComposition(stagedArtifactId: "artifact-b"),
             CreateProcessorComposition(
                 stagedArtifactSourceSpaceId: "output-image"),
@@ -509,8 +507,6 @@ public sealed partial class CompiledCompositionTests
         long writeStart = 0,
         string writeSectionId = "header-a",
         long writeSectionSourceStart = 0,
-        long stagedSourceStart = 0,
-        long stagedFirmwareStart = 0,
         string stagedArtifactId = "artifact-a",
         string stagedArtifactSourceSpaceId = "source",
         long stagedArtifactSourceStart = 0,
@@ -522,12 +518,6 @@ public sealed partial class CompiledCompositionTests
             toolBindingId,
             [new ByteRange(0, readLength)],
             [new ByteRange(writeStart, 4 - writeStart)],
-            [
-                new ExternalProcessorStagedSourceBinding(
-                    "source",
-                    new ByteRange(stagedSourceStart, 2),
-                    new ByteRange(stagedFirmwareStart, 2)),
-            ],
             [
                 new ExternalProcessorWriteRangeSection(
                     writeSectionId,

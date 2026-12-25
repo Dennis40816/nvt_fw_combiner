@@ -125,33 +125,6 @@ public sealed partial class CompositionPlan
             }
         }
 
-        foreach (ExternalProcessorStagedSourceBinding binding in invocation.StagedSourceBindings)
-        {
-            DomainInvariant.Reject(
-                !_addressSpacesById.TryGetValue(binding.SourceSpaceId, out AddressSpace? sourceSpace),
-                $"Operation '{operation.OperationId}' staged source reads undeclared address space '{binding.SourceSpaceId}'.",
-                nameof(operation));
-
-            if (!sourceSpace.Contains(binding.SourceRange))
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(operation),
-                    $"Operation '{operation.OperationId}' staged source range is outside address space '{binding.SourceSpaceId}'.");
-            }
-
-            DomainInvariant.Reject(
-                sourceSpace.Mutability != AddressSpaceMutability.Immutable,
-                $"Operation '{operation.OperationId}' staged source address space '{binding.SourceSpaceId}' must be immutable.",
-                nameof(operation));
-
-            if (!operation.TargetRange.Contains(binding.FirmwareRange))
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(operation),
-                    $"Operation '{operation.OperationId}' staged source firmware range is outside the staged target range.");
-            }
-        }
-
         foreach (ExternalProcessorStagedArtifactBinding binding in invocation.StagedArtifactBindings)
         {
             DomainInvariant.Reject(

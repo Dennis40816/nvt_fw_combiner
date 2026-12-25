@@ -2703,26 +2703,8 @@ Select another IC.</value>
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
     <value>{0} expected / {1} review</value>
   </data>
-  <data name="ReportDifferenceAfterBytes" xml:space="preserve">
-    <value>After bytes</value>
-  </data>
-  <data name="ReportDifferenceAfterHash" xml:space="preserve">
-    <value>After range hash</value>
-  </data>
-  <data name="ReportDifferenceAfterPreview" xml:space="preserve">
-    <value>After preview, first {0} bytes</value>
-  </data>
   <data name="ReportDifferenceApproved" xml:space="preserve">
     <value>profile-approved changes</value>
-  </data>
-  <data name="ReportDifferenceBeforeBytes" xml:space="preserve">
-    <value>Before bytes</value>
-  </data>
-  <data name="ReportDifferenceBeforeHash" xml:space="preserve">
-    <value>Before range hash</value>
-  </data>
-  <data name="ReportDifferenceBeforePreview" xml:space="preserve">
-    <value>Before preview, first {0} bytes</value>
   </data>
   <data name="ReportDifferenceBytesChanged" xml:space="preserve">
     <value>{0} bytes changed</value>

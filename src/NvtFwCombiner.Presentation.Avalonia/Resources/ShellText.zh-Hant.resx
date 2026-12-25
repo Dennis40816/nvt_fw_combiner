@@ -2703,26 +2703,8 @@ IC：{0}。模式：{1}。
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
     <value>{0} 預期 / {1} 待審查</value>
   </data>
-  <data name="ReportDifferenceAfterBytes" xml:space="preserve">
-    <value>變更後位元組</value>
-  </data>
-  <data name="ReportDifferenceAfterHash" xml:space="preserve">
-    <value>變更後範圍雜湊</value>
-  </data>
-  <data name="ReportDifferenceAfterPreview" xml:space="preserve">
-    <value>變更後預覽，前 {0} 位元組</value>
-  </data>
   <data name="ReportDifferenceApproved" xml:space="preserve">
     <value>設定檔核准的差異</value>
-  </data>
-  <data name="ReportDifferenceBeforeBytes" xml:space="preserve">
-    <value>變更前位元組</value>
-  </data>
-  <data name="ReportDifferenceBeforeHash" xml:space="preserve">
-    <value>變更前範圍雜湊</value>
-  </data>
-  <data name="ReportDifferenceBeforePreview" xml:space="preserve">
-    <value>變更前預覽，前 {0} 位元組</value>
   </data>
   <data name="ReportDifferenceBytesChanged" xml:space="preserve">
     <value>{0} 位元組變更</value>

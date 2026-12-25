@@ -103,10 +103,6 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("Expected: postbuild recalculated DLM CRC 0.", difference.Reason);
         Assert.Contains(difference.Badges, badge => badge.Text == "expected");
         Assert.Contains(difference.Badges, badge => badge.Text == "CRC/header");
-        Assert.Equal("Before bytes", difference.BeforeLabel);
-        Assert.Equal("AA BB CC DD", difference.BeforeValue);
-        Assert.Equal("After bytes", difference.AfterLabel);
-        Assert.Equal("11 22 33 44", difference.AfterValue);
         Assert.Contains(difference.Facts, fact => fact.Label == "Reason" &&
             fact.Value.Contains("DLM CRC 0", StringComparison.Ordinal));
         Assert.DoesNotContain(difference.Facts, fact => fact.Value.Contains("...", StringComparison.Ordinal));
@@ -143,28 +139,10 @@ public sealed partial class ReportReviewHistoryTests
         ReportLineViewModel localizedDifference = Assert.Single(viewModel.Reports.LoadedReport.OutputDifferences);
         Assert.Contains(localizedDifference.Badges, badge => badge.Text == "預期");
         Assert.Equal("Header", localizedDifference.SectionLabel);
-        Assert.Equal("變更前位元組", localizedDifference.BeforeLabel);
-        Assert.Equal("AA BB CC DD", localizedDifference.BeforeValue);
         Assert.Contains(viewModel.Reports.LoadedReport.OutputDifferenceSummaryRows, row =>
             row.Label == "Header" &&
             row.Count == "1" &&
             row.Status == "預期");
-    }
-
-    /// <summary>Verifies incomplete hex previews are not labelled as complete byte values.</summary>
-    [Fact]
-    public void ReportReviewLabelsIncompleteOutputDifferenceHexAsPreview()
-    {
-        string json = ReportJsonSamples.ReplaceWithAcceptedOutputDifferences(
-            isHexPreviewComplete: false,
-            hexPreviewByteCount: 2);
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-
-        viewModel.Reports.LoadReportJson(json, "replace-report.json");
-
-        ReportLineViewModel difference = Assert.Single(viewModel.Reports.LoadedReport.OutputDifferences);
-        Assert.Equal("Before preview, first 2 bytes", difference.BeforeLabel);
-        Assert.Equal("After preview, first 2 bytes", difference.AfterLabel);
     }
 
     /// <summary>Verifies report inputs use readable CtrlRAM region labels instead of raw slot ids.</summary>

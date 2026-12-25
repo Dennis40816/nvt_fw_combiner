@@ -6,7 +6,6 @@ public sealed class ExternalProcessorInvocation
     private readonly ByteRange[] _allowedReadRanges;
     private readonly ByteRange[] _allowedWriteRanges;
     private readonly ExternalProcessorWriteRangeSection[] _allowedWriteRangeSections;
-    private readonly ExternalProcessorStagedSourceBinding[] _stagedSourceBindings;
     private readonly ExternalProcessorStagedArtifactBinding[] _stagedArtifactBindings;
 
     /// <summary>Creates an external processor invocation declaration.</summary>
@@ -15,7 +14,6 @@ public sealed class ExternalProcessorInvocation
         string toolBindingId,
         IEnumerable<ByteRange> allowedReadRanges,
         IEnumerable<ByteRange> allowedWriteRanges,
-        IEnumerable<ExternalProcessorStagedSourceBinding>? stagedSourceBindings = null,
         IEnumerable<ExternalProcessorWriteRangeSection>? allowedWriteRangeSections = null,
         IEnumerable<ExternalProcessorStagedArtifactBinding>? stagedArtifactBindings = null,
         IEnumerable<ExternalProcessorOutputAssertion>? outputAssertions = null,
@@ -33,12 +31,6 @@ public sealed class ExternalProcessorInvocation
                 .OrderBy(section => section.Range.Start)
                 .ThenBy(section => section.Range.Length)
                 .ThenBy(section => section.SectionId, StringComparer.Ordinal),
-        ];
-        _stagedSourceBindings = [
-            .. (stagedSourceBindings ?? [])
-                .OrderBy(binding => binding.FirmwareRange.Start)
-                .ThenBy(binding => binding.FirmwareRange.Length)
-                .ThenBy(binding => binding.SourceSpaceId, StringComparer.Ordinal),
         ];
         ExternalProcessorStagedArtifactBinding[] artifactBindings = ImmutableReferenceSnapshot.Create(
             stagedArtifactBindings ?? [],
@@ -106,9 +98,6 @@ public sealed class ExternalProcessorInvocation
 
     /// <summary>Profile-owned section identifiers for report and diagnostics over allowed write ranges.</summary>
     public IReadOnlyList<ExternalProcessorWriteRangeSection> AllowedWriteRangeSections => _allowedWriteRangeSections;
-
-    /// <summary>Additional source bytes the processor may stage without the host first writing them into the target image.</summary>
-    public IReadOnlyList<ExternalProcessorStagedSourceBinding> StagedSourceBindings => _stagedSourceBindings;
 
     /// <summary>Named source snapshots the host materializes as immutable tool input artifacts.</summary>
     public IReadOnlyList<ExternalProcessorStagedArtifactBinding> StagedArtifactBindings => _stagedArtifactBindings;
