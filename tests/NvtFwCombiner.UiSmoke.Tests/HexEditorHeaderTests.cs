@@ -48,7 +48,7 @@ public sealed class HexEditorHeaderTests
         host.Capture($"hex-editor-empty-{theme}");
         Assert.True(browse.Focus());
         Point dropPoint = new(host.Bounds(detail).Left + 40, host.Bounds(detail).Bottom + 60);
-        Assert.True(DragDrop.GetAllowDrop(Assert.IsAssignableFrom<Control>(host.Window.InputHitTest(dropPoint))));
+        Assert.True(DragDrop.GetAllowDrop(Assert.IsType<Control>(host.Window.InputHitTest(dropPoint), exactMatch: false)));
         await DropHexSourceAsync(host, panel, workspace.Write("sample.bin", CreateHexPattern(512)));
 
         Assert.True(editor.HasDocument);
