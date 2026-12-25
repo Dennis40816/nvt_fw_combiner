@@ -95,8 +95,8 @@ public sealed class BuiltInCtrlRamFirmwareConfigSourceModelTests
             }
         }
         (IcRule rule, IcViewContract contract)[] contracts = ReadCtrlRamContracts(catalog);
-        Assert.Equal(29, contracts.Length);
-        Assert.Equal(["nt51926-ctrlram-replace-fw141-cascade"], contracts.Select(static item => item.contract.Id)
+        Assert.Equal(28, contracts.Length);
+        Assert.Empty(contracts.Select(static item => item.contract.Id)
             .Except(profiles.Select(static profile => profile.ProfileId), StringComparer.Ordinal));
         Assert.Equal(["nt51929-ctrlram-replace-fw1x-cascade"], profiles.Select(static profile => profile.ProfileId)
             .Except(contracts.Select(static item => item.contract.Id), StringComparer.Ordinal));
@@ -139,7 +139,7 @@ public sealed class BuiltInCtrlRamFirmwareConfigSourceModelTests
                 _ = coveredIcIds.Add(icId);
             }
         }
-        Assert.Equal(29, contracts.Length);
+        Assert.Equal(28, contracts.Length);
         Assert.Equal(
             ["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928",
              "NT51929", "NT51932", "NT51950", "NT51951"],
