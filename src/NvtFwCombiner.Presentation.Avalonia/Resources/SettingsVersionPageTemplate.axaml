@@ -248,7 +248,7 @@
       <TextBlock HorizontalAlignment="Right" Classes="captionText versionCaption" Text="{Binding Settings.InventorySummary}" TextWrapping="Wrap" />
     </StackPanel>
 
-    <Border Classes="statusNotice error" IsVisible="{Binding Settings.IsVersionConfirmationOpen}">
+    <Border Padding="12" Classes="statusNotice error" IsVisible="{Binding Settings.IsVersionConfirmationOpen}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
         <StackPanel Spacing="{DynamicResource NfcSpace4}">
           <TextBlock Classes="sectionTitle" Text="{Binding Settings.VersionConfirmationTitle}" />

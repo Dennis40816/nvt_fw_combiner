@@ -47,8 +47,9 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatSubtitle => Get(nameof(EventBufferFormatSubtitle));
     public string EventBufferFormatUniqueIdLabel => Get(nameof(EventBufferFormatUniqueIdLabel));
     public string EventBufferFormatAliasLabel => Get(nameof(EventBufferFormatAliasLabel));
+    public string EventBufferFormatAliasPlaceholder => Get(nameof(EventBufferFormatAliasPlaceholder));
     public string EventBufferFormatRecognitionValuesLabel => Get(nameof(EventBufferFormatRecognitionValuesLabel));
-    public string EventBufferFormatOutputEffectLabel => Get(nameof(EventBufferFormatOutputEffectLabel));
+    public string EventBufferFormatAddLabel => Get(nameof(EventBufferFormatAddLabel));
     public string EventBufferFormatAddValueLabel => Get(nameof(EventBufferFormatAddValueLabel));
     public string EventBufferFormatRemoveValueLabel => Get(nameof(EventBufferFormatRemoveValueLabel));
     public string EventBufferFormatRecognitionValueLabel => Get(nameof(EventBufferFormatRecognitionValueLabel));
@@ -70,7 +71,6 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatDuplicateValueLabel => Get(nameof(EventBufferFormatDuplicateValueLabel));
     public string EventBufferFormatConflictingValueLabel => Get(nameof(EventBufferFormatConflictingValueLabel));
     public string EventBufferFormatOutputStartLabel => Get(nameof(EventBufferFormatOutputStartLabel));
-    public string EventBufferFormatOutputAppliesToLabel => Get(nameof(EventBufferFormatOutputAppliesToLabel));
     public string EventBufferFormatLoadingLabel => Get(nameof(EventBufferFormatLoadingLabel));
     public string EventBufferFormatMissingLabel => Get(nameof(EventBufferFormatMissingLabel));
     public string EventBufferFormatInvalidLabel => Get(nameof(EventBufferFormatInvalidLabel));
@@ -80,6 +80,7 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatScopeMismatchLabel => Get(nameof(EventBufferFormatScopeMismatchLabel));
     public string EventBufferFormatInvalidDocumentLabel => Get(nameof(EventBufferFormatInvalidDocumentLabel));
     public string EventBufferFormatSavedLabel => Get(nameof(EventBufferFormatSavedLabel));
+    public string EventBufferFormatBuiltInHint => Get(nameof(EventBufferFormatBuiltInHint));
     public string EventBufferFormatBuiltInLabel => Get(nameof(EventBufferFormatBuiltInLabel));
     public string EventBufferFormatReapplyFailedLabel => Get(nameof(EventBufferFormatReapplyFailedLabel));
     public string EventBufferFormatDiscardConfirmationTitle => Get(nameof(EventBufferFormatDiscardConfirmationTitle));

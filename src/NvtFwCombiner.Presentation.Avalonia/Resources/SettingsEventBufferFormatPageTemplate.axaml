@@ -6,148 +6,156 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
 
   <DataTemplate x:Key="SettingsEventBufferFormatPageTemplate" DataType="vm:MainWindowViewModel">
-    <Grid x:Name="EventBufferFormatPageRoot" Margin="32,24" RowDefinitions="Auto,*,Auto" RowSpacing="28">
+    <Grid x:Name="EventBufferFormatPageRoot" Margin="32,24,32,22" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource NfcSpace16}">
       <Grid.Styles>
-        <Style Selector="TextBox">
-          <Setter Property="Height" Value="44" />
-          <Setter Property="VerticalAlignment" Value="Center" />
-          <Setter Property="VerticalContentAlignment" Value="Center" />
-          <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-          <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />
+        <Style Selector="TextBox, ComboBox">
+          <Setter Property="Height" Value="32" />
+          <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
+          <Setter Property="BorderThickness" Value="0" />
           <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
           <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
         </Style>
-        <Style Selector="ComboBox">
-          <Setter Property="Height" Value="44" />
-          <Setter Property="VerticalAlignment" Value="Center" />
-          <Setter Property="HorizontalAlignment" Value="Stretch" />
-          <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-          <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+        <Style Selector="TextBox">
+          <Setter Property="Padding" Value="10,0" />
+          <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
-        <Style Selector="TextBlock.configHeader">
-          <Setter Property="FontSize" Value="18" />
-          <Setter Property="FontWeight" Value="SemiBold" />
-          <Setter Property="TextAlignment" Value="Center" />
-          <Setter Property="TextWrapping" Value="Wrap" />
-          <Setter Property="VerticalAlignment" Value="Center" />
+        <Style Selector="TextBox:focus-visible, ComboBox:focus-visible">
+          <Setter Property="BorderThickness" Value="2" />
+          <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
         </Style>
       </Grid.Styles>
-      <StackPanel Grid.Row="0" Spacing="{DynamicResource NfcSpace8}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-          <TextBlock Classes="pageTitle modalPageTitle describedTitle" Text="{Binding Text.EventBufferFormatTitle}" TextWrapping="Wrap"
-              ToolTip.Tip="{Binding Text.EventBufferFormatSubtitle}"
-              AutomationProperties.HelpText="{Binding Text.EventBufferFormatSubtitle}" />
-          <Button Grid.Column="1" Classes="semanticAction secondary"
-              AutomationProperties.Name="{Binding Text.EventBufferFormatReloadLabel}"
-              AutomationProperties.HelpText="{Binding Text.EventBufferFormatReloadHint}"
-              ToolTip.Tip="{Binding Text.EventBufferFormatReloadHint}"
-              Command="{Binding Settings.ReloadEventBufferFormatCommand}"
-              Content="{Binding Text.EventBufferFormatReloadLabel}" />
-        </Grid>
-        <Border Margin="0,20,0,0" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,0,0,1" />
-      </StackPanel>
+
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace12}" VerticalAlignment="Center">
+          <TextBlock Classes="pageTitle modalPageTitle describedTitle" Text="{Binding Text.EventBufferFormatTitle}"
+              ToolTip.Tip="{Binding Text.EventBufferFormatSubtitle}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatSubtitle}" />
+          <Border IsVisible="{Binding Settings.UsesEventBufferFormatBuiltInDefaults}" VerticalAlignment="Center" MinHeight="24"
+              Background="{DynamicResource NfcSurfaceSubtleBrush}" CornerRadius="{DynamicResource NfcCompactCornerRadius}">
+            <TextBlock Classes="describedTitle" Padding="8,5" FontSize="{DynamicResource NfcFontSize11}"
+                Foreground="{DynamicResource NfcTextMutedBrush}" Text="{Binding Text.EventBufferFormatBuiltInLabel}"
+                ToolTip.Tip="{Binding Text.EventBufferFormatBuiltInHint}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatBuiltInHint}" />
+          </Border>
+        </StackPanel>
+        <Button Grid.Column="1" Classes="textAction" VerticalAlignment="Center" Margin="0,0,3,0"
+            AutomationProperties.Name="{Binding Text.EventBufferFormatRestoreDefaultsLabel}"
+            Command="{Binding Settings.RestoreEventBufferFormatDefaultsCommand}" Content="{Binding Text.EventBufferFormatRestoreDefaultsLabel}" />
+        <Button Grid.Column="2" Classes="semanticAction browseAction" Command="{Binding Settings.ReloadEventBufferFormatCommand}"
+            AutomationProperties.Name="{Binding Text.EventBufferFormatReloadLabel}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatReloadHint}"
+            ToolTip.Tip="{Binding Text.EventBufferFormatReloadHint}" ToolTip.ShowOnDisabled="True">
+          <Path Width="12" Height="13" Margin="0,0,0,6" Data="{StaticResource NfcRefreshIconGeometry}" Stretch="Uniform"
+              Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6" />
+        </Button>
+      </Grid>
 
       <ScrollViewer Grid.Row="1" Classes="contentScrollSurface" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-      <StackPanel Spacing="20">
-        <TextBlock
-            AutomationProperties.LiveSetting="Polite"
-            Classes="supportingText"
-            IsVisible="{Binding Settings.IsEventBufferFormatLoading}"
-            Text="{Binding Text.EventBufferFormatLoadingLabel}" />
-        <Border Background="{DynamicResource NfcSurfaceSubtleBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,1" Padding="12,16" IsVisible="{Binding Settings.IsEventBufferFormatAvailable}">
-          <Grid ColumnDefinitions="1.05*,1.15*,1.7*,.85*" ColumnSpacing="20">
-            <TextBlock Classes="configHeader describedTitle" HorizontalAlignment="Stretch" Text="{Binding Text.EventBufferFormatUniqueIdLabel}"
-                ToolTip.Tip="{Binding Text.EventBufferFormatIdentityHint}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatIdentityHint}" />
-            <TextBlock Grid.Column="1" Classes="configHeader" Text="{Binding Text.EventBufferFormatAliasLabel}" />
-            <TextBlock Grid.Column="2" Classes="configHeader describedTitle" HorizontalAlignment="Stretch" Text="{Binding Text.EventBufferFormatRecognitionValuesLabel}"
-                ToolTip.Tip="{Binding Text.EventBufferFormatRecognitionValuesHint}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatRecognitionValuesHint}" />
-            <TextBlock Grid.Column="3" Classes="configHeader" Text="{Binding Text.EventBufferFormatOutputEffectLabel}" />
-          </Grid>
-        </Border>
+        <StackPanel Spacing="{DynamicResource NfcSpace16}">
+          <TextBlock AutomationProperties.LiveSetting="Polite" Classes="supportingText"
+              IsVisible="{Binding Settings.IsEventBufferFormatLoading}" Text="{Binding Text.EventBufferFormatLoadingLabel}" />
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="999*" MaxWidth="999" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <ItemsControl IsEnabled="{Binding !Settings.IsEventBufferFormatBusy}" ItemsSource="{Binding Settings.EventBufferFormatRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:EventBufferFormatDraftRowViewModel">
+                  <Border Classes="panelSurface" ClipToBounds="True">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="16*" /><ColumnDefinition Width="9*" MinWidth="240" /></Grid.ColumnDefinitions>
+                      <Grid Margin="23,19,24,15" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace24}" RowSpacing="{DynamicResource NfcSpace16}">
+                        <!-- The inputs stop at 240; the recognition values use the whole width. -->
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="999*" MaxWidth="240" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <TextBlock Classes="panelTitle describedTitle" VerticalAlignment="Center" Text="{Binding Text.EventBufferFormatUniqueIdLabel}"
+                            ToolTip.Tip="{Binding Text.EventBufferFormatIdentityHint}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatIdentityHint}" />
+                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding Text.EventBufferFormatUniqueIdLabel}"
+                            ItemsSource="{Binding IdentityChoices}" SelectedItem="{Binding SelectedIdentity, Mode=TwoWay}">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="config:EventBufferFormatIdentity">
+                              <TextBlock Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
 
-        <ItemsControl IsEnabled="{Binding !Settings.IsEventBufferFormatBusy}" ItemsSource="{Binding Settings.EventBufferFormatRows}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate DataType="vm:EventBufferFormatDraftRowViewModel">
-              <StackPanel Spacing="20">
-              <Border Padding="12,6,12,24" BorderBrush="{DynamicResource NfcBorderBrush}" BorderThickness="0,0,0,1">
-                <Grid ColumnDefinitions="1.05*,1.15*,1.7*,.85*" ColumnSpacing="20">
-                  <ComboBox
-                      AutomationProperties.Name="{Binding UniqueId}"
-                      ItemsSource="{Binding IdentityChoices}"
-                      SelectedItem="{Binding SelectedIdentity, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate DataType="config:EventBufferFormatIdentity">
-                        <TextBlock Text="{Binding DisplayName}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                  <TextBox
-                      Grid.Column="1"
-                      TextAlignment="Center"
-                      AutomationProperties.Name="{ReflectionBinding $parent[ContentControl].DataContext.Text.EventBufferFormatAliasLabel}"
-                      Text="{Binding AliasName, Mode=TwoWay}" />
-                  <StackPanel Grid.Column="2" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
-                    <WrapPanel Orientation="Horizontal">
-                    <ItemsControl ItemsSource="{Binding RecognitionValues}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border Margin="0,0,8,4" Padding="10,0,2,0" CornerRadius="12" Background="{DynamicResource NfcAccentSurfaceBrush}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}">
-                              <TextBlock FontSize="{DynamicResource NfcFontSize13}" VerticalAlignment="Center" Text="{Binding StringFormat=0x{0:X2}}" />
-                              <Button Width="30" Height="40" Padding="0" MinWidth="0"
-                              Classes="semanticAction danger"
-                              Command="{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}"
-                              CommandParameter="{Binding .}">
-                                <AutomationProperties.Name>
-                                  <MultiBinding StringFormat="{}{0} 0x{1:X2}">
-                                    <Binding Path="$parent[ItemsControl].DataContext.RemoveRecognitionValueLabel" />
-                                    <Binding Path="." />
-                                  </MultiBinding>
-                                </AutomationProperties.Name>
-                                <Path Width="10" Height="10" Data="M0 0L10 10M10 0L0 10" Stroke="{DynamicResource NfcDangerTextBrush}" StrokeThickness="1.8" />
-                              </Button>
+                        <TextBlock Grid.Row="1" Classes="panelTitle" VerticalAlignment="Center" Text="{Binding Text.EventBufferFormatAliasLabel}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{Binding Text.EventBufferFormatAliasLabel}"
+                            PlaceholderText="{Binding Text.EventBufferFormatAliasPlaceholder}" Text="{Binding AliasName, Mode=TwoWay}" />
+
+                        <TextBlock Grid.Row="2" Classes="panelTitle describedTitle" Margin="0,8,0,0" VerticalAlignment="Top"
+                            Text="{Binding Text.EventBufferFormatRecognitionValuesLabel}" ToolTip.Tip="{Binding Text.EventBufferFormatRecognitionValuesHint}"
+                            AutomationProperties.HelpText="{Binding Text.EventBufferFormatRecognitionValuesHint}" />
+                        <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Spacing="{DynamicResource NfcSpace4}">
+                          <WrapPanel>
+                            <ItemsControl ItemsSource="{Binding RecognitionValues}">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                  <Border Margin="0,0,8,4" Padding="11,4,4,4" CornerRadius="{DynamicResource NfcCompactCornerRadius}"
+                                      Background="{DynamicResource NfcAccentSurfaceBrush}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}">
+                                      <TextBlock Classes="monoText" FontSize="{DynamicResource NfcFontSize13}" VerticalAlignment="Center" Text="{Binding StringFormat=0x{0:X2}}" />
+                                      <Button Classes="textAction danger" Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0"
+                                          ToolTip.Tip="{Binding $parent[ItemsControl].DataContext.Text.EventBufferFormatRemoveValueLabel}"
+                                          Command="{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}" CommandParameter="{Binding .}">
+                                        <AutomationProperties.Name>
+                                          <MultiBinding StringFormat="{}{0} 0x{1:X2}">
+                                            <Binding Path="$parent[ItemsControl].DataContext.Text.EventBufferFormatRemoveValueLabel" />
+                                            <Binding Path="." />
+                                          </MultiBinding>
+                                        </AutomationProperties.Name>
+                                        <Path Width="6" Height="6" Stretch="Uniform" Data="{StaticResource NfcCloseIconGeometry}"
+                                            Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6" />
+                                      </Button>
+                                    </StackPanel>
+                                  </Border>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Classes="textAction" Margin="2,0,0,4" IsVisible="{Binding !IsAddingRecognitionValue}" Command="{Binding BeginAddRecognitionValueCommand}"
+                                AutomationProperties.Name="{Binding Text.EventBufferFormatAddValueLabel}">
+                              <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Path Width="11" Height="11" VerticalAlignment="Center" Data="M5.5 0V11M0 5.5H11" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6" />
+                                <TextBlock VerticalAlignment="Center" Text="{Binding Text.EventBufferFormatAddValueLabel}" />
+                              </StackPanel>
+                            </Button>
+                            <StackPanel Orientation="Horizontal" IsVisible="{Binding IsAddingRecognitionValue}" Spacing="{DynamicResource NfcSpace8}">
+                              <TextBox Width="68" AutomationProperties.Name="{Binding RecognitionValueLabel}" Text="{Binding RecognitionValueDraft, Mode=TwoWay}" />
+                              <Button Classes="semanticAction secondary" Height="32" MinHeight="32" Padding="12,0"
+                                  Command="{Binding AddRecognitionValueCommand}" Content="{Binding Text.EventBufferFormatAddLabel}" />
                             </StackPanel>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Button Margin="0,0,0,4" Height="40" IsVisible="{Binding !IsAddingRecognitionValue}"
-                        AutomationProperties.Name="{Binding AddRecognitionValueLabel}"
-                        Classes="semanticAction secondary" Command="{Binding BeginAddRecognitionValueCommand}">
-                      <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                        <Path Width="14" Height="14" VerticalAlignment="Center" Data="M7 0V14M0 7H14" Stroke="{DynamicResource NfcAccentBrush}" StrokeThickness="1.6" />
-                        <TextBlock FontSize="{DynamicResource NfcFontSize13}" Text="{Binding AddRecognitionValueLabel}" />
-                      </StackPanel>
-                    </Button>
-                    </WrapPanel>
-                    <WrapPanel Orientation="Horizontal" IsVisible="{Binding IsAddingRecognitionValue}">
-                      <TextBox Margin="0,0,8,4" Width="68" AutomationProperties.Name="{Binding RecognitionValueLabel}" Text="{Binding RecognitionValueDraft, Mode=TwoWay}" />
-                      <Button
-                          AutomationProperties.Name="{ReflectionBinding $parent[ContentControl].DataContext.Text.EventBufferFormatAddValueLabel}"
-                          Classes="semanticAction secondary"
-                          Command="{Binding AddRecognitionValueCommand}"
-                          Content="{ReflectionBinding $parent[ContentControl].DataContext.Text.EventBufferFormatAddValueLabel}" />
-                    </WrapPanel>
-                    <TextBlock Classes="captionText" IsVisible="{Binding RecognitionValueValidationMessage, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource NfcDangerTextBrush}" Text="{Binding RecognitionValueValidationMessage}" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <TextBlock Grid.Column="3" VerticalAlignment="Center" TextAlignment="Center" Classes="supportingText" Text="{Binding OutputEffect}" TextWrapping="Wrap" />
-                </Grid>
-              </Border>
-              <TextBlock Classes="supportingText" Text="{Binding OutputApplicability}" TextWrapping="Wrap" />
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock AutomationProperties.LiveSetting="Polite" Classes="supportingText"
-            IsVisible="{Binding !Settings.IsEventBufferFormatLoading}"
-            Text="{Binding Settings.EventBufferFormatStatus}" TextWrapping="Wrap" />
-      </StackPanel>
+                          </WrapPanel>
+                          <TextBlock Classes="captionText" IsVisible="{Binding RecognitionValueValidationMessage, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                              Foreground="{DynamicResource NfcDangerTextBrush}" Text="{Binding RecognitionValueValidationMessage}" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Grid>
+
+                      <Border Grid.Column="1" Padding="24,19" Background="{DynamicResource NfcSurfaceSubtleBrush}"
+                          BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="1,0,0,0">
+                        <StackPanel Spacing="10">
+                          <TextBlock Classes="panelTitle" Text="{Binding Text.EventBufferFormatOutputStartLabel}" />
+                          <ItemsControl ItemsSource="{Binding OutputEffects}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate DataType="vm:EventBufferFormatOutputPresentation">
+                                <Grid ColumnDefinitions="71,58,Auto" Margin="0,2">
+                                  <TextBlock FontSize="{DynamicResource NfcFontSize13}" Text="{Binding MemberId}" />
+                                  <TextBlock Grid.Column="1" Classes="supportingText" Text="{Binding Capacity}" />
+                                  <TextBlock Grid.Column="2" Classes="monoText" FontSize="{DynamicResource NfcFontSize13}" Text="{Binding Start}" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+          <TextBlock AutomationProperties.LiveSetting="Polite" Classes="supportingText"
+              IsVisible="{Binding !Settings.IsEventBufferFormatLoading}" Text="{Binding Settings.EventBufferFormatStatus}" TextWrapping="Wrap" />
+        </StackPanel>
       </ScrollViewer>
 
-      <Border x:Name="EventBufferFormatCloseConfirmation" Grid.Row="1" VerticalAlignment="Bottom"
+      <Border x:Name="EventBufferFormatCloseConfirmation" Grid.Row="1" Padding="12" VerticalAlignment="Bottom"
           KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="{Binding Text.EventBufferFormatDiscardConfirmationTitle}"
           Classes="statusNotice warning" IsVisible="{Binding Settings.IsEventBufferFormatCloseConfirmationOpen}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
@@ -162,34 +170,16 @@
         </Grid>
       </Border>
 
-      <Border Grid.Row="2" Padding="0,28,0,0" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,1,0,0">
-        <Border.Styles>
-          <Style Selector="Button">
-            <Setter Property="Height" Value="48" />
-          </Style>
-        </Border.Styles>
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-          <Button
-              AutomationProperties.Name="{Binding Text.EventBufferFormatRestoreDefaultsLabel}"
-              Classes="semanticAction secondary"
-              Command="{Binding Settings.RestoreEventBufferFormatDefaultsCommand}"
-              IsEnabled="{Binding !Settings.IsEventBufferFormatBusy}"
-              Content="{Binding Text.EventBufferFormatRestoreDefaultsLabel}" />
-          <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="captionText" Text="{Binding Settings.EventBufferFormatDraftStatus}" TextWrapping="Wrap" />
-          <Button
-              Grid.Column="2"
+      <Border Grid.Row="2" Padding="0,16,0,0" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
+          <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Classes="captionText"
+              Text="{Binding Settings.EventBufferFormatDraftStatus}" TextWrapping="Wrap" />
+          <Button Grid.Column="1" Classes="semanticAction secondary" VerticalAlignment="Center" Height="32" MinHeight="32" Padding="15,0"
               AutomationProperties.Name="{Binding Text.EventBufferFormatDiscardChangesLabel}"
-              Classes="semanticAction secondary"
-              Command="{Binding Settings.DiscardEventBufferFormatChangesCommand}"
-              IsEnabled="{Binding Settings.CanDiscardEventBufferFormat}"
-              Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
-          <Button
-              Grid.Column="3"
+              Command="{Binding Settings.DiscardEventBufferFormatChangesCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
+          <Button Grid.Column="2" Classes="semanticAction primary" VerticalAlignment="Center" Height="32" MinHeight="32" Padding="15,0"
               AutomationProperties.Name="{Binding Text.EventBufferFormatSaveApplyLabel}"
-              Classes="semanticAction primary"
-              Command="{Binding Settings.SaveEventBufferFormatCommand}"
-              IsEnabled="{Binding Settings.CanSaveEventBufferFormat}"
-              Content="{Binding Text.EventBufferFormatSaveApplyLabel}" />
+              Command="{Binding Settings.SaveEventBufferFormatCommand}" Content="{Binding Text.EventBufferFormatSaveApplyLabel}" />
         </Grid>
       </Border>
     </Grid>

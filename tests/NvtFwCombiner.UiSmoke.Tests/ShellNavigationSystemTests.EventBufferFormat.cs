@@ -332,6 +332,7 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
         await viewModel.Settings.EventBufferFormatLoadTask;
         Assert.Equal(invalidConfig, viewModel.Settings.IsEventBufferFormatMissingOrInvalid);
+        Assert.Equal(invalidConfig, viewModel.Settings.SaveEventBufferFormatCommand.CanExecute(null));
         await viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
         Assert.False(slot.BlocksBuild);
         Assert.Equal("nt51950-ab-merge-maps", Assert.Single(slot.CurrentInspectionProjection!.InputSlotCatalog!.Routes).ExactCapability!.Identity.MapVariant);
@@ -655,7 +656,8 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(session.Current.UsesBuiltInDefaults);
         Assert.Same(saved, session.Current.LastSaved);
         Assert.Null(storage.Stored);
-        Assert.Equal(viewModel.Text.EventBufferFormatBuiltInLabel, viewModel.Settings.EventBufferFormatStatus);
+        Assert.True(viewModel.Settings.UsesEventBufferFormatBuiltInDefaults);
+        Assert.Empty(viewModel.Settings.EventBufferFormatStatus);
     }
 
     /// <summary>Missing configuration opens independent defaults, then saves only through the typed session.</summary>
@@ -677,7 +679,8 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(viewModel.Settings.IsEventBufferFormatMissingOrInvalid);
         Assert.False(viewModel.Settings.CanSaveEventBufferFormat);
         Assert.True(session.Current.UsesBuiltInDefaults);
-        Assert.Equal(viewModel.Text.EventBufferFormatBuiltInLabel, viewModel.Settings.EventBufferFormatStatus);
+        Assert.True(viewModel.Settings.UsesEventBufferFormatBuiltInDefaults);
+        Assert.Empty(viewModel.Settings.EventBufferFormatStatus);
 
         row.AliasName = "Desk display";
         await viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
@@ -829,6 +832,8 @@ public sealed partial class ShellNavigationSystemTests
         await viewModel.Settings.EventBufferFormatLoadTask;
         Assert.Equal(EventBufferFormatConfigurationStatus.Invalid, session.Current.Status);
         Assert.Null(session.Current.Configuration);
+        Assert.False(viewModel.Settings.UsesEventBufferFormatBuiltInDefaults);
+        Assert.True(viewModel.Settings.SaveEventBufferFormatCommand.CanExecute(null));
         Assert.Contains(englishDetail, viewModel.Settings.EventBufferFormatStatus, StringComparison.Ordinal);
         viewModel.SelectedLanguage = "Traditional Chinese";
         Assert.Contains(chineseDetail, viewModel.Settings.EventBufferFormatStatus, StringComparison.Ordinal);

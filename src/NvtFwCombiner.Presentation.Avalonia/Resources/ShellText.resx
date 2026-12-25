@@ -822,14 +822,23 @@ Select Export and choose another local folder.</value>
   <data name="ErrorsLabel" xml:space="preserve">
     <value>Errors</value>
   </data>
+  <data name="EventBufferFormatAddLabel" xml:space="preserve">
+    <value>Add</value>
+  </data>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>Add value</value>
   </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>Alias name</value>
   </data>
+  <data name="EventBufferFormatAliasPlaceholder" xml:space="preserve">
+    <value>Add alias</value>
+  </data>
+  <data name="EventBufferFormatBuiltInHint" xml:space="preserve">
+    <value>No custom event-buffer-format.v1.json exists. Changes apply after saving.</value>
+  </data>
   <data name="EventBufferFormatBuiltInLabel" xml:space="preserve">
-    <value>Using built-in defaults. No custom event-buffer-format.v1.json exists. Changes apply after saving.</value>
+    <value>Built-in defaults</value>
   </data>
   <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
     <value>A recognition value is assigned to multiple identities.
@@ -901,12 +910,6 @@ Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatNoUnsavedChangesLabel" xml:space="preserve">
     <value>No unsaved changes</value>
-  </data>
-  <data name="EventBufferFormatOutputAppliesToLabel" xml:space="preserve">
-    <value>Applies to</value>
-  </data>
-  <data name="EventBufferFormatOutputEffectLabel" xml:space="preserve">
-    <value>Output effect</value>
   </data>
   <data name="EventBufferFormatOutputStartLabel" xml:space="preserve">
     <value>TP B start</value>
