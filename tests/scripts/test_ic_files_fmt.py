@@ -114,7 +114,9 @@ def test_repository_ic_files_have_current_layout_and_lock_without_writes() -> No
     assert result.stdout == ""
     assert snapshot(root) == before
     entries = read_yaml(root / "ic-files.lock.yaml")
-    assert len(entries) == 71
+    sources = [path.relative_to(root).as_posix() for path in root.rglob("*.yaml")
+               if path.name != "ic-files.lock.yaml"]
+    assert sorted(row["path"] for row in entries) == sorted(sources)
     documents = {row["path"]: ic_files.YamlDocument(row["path"], (root / row["path"]).read_bytes())
                  for row in entries}
     ic_files.expand_sources(documents)
