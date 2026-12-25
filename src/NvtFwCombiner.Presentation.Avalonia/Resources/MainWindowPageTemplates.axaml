@@ -146,6 +146,7 @@
         <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="technicalCaption versionRowPublished" Text="{Binding PublishedLabel}" />
         <Panel Grid.Column="3" MinWidth="88">
           <Button
+              MinWidth="88"
               VerticalAlignment="Center"
               AutomationProperties.Name="{Binding PrimaryActionLabel}"
               Classes="semanticAction secondary"
