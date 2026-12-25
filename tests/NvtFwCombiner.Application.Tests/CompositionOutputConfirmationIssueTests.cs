@@ -595,10 +595,9 @@ public sealed class CompositionOutputConfirmationIssueTests
             ResolvedCapability capability = Catalog.Resolve(seed.Identity.RouteId).Capability ??
                 throw new InvalidOperationException("The synthetic capability must resolve.");
             CapabilityRouteIdentity route = capability.Identity;
-            Session = new(workflow, capability.ResolutionToken, new AuthoringRevision(7), route.RouteId,
-                capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
-                [route.IcId], [route.IcCountVariant], [], null, null, [],
-                capability.CompiledComposition.CompilationFingerprint, capability);
+            Session = new(workflow, CapabilityPublicationIdentity.From(capability, new AuthoringRevision(7)),
+                true, route.IcId, route.IcCountVariant, route.MapVariant,
+                [route.IcId], [route.IcCountVariant], [], null, null, [], capability);
             Naming = new CompositionOutputNamingExperience(Catalog, new FakeClock(clockInstants ?? []), this, this,
                 static (_, _) => (null, null),
                 (_, _) => ValueTask.FromResult<(AbMergeFormatSelection?, IReadOnlyList<CompositionIssue>)>((null, FormatIssues)));

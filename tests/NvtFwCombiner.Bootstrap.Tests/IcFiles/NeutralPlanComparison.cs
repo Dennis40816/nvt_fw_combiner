@@ -191,15 +191,6 @@ internal static partial class NeutralPlanComparison
                 Add($"processor.allowedWriteRangeSections[{index}].sourceRange", section.SourceRange);
             }
 
-            Add("processor.stagedSourceBindings.count", invocation.StagedSourceBindings.Count);
-            for (int index = 0; index < invocation.StagedSourceBindings.Count; index++)
-            {
-                ExternalProcessorStagedSourceBinding binding = invocation.StagedSourceBindings[index];
-                Add($"processor.stagedSourceBindings[{index}].sourceSpaceId", binding.SourceSpaceId);
-                Add($"processor.stagedSourceBindings[{index}].sourceRange", binding.SourceRange);
-                Add($"processor.stagedSourceBindings[{index}].firmwareRange", binding.FirmwareRange);
-            }
-
             Add("processor.stagedArtifactBindings.count", invocation.StagedArtifactBindings.Count);
             for (int index = 0; index < invocation.StagedArtifactBindings.Count; index++)
             {

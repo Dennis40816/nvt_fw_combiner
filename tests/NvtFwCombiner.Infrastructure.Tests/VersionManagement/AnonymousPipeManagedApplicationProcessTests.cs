@@ -6,6 +6,7 @@ using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
 using ImmutableBootstrapWaitBudget = Nvt.Core.Launcher.Transport.ImmutableBootstrapWaitBudget;
 using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
+using static NvtFwCombiner.Infrastructure.Tests.VersionManagement.ReadyProbeProcessWaits;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

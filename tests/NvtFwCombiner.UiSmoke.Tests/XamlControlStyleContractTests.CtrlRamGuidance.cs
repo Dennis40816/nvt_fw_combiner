@@ -27,7 +27,7 @@ public sealed partial class XamlControlStyleContractTests
         var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         var facts = new CtrlRamInputDescriptionFacts("unused-name.bin",
             [new("Repeated title", ReplaceRegionGroup.Common, length, offset, "CtrlRAM")],
-            false, "CtrlRAM", false, 1, [new("ctrlram", ReplaceRegionGroup.Common, offset, length)]);
+            false, "CtrlRAM", [new("ctrlram", ReplaceRegionGroup.Common, offset, length)]);
         (string title, string description) = text.GetReplaceInputText(null, ReplaceInputRole.CtrlRam, ReplaceRegionGroup.Common,
             "CtrlRAM", "Legacy description", facts);
         string size = length == 2960 ? "2,960\u00a0B" : "18,944\u00a0B";
@@ -86,7 +86,7 @@ public sealed partial class XamlControlStyleContractTests
         var facts = new CtrlRamInputDescriptionFacts("NF_Ctrlram.bin",
             [new("NF master", ReplaceRegionGroup.Master, 512, 0x1000, "NF"),
              new("NF slave", ReplaceRegionGroup.SlaveRight, equalLengths ? 512 : 256, 0x2000, "NF")],
-            true, "NF", true, 2,
+            true, "NF",
             [new("nf-master", ReplaceRegionGroup.Master, 0x1000, 512),
              new("nf-slave", ReplaceRegionGroup.SlaveRight, 0x2000, equalLengths ? 512 : 256)]);
         (string _, string description) = text.GetReplaceInputText(null, ReplaceInputRole.CtrlRam, ReplaceRegionGroup.Common,

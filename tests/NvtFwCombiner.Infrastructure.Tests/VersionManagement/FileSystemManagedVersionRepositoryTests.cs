@@ -458,9 +458,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 new FileSystemManagedVersionRepository(),
                 new AnonymousPipeManagedApplicationProcess(statePath),
                 TimeSpan.FromSeconds(5));
-            ManagedLauncherResult result = await coordinator.RunAsync(TestContext.Current.CancellationToken);
-            await Task.Delay(500, TestContext.Current.CancellationToken);
-            return result;
+            return await RunWithProbeBehaviorAsync("ready", statePath, coordinator.RunAsync);
         }
     }
 

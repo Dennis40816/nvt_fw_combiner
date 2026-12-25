@@ -10,6 +10,7 @@ using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstra
 using ImmutableBootstrapStartIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartIssue;
 using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
 using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
+using static NvtFwCombiner.Infrastructure.Tests.VersionManagement.ReadyProbeProcessWaits;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

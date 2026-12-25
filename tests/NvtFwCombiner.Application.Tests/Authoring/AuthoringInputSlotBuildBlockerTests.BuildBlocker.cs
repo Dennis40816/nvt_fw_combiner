@@ -536,10 +536,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
     {
         return new ActiveSessionSnapshot(
             identity.WorkflowId,
-            resolutionToken,
-            revision,
-            identity.RouteId,
-            capabilityFingerprint,
+            new(identity.RouteId, capabilityFingerprint, compilationFingerprint, resolutionToken, revision),
             executionAdmitted: true,
             identity.IcId,
             identity.IcCountVariant,
@@ -550,7 +547,6 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             draftState: null,
             draftCapabilityFingerprint: null,
             derivedPublications: [],
-            compilationFingerprint,
             exactCapability,
             statuses);
     }

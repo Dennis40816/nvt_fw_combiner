@@ -136,8 +136,6 @@ public static partial class MemoryLayoutProjector
                 Array.AsReadOnly(descriptionSections),
                 requiresDiffNfMerge,
                 titleStem,
-                isShared,
-                targetRegionCount,
                 [.. source.Regions.OrderBy(static region => region.Range.Start)
                     .ThenBy(static region => region.RegionId, StringComparer.Ordinal)
                     .Select(region => new CtrlRamInputGuidanceTarget(

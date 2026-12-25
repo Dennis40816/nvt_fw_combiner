@@ -2703,26 +2703,8 @@ Select another IC.</value>
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
     <value>{0} expected / {1} review</value>
   </data>
-  <data name="ReportDifferenceAfterBytes" xml:space="preserve">
-    <value>After bytes</value>
-  </data>
-  <data name="ReportDifferenceAfterHash" xml:space="preserve">
-    <value>After range hash</value>
-  </data>
-  <data name="ReportDifferenceAfterPreview" xml:space="preserve">
-    <value>After preview, first {0} bytes</value>
-  </data>
   <data name="ReportDifferenceApproved" xml:space="preserve">
     <value>profile-approved changes</value>
-  </data>
-  <data name="ReportDifferenceBeforeBytes" xml:space="preserve">
-    <value>Before bytes</value>
-  </data>
-  <data name="ReportDifferenceBeforeHash" xml:space="preserve">
-    <value>Before range hash</value>
-  </data>
-  <data name="ReportDifferenceBeforePreview" xml:space="preserve">
-    <value>Before preview, first {0} bytes</value>
   </data>
   <data name="ReportDifferenceBytesChanged" xml:space="preserve">
     <value>{0} bytes changed</value>
@@ -4153,8 +4135,7 @@ Review the selected footer method before continuing.</value>
   </data>
   <data name="VersionActivationUnavailable" xml:space="preserve">
     <value>Version activation could not be prepared.
-Version state is unavailable or changed.
-Reopen Settings to reconcile the operation.</value>
+Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionActive" xml:space="preserve">
     <value>Active</value>
@@ -4191,6 +4172,13 @@ Reopen Settings and retry the deletion.</value>
   <data name="VersionDeleteInstalled" xml:space="preserve">
     <value>Delete installed version {0}</value>
   </data>
+  <data name="VersionDeleteLauncherOwner" xml:space="preserve">
+    <value>The Launcher still needs this version.
+Reopen NVT FW Combiner through the Launcher.</value>
+  </data>
+  <data name="VersionDeleteLauncherRollbackDetail" xml:space="preserve">
+    <value>The Launcher will no longer be able to roll back to version {0}. Cancel to keep it.</value>
+  </data>
   <data name="VersionDeleteRollbackDetail" xml:space="preserve">
     <value>Version {0} is the last-known-good rollback target. Deleting it removes automatic recovery for the next failed activation.</value>
   </data>
@@ -4201,9 +4189,8 @@ Reopen Settings and retry the deletion.</value>
     <value>Delete {0}?</value>
   </data>
   <data name="VersionDeleteUnavailable" xml:space="preserve">
-    <value>The version could not be deleted.
-Version state is unavailable.
-Reopen Settings to reconcile the operation.</value>
+    <value>Deletion could not be confirmed.
+Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionDeleted" xml:space="preserve">
     <value>Version {0} deleted.</value>
@@ -4215,9 +4202,8 @@ Reopen Settings to reconcile the operation.</value>
     <value>Install {0}?</value>
   </data>
   <data name="VersionInstallUnavailable" xml:space="preserve">
-    <value>The version could not be installed.
-Version state is unavailable.
-Reopen Settings to reconcile the installation.</value>
+    <value>Installation could not be confirmed.
+Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
     <value>Installed · Verified</value>
@@ -4231,8 +4217,14 @@ Reopen Settings to reconcile the installation.</value>
   <data name="VersionLabel" xml:space="preserve">
     <value>Version</value>
   </data>
+  <data name="VersionManagedElsewhere" xml:space="preserve">
+    <value>Managed elsewhere</value>
+  </data>
   <data name="VersionNeedReview" xml:space="preserve">
     <value> · {0} need recovery</value>
+  </data>
+  <data name="VersionOpenOtherLauncher" xml:space="preserve">
+    <value>Version settings belong to a copy in another folder. Run that copy, or its Launcher if it was installed.</value>
   </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>Check, install, and switch verified application versions.</value>
@@ -4272,7 +4264,7 @@ Close the application.</value>
     <value>Restarting through the launcher…</value>
   </data>
   <data name="VersionRetentionReminder" xml:space="preserve">
-    <value>More than {0} healthy versions are installed. Delete any non-active version below, or keep all.</value>
+    <value>More than {0} healthy versions are installed. Review the list below or keep all.</value>
   </data>
   <data name="VersionRetentionUnavailable" xml:space="preserve">
     <value>The retention reminder could not be cleared.

@@ -467,7 +467,7 @@ def build_outputs(
         "validation-report.json": {
             "schemaVersion": "1.0",
             "candidateId": manifest["manifestId"],
-            "validationScope": "candidate-only declared evidence intake; trusted profile-bundle validation remains in the V2 materializer/loader",
+            "validationScope": "candidate-only declared evidence intake; no full-schema or runtime profile validation",
             "officeReadMode": "byte-read-only; no Office automation or macro execution",
             "runtimeRegistration": False,
             "supportPromotion": False,

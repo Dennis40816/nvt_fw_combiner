@@ -19,6 +19,19 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiProcessWideObservationCollection.Name)]
 public sealed partial class DistributionLauncherLayoutTests
 {
+    /// <summary>A selected existing parent yields an absent managed child suitable for first installation.</summary>
+    [Fact]
+    public void SelectedInstallLocationUsesManagedChildOfExistingParent()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+
+        string root = LauncherWindow.GetSelectedManagedRoot(workspace.Root);
+
+        Assert.True(Directory.Exists(workspace.Root));
+        Assert.Equal(Path.Combine(workspace.Root, "NvtFwCombiner"), root);
+        Assert.False(Directory.Exists(root));
+    }
+
     /// <summary>Closing the checking hint cancels the pending entry through the launcher lifetime.</summary>
     [AvaloniaFact]
     public async Task ClosingCheckingInstallationCancelsEntry()
@@ -254,8 +267,8 @@ public sealed partial class DistributionLauncherLayoutTests
 
         Assert.Equal(
             "Launcher admission failed: Bootstrap inherited an incomplete process context. " +
-            "Bootstrap exit code: 22. Close Setup, then reopen the Launcher to run recovery; " +
-            "if recovery fails, report this stage and exit code.",
+            "Bootstrap exit code: 22. Close Setup. If the Launcher offers recovery when reopened, run it; " +
+            "otherwise contact support and report this stage and exit code.",
             text);
         Assert.DoesNotContain("InvalidInheritedContext", text, StringComparison.Ordinal);
         Assert.DoesNotContain(result.ManagedRoot, text, StringComparison.OrdinalIgnoreCase);
@@ -279,7 +292,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.StartsWith("Bootstrap start failed: the bounded operation timed out.", text, StringComparison.Ordinal);
         Assert.DoesNotContain("exit code:", text, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith(
-            "if recovery fails, report this stage.",
+            "otherwise contact support and report this stage.",
             text,
             StringComparison.Ordinal);
     }
@@ -296,7 +309,8 @@ public sealed partial class DistributionLauncherLayoutTests
         string text = LauncherWindow.Describe(result);
 
         Assert.Equal(
-            "Setup returned an invalid post-install result. Close Setup, then reopen the Launcher to run recovery.",
+            "Setup returned an invalid post-install result. Close Setup. " +
+            "If the Launcher offers recovery when reopened, run it; otherwise contact support and report this stage.",
             text);
         Assert.DoesNotContain(result.ManagedRoot, text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("ManagedFirstInstallation", text, StringComparison.Ordinal);
@@ -362,6 +376,8 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.Null(planField.GetValue(window));
         Assert.False(Assert.IsType<Button>(window.FindControl<Button>("PrimaryButton")).IsEnabled);
         Assert.False(Assert.IsType<Button>(window.FindControl<Button>("EditLocationButton")).IsEnabled);
+        Assert.Equal("Setup could not finish. Close NVT FW Combiner and Setup, then reopen the Launcher for recovery.",
+            window.FindControl<TextBlock>("OutcomeText")!.Text);
     }
 
     /// <summary>A pre-promotion state-read failure remains retryable and editable.</summary>

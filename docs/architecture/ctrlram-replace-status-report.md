@@ -88,10 +88,10 @@ FWConfig can now be used as the preferred postbuild-category signal for the base
 Known stable conclusions:
 
 - The current normalized postbuild catalog matches the inspected owner BAT files for the ICs listed below.
-- The adapter stages selected CtrlRAM replacement BINs as virtual `BIN/*.bin` sources, runs the approved legacy combiner on a host-created work image, and imports only declared writes.
+- The selected CtrlRAM replacement bytes are written into a host-created work image. The adapter cuts each `BIN/*.bin` file from that image or from a declared staged artifact, runs the approved legacy combiner, and imports only declared writes.
 - Empty `map.txt` is sufficient for the observed no-overlay normal/NT-based postbuild smoke runs. This is a practical staging conclusion for the current golden cases, not a proof for overlay-enabled firmware.
 - For currently covered normal/NT-based no-overlay NT519xx references, header-copy size is correct when matched to the same codebase family: `0x100` for the observed 1.x.x/CRC_Enable-style headers and `0x200` for the observed 2.0.0 NT-based headers. NT51927/NT51928 are MERGE_MODE header/copy/backup flows and are tracked separately from this no-overlay size conclusion.
-- Representative tests show staged-source pasteback matches the older pre-pasted work-image model for NT51920, NT51923, NT51926, NT51927, and NT51950.
+- Representative tests showed that staged-source pasteback matched the pre-pasted work-image model for NT51920, NT51923, NT51926, NT51927, and NT51950. The staged-source path was removed on 2026-12-24; only the work-image model remains.
 - For NT51920, NT51923, NT51929, NT51932, NT51950, and NT51951, the Standard Merge sample matrix has the expected 16-byte CRC/header-word self-replacement pattern. The same-product NT51929 AB first half separately produces 15 changed bytes because one byte in the second CRC word already matches; both observations remain valid for their own fixture.
 - For NT51927 and NT51928, drift is still CRC/header-word based, but more than 16 bytes because the flow updates multiple header/copy/backup windows.
 - Keep the CRC-changing postbuild behavior for production. It is acceptable only when the diff is constrained to declared CRC/header words or documented header-copy windows for the selected category.
@@ -127,7 +127,8 @@ Primary code and evidence identifiers (the latter resolve through the
 - `src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs`
 - `flash-maps` declarations in `profiles/ic-files/ic/`
 - `src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog*.cs`
-- `src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerPostbuildProcessor.cs`
+- `src/NvtFwCombiner.Infrastructure/ExternalTools/StagedExternalProcessorHost.cs`
+- `src/NvtFwCombiner.Infrastructure/ExternalTools/LegacyCombinerProcessorAdapter.Postbuild.cs`
 - `external-tools/legacy-combiner/1.14.0/Combiner.exe`
 - `postbuild-*` entries for command evidence
 - `mmap-*` entries for address and header evidence
@@ -150,8 +151,8 @@ Current workbench model:
 
 ```text
 base TP work image
--> stage selected CtrlRAM replacement BIN bytes as virtual BIN/*.bin sources
--> stage unselected postbuild BIN bytes from the base TP work image
+-> write selected CtrlRAM replacement BIN bytes into the work image
+-> stage each postbuild BIN/*.bin input from the work image
 -> run normalized legacy Combiner.exe commands
 -> Combiner performs pasteback plus header/CRC refresh
 -> host validates changed ranges and imports only approved output bytes

@@ -159,6 +159,149 @@ public sealed partial class AuthoringInputSlotInspectionTests
             Assert.NotEqual(new string('0', 64), identity.Sha256));
     }
 
+    /// <summary>Republishing validation keeps the input leases until completion supplies a stamp.</summary>
+    [Fact]
+    public void InspectionLeasesSurviveRepublishingOnlyInTheirOwnSession()
+    {
+        ResolvedCapability exact = CreateCapability(ExperienceIds.StandardMerge);
+        AuthoringCapabilityCatalogSnapshot catalog = AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(exact);
+        AuthoringSessionState session = new(ExperienceIds.StandardMerge);
+        Assert.True(session.Activate(catalog).Succeeded);
+        AuthoringSlotInspectionStartResult start = session.BeginSlotFileInspection(SourceSlot, "source.bin");
+        ActiveSessionSnapshot checking = Assert.IsType<ActiveSessionSnapshot>(start.Snapshot);
+        AuthoringSlotInspectionLease inspection = Assert.IsType<AuthoringSlotInspectionLease>(start.Lease);
+        AuthoringPublicationLease validation = session.CapturePublicationLease(AuthoringDerivedResultKind.Validation);
+        AuthoringPublicationLease preview = session.CapturePublicationLease(
+            AuthoringDerivedResultKind.Preview, checking.CompilationFingerprint);
+        Assert.True(session.TryPublish(validation, new(AuthoringDerivedResultKind.Validation, "ready")).Succeeded);
+        ActiveSessionSnapshot refreshed = Assert.IsType<ActiveSessionSnapshot>(session.CurrentSnapshot);
+        Assert.NotSame(checking, refreshed);
+        Assert.Equal(checking.PublicationIdentity, refreshed.PublicationIdentity);
+        Assert.True(session.IsPublicationCurrent(validation));
+        Assert.True(session.IsPublicationCurrent(preview));
+
+        byte[] bytes = [1, 2, 3, 4];
+        Dictionary<string, AuthoringInputSlotStatus> statuses = new(StringComparer.Ordinal)
+        {
+            [SourceSlot] = AuthoringInputSlotInspectionService.Inspect(
+                exact, checking.AuthoringRevision, ReadySelection(), SourceSpace, bytes, "source.bin"),
+        };
+        AuthoringSessionState fork = session.Fork();
+        Assert.False(fork.IsPublicationCurrent(preview));
+        Assert.Equal(AuthoringSessionIssueCodes.StaleInspection,
+            fork.TryCompleteSlotFileInspectionBatch(catalog, [inspection], statuses).Issue?.Code);
+        Assert.Same(refreshed, fork.CurrentSnapshot);
+        AuthoringCapabilityCatalogSnapshot equivalent = AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(
+            CreateCapability(ExperienceIds.StandardMerge));
+        Assert.Equal(AuthoringSessionIssueCodes.StaleInspection,
+            session.TryCompleteSlotFileInspectionBatch(equivalent, [inspection], statuses).Issue?.Code);
+        Assert.Same(refreshed, session.CurrentSnapshot);
+
+        AuthoringSessionTransitionResult completed = session.TryCompleteSlotFileInspectionBatch(catalog, [inspection], statuses);
+        Assert.True(completed.Succeeded, completed.Issue?.Message);
+        ActiveSessionSnapshot accepted = completed.Snapshot!;
+        Assert.Equal(checking.PublicationIdentity, accepted.PublicationIdentity);
+        Assert.Equal(FileStamp.FromBytes(bytes), Assert.Single(accepted.Slots).FileStamp);
+        Assert.Same(exact, accepted.CurrentInputCapability);
+        Assert.False(session.IsPublicationCurrent(preview));
+        Assert.False(session.IsPublicationCurrent(validation));
+    }
+
+    /// <summary>Discovery alone can report a blocked input but cannot publish a compiled inspection.</summary>
+    [Fact]
+    public void DiscoveryWithoutTransitionCannotAcceptAnExactResultForTheSameRoute()
+    {
+        ResolvedCapability exact = CreateCapability(ExperienceIds.StandardMerge);
+        AuthoringCapabilityCatalogSnapshot discovery = AuthoringCapabilityCatalogSnapshot.FromDiscovery(exact, [SourceSlot]);
+        AuthoringSessionState session = new(ExperienceIds.StandardMerge);
+        Assert.True(session.Activate(discovery).Succeeded);
+        AuthoringSlotInspectionStartResult start = session.BeginSlotFileInspection(SourceSlot, "source.bin");
+        AuthoringSlotInspectionLease lease = Assert.IsType<AuthoringSlotInspectionLease>(start.Lease);
+        Dictionary<string, AuthoringInputSlotStatus> statuses = new(StringComparer.Ordinal)
+        {
+            [SourceSlot] = AuthoringInputSlotInspectionService.Inspect(
+                exact, lease.AuthoringRevision, ReadySelection(), SourceSpace, new byte[4], "source.bin"),
+        };
+        AuthoringSessionTransitionResult refused = session.TryCompleteSlotFileInspectionBatch(
+            AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(exact), [lease], statuses);
+        Assert.Equal(AuthoringSessionIssueCodes.StaleInspection, refused.Issue?.Code);
+        Assert.Same(start.Snapshot, session.CurrentSnapshot);
+
+        statuses[SourceSlot] = AuthoringInputSlotInspectionService.BlockBeforeCompilation(
+            exact, lease.AuthoringRevision, SourceSlot, SourceSpace, "unreadable", "Source unavailable.", null, "source.bin");
+        Assert.Equal(AuthoringSessionIssueCodes.InvalidPublication,
+            session.TryAdoptExactSlotFileInspectionBatch(discovery, [statuses[SourceSlot]]).Issue?.Code);
+        AuthoringSessionTransitionResult blocked = session.TryCompleteSlotFileInspectionBatch(discovery, [lease], statuses);
+        Assert.True(blocked.Succeeded, blocked.Issue?.Message);
+        ActiveSessionSnapshot snapshot = blocked.Snapshot!;
+        Assert.Equal(lease.AuthoringRevision, snapshot.AuthoringRevision);
+        Assert.Equal(ResolvedChildReadiness.Blocked, Assert.Single(snapshot.InputSlotStatuses).Readiness);
+        Assert.Null(snapshot.CompilationFingerprint);
+        Assert.Null(snapshot.ExactCapability);
+        Assert.Null(snapshot.CurrentInputCapability);
+        Assert.Null(snapshot.MetadataInspection);
+        Assert.Empty(snapshot.DerivedPublications);
+    }
+
+    /// <summary>Completed input adopts the retained equivalent plan or advances the selection for a new compilation.</summary>
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(4, 3)]
+    public void CompletedBatchBindsTheAcceptedPlanAndCannotReplaceALaterSelection(int targetStart, long revision)
+    {
+        ResolvedCapability original = CreateCapability(ExperienceIds.AbMerge);
+        ResolvedCapability inspected = CreateCapability(ExperienceIds.AbMerge, targetStart);
+        AuthoringSessionState session = new(ExperienceIds.AbMerge);
+        Assert.True(session.Activate(AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(original)).Succeeded);
+        AuthoringCapabilityCatalogSnapshot catalog = AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(inspected);
+        byte[] bytes = [1, 2, 3, 4];
+        AuthoringInputSlotStatus status = AuthoringInputSlotInspectionService.Inspect(
+            inspected, session.CurrentAuthoringRevision, ReadySelection(), SourceSpace, bytes, "first.bin");
+
+        AuthoringSessionTransitionResult result = session.TryAdoptExactSlotFileInspectionBatch(catalog, [status]);
+
+        Assert.True(result.Succeeded, result.Issue?.Message);
+        ActiveSessionSnapshot accepted = result.Snapshot!;
+        Assert.Equal(new AuthoringRevision(revision), accepted.AuthoringRevision);
+        Assert.Same(targetStart == 0 ? original : inspected, accepted.CurrentInputCapability);
+        AuthoringInputSlotStatus adopted = Assert.Single(accepted.InputSlotStatuses);
+        Assert.True(adopted.BelongsTo(accepted));
+        Assert.Same(status.AcceptedByteArray, adopted.AcceptedByteArray);
+        Assert.Same(status.Inspection, adopted.Inspection);
+        Assert.Equal(FileStamp.FromBytes(bytes), Assert.Single(accepted.Slots).FileStamp);
+        Assert.Equal(revision, accepted.MetadataInspection!.AuthoringRevision);
+        Assert.Equal(AuthoringDerivedResultKind.Inspection, Assert.Single(accepted.DerivedPublications).Kind);
+
+        AuthoringInputSlotStatus late = AuthoringInputSlotInspectionService.Inspect(
+            inspected, accepted.AuthoringRevision, ReadySelection(), SourceSpace, bytes, "first.bin");
+        AuthoringSlotInspectionStartResult latest = session.BeginSlotFileInspection(SourceSlot, "latest.bin");
+        Assert.True(latest.Succeeded);
+        Assert.Equal(AuthoringSessionIssueCodes.StaleInspection,
+            session.TryAdoptExactSlotFileInspectionBatch(catalog, [late]).Issue?.Code);
+        Assert.Same(latest.Snapshot, session.CurrentSnapshot);
+        Assert.Equal("latest.bin", Assert.Single(session.CurrentSnapshot!.Slots).SelectedPath);
+    }
+
+    /// <summary>One finished CtrlRAM slot cannot replace the session while the reference is missing.</summary>
+    [Fact]
+    public void IncompleteCompletedBatchLeavesTheSelectionAndLeaseIntact()
+    {
+        ResolvedCapability exact = CreateCapability(ExperienceIds.CtrlRamReplace);
+        AuthoringCapabilityCatalogSnapshot catalog = AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(exact);
+        AuthoringSessionState session = new(ExperienceIds.CtrlRamReplace);
+        Assert.True(session.Activate(catalog).Succeeded);
+        ActiveSessionSnapshot? before = session.CurrentSnapshot;
+        AuthoringPublicationLease lease = session.CapturePublicationLease(AuthoringDerivedResultKind.Validation);
+        AuthoringInputSlotStatus status = AuthoringInputSlotInspectionService.Inspect(
+            exact, lease.AuthoringRevision, ReadySelection(), SourceSpace, new byte[4], "source.bin");
+
+        AuthoringSessionTransitionResult result = session.TryAdoptExactSlotFileInspectionBatch(catalog, [status]);
+
+        Assert.Equal(AuthoringSessionIssueCodes.InvalidPublication, result.Issue?.Code);
+        Assert.Same(before, session.CurrentSnapshot);
+        Assert.True(session.IsPublicationCurrent(lease));
+    }
+
     /// <summary>A retained exact batch never rediscovers or recompiles its workflow.</summary>
     [Fact]
     public void RetainedExactInspectionSkipsResolverCompilation()
