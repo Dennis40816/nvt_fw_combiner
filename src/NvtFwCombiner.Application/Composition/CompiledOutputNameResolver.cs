@@ -116,7 +116,7 @@ internal static partial class CompiledOutputNameResolver
         DateTimeOffset startedAtUtc, string? overrideName, OutputNamingAdmissionIdentity? admission = null, bool markUnverified = false)
     {
         string template = output.FileNameTemplate;
-        if (output.LdcVersionPart is { } ldc && inspection is not null &&
+        if (output.FindLdcVersionPart() is { } ldc && inspection is not null &&
             inspection.TryGetOutputNamingSource(ldc.BindingId, CompositionAddressSpaceIds.LdcInput, inputSummaries,
                 out string? space, out string? hash))
         {

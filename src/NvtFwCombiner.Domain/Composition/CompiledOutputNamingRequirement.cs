@@ -162,6 +162,7 @@ public sealed class CompiledOutputNamingRequirement
     private static readonly char[] WindowsInvalidFileNameCharacters = ['<', '>', '"', '|', '?', '*'];
 
     private readonly string[] _requiredTokenIds;
+    private readonly (string BindingId, string TokenId, string MissingValue, string Template)? _ldcVersionPart;
 
     internal CompiledOutputNamingRequirement(
         string fileNameTemplate,
@@ -257,7 +258,7 @@ public sealed class CompiledOutputNamingRequirement
         {
             const string TokenId = "ldc-version";
             string prefix = IsAbFlashCode ? AbFlashCodePrefix : NormalFlashCodePrefix;
-            LdcVersionPart = ("ldc-version-display", TokenId, "xx", prefix + "L{" + TokenId + "}" + DateSuffix);
+            _ldcVersionPart = ("ldc-version-display", TokenId, "xx", prefix + "L{" + TokenId + "}" + DateSuffix);
         }
     }
 
@@ -265,7 +266,11 @@ public sealed class CompiledOutputNamingRequirement
     public string FileNameTemplate { get; }
 
     /// <summary>Optional primary name when inspection supplies an authorized LDC source.</summary>
-    public (string BindingId, string TokenId, string MissingValue, string Template)? LdcVersionPart { get; }
+    /// <remarks>A method, so the part derived from the rule does not enter the serialized requirement.</remarks>
+    public (string BindingId, string TokenId, string MissingValue, string Template)? FindLdcVersionPart()
+    {
+        return _ldcVersionPart;
+    }
 
     /// <summary>Inspection admission depends on selected inputs even when LDC naming is disabled.</summary>
     public bool RequiresAcceptedInspection(IEnumerable<string> inputSpaceIds)
