@@ -207,8 +207,8 @@ internal sealed partial class MergePresentationViewModel
             ? Text.GetAbMergeReadinessStatus(
                 SelectedIc,
                 IsAbMergeSupported,
-                MergeSlots.Count(static slot => slot.HasFile),
-                MergeSlots.Count,
+                MergeSlots.Count(static slot => !slot.IsOptional && slot.HasFile),
+                MergeSlots.Count(static slot => !slot.IsOptional),
                 MergeIssuePresentationViewModel.CountInputErrors(
                     MergeSlots, Issues.Projection.Model).Errors,
                 MergeSlots.Count(static slot => slot.IsInputInspectionWarning),
