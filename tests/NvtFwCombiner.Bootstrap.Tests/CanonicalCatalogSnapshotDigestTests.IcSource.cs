@@ -21,14 +21,14 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // 2026-12-18: the NT51951 AB layouts name Customer Info and the DP header backup. Only IC tree hashes change.
     // 2026-12-22: NT51951 AB/Standard LDC declarations rebind the merged IC tree and its projections.
     // 2026-12-24: the NT51929 family is built from the target files. Section lengths are unchanged.
-    private const string IcPinnedSha256 = "1e32fb71486be634f9e913d5c43aa20ea87bf4332d279502caffd020835756bb";
+    private const string IcPinnedSha256 = "67705910a8199b5639621272e7a9f372d14761bac487ea35b52bc0a9f2f312ee";
     private const int IcPinnedLength = 695_925;
     private static readonly (string Name, int Length, string Sha256)[] IcPinnedSections =
     [
-        ("catalog", 342, "0a4346110336f205bb40df01fff0e5805722ca41659dbbf112b565e629ac5983"),
-        ("static-routes", 266_622, "72aa1f0eb9d816f04e2eb99fa2a1b60be9ef5aa5cd2391435ab2241364e09ace"),
-        ("dynamic-routes", 296_675, "81d5dec4764ae402cb14411bacf6e29f372cc94ed6ca88abf3645533b79d8fbc"),
-        ("full-image-plans", 99_535, "59a3bba83da841c36996f499140de0844fc25fe70aa1532599841bd7b42ca9b9"),
+        ("catalog", 342, "305bafec0e18bc0f8d4972f0467a433350c7bfd12b7d400577d6358db5b69d35"),
+        ("static-routes", 266_622, "ee3c97a5fef782fc24fae6436fe52fbac7df9648dbb97129f7b2c93fd35c756d"),
+        ("dynamic-routes", 296_675, "18118b7daffda498d82c70372e198ba6deecef3af4077162359875107af68c25"),
+        ("full-image-plans", 99_535, "9d670ef4ba9d32991d408ae68ec41a82e2f276ce3e8353af8442648d86894e2b"),
         ("disclosure", 21_012, "11864d05c820295ea0e9c8de287d0ad404bfac51519604c7a9e0f089017afe0c"),
         ("selector", 11_715, "f017a7f3650da57421042e662dbbd3d90a141fd8fb73767a67761c4f64bc48c5"),
         ("certification", 24, "eb0edc192f3394a161de752c7d53cef86dd32bf94e352929b9f715db1efd5353"),

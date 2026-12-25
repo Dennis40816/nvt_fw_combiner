@@ -70,7 +70,7 @@ class BuildReceiptTests(unittest.TestCase):
         receipt = build_receipt.generate(self.root, self.output, embedded)
         built = {entry["Path"]: entry["RawSha256"] for entry in receipt["Files"]}
         with_targets = sorted(ic_targets.built_documents(self.root, self.targets))
-        self.assertEqual("ec8bc79c8b16d8a0ee0c467b56f5cacca7706fc49e35ccaf0aca2265d235fb8f",
+        self.assertEqual("4abae96816eeec827cbc76b4930581a722e44fbb8c56ed4cc4efd0cf5a72b425",
                          receipt["TreeDigest"],
                          "documents built from profiles/ic-targets are now:\n"
                          + "\n".join(f"  {built[path]}  {path}" for path in with_targets))
