@@ -72,11 +72,11 @@
       <StackPanel Margin="18,16,18,0" Spacing="{DynamicResource NfcSpace4}">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace16}">
           <TextBlock Classes="pageTitle" VerticalAlignment="Center" Text="{Binding Text.HexEditorTitle}" />
-          <Grid Grid.Column="1" HorizontalAlignment="Right" ColumnDefinitions="Auto,*,Auto,Auto"
+          <Grid Grid.Column="1" IsVisible="{Binding HasDocument}" HorizontalAlignment="Right" ColumnDefinitions="Auto,*,Auto,Auto"
               ColumnSpacing="{DynamicResource NfcSpace16}">
             <Path Width="16" Height="18" VerticalAlignment="Center" Stretch="Uniform"
                 Data="M4 2H13L18 7V20H4Z M13 2V7H18" Stroke="{DynamicResource NfcTextBrush}" StrokeThickness="1.5" />
-            <Button Grid.Column="1" Classes="fileRevealAction" IsVisible="{Binding HasDocument}"
+            <Button Grid.Column="1" Classes="fileRevealAction"
                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" VerticalAlignment="Center"
                 Command="{ReflectionBinding $parent[Window].DataContext.RevealFileCommand}"
                 CommandParameter="{Binding SourcePath}"
@@ -84,10 +84,8 @@
                 ToolTip.Tip="{Binding SourcePathDisplay}" ToolTip.Placement="BottomEdgeAlignedLeft" ToolTip.ShowDelay="300">
               <TextBlock Text="{Binding SourceName}" TextTrimming="CharacterEllipsis" />
             </Button>
-            <TextBlock Grid.Column="1" Classes="bodyStrongText" VerticalAlignment="Center"
-                IsVisible="{Binding !HasDocument}" Text="{Binding SourceName}" />
             <TextBlock Grid.Column="2" Classes="technicalValue" VerticalAlignment="Center"
-                IsVisible="{Binding HasDocument}" Text="{Binding WorkingLengthLabel}" />
+                Text="{Binding WorkingLengthLabel}" />
             <Button Grid.Column="3" Classes="semanticAction secondary" Click="OpenHexEditorSourceButton_OnClick"
                 Content="{Binding Text.BrowseLabel}" />
           </Grid>
@@ -95,6 +93,9 @@
         <TextBlock Classes="pageSubtitle" Text="{Binding Text.HexEditorDetail}" TextWrapping="Wrap" />
       </StackPanel>
 
+      <Button Grid.Row="1" Classes="semanticAction sourceAddAction" VerticalAlignment="Top" IsVisible="{Binding !HasDocument}"
+          Click="OpenHexEditorSourceButton_OnClick" Content="{Binding Text.HexEditorSelectBinLabel}"
+          AutomationProperties.Name="{Binding Text.HexEditorSelectBinLabel}" />
       <Border Grid.Row="1" Classes="panelSurface roomyPanel" VerticalAlignment="Top" IsVisible="{Binding HasDocument}">
         <StackPanel Spacing="10">
           <Grid MaxWidth="1720" ColumnDefinitions="*,336" ColumnSpacing="{DynamicResource NfcSpace12}">

@@ -31,6 +31,33 @@ public sealed class RestrictedYamlReaderTests
         Assert.Empty(Assert.IsType<YamlSequence>(item.Entries[2].Value).Items);
     }
 
+    /// <summary>Traversal visits each collection before its values and skips mapping keys.</summary>
+    [Fact]
+    public void WalkRetainsSourceMarksInDepthFirstOrderWithoutKeys()
+    {
+        const string path = "ic/example.yaml";
+        const string yaml = "items:\n  - [1, 2]\n  - 3\nend: true\n";
+        YamlMapping root = Assert.IsType<YamlMapping>(IcFileAssertions.Success(RestrictedYamlReader.Read(yaml, path)));
+
+        Assert.Equal(new SourceMark(4, 1, path), root.Entries[1].Key.Mark);
+        Assert.Equal<SourceMark>(
+            [new(1, 1, path), new(2, 3, path), new(2, 5, path), new(2, 6, path), new(2, 9, path),
+             new(3, 5, path), new(4, 6, path)], IcDocument.Walk(root).Select(static node => node.Mark));
+    }
+
+    /// <summary>Both line scanning and inline parsing report the original file and position.</summary>
+    [Theory]
+    [InlineData("", (int)IcFileErrorCode.EmptyDocument, 1, 1)]
+    [InlineData("items:\n\t- 1", (int)IcFileErrorCode.TabIndentation, 2, 1)]
+    [InlineData("items: [1, ]", (int)IcFileErrorCode.InvalidFlowSequence, 1, 12)]
+    public void ParserFailuresRetainPathLineAndColumn(string yaml, int code, int line, int column)
+    {
+        const string path = "ic/example.yaml";
+        IcFileError error = IcFileAssertions.Failure(RestrictedYamlReader.Read(yaml, path), (IcFileErrorCode)code);
+
+        Assert.Equal(new SourceMark(line, column, path), error.Mark);
+    }
+
     /// <summary>Verifies draft Json Scalars Remain Lossless.</summary>
     [Theory]
     [InlineData("\"text\"", (int)YamlScalarKind.String, "text")]

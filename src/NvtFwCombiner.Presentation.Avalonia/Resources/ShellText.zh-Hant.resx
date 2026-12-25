@@ -1395,6 +1395,9 @@ Event Buffer Format 設定已儲存。
   <data name="HexEditorSaveConfirmationTitle" xml:space="preserve">
     <value>儲存新的 BIN？</value>
   </data>
+  <data name="HexEditorSelectBinLabel" xml:space="preserve">
+    <value>+ 選擇 BIN 檔</value>
+  </data>
   <data name="HexEditorSelectChangedBlockTooltip" xml:space="preserve">
     <value>跳至下一個連續修改區塊</value>
   </data>

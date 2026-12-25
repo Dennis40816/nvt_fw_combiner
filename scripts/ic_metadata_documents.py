@@ -65,15 +65,25 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
     if ctrlram:
         ics = [ic for ic in ics if (target.chips[ic].alias_of or ic) == base]
         proof = _union(*(family.evidence(function, ic) for ic in ics))
-        for (shape, counts), name in zip(target.counts.items(), names, strict=True):
-            topology = {"kind": shape}
-            if shape == "cascade":
-                topology |= {"minimumChipCount": counts[0], "maximumChipCount": counts[-1]}
-            map_id = family.map_variant(function, base, shape)
-            cases.append((map_id, ics, name, topology, proof, ""))
+        if target.tp_size:  # each shape has the TP work image and the full flash
+            work, tail = names
+            views = (("tp-work", [work], target.tp_size), ("full-flash", [work, tail], target.bank))
+            first = next(iter(target.counts))
+            for shape, counts in target.counts.items():
+                own = _union(
+                    family.evidence(function, base, first), family.evidence(function, base, shape)
+                )
+                for view, parts, size in views:
+                    map_id = family.map_variant(function, base, shape, view=view)
+                    capacities[map_id] = size
+                    cases.append((map_id, ics, parts, _topology(shape, counts), own, ""))
+        else:
+            for (shape, counts), name in zip(target.counts.items(), names, strict=True):
+                map_id = family.map_variant(function, base, shape)
+                cases.append((map_id, ics, [name], _topology(shape, counts), proof, ""))
     elif perfect:  # one map for every IC
         map_id = family.compat["full-image-view"]["map"]
-        cases.append((map_id, ics, names[0], {"kind": "none"}, perfect["evidence"], ""))
+        cases.append((map_id, ics, names[:1], {"kind": "none"}, perfect["evidence"], ""))
     else:
         for ic in ics:
             member = family.member(ic)
@@ -87,10 +97,16 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
                 since = member.target.variants.get(fw, {}).get("from", "")
                 if len(names) > 1:  # one region set per flash size
                     name, capacities[map_id] = names[index], member.sized_bank(fw)
-                cases.append((map_id, [ic], name, {"kind": "none"}, proof, since))
+                cases.append((map_id, [ic], [name], {"kind": "none"}, proof, since))
 
     if ab:
         views = [_ab_region_set(target)]
+    elif ctrlram and target.tp_size:  # the TP work image, then what the full flash adds
+        shape, counts = next(iter(target.counts.items()))
+        rest = (target.tp_size, target.bank)
+        added = _document_region("full-flash-tail", None, "unknown", "unmapped", *rest, "forbidden")
+        work = _document_regions(family, base, shape, counts[0])
+        views = [{"regions": work}, {"regions": [added]}]
     elif ctrlram:
         calls = [(base, shape, n[0]) for shape, n in target.counts.items()]
         views = [{"regions": _document_regions(family, *call)} for call in calls]
@@ -101,10 +117,15 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
         _region_set(name, view, facts["region-sets"][name])
         for name, view in zip(names, views, strict=True)
     ]
+    if kept := facts.get("sorted-keys-except"):  # today's file sorts the keys of these records
+        region_sets = [_sorted_keys(record, kept) for record in region_sets]
+    read_area = None
+    if ctrlram and target.tp_size:  # what a TP file is read from, on every map
+        read_area = _flash(target.tp_start, target.dp["tp-code"].end - target.tp_start)
     metadata_sets = [_metadata_set(document, base, row, family) for row in facts["metadata-sets"]]
     capacity = target.image if ab else target.bank
     maps = []
-    for map_id, members, name, topology, proof, since in cases:
+    for map_id, members, parts, topology, proof, since in cases:
         ic = members[0]
         chip = family.member(ic).target.chips[ic]
         skipped = chip.skips if function == "standard-merge" else []
@@ -122,11 +143,12 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
                 modes,
                 topology,
                 capacities.get(map_id, capacity),
-                [name],
+                parts,
                 listed,
                 proof,
                 since,
             )
+            | ({"tpReadArea": read_area} if read_area else {})
         )
     aliases = []
     if "alias" in facts:
@@ -183,6 +205,27 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
         relationships=relationships,
         views=full_image,
     )
+
+
+def _topology(shape: str, counts: range) -> dict[str, Any]:
+    if shape != "cascade":
+        return {"kind": shape}
+    if len(counts) == 1:
+        return {"kind": "exact-count", "chipCount": counts[0]}
+    return {"kind": shape, "minimumChipCount": counts[0], "maximumChipCount": counts[-1]}
+
+
+def _sorted_keys(record: dict[str, Any], kept: list[str]) -> dict[str, Any]:
+    """A region set with its keys sorted, and those of its regions but the ``kept`` ones,
+    which today's file lists right after the first row. "id.range" keeps one range as made."""
+    root, *rows = record["regions"]
+    first = [row for row in rows if row["regionId"] in kept]
+    rest = [row for row in rows if row not in first]
+    ranges = {row["regionId"]: row["range"] for row in rest if f"{row['regionId']}.range" in kept}
+    root, *rest = json.loads(json.dumps([root, *rest], sort_keys=True))  # nested keys too
+    rest = [row | ({"range": ranges[row["regionId"]]} if row["regionId"] in ranges else {}) for row in rest]
+    regions = [root, *first, *rest]
+    return dict(sorted((record | {"regions": regions}).items()))
 
 
 def _region_set(name: str, view: dict[str, Any], proof: list[str]) -> dict[str, Any]:

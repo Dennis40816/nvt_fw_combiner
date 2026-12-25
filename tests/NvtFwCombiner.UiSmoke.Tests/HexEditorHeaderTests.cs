@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -16,11 +17,11 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed class HexEditorHeaderTests
 {
-    /// <summary>The empty header offers Browse and the former source card area still accepts a file.</summary>
+    /// <summary>The empty page offers one full-width file picker below the subtitle and accepts a drop.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task EmptyHeaderOffersBrowseAndAcceptsDrop(bool dark)
+    public async Task EmptyPageOffersDashedFilePickerAndAcceptsDrop(bool dark)
     {
         using var workspace = TempWorkspace.Create("hex-empty");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
@@ -34,27 +35,40 @@ public sealed class HexEditorHeaderTests
         TextBlock[] labels = [.. panel.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
         TextBlock title = Assert.Single(labels, t => t.Text == editor.Text.HexEditorTitle);
         TextBlock detail = Assert.Single(labels, t => t.Text == editor.Text.HexEditorDetail);
-        TextBlock empty = Assert.Single(labels, t => t.Text == editor.Text.NoBinSelectedLabel);
+        Assert.True(host.Bounds(title).Bottom <= host.Bounds(detail).Top);
         Assert.DoesNotContain(labels, t => t.Text == editor.Text.UtilToolsLabel);
-        Button browse = Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
-            b => b.IsEffectivelyVisible && Equals(b.Content, editor.Text.BrowseLabel));
-        Assert.True(browse.IsEffectivelyEnabled);
-        Assert.InRange(Math.Abs(host.Bounds(title).Center.Y - host.Bounds(browse).Center.Y), 0, 1);
-        Assert.InRange(host.Bounds(panel).Right - host.Bounds(browse).Right, 17, 19);
-        Assert.True(host.Bounds(empty).Left > host.Bounds(title).Right && host.Bounds(empty).Right < host.Bounds(browse).Left);
-        Assert.DoesNotContain(panel.GetVisualDescendants().OfType<Button>(),
-            b => b.IsEffectivelyVisible && b.Command == host.Shell.RevealFileCommand);
+        Assert.DoesNotContain(labels, t => t.Text == editor.Text.NoBinSelectedLabel || t.Text == editor.Text.BrowseLabel);
+        Assert.DoesNotContain(panel.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>(), p => p.IsEffectivelyVisible);
+        Button select = EmptyFilePicker(panel);
+        TextBlock label = Assert.Single(select.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible);
+        Assert.Equal("+ Select BIN file", label.Text);
+        Assert.Equal(label.Text, AutomationProperties.GetName(select));
+        Assert.InRange(host.Bounds(select).Top - host.Bounds(detail).Bottom, 15, 17);
+        Assert.Equal(panel.Bounds.Width, select.Bounds.Width);
+        Rectangle frame = Assert.Single(select.GetVisualDescendants().OfType<Rectangle>(), r => r.IsEffectivelyVisible);
+        Assert.Equal([4d, 3d], frame.StrokeDashArray);
+        Assert.Equal(1.5, frame.StrokeThickness);
+        Assert.Equal(8, frame.RadiusX);
+        Assert.Equal(8, frame.RadiusY);
+        Assert.Equal(44, frame.Bounds.Height);
+        Assert.InRange(select.Bounds.Width - frame.Bounds.Width, 0, 4);
 
         host.Capture($"hex-editor-empty-{theme}");
-        Assert.True(browse.Focus());
-        Point dropPoint = new(host.Bounds(detail).Left + 40, host.Bounds(detail).Bottom + 60);
+        Assert.True(select.Focus(NavigationMethod.Tab));
+        host.Shell.SelectedLanguage = "Traditional Chinese";
+        host.Render();
+        Assert.Equal("+ 選擇 BIN 檔", AutomationProperties.GetName(select));
+        host.Shell.SelectedLanguage = "English";
+        host.Render();
+        Point dropPoint = host.Bounds(select).Center;
         Control hit = Assert.IsType<Control>(host.Window.InputHitTest(dropPoint), exactMatch: false);
         Assert.True(DragDrop.GetAllowDrop(hit), $"{dropPoint} hit {hit.GetType().Name} '{hit.Name}' [{string.Join(' ', hit.Classes)}] " +
             string.Join('/', hit.GetVisualAncestors().OfType<Control>().Select(a => a.GetType().Name)));
-        await DropHexSourceAsync(host, panel, workspace.Write("sample.bin", CreateHexPattern(512)));
+        byte[] sample = [.. Enumerable.Range(0, 512).Select(index => (byte)(index % 256))];
+        await DropHexSourceAsync(host, panel, workspace.Write("sample.bin", sample));
 
         Assert.True(editor.HasDocument);
-        Assert.False(empty.IsEffectivelyVisible);
+        Assert.False(select.IsEffectivelyVisible);
         TextBox address = panel.FindControl<TextBox>("GoToAddressTextBox")!;
         Assert.True(address.IsEffectivelyVisible);
         Assert.InRange(host.Bounds(address).Top - host.Bounds(detail).Bottom, 0, 48);
@@ -64,8 +78,6 @@ public sealed class HexEditorHeaderTests
         Assert.InRange(Math.Abs(host.Bounds(data).Top - host.Bounds(inspector).Top), 0, 1);
         Assert.True(host.Bounds(data).Right < host.Bounds(inspector).Left);
 
-        editor.SetByteToFfCommand.Execute(0);
-        editor.SetByteToFfCommand.Execute(1);
         host.Capture($"hex-editor-loaded-{theme}");
     }
 
@@ -114,6 +126,11 @@ public sealed class HexEditorHeaderTests
         host.Window.MouseDown(center, MouseButton.Left);
         host.Window.MouseUp(center, MouseButton.Left);
         Assert.Equal(path, Assert.Single(reveal.Paths));
+    }
+
+    internal static Button EmptyFilePicker(HexEditorPanel panel)
+    {
+        return Assert.Single(panel.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible);
     }
 
     internal static async Task DropHexSourceAsync(MergeOutputLayoutTestHost host, HexEditorPanel panel, string path)

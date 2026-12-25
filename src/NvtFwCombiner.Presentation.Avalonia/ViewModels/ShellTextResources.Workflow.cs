@@ -173,6 +173,7 @@ internal sealed partial class ShellTextResources
     public string HexEditorNothingToRedoDetail => Get(nameof(HexEditorNothingToRedoDetail));
     public string HexEditorTitle => Get(nameof(HexEditorTitle));
     public string HexEditorDetail => Get(nameof(HexEditorDetail));
+    public string HexEditorSelectBinLabel => Get(nameof(HexEditorSelectBinLabel));
     public string HexEditorGoToAddressLabel => Get(nameof(HexEditorGoToAddressLabel));
     public string HexEditorAsciiSearchLabel => Get(nameof(HexEditorAsciiSearchLabel));
     public string HexEditorAsciiSearchPlaceholder => Get("HexEditorAsciiSearchLabel");

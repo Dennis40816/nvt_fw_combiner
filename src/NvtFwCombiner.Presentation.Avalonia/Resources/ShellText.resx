@@ -1395,6 +1395,9 @@ Make an edit before using Undo.</value>
   <data name="HexEditorSaveConfirmationTitle" xml:space="preserve">
     <value>Save new BIN?</value>
   </data>
+  <data name="HexEditorSelectBinLabel" xml:space="preserve">
+    <value>+ Select BIN file</value>
+  </data>
   <data name="HexEditorSelectChangedBlockTooltip" xml:space="preserve">
     <value>Jump to the next contiguous edited block</value>
   </data>
