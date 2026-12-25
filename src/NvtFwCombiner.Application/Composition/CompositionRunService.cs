@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Application.Composition;
 /// <summary>Runs preview and build through the shared composition engine.</summary>
 public sealed partial class CompositionRunService
 {
-    private readonly IArtifactReader _artifactReader;
+    private readonly IArtifactReader? _artifactReader;
     private readonly ISystemClock _clock;
     private readonly ICompositionOutputWriter? _outputWriter;
     private readonly IExternalProcessor? _externalProcessor;
@@ -50,26 +50,32 @@ public sealed partial class CompositionRunService
         ICompositionDeliveryWriter? deliveryWriter,
         IUserScriptRunPreparation? userScriptPreparation = null,
         UserScriptSequence? userScripts = null)
+        : this(clock, outputWriter, externalProcessor, deliveryWriter, userScriptPreparation, userScripts)
     {
         ArgumentNullException.ThrowIfNull(artifactReader);
+        _artifactReader = artifactReader;
+    }
+
+    internal CompositionRunService(ISystemClock clock, IExternalProcessor? processor,
+        CompositionExecutionDestination? destination = null, IUserScriptRunPreparation? preparation = null,
+        IUserScriptHost? host = null, IUserScriptLibrary? library = null)
+        : this(clock, destination?.OutputWriter, processor, destination?.DeliveryWriter, preparation,
+            host is null ? null : new UserScriptSequence(host, library!))
+    {
+    }
+
+    private CompositionRunService(ISystemClock clock, ICompositionOutputWriter? outputWriter,
+        IExternalProcessor? externalProcessor, ICompositionDeliveryWriter? deliveryWriter,
+        IUserScriptRunPreparation? userScriptPreparation, UserScriptSequence? userScripts)
+    {
         ArgumentNullException.ThrowIfNull(clock);
 
-        _artifactReader = artifactReader;
         _clock = clock;
         _outputWriter = outputWriter;
         _externalProcessor = externalProcessor;
         _deliveryWriter = deliveryWriter;
         _userScriptPreparation = userScriptPreparation;
         _userScripts = userScripts;
-    }
-
-    /// <summary>Reuses the sequence owner with the accepted run's configured script host and library.</summary>
-    internal CompositionRunService(IArtifactReader reader, ISystemClock clock,
-        ICompositionOutputWriter? writer, IExternalProcessor? processor, ICompositionDeliveryWriter? delivery,
-        IUserScriptRunPreparation? preparation, IUserScriptHost? host, IUserScriptLibrary? library)
-        : this(reader, clock, writer, processor, delivery, preparation,
-            host is null ? null : new UserScriptSequence(host, library!))
-    {
     }
 
     /// <summary>

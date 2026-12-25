@@ -66,6 +66,8 @@ public sealed partial class CompositionRunServiceTests
         Assert.False(result.IsDeliveryComplete);
         Assert.Equal("committed:synthetic-standard-merge.bin", result.CommittedOutputId);
         Assert.Equal(8, result.OutputSize);
+        Assert.Equal<byte>([1, 2, 3, 4, 9, 8, 7, 6], outputWriter.OutputBytes);
+        Assert.Equal(outputWriter.OutputBytes, result.OutputBytes.ToArray());
         Assert.Equal(Convert.ToHexString(SHA256.HashData(outputWriter.OutputBytes)).ToLowerInvariant(), result.OutputSha256);
         Assert.True(result.Report.Output.Committed);
         Assert.Contains(result.Report.Issues, issue => issue.Code == "delivery.test-delivery.failed");

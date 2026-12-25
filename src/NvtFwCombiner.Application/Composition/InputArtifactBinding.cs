@@ -32,6 +32,7 @@ public sealed class InputArtifactBinding
 
         AddressSpaceId = addressSpaceId;
         BindingId = bindingId;
+        SelectionId = bindingId;
         ArtifactId = artifactId;
         OriginalFileName = originalFileName;
         ArtifactClass = artifactClass;
@@ -59,11 +60,30 @@ public sealed class InputArtifactBinding
     /// </summary>
     public FileStamp? AcceptedContentStamp { get; }
 
-    /// <summary>Identity of the bytes the run consumes when the accepted file ends with a footer; otherwise null.</summary>
-    internal FileStamp? PayloadStamp { get; init; }
+    internal string? CompiledSlotId { get; init; }
 
-    /// <summary>The captured bytes of an accepted input; null for a binding the run reads from its locator.</summary>
-    internal byte[]? AcceptedBytes { get; init; }
+    /// <summary>The original picker or mapping identity, independent of the execution address space.</summary>
+    internal string SelectionId { get; init; }
+
+    internal AuthoringInputSlotStatus? Status { get; init; }
+
+    // CtrlRAM exposes each selected instance. Customized Merge exposes the shared compiled source slot.
+    internal string BundleSlotId => Status?.SlotId ?? CompiledSlotId!;
+
+    internal FileStamp? PayloadStamp => Status?.Inspection?.PayloadStamp;
+
+    /// <summary>The session owns this immutable buffer. An uncaptured binding uses the artifact reader.</summary>
+    internal byte[]? AcceptedBytes
+    {
+        get;
+        init
+        {
+            field = value;
+            CapturedStamp = value is null ? null : FileStamp.FromBytes(value);
+        }
+    }
+
+    internal FileStamp? CapturedStamp { get; private init; }
 
     internal CompiledInputArtifactInspectionResult? AcceptedInspection { get; init; }
 

@@ -98,19 +98,14 @@ internal static class CompositionOutputBundleProposer
         ArgumentNullException.ThrowIfNull(identityPolicy);
         OutputNamingSummary? naming = outputPreparation.OutputName.OutputNaming;
         string folderName = CreateFolderName(session.WorkflowId, outputPreparation);
-        IReadOnlyList<CompositionOutputBundleSourceCandidate> candidates =
-            CompositionOutputBundleSourcePlanner.CreateCandidates(session);
-        List<CompositionOutputBundleSourceSummary>? logicalSources = confirmation is null ? null : [];
-        // Retain distinct General Merge captures for the typed conflict refusal at run admission.
         CompositionOutputBundleAdmission admission = new(session, outputPreparation,
-            CompositionOutputBundleSourcePlanner.Canonicalize(candidates, identityPolicy,
-                preserveConflictingCaptures: session.WorkflowId == ExperienceIds.GeneralMerge, logicalSources: logicalSources));
+            CompositionOutputBundleSourcePlanner.Canonicalize(session.ListedInputs, identityPolicy,
+                preserveConflictingCaptures: session.WorkflowId == ExperienceIds.GeneralMerge));
         return new CompositionOutputBundleProposal(folderName, outputPreparation, naming?.ResolvedAtUtc, admission)
         {
-            Confirmation = confirmation is { } captured && logicalSources is not null
-                ? CompositionOutputConfirmationProjector.Create(session, logicalSources,
-                    outputPreparation.OutputName.Issues.Any(static issue => issue.Code == "output-naming.dummy-dp") ||
-                    (admission.AcceptedCapability.GeneralExecutionPlan is null && candidates.Count != logicalSources.Count),
+            Confirmation = confirmation is { } captured
+                ? CompositionOutputConfirmationProjector.Create(session,
+                    outputPreparation.OutputName.Issues.Any(static issue => issue.Code == "output-naming.dummy-dp"),
                     captured.Format, captured.Issues)
                 : null,
             ConfirmationSession = confirmation is null ? null : session,

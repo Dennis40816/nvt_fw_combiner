@@ -33,7 +33,7 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("RunAbMergeAsync(", abExecution, StringComparison.Ordinal);
         Assert.DoesNotContain("RunAbMergeWithProgressAsync(", abExecution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync", abExecution, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(runner, "AcceptedSessionExecutionInputs.CreateBindings"));
+        Assert.Equal(1, CountOccurrences(runner, "session.AcceptedInputs"));
         Assert.Contains("AcceptedSessionCompositionExecution.ExecuteAsync", runner, StringComparison.Ordinal);
         Assert.DoesNotContain(".PreviewOrBuildAsync(", abCliHandler, StringComparison.Ordinal);
         Assert.Contains("CompositionRunProgressFeed progress", applicationExecution, StringComparison.Ordinal);

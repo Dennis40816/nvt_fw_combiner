@@ -45,11 +45,13 @@ public sealed partial class CanonicalCatalogBoundaryTests
         {
             Assert.DoesNotContain("File.ReadAllBytes", adapter, StringComparison.Ordinal);
         }
-        Assert.Contains("AcceptedSessionExecutionInputs.CreateBindings(", runner, StringComparison.Ordinal);
+        Assert.Contains("session.AcceptedInputs", runner, StringComparison.Ordinal);
         Assert.Contains(
-            "byte[] bytes = binding.AcceptedBytes ??",
+            "binding.AcceptedBytes is null",
             ReadText("src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs"),
             StringComparison.Ordinal);
+        AssertContainsAll(ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.Inputs.cs"),
+            "binding.AcceptedBytes is { } bytes", "acceptedStamp != snapshot.Stamp");
         Assert.DoesNotContain("requiredBaseSha256", runner, StringComparison.Ordinal);
         Assert.DoesNotContain("referencePayload.Sha256", runner, StringComparison.Ordinal);
         Assert.DoesNotContain("File.ReadAllBytes", runner, StringComparison.Ordinal);

@@ -307,7 +307,7 @@ public sealed partial class RepositoryBoundaryTests
         string mergeDisplay = ReadText(
             "src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.cs");
         string runner = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
+            "src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs");
 
         Assert.Contains(
             "public static class GeneralAuthoringAdmissionUseCase",
@@ -331,7 +331,7 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("File.Exists", mergeMapping, StringComparison.Ordinal);
         Assert.DoesNotContain("FileInfo", mergeMapping, StringComparison.Ordinal);
         Assert.Contains(
-            "generalExecution: (plan.Admission, draft.Mappings)",
+            "plan.Admission.Draft.HasSameCompilationInputs(draft.Mappings)",
             mergeRun,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -342,10 +342,9 @@ public sealed partial class RepositoryBoundaryTests
             "AdmitGeneralMappingDraft(",
             mergeDisplay,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "(GeneralAuthoringAdmissionResult Admission, GeneralMappingDraftState Draft)? generalExecution",
-            runner,
-            StringComparison.Ordinal);
+        AssertContainsAll(runner,
+            "generalAdmission: capability.GeneralExecutionPlan?.Admission.ToSummary()",
+            "AcceptedGeneralMappingDraft = (session.DraftState as GeneralMergeDraftState)?.Mappings");
     }
 
     /// <summary>Verifies authoring issue locations and Saved Rule validation share the Application output region.</summary>
