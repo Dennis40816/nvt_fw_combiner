@@ -1,4 +1,3 @@
-using ReplicatedUpdateSourceRegistry = Nvt.Core.Launcher.Integration.ReplicatedUpdateSourceRegistry;
 using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using VersionManagementExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
 using System.Reflection;
