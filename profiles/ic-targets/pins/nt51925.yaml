@@ -1,0 +1,17 @@
+# Values no fact of the target file can give. scripts/apply_ic_plan_fingerprints.py writes
+# plan-fingerprint (keep it last). Nobody reads this to learn the IC.
+source-content-hash:    # of the original V2 source files, not of the generated documents
+  nt51925-standard-merge-candidate/families/nt51925-standard-merge.json: "38d251fe817607a421b97e5644c5dbb82a2394988a507d02a2d61463e8fb1067"
+  nt51925-ctrlram-replace-candidate/families/nt51925-ctrlram-replace.json: "48fdabf88df951eecd2a50ba3f9b8d27d7cdf953d5a3f400b7ba060e1207dae9"
+  nt51917-nt51927-nt51928-canonical-container: "cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2"
+  nt51929-nt51932: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
+plan-fingerprint:
+  route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw141-single-full-flash-256k: ["91aa3e3a5227deaf97439907c80664482055561593cfd49d898626f231b388ab"]
+  route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw141-single-tp-work-192k: ["173af2b11540063961d85eada27ef2eedaf9c9d712083104924338a1859f1653"]
+  route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw200-single-full-flash-256k: ["0207ce0f7db6645339f210024d2f7386049f955131ace983305a2e802d83eaf2"]
+  route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw200-single-tp-work-192k: ["a712454e341ad02cc51ddb9bfdc1201897918ab047a71c67f3cb2d1788afeb54"]
+  route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw141-cascade-full-flash-256k: ["eb80999dc923cfa6ce9cb8ad73646b7c23b61b91fd2769117e542923898ccfb0"]
+  route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw141-cascade-tp-work-192k: ["55a2927d1b3fb05ecf15dc4c30ac076d49631747830a9ad9a20b4fd1b4603f5c"]
+  route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw200-cascade-full-flash-256k: ["a11f6c78145303a47de822128b2c4fa3f3f08aaedf86117de6b2f3adcd05f0b6"]
+  route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw200-cascade-tp-work-192k: ["6a81affbe1985f073b803d938c6818d9032d0eaab231cf4ec112667858d24abd"]
+  route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k: ["344ed18c8f90265845728dcf4d857e4c748187973cf839174d815c1c5a1affd9", "344ed18c8f90265845728dcf4d857e4c748187973cf839174d815c1c5a1affd9"]
