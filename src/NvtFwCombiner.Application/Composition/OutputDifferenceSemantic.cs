@@ -7,8 +7,6 @@ public static class OutputDifferenceSemanticCategoryIds
     public const string TpFlashHeader = "tp-flash-header";
     /// <summary>Firmware configuration structures.</summary>
     public const string FirmwareConfiguration = "firmware-configuration";
-    /// <summary>CtrlRAM payload ranges.</summary>
-    public const string CtrlRam = "ctrlram";
     /// <summary>Other documented firmware regions.</summary>
     public const string OtherDocumentedRegion = "other-documented-region";
 }

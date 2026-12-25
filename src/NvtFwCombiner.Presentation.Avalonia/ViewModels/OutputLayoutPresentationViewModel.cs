@@ -69,7 +69,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IReadOnlyList<string>? requiredAddressSpaces = null,
         string summaryText = "",
         CapabilityActionAvailability? availability = null,
-        IEnumerable<GeneralMappingRowViewModel>? mappings = null, IssueListModel? issues = null)
+        IEnumerable<GeneralMergeMappingViewModel>? mappings = null, IssueListModel? issues = null)
     {
         FirmwareSlotViewModel[] currentSlots = [.. slots];
         string rangeLabel;

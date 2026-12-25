@@ -56,7 +56,9 @@ def document_text(document: MetadataDocument, family: Any) -> str:
 
 def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
     target, function, facts = family.target, document.function, document.facts
-    ics, ab, ctrlram = sorted(target.ics), function == "ab-merge", function == "ctrlram-replace"
+    # "members": a document shared with ICs that other target files state
+    ics = sorted(facts.get("members", target.ics))
+    ab, ctrlram = function == "ab-merge", function == "ctrlram-replace"
     base = document.folder.split("-")[0].upper()  # the IC a CtrlRAM Replace folder names
     names = list(facts["region-sets"])
     perfect = facts.get("perfect-map")
@@ -74,10 +76,12 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
         cases.append((map_id, ics, names[0], {"kind": "none"}, perfect["evidence"]))
     else:
         for ic in ics:
-            aliased = target.chips[ic].alias_of
+            member = family.member(ic)
+            aliased = member.target.chips[ic].alias_of
             name = f"{ic.lower()}-{function}-flash" if aliased else names[0]
-            proof = family.evidence(function, ic)
-            cases.append((family.map_variant(function, ic), [ic], name, {"kind": "none"}, proof))
+            proof = _union(member.evidence(function, ic), facts.get("also-evidence", []))
+            map_id = member.map_variant(function, ic)
+            cases.append((map_id, [ic], name, {"kind": "none"}, proof))
 
     if ab:
         views = [_ab_region_set(target)]
@@ -93,10 +97,12 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
     capacity = target.image if ab else target.bank
     maps = []
     for map_id, members, name, topology, proof in cases:
-        skipped = target.chips[members[0]].skips if function == "standard-merge" else []
+        ic = members[0]
+        chip = family.member(ic).target.chips[ic]
+        skipped = chip.skips if function == "standard-merge" else []
         applicability = {
             "memberIds": members,
-            "modeIds": perfect["modes"] if perfect else [function],
+            "modeIds": perfect["modes"] if perfect else facts.get("modes", [function]),
             "topologyRequirement": topology,
             "capacityBytes": capacity,
         }
@@ -108,7 +114,10 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
                 "coveragePolicy": "complete-with-explicit-gaps",
                 "regionSetIds": [name],
                 "metadataSetIds": [
-                    row[0] for row in facts["metadata-sets"] if row[1] not in skipped
+                    row[0]
+                    for row in facts["metadata-sets"]
+                    for member, structure in [_row_field(row[1])]
+                    if structure not in skipped and member in ("", ic)
                 ],
                 "evidenceRefs": proof,
             }
@@ -149,6 +158,13 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
         }
         relationships = {"familyRelationships": [relationship]}
         full_image = {"fullImageMetadataViews": _document_views(family)}
+    elif facts.get("views"):  # the full-image view of each member, on that member's own map
+        views = []
+        for ic in ics:
+            map_id = family.member(ic).compat["full-image-view"]["map"]
+            own = {"viewId": f"{map_id}-full-image-metadata", "mapId": map_id, "memberIds": [ic]}
+            views += [view | own for view in _document_views(family)]
+        full_image = {"fullImageMetadataViews": views}
     stated = [item["evidenceRefs"] for item in region_sets + maps + metadata_sets]
     return {
         "schemaVersion": "1.2" if ab else "1.1",  # region templates need 1.2
@@ -243,11 +259,20 @@ def _ab_region_set(target: Any) -> dict[str, Any]:
     }
 
 
+def _row_field(stated: str) -> tuple[str, str]:
+    """A metadata set's field: "name", or "IC.name" for the one only that member's map lists."""
+    member, _, name = stated.rpartition(".")
+    return member, name
+
+
 def _metadata_set(
     document: MetadataDocument, base: str, row: list[Any], family: Any
 ) -> dict[str, Any]:
     """One field as a document states it: once, or once per bank for AB Merge."""
-    set_id, name, proof, *stated = row
+    set_id, field_name, proof, *stated = row
+    member, name = _row_field(field_name)
+    if member:
+        family = family.member(member)
     ab = document.function == "ab-merge"
     copy = name.endswith("-header-copy")  # the TP header copy holds the field at its offset
     structure = name.removesuffix("-header-copy")
@@ -278,14 +303,19 @@ def _metadata_set(
     structures = []
     for identifier, binding in cases:
         locator = _locator(family.target, field, ab, copy, binding == "reference-base")
+        if field.marker[0] and "marker-result-region" in document.facts:
+            locator["allowedResultRegionId"] = document.facts["marker-result-region"]
         record = {"structureId": identifier, "artifactBindingId": binding}
         if name in document.facts.get("declares", []):
             record["length"] = field.length or family.target.dp_version.length
             record |= {"locator": locator} | _declared_fields(structure, field, family)
         else:
             reference = {"definitionReference": _reference(structure, family)}
-            # the AB header pair lists its locator first; the others list the definition first
-            if ab and structure == "tp-flash-header":
+            # the AB header pair and compat "locator-first" list the locator first; the others
+            # list the definition first
+            if (ab and structure == "tp-flash-header") or structure in document.facts.get(
+                "locator-first", []
+            ):
                 record |= {"locator": locator} | reference
             else:
                 record |= reference | {"locator": locator}
@@ -318,6 +348,13 @@ def _locator(target: Any, field: Any, ab: bool, copy: bool, reference: bool) -> 
     if field.region:  # the DP version inside its command row
         region = field.region
         offset = target.dp_version.address - target.dp[region].start
+    elif field.address:  # in a row of the DP part
+        row = next(
+            row
+            for row in target.dp.values()
+            if row.start <= field.address < row.end and row.only != "full-flash"
+        )
+        region, offset = row.name, field.address - row.start
     return {
         "kind": "region-relative",
         "regionId": region,
@@ -378,7 +415,7 @@ def _header_facts(definition: dict[str, Any]) -> dict[str, Any]:
         spans.append({"spanId": span["id"], "range": {"start": start, "length": end - start}})
     indexes = {
         entry["field"]: entry["index"]
-        for series in definition["series"]
+        for series in definition.get("series", [])  # some headers have none
         for entry in series["entries"]
     }
     fields = []
@@ -399,7 +436,7 @@ def _header_facts(definition: dict[str, Any]) -> dict[str, Any]:
                 for case in entry["cases"]
             ],
         }
-        for entry in definition["series"]
+        for entry in definition.get("series", [])
     ]
     groups = [
         {

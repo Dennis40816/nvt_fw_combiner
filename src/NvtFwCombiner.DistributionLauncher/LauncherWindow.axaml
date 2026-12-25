@@ -46,7 +46,7 @@
               <TextBlock VerticalAlignment="Center" FontSize="15" Text="Version" />
               <TextBlock x:Name="VersionText" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
                          FontSize="16" FontWeight="SemiBold" Text="Checking…" />
-              <Border Grid.Column="2" Padding="10,5" VerticalAlignment="Center"
+              <Border x:Name="VerifiedBadge" IsVisible="False" Grid.Column="2" Padding="10,5" VerticalAlignment="Center"
                       Background="{DynamicResource NfcSuccessSurfaceBrush}"
                       BorderBrush="{DynamicResource NfcSuccessBorderBrush}" BorderThickness="1" CornerRadius="7">
                 <TextBlock FontSize="14" Foreground="{DynamicResource NfcSuccessTextBrush}" Text="✓  Verified" />
@@ -76,7 +76,7 @@
                      AutomationProperties.AutomationId="SourceStatusText"
                      Foreground="{DynamicResource NfcSuccessTextBrush}" Text="●  Checking verified update source…" />
 
-          <Border Grid.Row="11" Padding="18,13" Background="{DynamicResource NfcAccentSurfaceSubtleBrush}"
+          <Border x:Name="SetupBenefitsPanel" Grid.Row="11" Padding="18,13" Background="{DynamicResource NfcAccentSurfaceSubtleBrush}"
                   BorderBrush="{DynamicResource NfcAccentBorderLightBrush}" BorderThickness="1" CornerRadius="8">
             <StackPanel Spacing="11">
               <TextBlock FontSize="14" Text="ⓘ   One managed installation" />
@@ -89,7 +89,7 @@
         <Grid x:Name="RecoveryPanel" IsVisible="False" Width="610" HorizontalAlignment="Center"
               VerticalAlignment="Top" RowDefinitions="Auto,Auto,32,Auto,18,Auto">
           <TextBlock HorizontalAlignment="Center" FontSize="34" FontWeight="Bold" Text="Repair NVT FW Combiner" />
-          <TextBlock Grid.Row="1" Margin="0,10,0,0" HorizontalAlignment="Center" FontSize="15"
+          <TextBlock x:Name="RecoveryIntroText" IsVisible="False" Grid.Row="1" Margin="0,10,0,0" HorizontalAlignment="Center" FontSize="15"
                      Foreground="{DynamicResource NfcTextSecondaryBrush}"
                      Text="A previous setup did not finish. Review the safe recovery action below." />
           <Border Grid.Row="3" Padding="18" Background="{DynamicResource NfcAccentSurfaceSubtleBrush}"
@@ -98,7 +98,7 @@
               <TextBlock FontSize="15" FontWeight="SemiBold" Text="Installation recovery" />
               <TextBlock x:Name="RecoveryRootText" FontSize="13" Foreground="{DynamicResource NfcTextSecondaryBrush}"
                          TextTrimming="CharacterEllipsis" />
-              <TextBlock x:Name="RecoveryStatusText" FontSize="14" Text="Checking installation health…" />
+              <TextBlock x:Name="RecoveryStatusText" FontSize="14" TextWrapping="Wrap" Text="Checking installation health…" />
             </StackPanel>
           </Border>
           <TextBlock Grid.Row="5" FontSize="13" Foreground="{DynamicResource NfcTextMutedBrush}"
@@ -118,7 +118,7 @@
                          Foreground="{DynamicResource NfcAccentBrush}" IsHitTestVisible="False"
                          IsIndeterminate="False" IsVisible="False" />
           </Grid>
-          <TextBlock x:Name="OutcomeText" Grid.Row="1" VerticalAlignment="Center" FontSize="13"
+          <TextBlock x:Name="OutcomeText" Grid.Row="1" Margin="0,0,12,0" VerticalAlignment="Center" FontSize="13"
                      AutomationProperties.AutomationId="OutcomeText"
                      Foreground="{DynamicResource NfcWarningTextBrush}" TextWrapping="Wrap" />
           <Button x:Name="CancelButton" Grid.Row="1" Grid.Column="1" Classes="launcher-action"

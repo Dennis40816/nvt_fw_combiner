@@ -166,7 +166,10 @@ def read(path: Path) -> Any:
 
 
 class Row(NamedTuple):
-    """map: [name, start, end, kind, owner, CtrlRAM Replace, shown name, only-in]"""
+    """map: [name, start, end, kind, owner, CtrlRAM Replace, shown name, only-in]
+
+    only-in: a shape, a firmware variant, or "standard-merge" / "full-flash" for a DP row that
+    only that view has."""
 
     name: str  # "" (written "~"): no region of its own, only a shown name
     start: int
@@ -207,13 +210,15 @@ class Step(NamedTuple):
 
 
 class Copy(NamedTuple):
-    """postbuild copy: [file, region]. The file "tp+low..high" is a part of the TP itself."""
+    """postbuild copy: [file, region]. The file "tp+low..high" is a part of the TP itself;
+    "file+offset" copies from that offset of the file."""
 
     source: str
     region: str
     own: tuple[int, int] | None = None  # that part, as bank addresses
     only: str | None = None  # "cascade": only the runs of that shape copy it
     from_region: str = ""  # "region <name>": the first bytes of that region, not a file
+    offset: int = 0  # "file+offset": where the copy starts in the file
 
 
 class Field(NamedTuple):
@@ -354,7 +359,8 @@ class Target:
             name = source.removeprefix("region ")
             return Copy(name, region, only=only[0] if only else None, from_region=name)
         if not source.startswith("tp+"):
-            return Copy(source, region, only=only[0] if only else None)
+            source, _, offset = source.partition("+")
+            return Copy(source, region, only=only[0] if only else None, offset=int(offset or "0", 16))
         low, high = source.removeprefix("tp+").split("..")
         return Copy(source, region, (self._tp(f"tp+{low}"), self._tp(f"tp+{high}")))
 
@@ -603,7 +609,7 @@ class Family:
         shared_compat = read(root / "shared.compat.yaml")
         stated = read(root / f"{name}.compat.yaml")
         compat = _with_defaults(_filled(shared_compat["defaults"], name), stated)
-        return cls(
+        family = cls(
             read(root / f"{name}.target.yaml"),
             compat,
             read(root / "shared.target.yaml"),
@@ -611,6 +617,21 @@ class Family:
             {document["definition"]: document for document in documents},
             read(root / "pins" / f"{name}.yaml"),
         )
+        family.loaded_from = (root, definitions)
+        return family
+
+    def _sibling(self, name: str) -> Family:
+        """Another family of the same target folder, for what its documents and facts share."""
+        return load_family(name, *self.loaded_from)
+
+    def member(self, ic: str) -> Family:
+        """The family that states an IC a shared document lists."""
+        return self if ic in self.target.ics else self._sibling(ic.lower())
+
+    def _documents_owner(self) -> Family:
+        """Whose family documents the merges and read views name: compat "documents-of"."""
+        other = self.compat.get("documents-of")
+        return self._sibling(other) if other else self
 
     def ic_file(self) -> dict[str, Any]:
         """Every section of the IC file that is generated."""
@@ -1317,7 +1338,8 @@ class Family:
         return self.compat["evidence"]["full-image-view-metadata"]
 
     def _shared_source(self) -> dict[str, str]:
-        return self._source(self._shared_document())
+        owner = self._documents_owner()
+        return owner._source(owner._shared_document())
 
     def _view_meaning(self, structure: str, use: str) -> dict[str, Any]:
         return self.uses[use]
@@ -1332,8 +1354,10 @@ class Family:
 
     # ------------------------------------------------------------ metadata documents
     def _shared_document(self) -> MetadataDocument:
-        """The family facts every IC of it shows: the one document that gives disclosure."""
-        return next(document for document in self.metadata if document.disclosure)
+        """The family facts every IC of it shows."""
+        return next(
+            document for document in self.metadata if document.folder.endswith("-shared-facts")
+        )
 
     def _source(self, document: MetadataDocument) -> dict[str, str]:
         return {
@@ -1446,7 +1470,8 @@ class Family:
                 "tags": extra.tags,
             }
             found |= {key: value for key, value in attributes.items() if value is not None}
-        return found
+        # "no" in a family row takes away an attribute a shared row gave the same shown name
+        return {key: value for key, value in found.items() if value is not False}
 
     # ------------------------------------------------------------ regions
     def regions(self, layout: Layout) -> list[dict[str, Any]]:
@@ -1476,11 +1501,12 @@ class Family:
 
     def _standard(self) -> list[dict[str, Any]]:
         dp = self.target.dp
+        shown = [row for row in dp.values() if row.only != "full-flash"]
         regions = [self._whole_image()]
-        for row in dp.values():
+        for row in shown:
             around = [
                 other
-                for other in dp.values()
+                for other in shown
                 if other.start <= row.start
                 and row.end <= other.end
                 and (other.start, other.end) != (row.start, row.end)
@@ -2338,12 +2364,9 @@ class Family:
 
     def _metadata_source(self, workflow: str) -> dict[str, str]:
         """The family document a merge reads its metadata from."""
-        document = next(
-            document
-            for document in self.metadata
-            if document.path.split("/")[0].endswith(f"-{workflow}")
-        )
-        return self._source(document)
+        owner = self._documents_owner()
+        document = next(item for item in owner.metadata if item.folder.endswith(f"-{workflow}"))
+        return owner._source(document)
 
     def _read_evidence(self, use: str) -> list[str]:
         return self.read_evidence.get(use, [])

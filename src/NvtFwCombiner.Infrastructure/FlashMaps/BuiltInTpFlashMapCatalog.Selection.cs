@@ -1,6 +1,5 @@
 using NvtFwCombiner.Domain.Firmware;
 using System.Diagnostics.CodeAnalysis;
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 
 namespace NvtFwCombiner.Infrastructure.FlashMaps;
@@ -78,7 +77,7 @@ internal static partial class BuiltInTpFlashMapCatalog
             // A "not provided" marker is a slot like a map: the greatest slot at or below the version decides.
             Slot[] slots = _slotsByIc.GetValueOrDefault(icId) ?? [];
             CommonFwVersionIntervalSelector.SelectionResult result = CommonFwVersionIntervalSelector.Select(
-                slots, static slot => slot.Version.CanonicalVersion, commonFwVersion,
+                slots, static slot => slot.Version, commonFwVersion,
                 out int index, out CommonFirmwareVersion version);
             profile = index >= 0 ? slots[index].Profile : null;
             issue = result switch
@@ -88,7 +87,7 @@ internal static partial class BuiltInTpFlashMapCatalog
                     $"No TP flash-map profile is registered for {icId}.",
                 CommonFwVersionIntervalSelector.SelectionResult.BelowMinimum =>
                     $"{icId} Common FW {version} is below the minimum supported version " +
-                    $"{LegacyCombinerCommonFwVersion.MinimumSupported}.",
+                    $"{CommonFirmwareVersion.MinimumSupported}.",
                 CommonFwVersionIntervalSelector.SelectionResult.VersionRequired =>
                     $"{icId} has several TP flash-map slots; a valid three-component " +
                     "base FWConfig Common FW version is required.",
@@ -116,7 +115,7 @@ internal static partial class BuiltInTpFlashMapCatalog
 
         private sealed record Slot(
             string IcId,
-            LegacyCombinerCommonFwVersion Version,
+            CommonFirmwareVersion Version,
             TpFlashMapProfile? Profile,
             string? Reason);
     }
