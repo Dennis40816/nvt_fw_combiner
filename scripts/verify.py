@@ -40,6 +40,14 @@ except ModuleNotFoundError as error:
         raise
     from testdata_paths import resolve_testdata_root
 
+# Diagnostic branch only.
+try:
+    from scripts.ci_hang_stacks import print_hang_stacks
+except ModuleNotFoundError as error:
+    if error.name != "scripts":
+        raise
+    from ci_hang_stacks import print_hang_stacks
+
 
 if __package__:
     from .canonical_golden_validation import validate_canonical_golden
@@ -3357,7 +3365,9 @@ def local_dotnet_vstest_command(
     if test_case_filter is not None:
         command.append(f"--TestCaseFilter:{test_case_filter}")
     if ci_blame_hang:
-        command.append("--Blame:CollectHangDump;TestTimeout=5m;HangDumpType=None")
+        # Diagnostic branch only: a full dump for ci_hang_stacks, which deletes it.
+        dump_type = "full" if test_assembly.stem == INFRASTRUCTURE_TEST_PROJECT else "None"
+        command.append(f"--Blame:CollectHangDump;TestTimeout=5m;HangDumpType={dump_type}")
     if test_assembly.stem == INFRASTRUCTURE_TEST_PROJECT:
         settings.extend(INFRASTRUCTURE_VSTEST_SETTINGS)
     if settings:
@@ -6750,6 +6760,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                     )
                 except subprocess.CalledProcessError as error:
                     first_error = error
+                print_hang_stacks(results_directory, dotnet)
                 if collect_ci_hang_attachments(results_directory):
                     raise RuntimeError(
                         "CI hang/crash evidence prohibits retry; see attempt-1"
@@ -6815,6 +6826,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                         )
                     except subprocess.CalledProcessError as error:
                         retry_error = error
+                    print_hang_stacks(retry_directory, dotnet)
                     if collect_ci_hang_attachments(retry_directory):
                         raise RuntimeError("CI retry produced hang/crash evidence")
                     retry_trx = retry_directory / "test-results.trx"
