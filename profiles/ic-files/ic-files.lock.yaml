@@ -63,10 +63,6 @@
   sha256: "eed51c46d1e0d000427aa23f117ab88ea803a2c01456be02ff1a0c8b4b0abcb4"
   uses: []
 -
-  path: "parts/integrity-locations.facts.yaml"
-  sha256: "5191ea56437f331e69cd8cae4c5537542dc597fe1d26e7fa2c6cb0e85a66fa9a"
-  uses: []
--
   path: "rules/customized-merge.yaml"
   sha256: "06613fac5ce5423a3f93120df550ac30bf605f70c202cbb71a1f6087352ad3f7"
   uses: []
