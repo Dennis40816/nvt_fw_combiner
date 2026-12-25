@@ -57,9 +57,11 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
         CancellationToken cancellationToken = default)
     {
         long generation;
+        long revision;
         lock (_loadGate)
         {
             generation = ++_loadGeneration;
+            revision = _editor.WorkingRevision;
         }
 
         if (string.IsNullOrWhiteSpace(sourcePath))
@@ -82,14 +84,19 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
                     $"The selected BIN exceeds the {RawBinaryEditorSession.MaximumDocumentLength} byte Hex Editor limit.");
             }
 
-            ReadOnlyMemory<byte> bytes = await _readFile(fullPath, cancellationToken)
-                .ConfigureAwait(false);
+            // Resume on the caller's context because editor commands do not take the load lock.
+            ReadOnlyMemory<byte> bytes = await _readFile(fullPath, cancellationToken).ConfigureAwait(true);
             lock (_loadGate)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (generation != _loadGeneration)
                 {
                     return RawBinaryEditorFileResult.Failure("A newer BIN selection superseded this read.");
+                }
+
+                if (revision != _editor.WorkingRevision)
+                {
+                    return RawBinaryEditorFileResult.Failure("The raw-BIN document changed during the read.");
                 }
 
                 _asciiSearchSnapshot = null;
