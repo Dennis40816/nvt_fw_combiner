@@ -2,12 +2,13 @@
 
 schema-version: 1
 
-inputs:                 # [input, class, required, how long it must be, when too long]
+inputs:                 # [input, class, required, how long it must be, when too long]; rule contracts and the screen keep this order
   - [tp,             tp-firmware,         yes, covers the TP area,  warn]
   - [dp,             dp-firmware,         yes, covers dp-code,      warn]
   - [dp-ab,          dp-firmware,         no,  exactly flash size,  reject]
   - [tp-a,           tp-firmware,         yes, covers the TP area,  warn]
   - [tp-b,           tp-firmware,         yes, covers the TP area,  warn]
+  - [ldc,            ldc-firmware,        no,  covers ldc-code,      warn]
   - [reference-base, reference-image,     yes, exactly the map size, reject]
   - [ctrlram-source, ctrlram-replacement, yes, at least 1 byte,     truncate with CTRLRAM_SIZE_WARNING]
 too-short: reject                       # any file that is too short
