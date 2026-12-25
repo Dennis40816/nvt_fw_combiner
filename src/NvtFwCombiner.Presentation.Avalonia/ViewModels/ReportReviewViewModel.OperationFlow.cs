@@ -4,101 +4,93 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
-    private static List<ReportOperationFlowNodeViewModel> CreateOperationFlow(
-        IReadOnlyList<ReportLineViewModel> inputs,
-        IReadOnlyList<ReportLineViewModel> operations,
-        string outputFileName,
-        string status,
-        ShellLanguage language)
+    private (List<ReportLineViewModel> Operations, List<ReportLineViewModel> Steps,
+        List<ReportOperationFlowNodeViewModel> Flow, List<ReportPostbuildInvocationViewModel> Invocations)
+        CreateOperationRows(IReadOnlyList<ReportOperationRead> operations, ShellTextResources text, CancellationToken cancellationToken)
     {
-        var text = ShellTextResources.For(language);
+        var lines = new List<ReportLineViewModel>(operations.Count);
+        List<ReportLineViewModel> steps = [];
         List<ReportOperationFlowNodeViewModel> nodes = [];
+        List<ReportPostbuildInvocationViewModel> invocations = [];
         int sequence = 100;
-        ReportLineViewModel[] baseInputs = [.. inputs.Where(input =>
-            string.Equals(input.Classification, ReportInputClassifications.Base, StringComparison.Ordinal))];
-        if (baseInputs.Length > 0)
+        ReportLineViewModel? baseInput = Inputs.FirstOrDefault(input => input.Classification == ReportInputClassifications.Base);
+        if (baseInput is not null)
         {
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
                 text.Get("ReportFlowLoadBase"),
-                baseInputs[0].Title,
+                baseInput.Title,
                 text.Get("ReportFlowReferenceInput"),
                 text.Get("ReportFlowInput"),
                 hasConnector: true));
         }
 
-        ReportLineViewModel[] replacementInputs = [
-            .. inputs.Where(input => !string.Equals(
-                input.Classification,
-                ReportInputClassifications.Base,
-                StringComparison.Ordinal)),
-        ];
-        if (replacementInputs.Length > 0)
+        int replacements = Inputs.Count(input => input.Classification != ReportInputClassifications.Base);
+        if (replacements > 0)
         {
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
                 text.Get("ReportFlowApplyReplacements"),
-                FormatReplacementFlowDetail(replacementInputs.Length, language),
+                FormatReplacementFlowDetail(replacements, text),
                 text.Get("ReportFlowInputsHint"),
                 text.Get("ReportFlowReplace"),
                 hasConnector: true));
         }
 
-        ReportLineViewModel[] stepOperations = [.. operations.Where(operation => !operation.HasCodeBlock)];
-        if (stepOperations.Length > 0)
+        int invocationCount = 0;
+        foreach (ReportOperationRead operation in operations)
         {
-            foreach (ReportLineViewModel operation in stepOperations)
+            cancellationToken.ThrowIfCancellationRequested();
+            bool isProcessor = string.Equals(operation.Kind, "RunExternalProcessor", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(operation.Kind, "run-external-processor", StringComparison.OrdinalIgnoreCase);
+            string name = isProcessor ? text.Get("ReportPostbuildRefresh")
+                : string.IsNullOrWhiteSpace(operation.OperationId) ? operation.Kind : operation.OperationId;
+            ReportLineViewModel line = CreateOperationLine(operation, name, isProcessor, text);
+            lines.Add(line);
+            // A runtime-only command appears in the flow and Postbuild, but has no separate step detail.
+            if (!line.HasCodeBlock)
             {
                 nodes.Add(new ReportOperationFlowNodeViewModel(
                     NextFlowNumber(ref sequence),
-                    FormatOperationFlowTitle(operation, language),
-                    operation.OperationTarget,
-                    ExtractOperationFlowName(operation.Title),
-                    FormatOperationFlowStatus(operation.OperationStatus, language),
+                    isProcessor ? text.Get("ReportFlowPostbuildRefresh") : line.Title,
+                    line.OperationTarget,
+                    name.Trim(),
+                    FormatOperationFlowStatus(line.OperationStatus, text),
                     hasConnector: true));
+            }
+            if (line.HasCodeBlock || line.HasRuntimeCommands)
+            {
+                AddPostbuildInvocations(invocations, operation.Sequence, line, text);
+                invocationCount += operation.Commands.Count;
+            }
+            else
+            {
+                steps.Add(line);
             }
         }
 
-        ReportLineViewModel[] commandOperations = [.. operations.Where(operation =>
-            operation.HasCodeBlock || operation.HasRuntimeCommands)];
-        if (commandOperations.Length > 0)
+        if (invocations.Count > 0)
         {
-            int invocationCount = CountRuntimeInvocations(commandOperations);
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
                 text.Get("ReportFlowRefreshHeader"),
-                FormatPostbuildFlowDetail(invocationCount, language),
+                FormatPostbuildFlowDetail(invocationCount, text),
                 text.Get("ReportFlowPostbuildHint"),
-                FormatOperationFlowStatus(commandOperations[^1].OperationStatus, language),
+                FormatOperationFlowStatus(invocations[^1].Status, text),
                 hasConnector: true));
         }
 
-        if (!string.IsNullOrWhiteSpace(outputFileName))
+        if (!string.IsNullOrWhiteSpace(OutputFileName))
         {
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
                 text.Get("ReportFlowWriteOutput"),
-                outputFileName,
+                OutputFileName,
                 text.Get("ReportFlowFinalArtifact"),
-                FormatOperationFlowStatus(status, language)));
+                FormatOperationFlowStatus(RawStatus, text)));
         }
 
-        if (nodes.Count == 0 && operations.Count > 0)
-        {
-            for (int operationIndex = 0; operationIndex < operations.Count; operationIndex++)
-            {
-                ReportLineViewModel operation = operations[operationIndex];
-                nodes.Add(new ReportOperationFlowNodeViewModel(
-                    ExtractOperationFlowNumber(operation.Title),
-                    FormatOperationFlowTitle(operation, language),
-                    operation.OperationTarget,
-                    ExtractOperationFlowName(operation.Title),
-                    FormatOperationFlowStatus(operation.OperationStatus, language),
-                    hasConnector: operationIndex < operations.Count - 1));
-            }
-        }
-
-        return nodes;
+        return (lines, steps, nodes, invocations);
     }
 
     private static string NextFlowNumber(ref int sequence)
@@ -108,17 +100,15 @@ internal sealed partial class ReportReviewViewModel
         return number;
     }
 
-    private static string FormatReplacementFlowDetail(int count, ShellLanguage language)
+    private static string FormatReplacementFlowDetail(int count, ShellTextResources text)
     {
-        var text = ShellTextResources.For(language);
         return count == 1
             ? text.Get("ReportFlowOneReplacement")
             : text.FormatInvariant("ReportFlowReplacements", count);
     }
 
-    private static string FormatPostbuildFlowDetail(int count, ShellLanguage language)
+    private static string FormatPostbuildFlowDetail(int count, ShellTextResources text)
     {
-        var text = ShellTextResources.For(language);
         return count == 0
             ? text.Get("ReportFlowPostbuildPlan")
             : count == 1
@@ -126,31 +116,8 @@ internal sealed partial class ReportReviewViewModel
             : text.FormatInvariant("ReportFlowPostbuildCommands", count);
     }
 
-    private static string ExtractOperationFlowNumber(string title)
+    private static string FormatOperationFlowStatus(string status, ShellTextResources text)
     {
-        int dotIndex = title.IndexOf('.', StringComparison.Ordinal);
-        return dotIndex > 0 ? title[..dotIndex] : title;
-    }
-
-    private static string ExtractOperationFlowName(string title)
-    {
-        int dotIndex = title.IndexOf('.', StringComparison.Ordinal);
-        return dotIndex > 0 && dotIndex + 1 < title.Length ? title[(dotIndex + 1)..].Trim() : title;
-    }
-
-    private static string FormatOperationFlowTitle(
-        ReportLineViewModel operation,
-        ShellLanguage language)
-    {
-        return string.Equals(operation.OperationKind, "RunExternalProcessor", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(operation.OperationKind, "run-external-processor", StringComparison.OrdinalIgnoreCase)
-            ? ShellTextResources.For(language).Get("ReportFlowPostbuildRefresh")
-            : operation.Title;
-    }
-
-    private static string FormatOperationFlowStatus(string status, ShellLanguage language)
-    {
-        var text = ShellTextResources.For(language);
         return string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase)
             ? text.Get("ReportFlowOk")
             : string.IsNullOrWhiteSpace(status)
