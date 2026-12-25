@@ -22,7 +22,7 @@
         <TextBlock Classes="mutedText" Text="{Binding ConfirmationDetail}" TextWrapping="Wrap" />
       </StackPanel>
 
-      <Border Grid.Row="1" Classes="insetSurface" Padding="10,8">
+      <Border Grid.Row="1" Classes="insetSurface" Padding="10,8" IsVisible="{Binding ShowsNavigationRoute}">
         <TextBlock
             Classes="detailText"
             Text="{Binding NavigationClearRoute}"

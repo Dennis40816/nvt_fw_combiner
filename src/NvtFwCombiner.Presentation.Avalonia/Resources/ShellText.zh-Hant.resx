@@ -733,6 +733,9 @@ IC：{0}。模式：{1}。
     <value>系統活動無法匯出。
 請按「匯出」並選擇另一個本機資料夾。</value>
   </data>
+  <data name="UiEventFailedTitle" xml:space="preserve">
+    <value>發生未預期的錯誤</value>
+  </data>
   <data name="DiagnosticsExportedLabel" xml:space="preserve">
     <value>系統活動已匯出。</value>
   </data>

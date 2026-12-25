@@ -14,7 +14,12 @@ public sealed partial class HexEditorSaveModal : UserControl
         ModalInitialFocus.Register(this, () => CloseButton);
     }
 
-    private async void ConfirmHexEditorSaveButton_OnClick(object? sender, RoutedEventArgs e)
+    private void ConfirmHexEditorSaveButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, ConfirmSaveFromPickerAsync);
+    }
+
+    private async Task ConfirmSaveFromPickerAsync()
     {
         if (DataContext is not HexEditorWorkspaceViewModel viewModel ||
             TopLevel.GetTopLevel(this) is not { StorageProvider: { } storageProvider })

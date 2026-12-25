@@ -45,12 +45,11 @@ public sealed partial class ReportModal : UserControl
         e.Handled = stops[next].Focus(NavigationMethod.Tab, e.KeyModifiers);
     }
 
-    private async void SaveReportButton_OnClick(object? sender, RoutedEventArgs e)
+    private void SaveReportButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (TopLevel.GetTopLevel(this) is { } topLevel)
-        {
-            await SaveReportAsync(topLevel.StorageProvider);
-        }
+        UiEvents.Run(this, () => TopLevel.GetTopLevel(this) is { } topLevel
+            ? SaveReportAsync(topLevel.StorageProvider)
+            : Task.CompletedTask);
     }
 
     internal async Task SaveReportAsync(IStorageProvider storageProvider)

@@ -90,7 +90,7 @@ internal sealed partial class SettingsViewModel
     [RelayCommand(CanExecute = nameof(CanRetryPendingActivation))]
     private async Task RetryPendingActivationAsync()
     {
-        if (!CanRetryPendingActivation)
+        if (!CanRetryPendingActivation || !await CanRestartAsync())
         {
             return;
         }
@@ -111,6 +111,15 @@ internal sealed partial class SettingsViewModel
     internal event EventHandler? UpdateSourceBrowseRequested;
 
     internal event EventHandler? ActivationRequested;
+
+    /// <summary>Asked before a version change restarts the app; false keeps the app and its current version.</summary>
+    internal Func<Task<bool>>? ConfirmRestartAsync { get; init; }
+
+    private Task<bool> CanRestartAsync()
+    {
+        // A closing window cannot be answered. Exit is already confirmed, so the activation goes on (ADR 0082).
+        return _windowMayPublish() && ConfirmRestartAsync is { } ask ? ask() : Task.FromResult(true);
+    }
 
     public ObservableCollection<SettingsVersionRowViewModel> VersionRows { get; } = [];
 
@@ -656,6 +665,9 @@ internal sealed partial class SettingsViewModel
                     return;
                 }
             }
+
+            // Asked here, not at the version question: nothing is saved yet, and edits made during an install count.
+            if (!await CanRestartAsync()) { return; }
 
             try
             {
