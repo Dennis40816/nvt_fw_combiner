@@ -116,10 +116,11 @@ internal static partial class IcFileTreeLoader
             CheckRuleContracts(rule);
         }
         ImmutableDictionary<string, IcFacts>.Builder ics = ImmutableDictionary.CreateBuilder<string, IcFacts>(StringComparer.Ordinal);
+        ImmutableDictionary<string, YamlMapping> definitions = ReadDefinitions(documents);
         foreach ((string path, YamlMapping document) in documents.Where(static pair => pair.Key.StartsWith("ic/", StringComparison.Ordinal)))
         {
-            IcFacts facts = BindIc(path, document, documents);
-            CheckLinks(facts, document, documents, rules, invocations);
+            IcFacts facts = BindIc(path, document, documents, definitions);
+            CheckLinks(facts, document, documents, definitions, rules, invocations);
             CheckViewContracts(facts, rules);
             ics.Add(path, facts);
         }
@@ -193,17 +194,17 @@ internal static partial class IcFileTreeLoader
             : [new IdDeclaration(kind, Text(document, kind), document.Mark)];
     }
 
-    private static IcFacts BindIc(string path, YamlMapping document, ImmutableDictionary<string, YamlMapping> documents)
+    private static IcFacts BindIc(string path, YamlMapping document, ImmutableDictionary<string, YamlMapping> documents,
+        ImmutableDictionary<string, YamlMapping> definitions)
     {
-        CheckVersionDeclarations(document, documents);
-        ImmutableDictionary<string, YamlMapping> definitions = ReadDefinitions(documents);
+        CheckVersionDeclarations(document, definitions);
         IcTopology? topology = Optional(document, "topology") is { } node
             ? new IcTopology(Text(node, "kind"), Integer(Required(node, "min-count")),
                 Optional(node, "max-count") is { } max ? Integer(max) : null) : null;
         return topology is { MaximumCount: { } maximum } && topology.MinimumCount > maximum
             ? throw Error(Required(document, "topology"), IcFileErrorCode.InvalidField, "topology")
             : new IcFacts(path, Strings(document, "ic"), topology,
-                Items(document, "layouts").Select(layout => BindViewLayout(ExpandLayout(layout, documents, document), definitions, document, documents))
+                Items(document, "layouts").Select(layout => BindViewLayout(ExpandLayout(layout, documents, document, definitions), definitions, document))
                     .ToImmutableDictionary(static layout => layout.Id, StringComparer.Ordinal),
                 IcRuleBinder.Bindings(document))
             {
@@ -216,7 +217,8 @@ internal static partial class IcFileTreeLoader
             };
     }
 
-    private static YamlMapping ExpandLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> documents, YamlNode document)
+    private static YamlMapping ExpandLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> documents, YamlNode document,
+        ImmutableDictionary<string, YamlMapping> definitions)
     {
         Dictionary<string, ImmutableArray<YamlNode>.Builder> groups = new(StringComparer.Ordinal);
         string[] names = ["regions", "fields", "inputs", "integrity", "checks", "extents"];
@@ -262,7 +264,7 @@ internal static partial class IcFileTreeLoader
             entries.Add(new YamlEntry(new YamlScalar(YamlScalarKind.String, group, node.Mark), new YamlSequence(values.ToImmutable(), node.Mark)));
         }
 
-        return ExpandVersionInfo(new YamlMapping(entries.ToImmutable(), node.Mark), document, documents);
+        return ExpandVersionInfo(new YamlMapping(entries.ToImmutable(), node.Mark), document, definitions);
     }
 
     private static IcLayout BindLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> definitions)

@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using NvtFwCombiner.Contracts.Reports;
 
@@ -6,8 +5,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
-    private const int MaximumRenderedHexPreviewBytes = 64;
-
     private static ReportDifferencesRead ParseOutputDifferences(
         JsonElement root,
         string reportJson,
@@ -184,22 +181,6 @@ internal sealed partial class ReportReviewViewModel
 
     private static ReportDifferenceDetailRead ReadDifferenceDetail(JsonElement difference)
     {
-        string beforeFullHex = GetString(difference, "BeforeHex");
-        string afterFullHex = GetString(difference, "AfterHex");
-        string beforePreviewHex = GetString(difference, "BeforeHexPreview");
-        string afterPreviewHex = GetString(difference, "AfterHexPreview");
-        // Legacy reports recorded the whole bytes instead of a preview; read them as a complete preview.
-        bool hasFullHex = !string.IsNullOrWhiteSpace(beforeFullHex) || !string.IsNullOrWhiteSpace(afterFullHex);
-        bool useBeforeFullHex = string.IsNullOrWhiteSpace(beforePreviewHex) && !string.IsNullOrWhiteSpace(beforeFullHex);
-        bool useAfterFullHex = string.IsNullOrWhiteSpace(afterPreviewHex) && !string.IsNullOrWhiteSpace(afterFullHex);
-        bool usesContractHexPreview = !string.IsNullOrWhiteSpace(beforePreviewHex) ||
-            !string.IsNullOrWhiteSpace(afterPreviewHex);
-        string beforeHex = useBeforeFullHex ? beforeFullHex : beforePreviewHex;
-        string afterHex = useAfterFullHex ? afterFullHex : afterPreviewHex;
-        bool isHexComplete = GetBool(difference, "IsHexPreviewComplete") ||
-            (hasFullHex &&
-             (string.IsNullOrWhiteSpace(beforeHex) || useBeforeFullHex) &&
-             (string.IsNullOrWhiteSpace(afterHex) || useAfterFullHex));
         return new(
             GetString(difference, "DifferenceId"),
             GetSemanticString(difference, "SubjectLabel"),
@@ -211,10 +192,6 @@ internal sealed partial class ReportReviewViewModel
             GetRangeOrNull(difference, "Range") ?? string.Empty,
             GetString(difference, "BeforeSha256"),
             GetString(difference, "AfterSha256"),
-            beforeHex,
-            afterHex,
-            isHexComplete,
-            usesContractHexPreview ? GetLong(difference, "HexPreviewByteCount") : 0,
             Replay: null);
     }
 
@@ -225,21 +202,6 @@ internal sealed partial class ReportReviewViewModel
     {
         var text = ShellTextResources.For(language);
         bool accepted = item.Range.IsAccepted;
-        bool hasHex = !string.IsNullOrWhiteSpace(difference.BeforeHex) ||
-            !string.IsNullOrWhiteSpace(difference.AfterHex);
-        int displayLimit = !difference.IsHexComplete && difference.HexPreviewByteCount > 0
-            ? (int)Math.Min(difference.HexPreviewByteCount, MaximumRenderedHexPreviewBytes)
-            : MaximumRenderedHexPreviewBytes;
-        FormattedHexPreview beforePreview = FormatBytePreview(difference.BeforeHex, displayLimit);
-        FormattedHexPreview afterPreview = FormatBytePreview(difference.AfterHex, displayLimit);
-        bool isHexComplete = difference.IsHexComplete &&
-            beforePreview.IsComplete &&
-            afterPreview.IsComplete;
-        long displayedByteCount = isHexComplete
-            ? Math.Max(beforePreview.ByteCount, afterPreview.ByteCount)
-            : difference.HexPreviewByteCount > 0
-                ? Math.Min(difference.HexPreviewByteCount, MaximumRenderedHexPreviewBytes)
-                : Math.Max(beforePreview.ByteCount, afterPreview.ByteCount);
         string reason = !string.IsNullOrWhiteSpace(difference.SemanticExplanation)
             ? difference.SemanticExplanation
             : FormatDifferenceReason(item.Classification, difference.Explanation, item.SectionLabel, language,
@@ -266,15 +228,7 @@ internal sealed partial class ReportReviewViewModel
             range: difference.Range,
             changedSummary: FormatChangedBytes(item.Range.ChangedByteCount, language),
             reason: reason,
-            sectionLabel: item.SectionLabel,
-            beforeLabel: hasHex
-                ? FormatByteValueLabel(isBefore: true, isComplete: isHexComplete, displayedByteCount, language)
-                : text.Get("ReportDifferenceBeforeHash"),
-            beforeValue: hasHex ? beforePreview.Value : Shorten(difference.BeforeSha256, 16),
-            afterLabel: hasHex
-                ? FormatByteValueLabel(isBefore: false, isComplete: isHexComplete, displayedByteCount, language)
-                : text.Get("ReportDifferenceAfterHash"),
-            afterValue: hasHex ? afterPreview.Value : Shorten(difference.AfterSha256, 16));
+            sectionLabel: item.SectionLabel);
     }
 
     private static string FormatDifferenceClassification(string classification, ShellLanguage language)
@@ -287,28 +241,6 @@ internal sealed partial class ReportReviewViewModel
             OutputDifferenceClassifications.Unexpected => text.Get("ReportDifferenceUnexpected"),
             _ => classification,
         };
-    }
-
-    private static string FormatByteValueLabel(
-        bool isBefore,
-        bool isComplete,
-        long previewByteCount,
-        ShellLanguage language)
-    {
-        var text = ShellTextResources.For(language);
-        if (isComplete)
-        {
-            return isBefore
-                ? text.Get("ReportDifferenceBeforeBytes")
-                : text.Get("ReportDifferenceAfterBytes");
-        }
-
-        string count = previewByteCount > 0
-            ? previewByteCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            : "?";
-        return isBefore
-            ? text.Format("ReportDifferenceBeforePreview", count)
-            : text.Format("ReportDifferenceAfterPreview", count);
     }
 
     private static bool TryGetHexDiffRange(
@@ -409,57 +341,6 @@ internal sealed partial class ReportReviewViewModel
         return facts;
     }
 
-    private static FormattedHexPreview FormatBytePreview(string hex, int maximumBytes)
-    {
-        if (string.IsNullOrWhiteSpace(hex))
-        {
-            return new FormattedHexPreview(string.Empty, 0, IsComplete: true);
-        }
-
-        var builder = new StringBuilder(Math.Min(hex.Length, checked(maximumBytes * 3)));
-        char? highNibble = null;
-        int byteCount = 0;
-        foreach (char value in hex)
-        {
-            if (char.IsWhiteSpace(value))
-            {
-                continue;
-            }
-
-            if (highNibble is null)
-            {
-                highNibble = char.ToUpperInvariant(value);
-                continue;
-            }
-
-            if (byteCount >= maximumBytes)
-            {
-                return new FormattedHexPreview(builder.ToString(), byteCount, IsComplete: false);
-            }
-
-            if (builder.Length > 0)
-            {
-                _ = builder.Append(' ');
-            }
-
-            _ = builder.Append(highNibble.Value).Append(char.ToUpperInvariant(value));
-            highNibble = null;
-            byteCount++;
-        }
-
-        if (highNibble is not null)
-        {
-            if (builder.Length > 0)
-            {
-                _ = builder.Append(' ');
-            }
-
-            _ = builder.Append(highNibble.Value);
-        }
-
-        return new FormattedHexPreview(builder.ToString(), byteCount, IsComplete: true);
-    }
-
     internal sealed class OutputDifferenceProjection(
         MemoizedIndexedReadOnlyList<ReportLineViewModel> rows,
         IReadOnlyList<ReportDifferenceGroupViewModel> groups,
@@ -530,6 +411,4 @@ internal sealed partial class ReportReviewViewModel
 
     private readonly record struct OutputDifferenceProjectionItem(
         string Classification, string SectionLabel, ReportHexDiffRangeDescriptor Range);
-
-    private readonly record struct FormattedHexPreview(string Value, int ByteCount, bool IsComplete);
 }

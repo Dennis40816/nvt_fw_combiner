@@ -113,11 +113,6 @@ class CountFamily(VariantFamily):
         }
         return Layout(_fill(template, **values), ic, function, fw=fw, ic_count=count)
 
-    def _profile(self, function: str, ic: str, shape: str = "", fw: str = "") -> str:
-        name = super()._profile(function, ic, shape, fw)
-        alias = function == "standard-merge" and self.target.chips[ic].alias_of
-        return name + self.compat["alias-suffix"] if alias else name
-
     def _derive_ids(self) -> None:
         labels, counts = self.compat["fw-labels"], self.target.counts
         self.target.variants = {labels[s]: {"from": self.target.needs_version} for s in counts}

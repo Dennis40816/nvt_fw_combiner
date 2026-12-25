@@ -199,7 +199,7 @@ public sealed partial class GeneralWorkflowTests
                 var publicationThreads = new List<int>();
                 first.PropertyChanged += (_, args) =>
                 {
-                    if (args.PropertyName == nameof(GeneralMappingRowViewModel.AcceptedFileStamp) &&
+                    if (args.PropertyName == nameof(GeneralMergeMappingViewModel.AcceptedFileStamp) &&
                         first.AcceptedFileStamp is not null)
                     {
                         publicationThreads.Add(Environment.CurrentManagedThreadId);

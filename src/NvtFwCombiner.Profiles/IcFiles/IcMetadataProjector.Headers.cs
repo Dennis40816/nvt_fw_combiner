@@ -40,37 +40,15 @@ internal static partial class IcMetadataProjector
         Reader source = new(node);
         string id = source.String("id");
         string span = source.String("span");
-        TpFlashHeaderFieldSubject subject = source.String("subject") switch
-        {
-            "header" => TpFlashHeaderFieldSubject.Header,
-            "ilm" => TpFlashHeaderFieldSubject.Ilm,
-            "dlm" => TpFlashHeaderFieldSubject.Dlm,
-            "data" => TpFlashHeaderFieldSubject.Data,
-            "dlm-difference" => TpFlashHeaderFieldSubject.DlmDifference,
-            "firmware-config" => TpFlashHeaderFieldSubject.FirmwareConfig,
-            "ctrlram" => TpFlashHeaderFieldSubject.CtrlRam,
-            "mp-ctrlram" => TpFlashHeaderFieldSubject.MpCtrlRam,
-            _ => throw Error(node, IcFileErrorCode.InvalidField, "subject"),
-        };
-        TpFlashHeaderFieldRole role = source.String("role") switch
-        {
-            "integrity-value" => TpFlashHeaderFieldRole.IntegrityValue,
-            "destination-address" => TpFlashHeaderFieldRole.DestinationAddress,
-            "size" => TpFlashHeaderFieldRole.Size,
-            "tp-bin-start-address" => TpFlashHeaderFieldRole.TpBinStartAddress,
-            "option" => TpFlashHeaderFieldRole.Option,
-            _ => throw Error(node, IcFileErrorCode.InvalidField, "role"),
-        };
+        TpFlashHeaderFieldSubject subject = TpFlashHeaderVocabulary.Subject(source.String("subject")) ??
+            throw Error(node, IcFileErrorCode.InvalidField, "subject");
+        TpFlashHeaderFieldRole role = TpFlashHeaderVocabulary.Role(source.String("role")) ??
+            throw Error(node, IcFileErrorCode.InvalidField, "role");
         string? space = source.OptionalString("space");
         string? basis = source.OptionalString("basis");
         FirmwareTpFlashHeaderStoredAddressSemantics? address = space is null && basis is null ? null :
             new FirmwareTpFlashHeaderStoredAddressSemantics(space ?? throw Error(node, IcFileErrorCode.MissingField, "space"),
-                basis switch
-                {
-                    "absolute" => TpFlashHeaderStoredAddressBasis.Absolute,
-                    "tp-bin-offset" => TpFlashHeaderStoredAddressBasis.TpBinOffset,
-                    _ => throw Error(node, IcFileErrorCode.InvalidField, "basis"),
-                });
+                TpFlashHeaderVocabulary.StoredAddressBasis(basis) ?? throw Error(node, IcFileErrorCode.InvalidField, "basis"));
         // Membership is an explicit index fact, not an index inferred from an id.
         FirmwareMetadataFieldSeriesMember? member = series.SelectMany(static item => item.Members)
             .FirstOrDefault(candidate => candidate.FieldId == id);

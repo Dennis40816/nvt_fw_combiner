@@ -22,18 +22,6 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         };
     }
 
-    /// <summary>Representative command-family cases used to compare pre-paste and pure Combiner pasteback.</summary>
-    public static TheoryData<string, string, string, IcNumberInputMode, string> PureCombinerPastebackEquivalenceCases()
-    {
-        return new TheoryData<string, string, string, IcNumberInputMode, string>
-        {
-            { "NT51923", "51923", "nt51923-gen-flash", IcNumberInputMode.CascadeSelector, "cascade" },
-            { "NT51926", "51926", "nt51926-gen-flash", IcNumberInputMode.SingleSelector, "single" },
-            { "NT51927", "51927", "nt51927-gen-flash", IcNumberInputMode.SingleSelector, "single" },
-            { "NT51950", "51950", "51950-dp-256k", IcNumberInputMode.SingleSelector, "single" },
-        };
-    }
-
     private static long[] Nt51923RangeValues()
     {
         return

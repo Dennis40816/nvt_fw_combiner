@@ -19,13 +19,15 @@ from scripts.ic_files import GROUP_REFS, YamlDocument, expand_sources
 REPOSITORY = Path(__file__).resolve().parents[2]
 IC_FILES = REPOSITORY / "profiles/ic-files"
 TOOLS = "tools/legacy-combiner.yaml"
-# Nothing reads the order of these lists, so only their members are compared: the loader keys
-# layouts, regions, fields, inputs, integrity, aliases, rules, plans, contract parts and the
-# ranges a tool may read or write by id, and IcCatalogProjector sorts the routes. Every other
-# list has to keep today's order.
+# Only the members of these lists are compared. The loader keys layouts, their regions and inputs,
+# aliases, rules, plans, access rows, views and the ranges a tool may read or write by id, and
+# IcCatalogProjector sorts the routes. It keeps a layout's fields and integrity as arrays, but no
+# reader of them was found whose output depends on that order. Every other list has to keep
+# today's order. A contract's inputs, bindings and groups are among them: IcContractProjector
+# makes the input fields a user sees in the order of contract.Inputs.
 ANY_ORDER_IN_A_LAYOUT = ("regions", "fields", "inputs", "integrity", "metadata-membership")
 ANY_ORDER_IN_A_RUN = ("may-read", "may-write")
-ANY_ORDER_IN_A_CONTRACT = ("inputs", "bindings", "groups", "access", "views")
+ANY_ORDER_IN_A_CONTRACT = ("access", "views")
 
 
 class Proof(NamedTuple):

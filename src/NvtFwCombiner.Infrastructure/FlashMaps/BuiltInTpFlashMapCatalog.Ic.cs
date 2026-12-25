@@ -39,7 +39,7 @@ internal static partial class BuiltInTpFlashMapCatalog
         {
             LegacyCombinerPostbuildProfile[] candidates = [.. postbuild.Where(profile => profile.IcId == map.IcId)
                 .OrderBy(static profile => profile.EffectiveCommonFwVersion)];
-            if (CommonFwVersionIntervalSelector.Select(candidates, static profile => profile.EffectiveCommonFwVersion.CanonicalVersion,
+            if (CommonFwVersionIntervalSelector.Select(candidates, static profile => profile.EffectiveCommonFwVersion,
                 map.EffectiveVersion, out int index) != CommonFwVersionIntervalSelector.SelectionResult.Selected)
             {
                 return new IcFileResult<Catalog>.Failure(new IcFileError(IcFileErrorCode.DanglingReference, map.Mark, map.IcId));
@@ -69,10 +69,9 @@ internal static partial class BuiltInTpFlashMapCatalog
                 return new IcFileResult<Catalog>.Failure(new IcFileError(IcFileErrorCode.DuplicateId, map.Mark, map.IcId));
             }
 
-            CommonFirmwareVersion version = map.EffectiveVersion;
             profiles.Add(new TpFlashMapProfile(map.IcId, map.OverviewSource, map.FirmwareConfigPrimaryStart,
                 map.TpPrefixLength, map.FullFlashCapacities, map.BaseShapeEvidence, regions, map.Evidence,
-                new LegacyCombinerCommonFwVersion(version.Major, version.Minor, version.Additional), map.UseDeclaredRegionRanges));
+                map.EffectiveVersion, map.UseDeclaredRegionRanges));
         }
         return new IcFileResult<Catalog>.Success(new Catalog(profiles));
     }

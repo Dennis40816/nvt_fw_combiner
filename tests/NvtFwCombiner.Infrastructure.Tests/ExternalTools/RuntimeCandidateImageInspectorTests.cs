@@ -19,10 +19,9 @@ public sealed class RuntimeCandidateImageInspectorTests
         byte[] bytes = CreateNativeImage(machine, magic, dll);
         ImmutableArray<byte> snapshot = [.. bytes];
 
-        RuntimeCandidateImageInspection result = RuntimeCandidateImageInspector.Inspect(snapshot);
+        RuntimeCandidateImageFacts? result = RuntimeCandidateImageInspector.Inspect(snapshot);
 
-        Assert.False(result.IsMalformed);
-        Assert.Equal(new RuntimeCandidateImageFacts(machine, dll, false, magic), result.Facts);
+        Assert.Equal(new RuntimeCandidateImageFacts(machine, dll, false, magic), result);
         Assert.Equal(bytes, snapshot.ToArray());
     }
 
@@ -33,11 +32,11 @@ public sealed class RuntimeCandidateImageInspectorTests
         byte[] bytes = await File.ReadAllBytesAsync(typeof(RuntimeCandidateImageInspector).Assembly.Location,
             TestContext.Current.CancellationToken);
 
-        RuntimeCandidateImageInspection result = RuntimeCandidateImageInspector.Inspect([.. bytes]);
+        RuntimeCandidateImageFacts? result = RuntimeCandidateImageInspector.Inspect([.. bytes]);
 
-        Assert.False(result.IsMalformed);
-        Assert.True(result.Facts!.HasClrHeader);
-        Assert.True(result.Facts.IsDll);
+        Assert.NotNull(result);
+        Assert.True(result.HasClrHeader);
+        Assert.True(result.IsDll);
     }
 
     /// <summary>Truncated input yields a stable malformed observation rather than leaking parser errors.</summary>
@@ -50,19 +49,17 @@ public sealed class RuntimeCandidateImageInspectorTests
     public void TruncatedHeadersAreMalformed(int length)
     {
         byte[] bytes = CreateNativeImage(Machine.Amd64, PEMagic.PE32Plus, true);
-        RuntimeCandidateImageInspection result = RuntimeCandidateImageInspector.Inspect([.. bytes.Take(length)]);
-        Assert.True(result.IsMalformed);
-        Assert.Null(result.Facts);
+        Assert.Null(RuntimeCandidateImageInspector.Inspect([.. bytes.Take(length)]));
     }
 
     /// <summary>Default arrays and bad image signatures remain malformed without source mutation.</summary>
     [Fact]
     public void DefaultAndBadSignatureAreMalformed()
     {
-        Assert.True(RuntimeCandidateImageInspector.Inspect(default).IsMalformed);
+        Assert.Null(RuntimeCandidateImageInspector.Inspect(default(ImmutableArray<byte>)));
         byte[] bytes = CreateNativeImage(Machine.Amd64, PEMagic.PE32Plus, true);
         bytes[0x80] = 0;
-        Assert.True(RuntimeCandidateImageInspector.Inspect([.. bytes]).IsMalformed);
+        Assert.Null(RuntimeCandidateImageInspector.Inspect([.. bytes]));
     }
 
     private static byte[] CreateNativeImage(Machine machine, PEMagic magic, bool dll)

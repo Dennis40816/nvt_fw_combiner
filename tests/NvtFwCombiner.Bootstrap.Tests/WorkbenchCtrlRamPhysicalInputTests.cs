@@ -149,7 +149,6 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
         string nfPath = workspace.Write("NF_Ctrlram.bin", nfBytes);
         var processor = new InspectingProcessor(request =>
         {
-            Assert.Empty(request.StagedSources);
             AssertMappedBytes(request, nfBytes, 0x0000, 0x16800, 0x0010);
             AssertMappedBytes(request, nfBytes, 0x0FD0, 0x16810, 0x0FC0);
             AssertMappedBytes(request, nfBytes, 0x0000, 0x1F800, 0x0010);

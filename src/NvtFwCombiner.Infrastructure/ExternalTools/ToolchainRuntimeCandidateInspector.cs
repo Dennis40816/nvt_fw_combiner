@@ -44,7 +44,7 @@ internal sealed class ToolchainRuntimeCandidateInspector(
             byte[] runtime = await files.ReadAsync(fullPath, MaximumRuntimeBytes,
                 ILocalFileStore.ReadSnapshotBytesAsync, cancellationToken).ConfigureAwait(false);
             string sha256 = Convert.ToHexStringLower(SHA256.HashData(runtime));
-            RuntimeCandidateImageFacts? facts = RuntimeCandidateImageInspector.Inspect(ImmutableArray.Create(runtime)).Facts;
+            RuntimeCandidateImageFacts? facts = RuntimeCandidateImageInspector.Inspect(ImmutableArray.Create(runtime));
             if (facts is null) { return Rejected("runtime.image.malformed", "The selected runtime is not a valid PE image."); }
 
             IReadOnlyList<ResolvedRuntimeTool> tools = await ExternalProcessorEnvironmentLoader.DiscoverRuntimeToolsAsync(cancellationToken).ConfigureAwait(false);

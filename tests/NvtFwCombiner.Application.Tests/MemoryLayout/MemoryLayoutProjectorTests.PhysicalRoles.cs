@@ -207,8 +207,7 @@ public sealed partial class MemoryLayoutProjectorTests
             _ => throw new ArgumentOutOfRangeException(nameof(defect)),
         };
         _ = Assert.ThrowsAny<ArgumentException>(() => new CtrlRamInputDescriptionFacts("NF.bin",
-            [new("NF", ReplaceRegionGroup.Master, 32, 0x100, "NF")], false, "NF",
-            defect == "duplicate", defect == "duplicate" ? 2 : 1, targets));
+            [new("NF", ReplaceRegionGroup.Master, 32, 0x100, "NF")], false, "NF", targets));
     }
 
     /// <summary>Empty and duplicate target-region authority fails closed before projection publication.</summary>

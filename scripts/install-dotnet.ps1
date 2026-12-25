@@ -75,7 +75,9 @@ if (-not $Force -and (Test-RequiredSdk -Executable $repositoryDotnetExe)) {
     try {
         $installer = Join-Path $tempRoot 'dotnet-install.ps1'
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -UseBasicParsing $InstallerUri -OutFile $installer
+        # The download host sometimes answers 503. Windows PowerShell 5.1 has no retry parameters.
+        $retry = if ($PSVersionTable.PSVersion.Major -ge 6) { @{ MaximumRetryCount = 8; RetryIntervalSec = 15 } } else { @{} }
+        Invoke-WebRequest -UseBasicParsing $InstallerUri -OutFile $installer @retry
         $installerArgs = @{
             Version = $sdkVersion
             InstallDir = $InstallDir

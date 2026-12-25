@@ -47,11 +47,13 @@ public sealed class ManagedDistributionLauncherRecoverySession
 
     internal ManagedDistributionLauncherRecoverySession(
         string managedRoot,
+        Nvt.Core.Launcher.Activation.IVersionManagerStateReader stateReader,
         Recovery.ManagedInstallationRecoveryExperience diagnosis,
         Recovery.ManagedSetupRecoveryExecutionCoordinator execution,
         Func<CancellationToken, ValueTask<ManagedDistributionLauncherHostResult>> rerunEntry)
         : this(
             managedRoot,
+            stateReader,
             diagnosis.DiagnoseAsync,
             execution.ExecuteAsync,
             rerunEntry)
@@ -60,6 +62,7 @@ public sealed class ManagedDistributionLauncherRecoverySession
 
     internal ManagedDistributionLauncherRecoverySession(
         string managedRoot,
+        Nvt.Core.Launcher.Activation.IVersionManagerStateReader stateReader,
         Func<string, CancellationToken, ValueTask<Recovery.ManagedSetupRecoveryDiagnosis>> diagnose,
         Func<
             Recovery.ManagedSetupRecoveryPlan,
@@ -75,6 +78,7 @@ public sealed class ManagedDistributionLauncherRecoverySession
             throw new ArgumentException("Recovery root must be absolute.", nameof(managedRoot));
         }
         ManagedRoot = managedRoot;
+        StateReader = stateReader ?? throw new ArgumentNullException(nameof(stateReader));
         _diagnose = diagnose ?? throw new ArgumentNullException(nameof(diagnose));
         _execute = execute ?? throw new ArgumentNullException(nameof(execute));
         _rerunEntry = rerunEntry ?? throw new ArgumentNullException(nameof(rerunEntry));
@@ -82,6 +86,9 @@ public sealed class ManagedDistributionLauncherRecoverySession
 
     /// <summary>Gets the exact root carried by the typed RecoveryRequired entry.</summary>
     public string ManagedRoot { get; }
+
+    /// <summary>Gets the canonical read-only state source for recovery guidance.</summary>
+    public Nvt.Core.Launcher.Activation.IVersionManagerStateReader StateReader { get; }
 
     /// <summary>Runs the sole read-only Application recovery diagnosis.</summary>
     public ValueTask<Recovery.ManagedSetupRecoveryDiagnosis> DiagnoseAsync(
@@ -146,6 +153,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
     {
         ManagedRoot = managedRoot;
         StatePath = statePath;
+        StateStore = stateStore;
         VersionManagement = versionManagement;
         EntryCoordinator = new(
             managedRoot,
@@ -174,6 +182,8 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
     public string StatePath { get; }
 
     private VersionManagementExperience VersionManagement { get; }
+
+    private JsonVersionManagerStateStore StateStore { get; }
 
     private ManagedLauncherEntryCoordinator EntryCoordinator { get; }
 
@@ -231,11 +241,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             () => openEmbeddedResource(BootstrapResourceName));
         var runningLauncherVersion = ManagedAppVersion.Parse(launcherVersion);
 
-        IUpdateSourceRegistry[] registries =
-        [.. registryPaths.Select(UpdateSourceRegistryAdapterFactory.Create)];
-        IUpdateSourceRegistry? registry = registries.Length == 0
-            ? null
-            : new ReplicatedUpdateSourceRegistry(registries);
+        IUpdateSourceRegistry? registry = CompositionHostServices.CreateUpdateSourceRegistry(registryPaths);
         var repository = new FileSystemManagedVersionRepository();
         VersionManagementExperience versionManagement = CoreExperienceDependencies.CreateExperience(
             runningLauncherVersion,
@@ -299,6 +305,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
                 }
                     ? new(
                         entry.ManagedRoot,
+                        StateStore,
                         RecoveryExperience,
                         RecoveryExecution,
                         token => RunAsync(token))

@@ -1,8 +1,8 @@
 # Third-Party Notices
 
-## NVT Core 0.9.17
+## NVT Core 0.9.18
 
-The desktop application includes `Nvt.Core` and `Nvt.Core.Avalonia` 0.9.17.
+The desktop application includes `Nvt.Core` and `Nvt.Core.Avalonia` 0.9.18.
 Both downloaded packages declare the same file-based `Nvt.Core component license`.
 Part 1 reserves all rights except permission to integrate the covered files into
 NVT FW Combiner, Freeform Helper and NVT FW UTIL, deliver them in those tools'

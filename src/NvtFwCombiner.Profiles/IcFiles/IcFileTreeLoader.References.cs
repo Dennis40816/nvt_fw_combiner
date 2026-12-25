@@ -10,7 +10,7 @@ internal static partial class IcFileTreeLoader
 {
     private static void CheckLinks(
         IcFacts ic, YamlMapping document, ImmutableDictionary<string, YamlMapping> documents,
-        ImmutableDictionary<string, IcRule> rules, ImmutableDictionary<string, IcInvocation> invocations)
+        ImmutableDictionary<string, YamlMapping> definitions, ImmutableDictionary<string, IcRule> rules, ImmutableDictionary<string, IcInvocation> invocations)
     {
         ImmutableDictionary<string, YamlNode> layouts = Index(Items(document, "layouts"));
         foreach (IcLayout layout in ic.Layouts.Values)
@@ -36,7 +36,7 @@ internal static partial class IcFileTreeLoader
                 _ = IcRuleBinder.IntegrityLayout(layout, link, binding.IcRefs.All(rule.IcRefs.Contains) ? rule : null, ic, invocations);
                 IcRulePlan plan = rule.Plans[link.PlanId];
                 IcNaming naming = Find(rule.Naming, link.NamingId, bindingNode);
-                YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents, document);
+                YamlNode rawLayout = ExpandLayout(Find(layouts, link.LayoutId, bindingNode), documents, document, definitions);
                 CheckPlanLinks(ic, layout, plan, bindingNode, invocations);
                 IcSourceContracts.ValidatePlan(layout, plan);
                 ImmutableDictionary<string, YamlNode> fields = layout.Fields.ToImmutableDictionary(

@@ -231,13 +231,13 @@ public sealed class ApprovedInputMessageTests
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var facts = new CtrlRamInputDescriptionFacts("NF_Ctrlram.bin",
-            [new("NF", ReplaceRegionGroup.Master, 512, 0x1000, "NF")], true, "NF", false, 1,
+            [new("NF", ReplaceRegionGroup.Master, 512, 0x1000, "NF")], true, "NF",
             [new("nf", ReplaceRegionGroup.Master, 0x1000, 512)]);
         ShellTextResources text = ShellTextResources.For(language);
 
         Assert.Equal(expected, text.GetCtrlRamGuidanceNote(facts));
         var ordinary = new CtrlRamInputDescriptionFacts(facts.SourceFileName, facts.Sections, false,
-            facts.TitleStem, facts.IsShared, facts.TargetRegionCount, facts.InputGuidanceTargets);
+            facts.TitleStem, facts.InputGuidanceTargets);
         Assert.Empty(text.GetCtrlRamGuidanceNote(ordinary));
         Assert.Contains("NF_Ctrlram.bin", text.FormatCtrlRamTechnicalDescription(facts), StringComparison.Ordinal);
         Assert.Contains("0x1000", text.FormatCtrlRamTechnicalDescription(facts), StringComparison.Ordinal);

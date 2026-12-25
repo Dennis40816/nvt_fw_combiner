@@ -164,27 +164,10 @@ internal static partial class FirmwareFamilyResolutionNormalizer
             FirmwareTpFlashHeaderFieldSemanticsDocument document,
             string path)
     {
-        TpFlashHeaderFieldSubject subject = document.Subject switch
-        {
-            "header" => TpFlashHeaderFieldSubject.Header,
-            "ilm" => TpFlashHeaderFieldSubject.Ilm,
-            "dlm" => TpFlashHeaderFieldSubject.Dlm,
-            "data" => TpFlashHeaderFieldSubject.Data,
-            "dlm-difference" => TpFlashHeaderFieldSubject.DlmDifference,
-            "firmware-config" => TpFlashHeaderFieldSubject.FirmwareConfig,
-            "ctrlram" => TpFlashHeaderFieldSubject.CtrlRam,
-            "mp-ctrlram" => TpFlashHeaderFieldSubject.MpCtrlRam,
-            _ => throw Error($"{path}.subject", "Unknown TP Header field subject."),
-        };
-        TpFlashHeaderFieldRole role = document.Role switch
-        {
-            "integrity-value" => TpFlashHeaderFieldRole.IntegrityValue,
-            "destination-address" => TpFlashHeaderFieldRole.DestinationAddress,
-            "size" => TpFlashHeaderFieldRole.Size,
-            "tp-bin-start-address" => TpFlashHeaderFieldRole.TpBinStartAddress,
-            "option" => TpFlashHeaderFieldRole.Option,
-            _ => throw Error($"{path}.role", "Unknown TP Header field role."),
-        };
+        TpFlashHeaderFieldSubject subject = TpFlashHeaderVocabulary.Subject(document.Subject) ??
+            throw Error($"{path}.subject", "Unknown TP Header field subject.");
+        TpFlashHeaderFieldRole role = TpFlashHeaderVocabulary.Role(document.Role) ??
+            throw Error($"{path}.role", "Unknown TP Header field role.");
         int? logicalIndex = document.LogicalIndex is { } sourceIndex
             ? ReadInt32(sourceIndex, $"{path}.logicalIndex")
             : null;
@@ -209,14 +192,8 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         FirmwareTpFlashHeaderStoredAddressDocument document,
         string path)
     {
-        TpFlashHeaderStoredAddressBasis basis = document.Basis switch
-        {
-            "absolute" => TpFlashHeaderStoredAddressBasis.Absolute,
-            "tp-bin-offset" => TpFlashHeaderStoredAddressBasis.TpBinOffset,
-            _ => throw Error(
-                $"{path}.basis",
-                "Unknown TP Header stored-address basis."),
-        };
+        TpFlashHeaderStoredAddressBasis basis = TpFlashHeaderVocabulary.StoredAddressBasis(document.Basis) ??
+            throw Error($"{path}.basis", "Unknown TP Header stored-address basis.");
         return TranslateInvariant(
             path,
             () => new FirmwareTpFlashHeaderStoredAddressSemantics(
