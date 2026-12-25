@@ -3689,9 +3689,6 @@ Reopen Settings and run self-test again.</value>
   <data name="SkipPreloadLabel" xml:space="preserve">
     <value>Skip</value>
   </data>
-  <data name="SourceBinLabel" xml:space="preserve">
-    <value>Source BIN</value>
-  </data>
   <data name="SourceCardAddSource" xml:space="preserve">
     <value>+ Add source</value>
   </data>

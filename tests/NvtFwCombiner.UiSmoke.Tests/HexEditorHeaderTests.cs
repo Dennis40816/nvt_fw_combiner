@@ -36,7 +36,6 @@ public sealed class HexEditorHeaderTests
         TextBlock detail = Assert.Single(labels, t => t.Text == editor.Text.HexEditorDetail);
         TextBlock empty = Assert.Single(labels, t => t.Text == editor.Text.NoBinSelectedLabel);
         Assert.Contains(labels, t => t.Text == editor.Text.UtilToolsLabel);
-        Assert.Contains(labels, t => t.Text == editor.Text.SourceBinLabel);
         Button browse = Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
             b => b.IsEffectivelyVisible && Equals(b.Content, editor.Text.BrowseLabel));
         Assert.True(browse.IsEffectivelyEnabled);
