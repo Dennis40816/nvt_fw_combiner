@@ -10,7 +10,11 @@ cases that start a real probe child: `LocalFolderUpgradeLabSurvivesRelocationAnd
 Observed: all five cases failed together in CI runs `51199770075` and `51296368591`, both in the job
 `testdata / nvt-testdata mirror (core)`. The log gives only `IOException` and `UnauthorizedAccessException`, which
 match workspace deletion. Both runs also had hang or crash attachments, so the verifier refused a retry.
-Expected: a test deletes its workspace only after the probe child it started has exited.
+Earlier occurrence: the same five cases failed in run `46349007299`, in `dotnet / test (core)`, as recorded in
+[BUG-20260929-repository-lease-test-hang](BUG-20260929-repository-lease-test-hang.md). Four could not delete the
+application lifetime lock and one `NvtFwCombiner.exe`, which points to a child that still ran.
+Expected: a test deletes its workspace only after the probe child it started has exited, as the application process
+tests already do (`AnonymousPipeManagedApplicationProcessTests`, before this change).
 Evidence:
 
 - Local, 30 rounds of the class on 4 CPUs beside other test assemblies: 1 round failed. The `exit-candidate` case could
