@@ -11,32 +11,45 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
     private readonly ReportHexDiffSource _source;
     private readonly ShellTextResources _text;
     private readonly long _reportOutputSize;
+    private readonly string _reportSourceName;
     private OutputDifferenceReplaySegment? _replay;
 
-    private string? SnapshotMismatchDetail { get; }
+    private (string Visible, string Diagnostic)? SnapshotMismatchMessages { get; }
 
     internal static ReportHexDiffViewModel Create(
         CompositionRunInspectionSnapshot? snapshot, ReportHexDiffSource source,
-        string reportRunId, long reportOutputSize, string reportOutputSha256, ShellLanguage language)
+        string reportRunId, long reportOutputSize, string reportOutputSha256, ShellLanguage language,
+        string reportSourceName)
     {
         int size = reportOutputSize is > 0 and <= int.MaxValue && source.HasValidRanges ? (int)reportOutputSize : 0;
         // The snapshot holds the composition payload. An appended footer follows it and is not part of the comparison.
         bool verified = snapshot is not null && size > 0 && snapshot.OutputBytes.Length <= size &&
             snapshot.RunId == reportRunId && snapshot.OutputSha256.Equals(reportOutputSha256, StringComparison.OrdinalIgnoreCase);
+        (string Visible, string Diagnostic)? mismatchMessages = null;
+        if (snapshot is not null && !verified)
+        {
+            ShellTextResources text = ShellTextResources.For(language);
+            mismatchMessages = (
+                text.FormatInvariant("ReportHexDiffSessionMismatch", reportOutputSize, snapshot.OutputBytes.Length),
+                text.FormatInvariant("ReportHexDiffSessionMismatchDiagnostic", reportRunId, reportOutputSize,
+                    ReportReviewViewModel.Shorten(reportOutputSha256, 16), snapshot.RunId, snapshot.OutputBytes.Length,
+                    ReportReviewViewModel.Shorten(snapshot.OutputSha256, 16)));
+        }
+
         return new(verified ? snapshot : null, source, language, verified ? snapshot!.OutputBytes.Length : size,
-            reportOutputSize, snapshot is not null && !verified ? ShellTextResources.For(language).FormatInvariant(
-                "ReportHexDiffSessionMismatch", reportRunId, reportOutputSize, ReportReviewViewModel.Shorten(reportOutputSha256, 16),
-                snapshot.RunId, snapshot.OutputBytes.Length, ReportReviewViewModel.Shorten(snapshot.OutputSha256, 16)) : null);
+            reportOutputSize, reportSourceName, mismatchMessages);
     }
 
     private ReportHexDiffViewModel(CompositionRunInspectionSnapshot? verifiedSnapshot, ReportHexDiffSource source,
-        ShellLanguage language, int size, long reportOutputSize, string? snapshotMismatchDetail)
+        ShellLanguage language, int size, long reportOutputSize, string reportSourceName,
+        (string Visible, string Diagnostic)? mismatchMessages)
     {
         _verifiedSnapshot = verifiedSnapshot;
         _source = source;
         _text = ShellTextResources.For(language);
-        SnapshotMismatchDetail = snapshotMismatchDetail;
+        SnapshotMismatchMessages = mismatchMessages;
         _reportOutputSize = reportOutputSize;
+        _reportSourceName = reportSourceName;
         TotalByteCount = size;
         if (size > 0 && HasDifferenceWorkspace)
         {
@@ -76,12 +89,15 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
 
     public string AvailabilitySummary => HasNoViewportBytes ? AvailabilityTitle : AvailabilityDetail;
 
+    /// <summary>Original report and session identifiers retained for the mismatch tooltip.</summary>
+    public string AvailabilityDiagnostic => SnapshotMismatchMessages?.Diagnostic ?? string.Empty;
+
     public string AvailabilityDetail => _verifiedSnapshot switch
     {
         not null => _text.Format("ReportHexDiffVerified", OutputSpaceId, ReferenceSpaceId),
-        _ when IsReportedRangeMode && SnapshotMismatchDetail is not null => SnapshotMismatchDetail,
+        _ when IsReportedRangeMode && SnapshotMismatchMessages is { } mismatch => mismatch.Visible,
         _ when IsReportedRangeMode => _text.Get("ReportHexDiffCompleteRange"),
-        _ when TotalByteCount == 0 => _text.FormatInvariant("ReportHexDiffInvalidRange", _reportOutputSize),
+        _ when TotalByteCount == 0 => _text.FormatInvariant("ReportHexDiffInvalidRange", _reportOutputSize, _reportSourceName),
         _ => SelectedRange?.ReplayCoverage ?? _text.Get("ReportHexDiffSelectRange"),
     };
 

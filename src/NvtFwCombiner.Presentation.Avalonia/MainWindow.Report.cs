@@ -126,7 +126,7 @@ public sealed partial class MainWindow
         if (launchOptions.Issues.Count > 0)
         {
             terminalDiagnostic = string.Join(Environment.NewLine, launchOptions.Issues);
-            reports.LoadReportError(viewModel.Text.Get("ReportStartupArguments"), terminalDiagnostic);
+            reports.LoadReportError(viewModel.Text.Get("ReportStartupArguments"), terminalDiagnostic, "report-startup");
         }
 
         if (launchOptions.ReportPath is { } reportPath)
@@ -146,7 +146,7 @@ public sealed partial class MainWindow
             else
             {
                 terminalDiagnostic = UiLaunchOptions.MissingReportMessage;
-                reports.LoadReportError(viewModel.Text.Get("ReportStartupSource"), terminalDiagnostic);
+                reports.LoadReportError(viewModel.Text.Get("ReportStartupArguments"), terminalDiagnostic, "report-startup");
             }
         }
 

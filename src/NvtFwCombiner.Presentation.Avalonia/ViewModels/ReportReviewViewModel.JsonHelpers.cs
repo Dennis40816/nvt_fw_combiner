@@ -27,11 +27,16 @@ internal sealed partial class ReportReviewViewModel
         return AuthoringByteRangeCodec.FormatRange(start, end, length);
     }
 
-    private static string? GetStringOrNull(JsonElement element, string propertyName)
+    private static JsonElement? GetValueOrNull(JsonElement element, string propertyName)
     {
         return element.TryGetProperty(propertyName, out JsonElement value) && value.ValueKind != JsonValueKind.Null
-            ? value.ToString()
+            ? value
             : null;
+    }
+
+    private static string? GetStringOrNull(JsonElement element, string propertyName)
+    {
+        return GetValueOrNull(element, propertyName)?.ToString();
     }
 
     private static string GetString(JsonElement element, string propertyName)

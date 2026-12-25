@@ -152,10 +152,14 @@ public sealed partial class BuildOutcomeTests
                 "NT51926",
                 "single",
                 message,
-                new Dictionary<string, string>()));
+                new Dictionary<string, string> { ["tp-input"] = Path.Combine("inputs", "panel.bin") }));
 
         Assert.True(viewModel.Reports.IsReportModalOpen);
+        Assert.Equal("panel.bin" + Environment.NewLine + viewModel.Text.Get("ReportUnknownIssueHint"),
+            viewModel.Reports.LoadedReport.PrimaryIssue.Detail);
         Assert.EndsWith("No exact CtrlRAM route.", Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
+        Assert.Equal("Build did not finish\nAn error report is available.\nOpen Run reports to review the cause.", viewModel.Reports.ReportToastText);
+        Assert.Equal("No output generated", viewModel.Reports.LoadedReport.OutcomeDetail);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
     }
 
@@ -420,8 +424,9 @@ public sealed partial class BuildOutcomeTests
         viewModel.RevealFileCommand.Execute(@"C:\firmware\missing.bin");
 
         Assert.True(viewModel.Reports.HasReportToast);
-        Assert.Equal("File unavailable", viewModel.Reports.ShellToastTitle);
-        Assert.False(string.IsNullOrWhiteSpace(viewModel.Reports.ReportToastText));
+        Assert.Equal(viewModel.Text.FileRevealFailedTitle, viewModel.Reports.ShellToastTitle);
+        Assert.Equal(viewModel.Text.FormatFileRevealFailedDetail("missing.bin"), viewModel.Reports.ReportToastText);
+        Assert.DoesNotContain("firmware", viewModel.Reports.ReportToastText, StringComparison.Ordinal);
     }
 
     /// <summary>A successful rail reveal forwards the exact path and retains it for later use.</summary>

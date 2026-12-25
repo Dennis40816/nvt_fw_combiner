@@ -112,7 +112,7 @@ internal sealed partial class ShellTextResources
     // Display help for typed diagnostics only; this does not classify input bytes or severity.
     internal (string Title, string Detail)? GetInputIssueHelp(string code, string severity,
         InputDiagnosticEvidence? evidence = null, CompiledInputArtifactInspectionResult? inspection = null,
-        long? actualLength = null, IReadOnlyList<long>? expectedOuterLengths = null)
+        long? actualLength = null, IReadOnlyList<long>? expectedOuterLengths = null, string? rangeLabel = null)
     {
         (string Title, string Detail)? help = severity.ToLowerInvariant() switch
         {
@@ -121,9 +121,9 @@ internal sealed partial class ShellTextResources
                 "DP_NONSTANDARD_SIZE_WARNING" => DpSizeWarningText.Get(Language,
                     inspection?.ActualLength ?? actualLength ?? evidence?.ActualLength,
                     inspection?.ExpectedOuterLengths ?? expectedOuterLengths),
-                "DP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("DP", evidence),
-                "TP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("TP", evidence),
-                "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC", evidence),
+                "DP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("DP", evidence, rangeLabel),
+                "TP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("TP", evidence, rangeLabel),
+                "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC", evidence, rangeLabel),
                 _ => ExclusiveMergeWarningText.Find(Language, code),
             },
             "error" => code switch
@@ -173,7 +173,7 @@ internal sealed partial class ShellTextResources
             (evidence?.RequiredEndExclusive ?? inspection?.RequiredEndExclusive) is { } required && actual < required
             ? (InputTooShortStatus, FormatLengthFacts(actual, required, hex: false) +
                 (evidence?.SourceRange is { Length: > 0 } sourceRange
-                    ? " · " + FormatDiagnosticRange(evidence.AddressSpaceId, sourceRange)
+                    ? " · " + FormatDiagnosticRange(rangeLabel ?? evidence.AddressSpaceId, sourceRange)
                     : string.Empty) + Environment.NewLine + Get("InputIssueTooShortDetail"))
             : help;
     }
@@ -194,18 +194,22 @@ internal sealed partial class ShellTextResources
             : facts + Get("InputIssueAllowedPrefix") + string.Join(" / ", sizes[3..]);
     }
 
-    private string FormatDiagnosticRange(string addressSpaceId, ByteRange range)
+    private string FormatDiagnosticRange(string label, ByteRange range)
     {
-        return Get("InputIssueFirstFailingRange") +
-            FormattableString.Invariant($":\u00a0{addressSpaceId} [0x{range.Start:X}, 0x{range.EndExclusive:X}) ({range.Length:N0}\u00a0{Get("InputIssueBytesUnit")})");
+        return Get("InputIssueFirstFailingRange") + ":\u00a0" + (label.Length == 0 ? "" : label + " ") +
+            FormattableString.Invariant($"[0x{range.Start:X}, 0x{range.EndExclusive:X}) ({range.Length:N0}\u00a0{Get("InputIssueBytesUnit")})");
     }
 
-    private (string Title, string Detail) UniformInputHelp(string input, InputDiagnosticEvidence? evidence)
+    private (string Title, string Detail) UniformInputHelp(string input, InputDiagnosticEvidence? evidence, string? rangeLabel)
     {
-        return evidence?.RepeatedByte is { } value && evidence.SourceRange is { Length: > 0 } range
-            ? (Format("InputIssueUniformValue", input),
-                Format("InputIssueUniformValueFacts", value, FormatDiagnosticRange(evidence.AddressSpaceId, range)) +
+        if (evidence?.SourceRange is not { Length: > 0 } range)
+        {
+            return (Format("InputIssueRepeatedData", input), Get("InputIssueRepeatedDataDetail"));
+        }
+        string location = FormatDiagnosticRange(rangeLabel ?? evidence.AddressSpaceId, range);
+        return evidence.RepeatedByte is { } value
+            ? (Format("InputIssueUniformValue", input), Format("InputIssueUniformValueFacts", value, location) +
                 Environment.NewLine + Get("InputIssueUniformValueDetail"))
-            : (Format("InputIssueRepeatedData", input), Get("InputIssueRepeatedDataDetail"));
+            : (Format("InputIssueRepeatedData", input), location + Environment.NewLine + Get("InputIssueRepeatedDataDetail"));
     }
 }

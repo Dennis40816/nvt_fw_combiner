@@ -7,9 +7,9 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed class BuildResultViewModel : ObservableObject
 {
     private readonly IFileRevealService _fileRevealService;
-    private readonly Action _notifyFileRevealFailed;
+    private readonly Action<string?> _notifyFileRevealFailed;
 
-    internal BuildResultViewModel(IFileRevealService fileRevealService, Action notifyFileRevealFailed)
+    internal BuildResultViewModel(IFileRevealService fileRevealService, Action<string?> notifyFileRevealFailed)
     {
         ArgumentNullException.ThrowIfNull(fileRevealService);
         ArgumentNullException.ThrowIfNull(notifyFileRevealFailed);
@@ -60,7 +60,7 @@ internal sealed class BuildResultViewModel : ObservableObject
     {
         if (!_fileRevealService.TryRevealFile(filePath))
         {
-            _notifyFileRevealFailed();
+            _notifyFileRevealFailed(filePath);
         }
     }
 }

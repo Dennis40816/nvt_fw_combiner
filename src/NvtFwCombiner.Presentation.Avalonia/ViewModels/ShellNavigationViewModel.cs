@@ -7,7 +7,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed record ShellNavigationBindings(
     Func<ShellPage> SelectedPage, Func<ShellTextResources> Text, Func<ShellPage, bool> HasSelectedInputs,
     Action InvalidateFirmwareNumberMismatch, Action<ShellPage> ClearSelectedInputs,
-    Action<ShellPage> ApplySelectedPage, Func<ShellPage, string> PageLabel, Action BlockingSurfaceChanged);
+    Action<ShellPage> ApplySelectedPage, Func<ShellPage, string> PageLabel, Action BlockingSurfaceChanged,
+    Func<ShellPage?, string> ConfirmationFiles);
 
 internal sealed partial class ShellNavigationViewModel : ObservableObject
 {
@@ -35,9 +36,10 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     public string ConfirmationTitle => IsExitConfirmationOpen ? Text.ExitTitle :
         IsHexDiscardConfirmation ? Text.HexEditorDiscardTitle :
         IsRetainedPageNavigation ? Text.LeaveEditorTitle : Text.NavigationClearTitle;
-    public string ConfirmationDetail => IsExitConfirmationOpen ? Text.ExitDetail :
+    public string ConfirmationDetail => IsExitConfirmationOpen ? Text.Format("ExitDetail", _bindings.ConfirmationFiles(null)).TrimStart('\n') :
         IsHexDiscardConfirmation ? Text.HexEditorDiscardDetail :
-        IsRetainedPageNavigation ? Text.LeaveEditorDetail : Text.NavigationClearDetail;
+        IsRetainedPageNavigation ? Text.LeaveEditorDetail :
+        Text.Format("NavigationClearDetail", _bindings.ConfirmationFiles(_bindings.SelectedPage()));
     public string ConfirmationCancelLabel => IsExitConfirmationOpen ? Text.OutputDeliveryCancelLabel :
         IsHexDiscardConfirmation ? Text.HexEditorDiscardCancelLabel : Text.NavigationClearCancelLabel;
     public string ConfirmationAcceptLabel => IsExitConfirmationOpen ? Text.ExitConfirmLabel :

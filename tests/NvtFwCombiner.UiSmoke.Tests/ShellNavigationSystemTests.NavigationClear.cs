@@ -27,6 +27,8 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.ShowHomeCommand.Execute(null);
 
         Assert.True(viewModel.Navigation.IsNavigationClearConfirmationOpen);
+        Assert.Contains("input.bin", viewModel.Navigation.ConfirmationDetail, StringComparison.Ordinal);
+        Assert.DoesNotContain(inputPath, viewModel.Navigation.ConfirmationDetail, StringComparison.Ordinal);
         Assert.True(viewModel.IsMergeVisible);
         Assert.True(mapping.HasFile);
 
@@ -310,8 +312,8 @@ public sealed partial class ShellNavigationSystemTests
 
     /// <summary>Navigation warning text remains complete in both supported languages.</summary>
     [Theory]
-    [InlineData("English", "Clear selected files", "Clear and continue")]
-    [InlineData("ChineseTraditional", "清除已選檔案", "清除並繼續")]
+    [InlineData("English", "Leaving will clear the selected files", "Clear and continue")]
+    [InlineData("ChineseTraditional", "離開會清除已選檔案", "清除並繼續")]
     public void NavigationClearWarningIsLocalized(
         string languageName,
         string expectedTitle,
@@ -320,7 +322,7 @@ public sealed partial class ShellNavigationSystemTests
         ShellLanguage language = Enum.Parse<ShellLanguage>(languageName);
         var text = ShellTextResources.For(language);
 
-        Assert.Contains(expectedTitle, text.NavigationClearTitle, StringComparison.Ordinal);
+        Assert.Equal(expectedTitle, text.NavigationClearTitle);
         Assert.Equal(expectedAction, text.NavigationClearConfirmLabel);
         Assert.False(string.IsNullOrWhiteSpace(text.NavigationClearDetail));
         Assert.False(string.IsNullOrWhiteSpace(text.NavigationClearCancelLabel));

@@ -140,7 +140,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
 
     public bool HasLoadedReport => !LoadedReport.IsEmpty;
 
-    internal bool HasSelectedReportFile { get; private set; }
+    internal string? SelectedReportFileName { get; private set; }
 
     public bool CanOpenReport => HasLoadedReport;
 
@@ -186,7 +186,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     /// <summary>Loads a CLI/application run report JSON into the readable report modal.</summary>
     public void LoadReportJson(string json, string sourceName)
     {
-        HasSelectedReportFile = true;
+        SelectedReportFileName = Path.GetFileName(sourceName);
         long generation = BeginReportProjection();
         ReportReviewViewModel report;
         try
@@ -212,7 +212,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(readFile);
         ArgumentNullException.ThrowIfNull(sourceName);
-        HasSelectedReportFile = true;
+        SelectedReportFileName = Path.GetFileName(sourceName);
         long generation = BeginReportProjection();
         string json;
         ReportReviewViewModel report;
@@ -353,7 +353,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         NotifyReportChanged();
     }
 
-    public void LoadReportError(string sourceName, string message)
+    public void LoadReportError(string sourceName, string message, string issueTitle = "report-load")
     {
         ArgumentNullException.ThrowIfNull(sourceName);
         ArgumentNullException.ThrowIfNull(message);
@@ -362,11 +362,12 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         LoadedReport = ReportReviewViewModel.Error(
             sourceName,
             message,
-            "report-load",
+            issueTitle,
             Text.Language);
         LoadedReportJson = string.Empty;
         CaptureLoadedReportInHistory();
-        SetReportToast(Text.FormatReportIssueToast(sourceName));
+        SetReportToast(issueTitle == "report-load" ? Text.FormatReportIssueToast(sourceName)
+            : string.Join("\n", LoadedReport.OutcomeTitle, LoadedReport.OutcomeDetail, LoadedReport.NextStepDetail));
         NotifyReportChanged();
     }
 
@@ -382,7 +383,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         _reportLoadFailureSource = sourceName;
         _reportLoadFailureKey = fromHistory ? "ReportHistoryOpenFailed"
             : string.IsNullOrWhiteSpace(sourceName) ? "ReportLoadFailedToast" : "ReportLoadFailedSourceToast";
-        SetShellToast(Text.ReportToastTitle, ReportLoadFailureText, reason);
+        SetShellToast(Text.ReportToastTitle, ReportLoadFailureText, reason, reason);
     }
 
     /// <summary>Reports a failed save without replacing the loaded report or its history.</summary>
@@ -433,6 +434,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
                     Size = 0,
                     Sha256 = string.Empty,
                     ArtifactId = Path.GetFileName(path.Value),
+                    OriginalFileName = Path.GetFileName(path.Value),
                 }),
             Operations = Array.Empty<object>(),
             Mutations = Array.Empty<object>(),
@@ -456,10 +458,10 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         };
 
         string json = JsonSerializer.Serialize(report, RunErrorReportJsonOptions);
-        LoadedReport = ReportReviewViewModel.FromJson(json, $"{action.ToLowerInvariant()} error report", language: Text.Language);
+        LoadedReport = ReportReviewViewModel.FromJson(json, Text.Format("ReportRunErrorSource", action), language: Text.Language);
         LoadedReportJson = json;
         CaptureLoadedReportInHistory();
-        SetReportToast(Text.FormatReportGeneratedToast(action));
+        SetReportToast(Text.Format("ReportRunFailedToast", action));
         NotifyReportChanged();
     }
 
@@ -645,7 +647,8 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(action);
         ShellTextResources text = Text;
         string toastTitle = text.ReportToastTitle;
-        string toastText = text.FormatReportGeneratedToast(action);
+        string toastText = report.HasKnownBlockingOutcome
+            ? text.Format("ReportRunFailedToast", action) : text.FormatReportGeneratedToast(action);
         bool open = show && !report.IsEmpty;
         if (open)
         {

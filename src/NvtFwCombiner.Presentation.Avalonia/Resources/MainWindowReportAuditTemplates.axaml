@@ -107,6 +107,7 @@
                           Grid.Row="1"
                           Classes="captionText"
                           Text="{Binding LoadedReport.HexDiff.AvailabilitySummary}"
+                          ToolTip.Tip="{Binding LoadedReport.HexDiff.AvailabilityDiagnostic}"
                           TextWrapping="Wrap" />
                       <StackPanel Grid.Row="2" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="7">
                         <TextBlock
@@ -152,6 +153,7 @@
                       <TextBlock
                           Classes="hexInspectorNotice error"
                           Text="{Binding LoadedReport.HexDiff.AvailabilityDetail}"
+                          ToolTip.Tip="{Binding LoadedReport.HexDiff.AvailabilityDiagnostic}"
                           TextWrapping="Wrap" />
                     </Border>
                   </Grid>

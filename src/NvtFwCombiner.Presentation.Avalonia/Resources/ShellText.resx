@@ -427,10 +427,11 @@ Select Refresh under System activity in Message Center.</value>
     <value>Loading the canonical catalog used by Merge and Replace.</value>
   </data>
   <data name="CatalogLoadingFailedDetail" xml:space="preserve">
-    <value>The canonical catalog could not be loaded. Retry to restore Merge and Replace.</value>
+    <value>Merge and Replace are unavailable.
+Select Retry.</value>
   </data>
   <data name="CatalogLoadingFailedTitle" xml:space="preserve">
-    <value>Capabilities unavailable</value>
+    <value>The catalog could not be loaded</value>
   </data>
   <data name="CatalogLoadingTitle" xml:space="preserve">
     <value>Preparing capabilities</value>
@@ -989,19 +990,21 @@ Add a recognition value.</value>
     <value>Audit details</value>
   </data>
   <data name="ExclusiveMergeDetail" xml:space="preserve">
-    <value>The overlapping source slots contain the same value. This warning does not block Build. Addresses and source slots are listed in the original diagnostic below.</value>
+    <value>Build can continue. Check that the overlap is intentional.</value>
   </data>
   <data name="ExclusiveMergeTitle" xml:space="preserve">
-    <value>Source slots overlap with the same value</value>
+    <value>Overlapping sources wrote the same value</value>
   </data>
   <data name="ExitConfirmLabel" xml:space="preserve">
     <value>Exit</value>
   </data>
   <data name="ExitDetail" xml:space="preserve">
-    <value>Files are selected. Exiting closes this session and stops any active work. Unsaved Hex Editor changes will be lost. Source files will not be deleted.</value>
+    <value>{0}
+Choose Cancel or Exit. Your source files will be kept.</value>
   </data>
+  <data name="ExitUnsavedHexFact" xml:space="preserve"><value>Unsaved Hex Editor changes will be lost.</value></data>
   <data name="ExitTitle" xml:space="preserve">
-    <value>Exit NVT FW Combiner?</value>
+    <value>Exiting stops active work</value>
   </data>
   <data name="ExpandInputDetailsDescription" xml:space="preserve">
     <value>Open secondary firmware information when a new input is inspected.</value>
@@ -1040,10 +1043,11 @@ Add a recognition value.</value>
     <value>File</value>
   </data>
   <data name="FileRevealFailedDetail" xml:space="preserve">
-    <value>Explorer could not select this BIN. Check whether it was moved or deleted.</value>
+    <value>File: {0}
+Check whether the file was moved or deleted.</value>
   </data>
   <data name="FileRevealFailedTitle" xml:space="preserve">
-    <value>File unavailable</value>
+    <value>Cannot show the BIN in File Explorer</value>
   </data>
   <data name="FirmwareBinFileType" xml:space="preserve">
     <value>Firmware BIN</value>
@@ -1820,14 +1824,14 @@ Correct the selected Input before Build.</value>
     <value>Loading</value>
   </data>
   <data name="LocalStateSaveAccessDeniedReason" xml:space="preserve">
-    <value>Local state save denied
-{0}: access denied.
+    <value>Write access denied
+{0}
 Allow write access to the local state folder.</value>
   </data>
   <data name="LocalStateSaveFileInUseReason" xml:space="preserve">
-    <value>Local state file in use
-{0}: the file is in use.
-Close the program using the state file.</value>
+    <value>The file is in use
+{0}
+Close the program using this file.</value>
   </data>
   <data name="LocalStateSaveRedirectedReason" xml:space="preserve">
     <value>Local state folder redirected
@@ -1835,8 +1839,8 @@ Windows redirected NFC's local state folder.
 Launch NFC directly.</value>
   </data>
   <data name="LocalStateSaveStorageFullReason" xml:space="preserve">
-    <value>Local state disk full
-{0}: the disk is full.
+    <value>The disk is full
+{0}
 Free space on the disk.</value>
   </data>
   <data name="LocalStateSaveTooLargeReason" xml:space="preserve">
@@ -1845,9 +1849,9 @@ Free space on the disk.</value>
 Save the report to a separate file.</value>
   </data>
   <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
-    <value>Local state save failed
-{0}: the save failed for an unknown reason.
-Select “Retry”.</value>
+    <value>Local state could not be saved
+{0}
+Select Retry.</value>
   </data>
   <data name="MappingCountExceeded" xml:space="preserve">
     <value>There are more mappings than this IC allows</value>
@@ -2304,14 +2308,16 @@ Choose another parent folder.</value>
     <value>Clear and continue</value>
   </data>
   <data name="NavigationClearDetail" xml:space="preserve">
-    <value>Continuing clears the BIN and mapping-file selections on this page. IC, Number, Mode, mapping addresses, and Settings preferences are kept.</value>
+    <value>Files: {0}
+Choose “Stay on this page” or “Clear and continue”.</value>
   </data>
   <data name="NavigationClearTitle" xml:space="preserve">
-    <value>Clear selected files and leave this page?</value>
+    <value>Leaving will clear the selected files</value>
   </data>
   <data name="NeedsAttentionLabel" xml:space="preserve">
     <value>Needs attention</value>
   </data>
+  <data name="PreloadRetryHint" xml:space="preserve"><value>Select Retry.</value></data>
   <data name="NextActionLabel" xml:space="preserve">
     <value>Next action</value>
   </data>
@@ -2665,10 +2671,10 @@ Select another IC.</value>
     <value>Base flash image</value>
   </data>
   <data name="ReportCheckBase" xml:space="preserve">
-    <value>The Base firmware's postbuild category is unavailable</value>
+    <value>The Base firmware type could not be identified</value>
   </data>
   <data name="ReportCheckBaseHint" xml:space="preserve">
-    <value>Select a compatible complete FlashCode or TP FW as Base firmware.</value>
+    <value>Select a complete, compatible FlashCode or TP FW as Base.</value>
   </data>
   <data name="ReportCheckIcAndRoles" xml:space="preserve">
     <value>The selected Replace workflow is not supported</value>
@@ -2770,7 +2776,9 @@ Select another IC.</value>
     <value>Postbuild updated {0}.</value>
   </data>
   <data name="ReportDifferencePreservedReason" xml:space="preserve">
-    <value>Bytes changed in a region that should stay unchanged</value>
+    <value>Bytes changed in a region that should stay unchanged
+{0}, {1} bytes changed
+Review this range in Changes.</value>
   </data>
   <data name="ReportDifferenceReason" xml:space="preserve">
     <value>Reason</value>
@@ -2804,7 +2812,9 @@ Review the ranges in Changes.</value>
     <value>Unexpected range</value>
   </data>
   <data name="ReportDifferenceUnknownReason" xml:space="preserve">
-    <value>The cause of this byte change was not recorded</value>
+    <value>The cause of this byte change was not recorded
+{0}, {1} bytes changed
+Review this range in Changes.</value>
   </data>
   <data name="ReportEmptyDetail" xml:space="preserve">
     <value>Load a run report JSON to review it here.</value>
@@ -2819,10 +2829,10 @@ Review the ranges in Changes.</value>
     <value>The input BIN does not meet the required size</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>Select a BIN whose size matches the required range before retrying Build.</value>
+    <value>Select a BIN that covers the required range and retry Build.</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
-    <value>Open the first issue in Issues.</value>
+    <value>Open Issues to review the cause.</value>
   </data>
   <data name="ReportFlowApplyReplacements" xml:space="preserve">
     <value>Apply replacement BINs</value>
@@ -2878,6 +2888,10 @@ Review the ranges in Changes.</value>
   <data name="ReportGeneratedToast" xml:space="preserve">
     <value>{0} report ready in Run reports</value>
   </data>
+  <data name="ReportRunFailedToast" xml:space="preserve"><value>{0} did not finish
+An error report is available.
+Open Run reports to review the cause.</value></data>
+  <data name="ReportRunErrorSource" xml:space="preserve"><value>{0} error report</value></data>
   <data name="ReportHasIssues" xml:space="preserve">
     <value>Report has issues</value>
   </data>
@@ -2892,7 +2906,7 @@ Review the ranges in Changes.</value>
   </data>
   <data name="ReportHexDiffInvalidRange" xml:space="preserve">
     <value>Hex Diff cannot be shown
-Reported output size: {0} bytes.
+Report: {1}, output size {0} bytes
 Load a report with valid output bounds and ranges.</value>
   </data>
   <data name="ReportHexDiffNoSelection" xml:space="preserve">
@@ -2911,10 +2925,11 @@ Load a report with valid output bounds and ranges.</value>
     <value>Address {0}, output {1}, original 0x{2:X2}, {3}.</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
-    <value>The session bytes do not match this report
-Report {0}: {1} bytes, SHA-256 {2}. Session {3}: {4} bytes, SHA-256 {5}.
-Inspect the persisted range in Hex Diff.</value>
+    <value>Current bytes do not match the report
+Size: report {0} bytes, current {1} bytes
+Review the ranges saved in the report.</value>
   </data>
+  <data name="ReportHexDiffSessionMismatchDiagnostic" xml:space="preserve"><value>Report {0}: {1} bytes, SHA-256 {2}. Session {3}: {4} bytes, SHA-256 {5}.</value></data>
   <data name="ReportHexDiffUnavailable" xml:space="preserve">
     <value>Hex Diff unavailable</value>
   </data>
@@ -2990,7 +3005,8 @@ Open the error entry in Run reports.</value>
   </data>
   <data name="ReportLoadFailedToast" xml:space="preserve">
     <value>The report could not be loaded
-Select Load report to choose another file.</value>
+No report file was opened.
+Select Load report and choose a file.</value>
   </data>
   <data name="ReportLoadMore" xml:space="preserve">
     <value>Load {0} more ({1} remaining)</value>
@@ -3020,7 +3036,7 @@ Select Load report to choose another file.</value>
     <value>No output hash</value>
   </data>
   <data name="ReportNoOutputHint" xml:space="preserve">
-    <value>Report: {0}; no output recorded.</value>
+    <value>{0} · No output recorded</value>
   </data>
   <data name="ReportNoRuntimeInvocation" xml:space="preserve">
     <value>No runtime invocation was recorded.</value>
@@ -3083,7 +3099,7 @@ Select Load report to choose another file.</value>
     <value>Reason</value>
   </data>
   <data name="ReportReviewIssuesHint" xml:space="preserve">
-    <value>Blocking issues: {0}; report: {1}.</value>
+    <value>{1} · Blocking issues: {0}</value>
   </data>
   <data name="ReportReviewOperations" xml:space="preserve">
     <value>Review operation trace</value>
@@ -3095,7 +3111,7 @@ Select Load report to choose another file.</value>
     <value>The run completed with warnings</value>
   </data>
   <data name="ReportReviewWarningHint" xml:space="preserve">
-    <value>Warnings: {0}; report: {1}.</value>
+    <value>{1} · Warnings: {0}</value>
   </data>
   <data name="ReportRuntimeInvocation" xml:space="preserve">
     <value>Runtime invocation</value>
@@ -3105,14 +3121,15 @@ Select Load report to choose another file.</value>
   </data>
   <data name="ReportSaveFailedToast" xml:space="preserve">
     <value>The report could not be saved
+No destination file name is available.
 Select Save report to try again.</value>
   </data>
   <data name="ReportSavedToast" xml:space="preserve">
     <value>Report saved: {0}</value>
   </data>
   <data name="ReportSavedWithCleanupWarning" xml:space="preserve">
-    <value>Report replacement may leave an incomplete file if interrupted
-Destination: {0}; saved through the storage provider.
+    <value>Report saved, but an interrupted replacement can leave an incomplete file
+Destination: {0}
 Save a local copy.</value>
   </data>
   <data name="ReportSelectCtrlRam" xml:space="preserve">
@@ -3136,8 +3153,12 @@ Save a local copy.</value>
   <data name="ReportStartupArguments" xml:space="preserve">
     <value>Startup arguments</value>
   </data>
+  <data name="ReportStartupFailed" xml:space="preserve"><value>The startup arguments could not be used</value></data>
+  <data name="ReportStartupHint" xml:space="preserve"><value>Correct the startup arguments or select Load report.</value></data>
+  <data name="ReportStartupInputFailed" xml:space="preserve"><value>The specified startup inputs could not be loaded</value></data>
+  <data name="ReportStartupInputHint" xml:space="preserve"><value>Select Browse to choose the input files.</value></data>
   <data name="ReportStartupSource" xml:space="preserve">
-    <value>Startup report</value>
+    <value>No report was loaded.</value>
   </data>
   <data name="ReportStatusBlocked" xml:space="preserve">
     <value>Blocking issues: {0}</value>
@@ -3786,11 +3807,11 @@ Reopen Settings and run self-test again.</value>
     <value>Cold start blocked</value>
   </data>
   <data name="SupportMatrixColdStartDetail" xml:space="preserve">
-    <value>No valid catalog snapshot is active; Build requires one.
+    <value>The catalog did not load. Build is unavailable.
 Select Refresh in Message Center &gt; System activity.</value>
   </data>
   <data name="SupportMatrixColdStartTitle" xml:space="preserve">
-    <value>The Support Matrix is unavailable.</value>
+    <value>The Support Matrix is unavailable</value>
   </data>
   <data name="SupportMatrixCtrlRamReplace" xml:space="preserve">
     <value>DP/CtrlRAM Replace</value>
@@ -3802,11 +3823,11 @@ Select Refresh in Message Center &gt; System activity.</value>
     <value>DP Replace</value>
   </data>
   <data name="SupportMatrixEmptyDetail" xml:space="preserve">
-    <value>The current catalog is valid but contains no exact routes.
+    <value>The catalog has no available support entries.
 Check the catalog source.</value>
   </data>
   <data name="SupportMatrixEmptyTitle" xml:space="preserve">
-    <value>The catalog has no published routes.</value>
+    <value>The Support Matrix is empty</value>
   </data>
   <data name="SupportMatrixEvidenceLabel" xml:space="preserve">
     <value>Evidence</value>
@@ -4374,18 +4395,23 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="AbPrimaryAction" xml:space="preserve"><value>Check that you selected the right TP BIN, or generate this file again.</value></data>
   <data name="AbPrimaryVersionMark" xml:space="preserve"><value>0x{0:X}  FW version {1:X2}</value></data>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  Complement {1:X2}, should be {2:X2}</value></data>
-  <data name="ScriptConsentWarning" xml:space="preserve"><value>These scripts run after Customized Merge mappings. Scripts can access other files, the network and processes. Approve only source you trust. Consent applies to this Build only.</value></data>
+  <data name="ScriptConsentWarning" xml:space="preserve"><value>Global scripts can access files, the network and other processes
+They run after Customized Merge mappings. Approval applies only to this Build.
+Approve only scripts you trust.</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptConsentPartial" xml:space="preserve"><value>Allow {0} of {1} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptConsentNone" xml:space="preserve"><value>No global script will run for this Build</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length</value></data>
-  <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published. Start a new Build and confirm the length change to publish the script output.</value></data>
+  <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published.
+Retry Build and confirm the length change.</value></data>
+  <data name="ReportScriptLengths" xml:space="preserve"><value>Mapping: {0} bytes · Script output: {1} bytes</value></data>
   <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Scripts changed the output length
 Mapping output: {0} bytes. Script output: {1} bytes.
 Select “{2}” to publish this output.</value></data>
   <data name="ScriptRunRefused" xml:space="preserve"><value>Global scripts did not complete</value></data>
-  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>No output was published. Check the scripts and interpreter settings, then start a new Build and confirm the current versions.</value></data>
+  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>No output was published.
+Check the scripts and interpreter settings before retrying Build.</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
@@ -4623,13 +4649,16 @@ Output: {0}.
 Choose a new writable output path.</value>
   </data>
   <data name="ReportUnknownIssue" xml:space="preserve">
-    <value>An issue was recorded in this report</value>
+    <value>The run failed</value>
   </data>
+  <data name="ReportUnknownInfo" xml:space="preserve"><value>The report contains an informational note</value></data>
   <data name="ReportHexDiffRangeReview" xml:space="preserve">
     <value>Review required</value>
   </data>
   <data name="ReportHexDiffReviewRange" xml:space="preserve">
-    <value>Inspect the before and output bytes before release.</value>
+    <value>This range needs review
+{0}
+Inspect the before and output bytes before release.</value>
   </data>
   <data name="ReportHistoryOpenFailed" xml:space="preserve">
     <value>A saved report could not be opened
@@ -4637,15 +4666,14 @@ Source: {0}.
 Load the original report file.</value>
   </data>
   <data name="ReportDiagnosticEnd" xml:space="preserve">
-    <value>; required end: {0}</value>
+    <value>Required end: {0}</value>
   </data>
-  <data name="ReportContextFacts" xml:space="preserve"><value>IC: {0}; profile: {1}; mode: {2}.</value></data>
+  <data name="ReportContextFacts" xml:space="preserve"><value>IC: {0}</value></data>
   <data name="ReportHexDiffRangeAccepted" xml:space="preserve">
     <value>Accepted by the selected profile.</value>
   </data>
   <data name="ReportInputSizeFacts" xml:space="preserve">
-    <value>Input: {0}{1}{2}.
-</value>
+    <value>{0} · {1}</value>
   </data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
     <value>The report could not be saved
@@ -4659,8 +4687,7 @@ Select Save report to try again.</value>
     <value>The CtrlRAM input was truncated</value>
   </data>
   <data name="ReportUnknownIssueHint" xml:space="preserve">
-    <value>Step: {0}.
-Open the Raw tab to inspect the report.</value>
+    <value>Hover over this issue to review the original diagnostic.</value>
   </data>
   <data name="ReportHexDiffRangeExpected" xml:space="preserve">
     <value>Expected</value>
@@ -4672,20 +4699,20 @@ Select Load report to choose another file.</value>
   </data>
   <data name="ReportSourceFacts" xml:space="preserve"><value>Source: {0}.</value></data>
   <data name="ReportDiagnosticRead" xml:space="preserve">
-    <value>; read: {0} bytes</value>
+    <value>Read: {0} bytes</value>
   </data>
   <data name="ReportDifferenceDpPayload" xml:space="preserve"><value>DP payload</value></data>
   <data name="ReportFirstWarningAction" xml:space="preserve">
     <value>Open the first warning in Issues.</value>
   </data>
-  <data name="ReportUnknownWarning" xml:space="preserve"><value>A warning was recorded in this report</value></data>
+  <data name="ReportUnknownWarning" xml:space="preserve"><value>The report contains an unrecognized warning</value></data>
   <data name="ReportHexDiffMissingReplay" xml:space="preserve">
     <value>This range cannot be replayed
-Range: {0} in {1}; complete replay bytes are unavailable.
+{1}: {0}
 Load a report with complete range bytes.</value>
   </data>
   <data name="ReportDiagnosticRange" xml:space="preserve">
-    <value>; source range: {0}</value>
+    <value>Source range: {0}</value>
   </data>
   <data name="ReportLoadHint" xml:space="preserve">
     <value>Select Load report to try again.</value>

@@ -200,9 +200,10 @@ public sealed class LocalStateSaveNoticeTests
             window.UpdateLayout();
 
             Assert.True(host.IsEffectivelyVisible);
-            Assert.Equal(chinese ? "本機狀態寫入遭拒" : "Local state save denied", notice.Title);
+            Assert.Equal(chinese ? "寫入遭拒" : "Write access denied", notice.Title);
             Assert.Equal(
-                Detail(shell.Text.LocalStateSaveAccessDeniedReason, shell.Text.LocalStatePreferencesLabel),
+                Detail(shell.Text.LocalStateSaveAccessDeniedReason,
+                    (chinese ? "檔案：" : "File: ") + Path.GetFileName(files.PreferencesPath)),
                 notice.Detail);
             Assert.Equal(
                 notice.AccessibleStatus + Environment.NewLine + rawError,
@@ -276,32 +277,35 @@ public sealed class LocalStateSaveNoticeTests
             await WaitUntilAsync(() => notice.IsVisible);
             ShellTextResources english = shell.Text;
             Assert.Equal(Detail(english.LocalStateSaveStorageFullReason,
-                english.LocalStateReportHistoryLabel), notice.Detail);
+                $"{english.FileLabel}: {Path.GetFileName(files.HistoryPath)}"), notice.Detail);
             Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "synthetic disk full", notice.DetailToolTip);
 
             files.Fail(files.PreferencesPath, static () => new IOException("synthetic in use", unchecked((int)0x80070020)));
             shell.IsReducedMotionEnabled = !shell.IsReducedMotionEnabled;
-            await WaitUntilAsync(() => notice.DetailToolTip.Contains(english.LocalStatePreferencesLabel, StringComparison.Ordinal));
-            Assert.Equal(Detail(english.LocalStateSaveFileInUseReason, english.LocalStatePreferencesLabel), notice.Detail);
+            await WaitUntilAsync(() => notice.DetailToolTip.Contains(Path.GetFileName(files.PreferencesPath), StringComparison.Ordinal));
+            Assert.Equal(Detail(english.LocalStateSaveFileInUseReason,
+                $"{english.FileLabel}: {Path.GetFileName(files.PreferencesPath)}"), notice.Detail);
             Assert.Equal(
-                english.Format("LocalStateSaveStorageFullReason", english.LocalStateReportHistoryLabel)
+                english.Format("LocalStateSaveStorageFullReason", $"{english.FileLabel}: {Path.GetFileName(files.HistoryPath)}")
                     + Environment.NewLine + "synthetic disk full" + Environment.NewLine
                     + notice.AccessibleStatus + Environment.NewLine + "synthetic in use",
                 notice.DetailToolTip);
 
             files.Fail(files.HistoryPath, null);
             shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "second"), "second.json");
-            await WaitUntilAsync(() => !notice.DetailToolTip.Contains(english.LocalStateReportHistoryLabel, StringComparison.Ordinal));
+            await WaitUntilAsync(() => !notice.DetailToolTip.Contains(Path.GetFileName(files.HistoryPath), StringComparison.Ordinal));
             Assert.True(notice.IsVisible);
             Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "synthetic in use", notice.DetailToolTip);
-            Assert.Equal(Detail(english.LocalStateSaveFileInUseReason, english.LocalStatePreferencesLabel), notice.Detail);
+            Assert.Equal(Detail(english.LocalStateSaveFileInUseReason,
+                $"{english.FileLabel}: {Path.GetFileName(files.PreferencesPath)}"), notice.Detail);
 
             // A language change while the notice is shown relocalizes it through the window's Text relay. It comes
             // after the history has saved: the change also saves the history again, and while that save still
             // failed it could finish after the preference failure and become the latest reason.
             shell.SelectedLanguage = "Traditional Chinese";
-            await WaitUntilAsync(() => notice.Title == "本機狀態檔案使用中");
-            Assert.Equal(Detail(shell.Text.LocalStateSaveFileInUseReason, shell.Text.LocalStatePreferencesLabel),
+            await WaitUntilAsync(() => notice.Title == "檔案使用中");
+            Assert.Equal(Detail(shell.Text.LocalStateSaveFileInUseReason,
+                $"檔案：{Path.GetFileName(files.PreferencesPath)}"),
                 notice.Detail);
             Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "synthetic in use", notice.DetailToolTip);
             Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetName(host));
@@ -1011,7 +1015,7 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(3, lines.Length);
             if (resourceKey == "LocalStateSaveUnexpectedReason")
             {
-                Assert.Equal(language == ShellLanguage.English ? "Select “Retry”." : "請選取「重試」。", lines[2]);
+                Assert.Equal(language == ShellLanguage.English ? "Select Retry." : "請選取「重試」。", lines[2]);
             }
             Assert.Equal(3, lines.Distinct(StringComparer.Ordinal).Count());
             Assert.DoesNotContain(language == ShellLanguage.English ? "." : "。", lines[0], StringComparison.Ordinal);
@@ -1126,7 +1130,7 @@ public sealed class LocalStateSaveNoticeTests
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.Detail), changed);
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.RetryLabel), changed);
         Assert.Equal("重試", notice.RetryLabel);
-        Assert.Equal("本機狀態寫入遭拒", notice.Title);
+        Assert.Equal("寫入遭拒", notice.Title);
         Assert.Equal(Detail(text.LocalStateSaveAccessDeniedReason, text.LocalStatePreferencesLabel),
             notice.Detail);
         Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "denied", notice.DetailToolTip);

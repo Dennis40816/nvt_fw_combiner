@@ -426,12 +426,14 @@
                           Foreground="{DynamicResource NfcTextBrush}"
                           Text="{ReflectionBinding Title}" />
                       <StackPanel Grid.Column="2">
-                        <TextBlock Foreground="{DynamicResource NfcTextMutedBrush}" Text="{ReflectionBinding Detail}" />
+                        <TextBlock Foreground="{DynamicResource NfcTextMutedBrush}" Text="{ReflectionBinding Detail}"
+                                   ToolTip.Tip="{ReflectionBinding CurrentAttempt.Diagnostic}" />
                         <TextBlock
                             FontSize="{DynamicResource NfcFontSize11}"
                             Foreground="{DynamicResource NfcDangerTextBrush}"
-                            IsVisible="{ReflectionBinding HasDiagnostic}"
-                            Text="{ReflectionBinding CurrentAttempt.Diagnostic}"
+                            IsVisible="{ReflectionBinding CanRetry}"
+                            Text="{ReflectionBinding $parent[Window].DataContext.Text.PreloadRetryHint}"
+                            ToolTip.Tip="{ReflectionBinding CurrentAttempt.Diagnostic}"
                             TextTrimming="CharacterEllipsis" />
                       </StackPanel>
                       <StackPanel Grid.Column="3" Spacing="{DynamicResource NfcSpace2}">

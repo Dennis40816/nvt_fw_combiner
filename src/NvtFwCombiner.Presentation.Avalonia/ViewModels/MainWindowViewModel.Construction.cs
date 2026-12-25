@@ -189,7 +189,7 @@ internal sealed partial class MainWindowViewModel
         Navigation = new ShellNavigationViewModel(new ShellNavigationBindings(
             () => SelectedPage, () => Text, HasPageSelectedFiles,
             WorkflowSession.InvalidateFirmwareNumberMismatch, WorkflowSession.ClearSelectedInputs,
-            ApplySelectedPage, PageLabel, NotifyCompositionActionRailVisibilityChanged));
+            ApplySelectedPage, PageLabel, NotifyCompositionActionRailVisibilityChanged, ConfirmationFiles));
         ShowHomeCommand = new RelayCommand(() => Navigation.NavigateToPage(ShellPage.Home));
         ShowMergeCommand = CreateCatalogCommand(
             () => Navigation.NavigateToPage(ShellPage.Merge),
