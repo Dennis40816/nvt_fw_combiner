@@ -100,6 +100,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(13, identity.FontSize);
             Assert.Equal(13, alias.FontSize);
             Assert.Equal(viewModel.Text.EventBufferFormatAliasPlaceholder, alias.PlaceholderText);
+            TextBlock placeholder = Assert.Single(alias.GetVisualDescendants().OfType<TextBlock>(), control => control.Name == "PART_Placeholder");
+            Assert.Equal(1, placeholder.Opacity);
+            AssertBrushMatchesThemeToken(placeholder.Foreground, "NfcTextMutedBrush", useDarkTheme);
             Assert.Equal(default, alias.BorderThickness);
             Assert.Equal(default, identity.BorderThickness);
             AssertBrushMatchesThemeToken(alias.Background, "NfcSurfaceSubtleBrush", useDarkTheme);

@@ -83,7 +83,7 @@
               AutomationProperties.HelpText="{Binding Settings.ToolchainOperationStatusCodes}" />
         </StackPanel>
       </ScrollViewer>
-      <Border x:Name="ToolchainCloseConfirmation" Grid.Row="1" VerticalAlignment="Bottom" KeyboardNavigation.TabNavigation="Cycle"
+      <Border x:Name="ToolchainCloseConfirmation" Grid.Row="1" Padding="12" VerticalAlignment="Bottom" KeyboardNavigation.TabNavigation="Cycle"
           Classes="statusNotice warning" IsVisible="{Binding Settings.IsToolchainCloseConfirmationOpen}"
           AutomationProperties.Name="{Binding Text.EventBufferFormatDiscardConfirmationTitle}">
         <StackPanel Spacing="{DynamicResource NfcSpace12}">
