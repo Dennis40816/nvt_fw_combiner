@@ -203,6 +203,11 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
     internal Action<string, Exception> ReportUiFailure { get; set; } = static (_, _) => { };
 
+    internal void SelectDiscoveredVersion()
+    {
+        SelectedSection = SettingsSection.Version;
+    }
+
     [RelayCommand]
     private void SelectSection(SettingsSection section)
     {

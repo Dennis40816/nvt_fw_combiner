@@ -106,6 +106,8 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         PrimaryButton.IsEnabled = true;
         EditLocationButton.IsEnabled = true;
         VerifiedBadge.IsVisible = prepared.IsReady;
+        bool locationInUse = prepared.Outcome == ManagedFirstInstallationOutcome.RecoveryRequired;
+        SetupBenefitsPanel.IsVisible = !locationInUse;
         if (prepared.IsReady)
         {
             VersionText.Text = prepared.Plan!.Candidate.Package.Version.ToString();
@@ -115,9 +117,9 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         else
         {
             VersionText.Text = "Unavailable";
-            SourceStatusText.Text = "●  Update source not ready";
-            OutcomeText.Text = prepared.Outcome == ManagedFirstInstallationOutcome.RecoveryRequired
-                ? "This location already has an installation or an unfinished setup. Choose another location."
+            SourceStatusText.Text = locationInUse ? "●  Location in use" : "●  Update source not ready";
+            OutcomeText.Text = locationInUse
+                ? "This location is in use. Choose another location. To finish an earlier setup here, copy this Launcher next to the NvtFwCombiner folder and open it there."
                 : Describe(prepared.Outcome);
         }
     }
@@ -242,8 +244,22 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                     _complete(exitCode);
                     return;
                 }
-                OutcomeText.Text = result.Execution.Outcome.ToString();
-                PrimaryButton.IsEnabled = true;
+                SetBusy(false, "Recovery stopped");
+                OutcomeText.Text = result.Execution.Outcome switch
+                {
+                    ManagedSetupRecoveryExecutionOutcome.LifetimeActive or ManagedSetupRecoveryExecutionOutcome.Busy =>
+                        Describe(ManagedFirstInstallationOutcome.Busy),
+                    ManagedSetupRecoveryExecutionOutcome.PermissionDenied => "Allow access to the installation folder and try again.",
+                    ManagedSetupRecoveryExecutionOutcome.ManualInterventionRequired => "Contact support before trying recovery again.",
+                    ManagedSetupRecoveryExecutionOutcome.Completed or
+                        ManagedSetupRecoveryExecutionOutcome.ConfirmationRequired or
+                        ManagedSetupRecoveryExecutionOutcome.HealthUnavailable or
+                        ManagedSetupRecoveryExecutionOutcome.StateUnavailable or
+                        ManagedSetupRecoveryExecutionOutcome.SourceChanged or
+                        ManagedSetupRecoveryExecutionOutcome.RecoveryRequired or
+                        ManagedSetupRecoveryExecutionOutcome.Cancelled or
+                        _ => "Close Setup and reopen the Launcher to check recovery.",
+                };
             }
             else if (_setup is not null)
             {
@@ -346,11 +362,11 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             ManagedFirstInstallationOutcome.CandidateUnavailable => "No compatible verified version is available.",
             ManagedFirstInstallationOutcome.SourceChanged => "The verified source changed. Check again before installing.",
             ManagedFirstInstallationOutcome.InvalidDestination => "Choose an empty local install folder.",
-            ManagedFirstInstallationOutcome.PermissionDenied => "The selected folder cannot be written by this user.",
-            ManagedFirstInstallationOutcome.Busy => "Another NVT FW Combiner process is active.",
-            ManagedFirstInstallationOutcome.RecoveryRequired => "The installation needs recovery before continuing.",
+            ManagedFirstInstallationOutcome.PermissionDenied => "Setup cannot write to this folder. Choose another install location.",
+            ManagedFirstInstallationOutcome.Busy => "Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
+            ManagedFirstInstallationOutcome.RecoveryRequired => "Setup could not finish. Close NVT FW Combiner and Setup, then reopen the Launcher for recovery.",
             ManagedFirstInstallationOutcome.InstalledButLaunchFailed => "Installation completed, but the application did not report ready.",
-            ManagedFirstInstallationOutcome.StateUnavailable => "Installation state is temporarily unavailable.",
+            ManagedFirstInstallationOutcome.StateUnavailable => "Installation state is temporarily unavailable. Close Setup and reopen the Launcher.",
             ManagedFirstInstallationOutcome.Cancelled => "The operation was cancelled.",
             _ => throw new InvalidOperationException("Setup returned an undefined outcome."),
         };
@@ -398,15 +414,14 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             EditLocationButton.IsEnabled = false;
             return;
         }
-        PrimaryButton.IsEnabled = true;
-        EditLocationButton.IsEnabled = true;
-        if (result.Outcome is ManagedFirstInstallationOutcome.SourceChanged or ManagedFirstInstallationOutcome.SourceUnavailable)
+        bool checkAgain = result.Outcome is ManagedFirstInstallationOutcome.SourceChanged or ManagedFirstInstallationOutcome.SourceUnavailable;
+        SetBusy(false, checkAgain ? "Update source not ready" : "Installation stopped");
+        if (checkAgain)
         {
             _installationPlan = null;
             PrimaryButton.Content = "Check again";
             VersionText.Text = "Unavailable";
             VerifiedBadge.IsVisible = false;
-            SourceStatusText.Text = "●  Update source not ready";
         }
     }
 

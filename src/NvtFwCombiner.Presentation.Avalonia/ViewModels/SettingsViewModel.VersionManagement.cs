@@ -76,6 +76,7 @@ internal sealed partial class SettingsViewModel
             PendingActivationRecoveryStatus.Cleared => VersionOperationStatus,
             _ => throw new InvalidOperationException("Unknown pending activation recovery status."),
         };
+        IsVersionOperationStatusVisible = !HasPendingRecoveryNotice;
         OnPropertyChanged(nameof(CanRetryPendingActivation));
         RetryPendingActivationCommand.NotifyCanExecuteChanged();
     }
@@ -264,6 +265,11 @@ internal sealed partial class SettingsViewModel
     public partial string VersionOperationStatus { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    public partial bool IsVersionOperationStatusVisible { get; private set; } = true;
+
+    partial void OnVersionOperationStatusChanged(string value) => IsVersionOperationStatusVisible = true;
+
+    [ObservableProperty]
     public partial bool HasRetentionReview { get; private set; }
 
     [ObservableProperty]
@@ -343,7 +349,11 @@ internal sealed partial class SettingsViewModel
         ProjectCurrentVersion(snapshot, text, inventoryAvailable);
         ProjectVersionSource(snapshot, text);
         ProjectVersionList(snapshot, text, inventoryAvailable);
-        if (!inventoryAvailable) { CancelVersionConfirmation(); }
+        if (!inventoryAvailable || (_pendingConfirmation == VersionConfirmationAction.Install &&
+            snapshot.Catalog?.Versions.Any(package => package.Version == _pendingVersionRow?.Version) != true))
+        {
+            CancelVersionConfirmation();
+        }
         ProjectVerifiedUpdate(snapshot, text, inventoryAvailable);
         if (!IsVersionConfirmationOpen && snapshot.ShouldPromptForUpdate && VerifiedCandidateRow is { } row)
         {
@@ -364,7 +374,8 @@ internal sealed partial class SettingsViewModel
         CurrentActivityLabel = text.Get("VersionActive");
         CurrentIntegrityLabel = text.Get("VerifiedLabel");
         CurrentStatusLabel = snapshot.StateIssue != VersionManagerStateLoadIssue.None
-            ? text.Get("VersionRecoveryRequired")
+            ? text.Get(snapshot.StateIssue == VersionManagerStateLoadIssue.ManagedRootMismatch
+                ? "VersionManagedElsewhere" : "VersionRecoveryRequired")
             : snapshot.InventoryIssue != ManagedVersionInventoryReadIssue.None
                 ? text.Get("VersionInventoryUnavailable")
             : activeInstallation is null
@@ -395,7 +406,8 @@ internal sealed partial class SettingsViewModel
             ? text.Format("VersionNeedReview", snapshot.Inventory.UnadmittedCount)
             : string.Empty;
         InventorySummary = !inventoryAvailable
-            ? text.Get("VersionInventoryUnavailable")
+            ? text.Get(snapshot.StateIssue == VersionManagerStateLoadIssue.ManagedRootMismatch
+                ? "VersionOpenOtherLauncher" : "VersionInventoryUnavailable")
             : text.Format("VersionInventorySummary", snapshot.Inventory.HealthyCount, snapshot.Inventory.DamagedCount) +
               recoverySummary;
         HasRetentionReview = inventoryAvailable && snapshot.State?.RetentionReviewDue == true;
@@ -630,6 +642,8 @@ internal sealed partial class SettingsViewModel
                     VersionDeleteOperationIssue.None =>
                         _textProvider().Format("VersionDeleted", row.Version),
                     VersionDeleteOperationIssue.StateUnavailable => _textProvider().Get("VersionDeleteUnavailable"),
+                    VersionDeleteOperationIssue.PolicyBlocked when deleted.Decision.Block == ManagedVersionDeleteBlock.LauncherOwner =>
+                        _textProvider().Get("VersionDeleteLauncherOwner"),
                     VersionDeleteOperationIssue.PolicyBlocked or
                     VersionDeleteOperationIssue.RollbackConfirmationRequired or
                     VersionDeleteOperationIssue.RepositoryFailure =>
@@ -767,7 +781,7 @@ internal sealed partial class SettingsViewModel
                 text.Get("DeleteLabel")),
             VersionConfirmationAction.DeleteLastKnownGood => (
                 text.Get("VersionDeleteRollbackTitle"),
-                text.Format("VersionDeleteRollbackDetail", row.Version),
+                text.Format(row.IsLastKnownGood ? "VersionDeleteRollbackDetail" : "VersionDeleteLauncherRollbackDetail", row.Version),
                 text.Get("VersionDeleteAnyway")),
             VersionConfirmationAction.None => (string.Empty, string.Empty, string.Empty),
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
@@ -811,7 +825,8 @@ internal sealed partial class SettingsViewModel
             available?.ReleaseNotes ?? string.Empty,
             action,
             action == SettingsVersionPrimaryAction.Install ? text.Get("VersionInstall")
-                : action == SettingsVersionPrimaryAction.Switch ? text.Get("VersionSwitch") : text.Get("CurrentLabel"),
+                : action == SettingsVersionPrimaryAction.Switch ? text.Get("VersionSwitch")
+                : active ? text.Get("CurrentLabel") : string.Empty,
             text.Format("VersionDeleteInstalled", version),
             active, admitted, damaged,
             local is not null && VersionManagementPolicy.DecideDelete(snapshot.Inventory, version).IsAllowed,
