@@ -268,3 +268,10 @@ The four P3 follow-ups are tracked, one record each:
 Unexplained observation, not shown to be fixed by #538: before the fix, outside runs of the branches `r54b` and
 `r54c` each failed one Bootstrap test with `external-tool.process.cleanup-capacity` under heavy machine load; the
 held-pipe mechanism above is one candidate cause, nothing here proves it.
+
+## 2026-12-25: a second false refusal fixed by NVT Core 0.9.18
+
+The same issue code also came from a child that was still tearing down when its exit was reported. Core 0.9.18
+(Core commit `8803378d`) waits for the Windows process object before it reports exit. The measurements are in
+[BUG-20261222](BUG-20261222-ldcpin-external-process-completion.md). This does not attribute the 2026-10-02 CI
+failure to either cause, so the status of this record does not change.
