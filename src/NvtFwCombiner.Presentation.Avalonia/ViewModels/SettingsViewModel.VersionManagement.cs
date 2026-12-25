@@ -90,6 +90,7 @@ internal sealed partial class SettingsViewModel
     [RelayCommand(CanExecute = nameof(CanRetryPendingActivation))]
     private async Task RetryPendingActivationAsync()
     {
+        int closeQuestions = CloseQuestionCount;
         if (!CanRetryPendingActivation || !await CanRestartAsync())
         {
             return;
@@ -98,7 +99,7 @@ internal sealed partial class SettingsViewModel
         using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
         if (await RecheckPendingActivationStatusAsync(deadline.Token) !=
                 PendingActivationRecoveryStatus.ConfirmedKept ||
-            !CanRetryPendingActivation || !_windowMayPublish())
+            !CanRetryPendingActivation || !_windowMayPublish() || closeQuestions != CloseQuestionCount)
         {
             return;
         }
@@ -115,9 +116,13 @@ internal sealed partial class SettingsViewModel
     /// <summary>Asked before a version change restarts the app; false keeps the app and its current version.</summary>
     internal Func<Task<bool>>? ConfirmRestartAsync { get; init; }
 
+    /// <summary>A close that asks about unsaved edits wins over a restart already on its way (ADR 0082).</summary>
+    internal int CloseQuestionCount { get; set; }
+
     private Task<bool> CanRestartAsync()
     {
-        return ConfirmRestartAsync?.Invoke() ?? Task.FromResult(true);
+        // A closing window cannot be answered. Exit is already confirmed, so the activation goes on (ADR 0082).
+        return _windowMayPublish() && ConfirmRestartAsync is { } ask ? ask() : Task.FromResult(true);
     }
 
     public ObservableCollection<SettingsVersionRowViewModel> VersionRows { get; } = [];
@@ -662,6 +667,7 @@ internal sealed partial class SettingsViewModel
             }
 
             // Asked here, not at the version question: nothing is saved yet, and edits made during an install count.
+            int closeQuestions = CloseQuestionCount;
             if (!await CanRestartAsync()) { return; }
 
             try
@@ -674,6 +680,7 @@ internal sealed partial class SettingsViewModel
                 VersionOperationStatus = _textProvider().Get("VersionActivationUnavailable");
                 return;
             }
+            if (closeQuestions != CloseQuestionCount) { return; }
             // Durable acceptance is a window lifecycle decision even while screen publication is suspended.
             ActivationRequested?.Invoke(this, EventArgs.Empty);
             if (!await WaitForWindowPublicationAsync() ||
