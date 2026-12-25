@@ -22,7 +22,7 @@ internal static partial class IcFileTreeLoader
     }
 
     private static IcLayout BindViewLayout(YamlNode node,
-        ImmutableDictionary<string, YamlMapping> definitions, YamlNode document, ImmutableDictionary<string, YamlMapping> documents)
+        ImmutableDictionary<string, YamlMapping> definitions, YamlNode document)
     {
         IcLayout layout = BindLayout(node, definitions);
         if (OptionalText(document, "region-containment") is { } containment)
@@ -34,7 +34,7 @@ internal static partial class IcFileTreeLoader
             YamlNode source = Find(Index(Items(document, "physical-maps")), id, node);
             layout = layout with
             {
-                PhysicalRegions = [.. Items(ExpandVersionRegions(Map(source), node, document, documents), "regions")
+                PhysicalRegions = [.. Items(ExpandVersionRegions(Map(source), node, document, definitions), "regions")
                     .Select(IcRuleBinder.Region)],
             };
         }

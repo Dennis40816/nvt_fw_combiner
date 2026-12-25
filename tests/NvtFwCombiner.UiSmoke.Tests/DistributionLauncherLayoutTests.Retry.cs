@@ -1,0 +1,134 @@
+using System.Reflection;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Nvt.Core.Launcher.Setup;
+using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Bootstrap;
+using NvtFwCombiner.DistributionLauncher;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+public sealed partial class DistributionLauncherLayoutTests
+{
+    /// <summary>Missing and invalidated source plans can be checked again through the primary button.</summary>
+    [AvaloniaTheory]
+    [InlineData(ManagedFirstInstallationOutcome.SourceChanged)]
+    [InlineData(ManagedFirstInstallationOutcome.SourceUnavailable)]
+    public async Task SetupChecksAgainAfterMissingOrInvalidatedSourcePlan(ManagedFirstInstallationOutcome failure)
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        _ = await PrepareMediaAsync(workspace);
+        using ManagedDistributionLauncherHostServices host = CreateHost(workspace);
+        ManagedDistributionLauncherHostResult entry = await host.RunAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(entry.Setup);
+        ManagedFirstInstallationPlanResult prepared = await entry.Setup.PrepareAsync(
+            host.ManagedRoot, TestContext.Current.CancellationToken);
+        var setup = new RetrySetup(Assert.IsType<ManagedFirstInstallationPlan>(prepared.Plan), failure);
+        using LauncherWindow window = new(entry with { Setup = setup }, host.ManagedRoot, static _ => { });
+        Button primary = window.FindControl<Button>("PrimaryButton")!;
+        Border badge = window.FindControl<Border>("VerifiedBadge")!;
+        TextBlock version = window.FindControl<TextBlock>("VersionText")!;
+        FieldInfo? planField = typeof(LauncherWindow).GetField("_installationPlan", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(planField);
+        Assert.False(badge.IsVisible);
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, setup.PrepareCount);
+        Assert.Equal("Check again", primary.Content);
+        Assert.True(primary.IsEnabled);
+        Assert.Equal("Unavailable", version.Text);
+        Assert.False(badge.IsVisible);
+        Assert.Null(planField.GetValue(window));
+
+        primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, setup.PrepareCount);
+        Assert.Equal("Install", primary.Content);
+        Assert.True(primary.IsEnabled);
+        Assert.Equal(prepared.Plan!.Candidate.Package.Version.ToString(), version.Text);
+        Assert.True(badge.IsVisible);
+
+        primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, setup.InstallCount);
+        Assert.Null(planField.GetValue(window));
+        Assert.Equal("Check again", primary.Content);
+        Assert.True(primary.IsEnabled);
+        Assert.Equal("Unavailable", version.Text);
+        Assert.False(badge.IsVisible);
+
+        primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(3, setup.PrepareCount);
+        Assert.Equal(1, setup.InstallCount);
+        Assert.Equal("Check again", primary.Content);
+        Assert.True(primary.IsEnabled);
+        Assert.False(badge.IsVisible);
+
+        primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(4, setup.PrepareCount);
+        Assert.Equal("Install", primary.Content);
+        Assert.True(primary.IsEnabled);
+        Assert.Equal(prepared.Plan.Candidate.Package.Version.ToString(), version.Text);
+        Assert.True(badge.IsVisible);
+        window.Close();
+    }
+
+    /// <summary>An occupied setup location still allows choosing another location and checking again.</summary>
+    [AvaloniaFact]
+    public void SetupPreparationRequiringRecoveryAllowsLocationChangeAndRecheck()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        var setup = new RetrySetup(null, ManagedFirstInstallationOutcome.RecoveryRequired);
+        using LauncherWindow window = new(
+            new ManagedDistributionLauncherHostResult(null, setup, null, ManagedDistributionPayloadIssue.None),
+            workspace.Root, static _ => { });
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        Button primary = window.FindControl<Button>("PrimaryButton")!;
+        Assert.Equal("Check again", primary.Content);
+        Assert.True(primary.IsEnabled);
+        Assert.True(window.FindControl<Button>("EditLocationButton")!.IsEnabled);
+        Assert.Equal(
+            "This location already has an installation or an unfinished setup. Choose another location.",
+            window.FindControl<TextBlock>("OutcomeText")!.Text);
+        Assert.False(window.FindControl<Border>("VerifiedBadge")!.IsVisible);
+        primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, setup.PrepareCount);
+        window.Close();
+    }
+
+    private sealed class RetrySetup(ManagedFirstInstallationPlan? plan, ManagedFirstInstallationOutcome failure)
+        : IManagedFirstInstallationExperience
+    {
+        public int PrepareCount { get; private set; }
+        public int InstallCount { get; private set; }
+
+        public ValueTask<ManagedFirstInstallationPlanResult> PrepareAsync(
+            string managedRoot, CancellationToken cancellationToken)
+        {
+            PrepareCount++;
+            return ValueTask.FromResult(plan is not null && PrepareCount % 2 == 0
+                ? new ManagedFirstInstallationPlanResult(plan, ManagedFirstInstallationOutcome.ReadyToInstall)
+                : new ManagedFirstInstallationPlanResult(null, failure));
+        }
+
+        public ValueTask<ManagedFirstInstallationResult> InstallAndLaunchAsync(
+            ManagedFirstInstallationPlan installation, CancellationToken cancellationToken,
+            IProgress<ManagedFirstInstallationProgress>? progress = null)
+        {
+            ArgumentNullException.ThrowIfNull(installation);
+            InstallCount++;
+            return ValueTask.FromResult(new ManagedFirstInstallationResult(
+                failure, installation.ManagedRoot, installation.Candidate.Package.Version));
+        }
+    }
+}

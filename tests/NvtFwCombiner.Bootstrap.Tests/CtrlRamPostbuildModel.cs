@@ -7,8 +7,8 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>
 /// What the postbuild does to a CtrlRAM Replace image, written out in test code: the file parts, the copies and the
-/// CRC words. Nothing here is read from the product profiles. The addresses and lengths are the postbuild tool
-/// arguments that the evidence tests lock. Before a test relies on them, <see cref="AssertOwnerImageAgrees"/> checks
+/// CRC words. Nothing is read from the product at run time. The addresses and lengths are the postbuild tool
+/// arguments that the evidence tests lock, except the backup table in <see cref="Fw200Cascade"/>. Before a test relies on them, <see cref="AssertOwnerImageAgrees"/> checks
 /// the file positions (except one marked below) and the CRC words against the owner image. It checks a block copy
 /// only over the leading bytes given as unchanged, which is none for the NT51927 two- and three-chip copies. The
 /// header copies change between the two CRC runs, so the model repeats the order of the runs.
@@ -59,22 +59,8 @@ internal static class CtrlRamPostbuildModel
                 // NT51929 keeps a backup of the block at 0x1F200, which holds the start of NF. Its last four bytes are the
                 // end flag.
                 new BlockCopy(0x1F200, 0x2E000, 0xFFC, 0xFFC)),
-            "nt51932-fw200-three" => Fw200At7000(
-                [
-                    Part(Normal, 0, 0x21B90, 0x4A00), Part(Diff, 0, 0x2D100, 0xB90), Part(Diff, 0x1400, 0x2E500, 0xB90),
-                    // NT51932 cascade has no NF slot: the Base keeps its NF.
-                    Part(Vn, 0, 0x26590, 0x1960),
-                ],
-                diffCrcWords: [Described(0x7128, 0x716C, 0x7120), Range(0x712C, 0x2E500, 0x2F900)]),
-            "nt51932-fw200-four" => Fw200At7000(
-                [
-                    Part(Normal, 0, 0x21B90, 0x4A00), Part(Diff, 0, 0x2D100, 0xB90), Part(Diff, 0x1400, 0x2E500, 0xB90),
-                    Part(Diff, 0x2800, 0x2F900, 0xB90),
-                ],
-                diffCrcWords:
-                [
-                    Described(0x7128, 0x716C, 0x7120), Range(0x712C, 0x2E500, 0x2F900), Range(0x7130, 0x2F900, 0x30D00),
-                ]),
+            "nt51932-fw200-three" => Fw200Cascade(3, vn: true),
+            "nt51932-fw200-four" => Fw200Cascade(4, vn: false),
             "nt51950-fw200" => Fw200AtA000(
                 [Part(Normal, 0, 0x25610, 0x5C00), Part(Vn, 0, 0x2B210, 0x20FC), Part(Nf, 0, 0x22C00, 0x2A10)]),
             "nt51951-fw1x-cascade" => Fw200AtA000(
@@ -197,6 +183,53 @@ internal static class CtrlRamPostbuildModel
             SwapWords: false);
         BlockCopy copy = new(0x7000, 0x27EF0, 0x200, 0x100);
         return [.. parts, .. backups, copy, run, copy, run];
+    }
+
+    /// <summary>
+    /// The NT51929 family cascade: one DiffDLM record for each chip after the first, 0x1400 bytes apart. A cascade has
+    /// no NF slot, so the Base keeps its NF. The postbuild copies the FW config block to a backup place that depends on
+    /// the chip count. The three- and four-chip owner images check the first three records and their own two places.
+    /// The other places are copied from the NT51929 profile, and records four to seven and their CRC words continue the
+    /// same step.
+    /// </summary>
+    internal static Step[] Fw200Cascade(int chipCount, bool vn)
+    {
+        List<Step> parts = [Part(Normal, 0, 0x21B90, 0x4A00)];
+        List<CrcWord> words = [Described(0x7128, 0x716C, 0x7120)];
+        for (int record = 0; record < chipCount - 1; record++)
+        {
+            int start = 0x2D100 + (record * 0x1400);
+            parts.Add(Part(Diff, record * 0x1400, start, 0xB90));
+            if (record > 0)
+            {
+                words.Add(Range(0x712C + ((record - 1) * sizeof(uint)), start, start + 0x1400));
+            }
+        }
+
+        if (vn)
+        {
+            parts.Add(Part(Vn, 0, 0x26590, 0x1960));
+        }
+
+        // The places for 2 to 8 chips.
+        int[] backupPlaces = [0x2F000, 0x30000, 0x31000, 0x33000, 0x34000, 0x35000, 0x36000];
+        return Fw200At7000(
+            [.. parts], [.. words], new BlockCopy(0x1F200, backupPlaces[chipCount - 2], 0xFFC, 0xFFC));
+    }
+
+    /// <summary>
+    /// The AB stage of NT51950 and NT51951 moves the B Header addresses to bank B and then calculates the CRC word over
+    /// them again.
+    /// </summary>
+    internal static void RecalculateMovedHeaderCrc(byte[] image, int bankStart)
+    {
+        BinaryPrimitives.WriteUInt32LittleEndian(
+            image.AsSpan(bankStart + 0xA130, sizeof(uint)), MovedHeaderCrc(image, bankStart));
+    }
+
+    internal static uint MovedHeaderCrc(byte[] image, int bankStart)
+    {
+        return Crc(image, Range(0, bankStart + 0xA100, bankStart + 0xA130), swapWords: false);
     }
 
     private static Step[] Fw200AtA000(FilePart[] parts)

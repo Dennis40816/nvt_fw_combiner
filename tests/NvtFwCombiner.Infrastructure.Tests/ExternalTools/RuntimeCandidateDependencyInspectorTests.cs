@@ -18,6 +18,18 @@ public sealed class RuntimeCandidateDependencyInspectorTests
         Assert.Equal("runtime.image.malformed", RuntimeCandidateDependencyInspector.Check(bytes, bytes));
     }
 
+    /// <summary>An absent image on either side remains malformed beside a complete image.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EmptyOrDefaultImagesRemainMalformed(bool defaultArray)
+    {
+        ImmutableArray<byte> absent = defaultArray ? default : [];
+        Assert.Equal("runtime.image.malformed", RuntimeCandidateDependencyInspector.Check(absent, [.. Image(true)]));
+        Assert.Equal("runtime.image.malformed", RuntimeCandidateDependencyInspector.Check([.. Image(false)], absent));
+        Assert.Equal("runtime.image.malformed", RuntimeCandidateDependencyInspector.Check(absent, absent));
+    }
+
     /// <summary>Name and ordinal imports are satisfied without rejecting an unrelated forwarded export.</summary>
     [Theory]
     [InlineData(false)]

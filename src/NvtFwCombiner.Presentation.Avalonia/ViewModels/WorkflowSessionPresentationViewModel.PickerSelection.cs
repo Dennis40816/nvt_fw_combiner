@@ -23,7 +23,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     private static bool CanPickFile(object target)
     {
         return target is FirmwareSlotViewModel { CanSelectFile: true } or
-            GeneralMappingRowViewModel { CanSelectFile: true };
+            GeneralMergeMappingViewModel { CanSelectFile: true };
     }
 
     internal WorkflowPickerSelectionLease? BeginFirmwarePickerSelection(
@@ -83,7 +83,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         WorkflowInspectionContext context,
         string slotId)
     {
-        IEnumerable<GeneralMappingRowViewModel> mappings = context switch
+        IEnumerable<GeneralMergeMappingViewModel> mappings = context switch
         {
             { IsGeneralMerge: true } => _merge.GeneralMergeMappings,
             _ => [],

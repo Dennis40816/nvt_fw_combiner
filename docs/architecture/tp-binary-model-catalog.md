@@ -374,6 +374,5 @@ This avoids falsely calling a copied header target `DLM CRC 0` before source-to-
 
 - `FirmwareTpFlashHeaderDefinitionTests.TypeAbHeaderKeepsPhysicalFieldsOnceAndSeriesReferencesThem`
 - `FirmwareTpFlashHeaderDefinitionTests.TypeAbHeaderExpandsFieldReferencesWithoutCopiedMembership`
-- `LegacyTpFlashHeaderCanonicalMetadataTests.Nt51917Nt51927Nt51928ShareOne927HeaderDefinition`
 - `Nt51927CtrlRamFw132TwoChipEvidenceTests.ExactExpectedDerivedCaseProducesLockedV2EvidenceAsync`
 - `ShellViewModelTests.ReportReviewShowsAcceptedOutputDifferences`

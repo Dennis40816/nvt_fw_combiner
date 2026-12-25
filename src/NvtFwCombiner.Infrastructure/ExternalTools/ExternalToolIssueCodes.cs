@@ -7,7 +7,6 @@ internal static class ExternalToolIssueCodes
     internal const string ArgumentPathTooLong = "external-tool.argument-path.too-long";
     internal const string InvocationBindingMismatch = "external-tool.invocation.binding-mismatch";
     internal const string InvocationInputModeInvalid = "external-tool.invocation.input-mode.invalid";
-    internal const string LegacyStagedSourceConflict = "legacy-combiner.staged-source.conflict";
     internal const string LegacyStagingProjectionConflict = "legacy-combiner.staging.projection-conflict";
     internal const string LegacyStagingRangeOutsideInput = "legacy-combiner.staging.range-outside-input";
     internal const string StagedFileRangeOutsideArtifact = "external-tool.staged-file.range-outside-artifact";

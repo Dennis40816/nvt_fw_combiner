@@ -211,6 +211,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
             PayloadIssue: ManagedDistributionPayloadIssue.None);
         var session = new ManagedDistributionLauncherRecoverySession(
             root,
+            new NvtFwCombiner.Infrastructure.VersionManagement.JsonVersionManagerStateStore(workspace.PathFor("state.json")),
             (_, _) => throw new InvalidOperationException("Diagnosis was not requested."),
             (plan, action, timeout, cancellationToken) =>
             {
@@ -248,6 +249,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
         int executions = 0;
         var session = new ManagedDistributionLauncherRecoverySession(
             workspace.PathFor("managed"),
+            new NvtFwCombiner.Infrastructure.VersionManagement.JsonVersionManagerStateStore(workspace.PathFor("state.json")),
             (_, _) => throw new InvalidOperationException("Diagnosis was not requested."),
             (_, _, _, _) =>
             {

@@ -470,8 +470,6 @@ internal static class BankReferenceAdmission
         {
             return new ExternalProcessorInvocation(
                 processor.ProcessorId, processor.ToolBindingId, processor.AllowedReadRanges, processor.AllowedWriteRanges,
-                processor.StagedSourceBindings.Select(binding => new ExternalProcessorStagedSourceBinding(
-                    Bind(binding.SourceSpaceId), binding.SourceRange, binding.FirmwareRange)),
                 processor.AllowedWriteRangeSections,
                 processor.StagedArtifactBindings.Select(binding => new ExternalProcessorStagedArtifactBinding(
                     binding.ArtifactId, Bind(binding.SourceSpaceId), binding.SourceRange)),
@@ -519,8 +517,7 @@ internal static class BankReferenceAdmission
         ExternalProcessorInvocation source = canonical.ExternalProcessorInvocation!;
         ExternalProcessorInvocation invocation = new(source.ProcessorId, source.ToolBindingId,
             source.AllowedReadRanges, source.AllowedWriteRanges,
-            source.StagedSourceBindings.Select(binding => new ExternalProcessorStagedSourceBinding(
-                output, binding.SourceRange, binding.FirmwareRange)), source.AllowedWriteRangeSections,
+            source.AllowedWriteRangeSections,
             source.StagedArtifactBindings.Select(binding => new ExternalProcessorStagedArtifactBinding(
                 binding.ArtifactId, output, binding.SourceRange)), source.OutputAssertions, source.ProtocolPlan);
         return CompositionOperation.RunExternalProcessor("ab-replace/b-finalize", sequence, output,

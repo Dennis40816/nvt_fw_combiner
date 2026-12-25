@@ -9,7 +9,7 @@ public sealed partial class ApplicationBoundaryTests
         string presentation = ReadText(
                 "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.General.cs") +
             ReadText(
-                "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/GeneralMappingRowViewModel.cs");
+                "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/GeneralMergeMappingViewModel.cs");
         string authoring = ReadText(
             "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringExperience.cs");
         string inspection = ReadText(

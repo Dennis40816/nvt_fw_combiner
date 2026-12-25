@@ -71,13 +71,14 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
             runtimeDeployment: null);
 
-        async Task<ExternalProcessorResult> RunAsync(string name, byte[] input)
+        async Task<ExternalProcessorResult> RunAsync(string name, byte[] source)
         {
+            byte[] input = [.. source];
+            replacement.CopyTo(input, (int)region.Range.Start);
             byte[] before = [.. input];
             File.WriteAllBytes(Path.Combine(evidenceRoot, name + "-input.bin"), input);
             ExternalProcessorResult result = await processor.TransformAsync(new ExternalProcessorRequest(
                 name, profile.ProcessorId, profile.ToolBindingId, input, allowedWrites, selection,
-                [new ExternalProcessorStagedSource(region.Range, replacement)],
                 protocolPlan: plan.ProtocolPlan), CancellationToken.None);
             GoldenAssert.AssertEqualsGolden(before, input);
             if (result.Succeeded)
@@ -141,6 +142,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         }, Nt51929EvidenceJsonOptions));
 
         // These establish the experiment's valid control, not the correctness of a B strategy.
+        // The input already holds the replacement, so the byte checks show that the Combiner keeps it.
         Assert.True(a.Succeeded, string.Join("; ", a.Issues.Select(issue => issue.Message)));
         Assert.True(normalized.Succeeded, string.Join("; ", normalized.Issues.Select(issue => issue.Message)));
         Assert.Equal(aInput.Length, a.OutputBytes.Length);

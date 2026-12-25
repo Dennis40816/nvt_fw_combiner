@@ -87,6 +87,11 @@ public sealed class CtrlRamReplaceSyntheticPayloadTests
     [InlineData("NT51951", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, TpOverlayBase)]
     [InlineData("NT51950", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, ExpectedFlash)]
     [InlineData("NT51950", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, TpOverlayBase)]
+    // NT51919 and NT51929 cascade and NT51932 single have no owner case of their own. Their Base is the owner image of
+    // the same family with the same shape (NT51932 three chips, NT51929 single chip), not a sample of that IC.
+    [InlineData("NT51919", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-fw200-three", Nt51932Three, Expected, Expected)]
+    [InlineData("NT51929", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-fw200-three", Nt51932Three, Expected, Expected)]
+    [InlineData("NT51932", Single, "nt51929-fw200", Nt51929Single, ExpectedSingle, ExpectedSingle)]
     public async Task EverySlotFileReachesItsOwnerPositionAsync(
         string icId, string number, string layout, string caseId, string ownerRole, string baseRole)
     {
