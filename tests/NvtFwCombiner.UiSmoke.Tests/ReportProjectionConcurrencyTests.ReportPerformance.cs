@@ -49,6 +49,16 @@ public sealed partial class ReportProjectionConcurrencyTests
         Assert.Equal(persisted.OutputSha256, live.OutputSha256);
         Assert.Equal(persisted.Inputs.Select(ToReportLineSignature), live.Inputs.Select(ToReportLineSignature));
         Assert.Equal(persisted.Operations.Select(ToReportLineSignature), live.Operations.Select(ToReportLineSignature));
+        foreach (ReportReviewViewModel report in new[] { live, persisted })
+        {
+            Assert.Equal("100. report-diff", Assert.Single(report.StepOperations).Title);
+            Assert.Equal(["100", "200", "300", "400"], report.OperationFlow.Select(node => node.Number));
+            ReportOperationFlowNodeViewModel step = report.OperationFlow[2];
+            Assert.Equal("100. report-diff", step.Title);
+            Assert.Equal("report-diff", step.Meta);
+            Assert.Equal("output-image 0x3E020-0x3E021 (len 0x2)", step.Detail);
+            Assert.Equal("OK", step.Status);
+        }
         Assert.Equal(persisted.Mutations.Select(ToReportLineSignature), live.Mutations.Select(ToReportLineSignature));
         Assert.Equal(persisted.Issues.Select(ToReportLineSignature), live.Issues.Select(ToReportLineSignature));
         Assert.Equal(
@@ -88,6 +98,69 @@ public sealed partial class ReportProjectionConcurrencyTests
             reopened.HexDiff.Ranges.Select(static range => (range.Reason, range.Status, range.Replay?.AfterSha256)),
             live.HexDiff.Ranges.Select(static range => (range.Reason, range.Status, range.Replay?.AfterSha256)));
         Assert.Contains(live.HexDiff.Ranges, static range => range.Replay is not null);
+    }
+
+    /// <summary>Changing language preserves the live or reopened review, including plan and runtime numbering.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LanguageChangesPreserveOperationAndPostbuildEvidence(bool reopen)
+    {
+        const string source = "build report";
+        const string artifact = @"C:\output\out.bin";
+        CompositionRunResult result = CreateRichReportResult();
+        string json = CompositionRunReportJson.Serialize(result);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        var text = ShellTextResources.For(ShellLanguage.English);
+        var reports = new ReportPresentationViewModel(() => text, static () => { });
+        var live = ReportReviewViewModel.FromReportCancellable(
+            result.Report, false, source, artifact, result.InspectionSnapshot, text.Language, token);
+        reports.PublishGeneratedReport(live, json, "Build", show: false);
+        if (reopen)
+        {
+            await reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(Assert.Single(reports.ReportHistoryEntries));
+        }
+
+        long storedBytes = reports.ReportHistoryTotalBytes;
+        foreach (ShellLanguage language in new[] { ShellLanguage.ChineseTraditional, ShellLanguage.English })
+        {
+            text = ShellTextResources.For(language);
+            reports.ApplyLanguageChanged();
+            await (reports.RelocalizationTask ?? Task.CompletedTask);
+
+            ReportReviewViewModel report = reports.LoadedReport;
+            Assert.Equal(json, reports.LoadedReportJson);
+            Assert.Equal(json, Assert.Single(reports.ExportReportHistory()).ReportJson);
+            Assert.Equal(storedBytes, reports.ReportHistoryTotalBytes);
+            Assert.Same(reopen ? null : result.InspectionSnapshot, report.InspectionSnapshot);
+            Assert.Equal(0, report.MaterializedOutputDifferenceCount);
+            Assert.Empty(report.StepOperations);
+            Assert.Equal(["100", "200", "300", "400", "500"], report.OperationFlow.Select(node => node.Number));
+            ReportOperationFlowNodeViewModel process = report.OperationFlow[2];
+            Assert.Equal(text.Get("ReportFlowPostbuildRefresh"), process.Title);
+            Assert.Equal(text.Get("ReportPostbuildRefresh"), process.Meta);
+            Assert.Equal("output-image 0x0-0xFF (len 0x100)", process.Detail);
+            Assert.Equal("Failed", process.Status);
+            Assert.Equal(text.Get("ReportFlowOnePostbuildCommand"), report.OperationFlow[3].Detail);
+            Assert.Equal("Failed", report.OperationFlow[3].Status);
+            Assert.Equal(["1.00", "2.01"], report.PostbuildInvocations.Select(row => row.Number));
+            ReportPostbuildInvocationViewModel plan = report.PostbuildInvocations[0];
+            Assert.Equal("1. copy-a", plan.OperationTitle);
+            Assert.Equal(text.Get("ReportProfilePlan"), plan.Title);
+            Assert.Equal("tool.exe -a", plan.ArgumentListEvidence);
+            Assert.Equal(text.Get("ReportNoRuntimeInvocation"), plan.WorkingDirectoryDetail);
+            ReportPostbuildInvocationViewModel runtime = report.PostbuildInvocations[1];
+            Assert.Equal($"2. {text.Get("ReportPostbuildRefresh")}", runtime.OperationTitle);
+            Assert.Equal(text.Get("ReportRuntimeInvocation"), runtime.Title);
+            Assert.Equal(text.Format("ReportWorkingDirectory", @"C:\work"), runtime.WorkingDirectoryDetail);
+            Assert.Equal(string.Join(Environment.NewLine, @"exe: C:\tools\x.exe", "argv[0]: -a", "argv[1]: b c"),
+                runtime.ArgumentListEvidence);
+
+            var expected = ReportReviewViewModel.FromJsonCancellable(
+                json, source, artifact, reopen ? null : result.InspectionSnapshot, language, token);
+            DeliveredReportComparison.AssertEqual(
+                JsonSerializer.SerializeToNode(expected), JsonSerializer.SerializeToNode(report), "Relocalized");
+        }
     }
 
     private static CompositionRunResult CreateRichReportResult()
@@ -640,7 +713,11 @@ public sealed partial class ReportProjectionConcurrencyTests
             await relocalization;
 
             Assert.False(viewModel.Reports.IsRelocalizationRunning);
+            Assert.Equal(5_000, viewModel.Reports.LoadedReport.OutputDifferenceCount);
+            Assert.Equal(0, viewModel.Reports.LoadedReport.MaterializedOutputDifferenceCount);
+            Assert.Equal(1, viewModel.Reports.LoadedReport.HexDiff.MaterializedRangeCount);
             Assert.Contains(viewModel.Reports.LoadedReport.OutputDifferences[0].Badges, badge => badge.Text == "預期");
+            Assert.Equal(1, viewModel.Reports.LoadedReport.MaterializedOutputDifferenceCount);
             Assert.Equal("已顯示 8/40 筆", viewModel.Reports.LoadedReport.OutputDifferenceGroupPage.PageStatus);
             Assert.Equal(json, viewModel.Reports.LoadedReportJson);
             Assert.Equal(1, viewModel.Reports.ReportHistoryCount);
