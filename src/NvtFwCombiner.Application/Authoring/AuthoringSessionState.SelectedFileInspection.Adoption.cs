@@ -19,9 +19,9 @@ public sealed partial class AuthoringSessionState
             AuthoringInputSlotStatus[] captured = [.. statuses];
             AuthoringCapabilityRoute? route = catalog.Routes.Count == 1 ? catalog.Routes[0] : null;
             bool valid = ReferenceEquals(_current, expected) && HasCoherentCapturedSources(expected) &&
-                catalog.WorkflowId == expected.WorkflowId && catalog.ResolutionToken == expected.ResolutionToken &&
-                route?.Identity.RouteId == expected.SelectedRouteId && route.CompilationFingerprint is null &&
-                route.CapabilityFingerprint == expected.CapabilityFingerprint &&
+                catalog.WorkflowId == expected.WorkflowId && route is not null &&
+                expected.PublicationIdentity ==
+                    CapabilityPublicationIdentity.From(route, catalog.ResolutionToken, expected.AuthoringRevision) &&
                 captured.Length == expected.InputSlotStatuses.Count &&
                 captured.Select(static status => status.SlotId).Distinct(StringComparer.Ordinal).Count() == captured.Length &&
                 captured.All(status =>
@@ -131,98 +131,71 @@ public sealed partial class AuthoringSessionState
         ArgumentNullException.ThrowIfNull(statuses);
         lock (_transitionLock)
         {
-            AuthoringCapabilityRoute? route = catalog.Routes.Count == 1
-                ? catalog.Routes[0]
-                : null;
-            ResolvedCapability? inspected = route?.ExactCapability;
             AuthoringInputSlotStatus[] captured = [.. statuses];
             AuthoringRevision expectedRevision = CurrentAuthoringRevision;
-            if (captured.Any(status => status.AuthoringRevision != expectedRevision))
-            {
-                return Failure(
-                    AuthoringSessionIssueCodes.StaleInspection,
-                    "The inspection batch belongs to an older authoring revision.",
-                    WorkflowId);
-            }
-
-            var definitionIds = captured.Select(static status => status.SlotId)
+            AuthoringCapabilityRoute? route = catalog.Routes.Count == 1 ? catalog.Routes[0] : null;
+            CapabilityPublicationIdentity expected = route is null
+                ? default
+                : CapabilityPublicationIdentity.From(route, catalog.ResolutionToken, expectedRevision);
+            HashSet<string> definitionIds = captured.Select(static status => status.SlotId)
                 .ToHashSet(StringComparer.Ordinal);
-            bool invalid = route is null ||
-                inspected is null ||
+            if (route?.ExactCapability is not { } inspected ||
+                definitionIds.Count != captured.Length ||
+                !definitionIds.SetEquals(route.SlotDefinitions.Select(static definition => definition.DefinitionId)) ||
+                captured.Any(status => !status.IsTerminal || string.IsNullOrWhiteSpace(status.SelectedPathHint) ||
+                    status.WorkflowId != catalog.WorkflowId || status.PublicationIdentity != expected) ||
                 (baseInspection is not null && (baseInspection.Issues.Count != 0 ||
                     baseInspection.ResolutionToken != catalog.ResolutionToken ||
                     baseInspection.Kind == CtrlRamBaseKind.Unknown ||
-                    !Equals(baseInspection.EffectiveDraft, inspected?.CtrlRamExecutionPlan?.Draft) ||
+                    !Equals(baseInspection.EffectiveDraft, inspected.CtrlRamExecutionPlan?.Draft) ||
                     captured.Count(static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase) != 1 ||
                     !captured.Any(status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
-                        status.FileStamp == baseInspection.ReferenceStamp))) ||
-                captured.Length == 0 ||
-                definitionIds.Count != captured.Length ||
-                !definitionIds.SetEquals(route.SlotDefinitions.Select(
-                    static definition => definition.DefinitionId)) ||
-                captured.Any(status =>
-                    !status.IsTerminal ||
-                    string.IsNullOrWhiteSpace(status.SelectedPathHint) ||
-                    !StringComparer.Ordinal.Equals(status.WorkflowId, catalog.WorkflowId) ||
-                    !StringComparer.Ordinal.Equals(status.RouteId, route.Identity.RouteId) ||
-                    status.ResolutionToken != catalog.ResolutionToken ||
-                    !StringComparer.Ordinal.Equals(
-                        status.CapabilityFingerprint,
-                        route.CapabilityFingerprint) ||
-                    !StringComparer.Ordinal.Equals(
-                        status.CompilationFingerprint,
-                        route.CompilationFingerprint));
-            if (invalid)
+                        status.FileStamp == baseInspection.ReferenceStamp))))
             {
-                return Failure(
-                    AuthoringSessionIssueCodes.InvalidPublication,
-                    "The inspection batch does not match one complete exact catalog publication.",
-                    WorkflowId);
+                return captured.Any(status => status.AuthoringRevision != expectedRevision)
+                    ? Failure(
+                        AuthoringSessionIssueCodes.StaleInspection,
+                        "The inspection batch belongs to an older authoring revision.",
+                        WorkflowId)
+                    : Failure(
+                        AuthoringSessionIssueCodes.InvalidPublication,
+                        "The inspection batch does not match one complete exact catalog publication.",
+                        WorkflowId);
             }
 
-            ResolvedCapability exact = inspected!;
-            ResolvedCapability effective = _current?.ExactCapability is { } retained &&
-                CompiledAuthoringWorkflowService.IsEquivalentExactCapability(retained, exact)
-                    ? retained
-                    : exact;
-            AuthoringCapabilityCatalogSnapshot effectiveCatalog = ReferenceEquals(effective, exact)
-                ? catalog
-                : AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(
-                    effective,
-                    route!.DiscoveryTransition);
-            Dictionary<string, string> paths = captured.ToDictionary(
-                static status => status.SlotId, static status => status.SelectedPathHint!, StringComparer.Ordinal);
-            AuthoringSlotInspectionBatchStartResult started;
-            if (baseInspection is not null)
+            RequireOwnCatalog(catalog);
+            ResolvedCapability effective = CompiledAuthoringWorkflowService.RetainEquivalentExactCapability(
+                _current?.ExactCapability, inspected);
+            if (!ReferenceEquals(effective, inspected))
             {
-                started = BeginCtrlRamInspections(effectiveCatalog, baseInspection.EffectiveDraft, paths);
-            }
-            else
-            {
-                AuthoringSessionTransitionResult activated = Activate(effectiveCatalog);
-                if (!activated.Succeeded)
-                {
-                    return activated;
-                }
-
-                started = BeginSlotFileInspections(paths);
+                catalog = AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(effective, route.DiscoveryTransition);
+                route = catalog.Routes[0];
             }
 
-            if (!started.Succeeded)
+            AuthoringSessionTransitionResult? unchanged = KeepUnchangedSelection(catalog, route);
+            if (unchanged is { Succeeded: false })
             {
-                return new AuthoringSessionTransitionResult(started.Snapshot, started.Issue);
+                return unchanged;
             }
 
+            AuthoringRevision revision = SelectionRevision(route);
+            AuthoringDraftState? draft = unchanged is null
+                ? ProjectDraft(route, _current)
+                : unchanged.Snapshot!.DraftState;
+            if (baseInspection is not null && !HasSameDraft(draft, baseInspection.EffectiveDraft))
+            {
+                draft = baseInspection.EffectiveDraft;
+                revision = revision.Next();
+            }
+
+            // Preserve the selection, draft and file revisions without publishing a Checking snapshot.
+            revision = revision.Next();
             Dictionary<string, AuthoringInputSlotStatus> rebound = captured.ToDictionary(
                 static status => status.SlotId,
-                status => status.RebindEquivalentCapability(
-                    effective,
-                    started.Snapshot!.AuthoringRevision),
+                status => status.RebindEquivalentCapability(effective, revision),
                 StringComparer.Ordinal);
-            return TryCompleteSlotFileInspectionBatch(
-                effectiveCatalog,
-                started.Leases,
-                rebound);
+            return PublishInspectionBatch(catalog, route, revision, draft,
+                draft is null ? null : route.CapabilityFingerprint, rebound);
         }
     }
 }

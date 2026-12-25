@@ -18,10 +18,7 @@ public sealed partial class MemoryLayoutProjectorLogicalCoverageTests
         var route = new CapabilityRouteIdentity("NT-SYNTHETIC", ExperienceIds.GeneralMerge, "selector-free", "generic");
         var session = new ActiveSessionSnapshot(
             route.WorkflowId,
-            Token,
-            new AuthoringRevision(3),
-            route.RouteId,
-            capability.CapabilityFingerprint,
+            new(route.RouteId, capability.CapabilityFingerprint, null, Token, new AuthoringRevision(3)),
             executionAdmitted: true,
             route.IcId,
             route.IcCountVariant,

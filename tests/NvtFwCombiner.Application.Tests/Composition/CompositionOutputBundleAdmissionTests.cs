@@ -1,6 +1,7 @@
-using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests.Composition;
 
@@ -27,22 +28,22 @@ public sealed class CompositionOutputBundleAdmissionTests
         bool exactCapabilityMatches,
         bool executionAdmitted)
     {
-        CompositionOutputBundleAdmissionIdentity identity = new(
-            "workflow",
-            "route",
-            new ResolutionToken("resolution"),
-            new AuthoringRevision(7),
-            "capability",
-            "compilation");
+        ResolvedCapability exact = CreateCapability(ExperienceIds.StandardMerge);
+        string compilation = exact.CompiledComposition.CompilationFingerprint;
+        CapabilityPublicationIdentity identity = new(
+            "route", "capability", compilation, new ResolutionToken("resolution"), new AuthoringRevision(7));
+        ActiveSessionSnapshot accepted = new("workflow", identity, true,
+            "NT-HEADLESS", "none", "map", [], [], [], null, null, [], exact);
+        CompositionOutputBundleAdmission admission = new(
+            accepted, new CompositionOutputPreparation(new("output.bin", null, []), []), []);
+        admission.ValidateSession(accepted);
 
-        Assert.False(identity.Matches(
-            workflowId,
-            routeId,
-            new ResolutionToken(resolutionToken),
-            new AuthoringRevision(revision),
-            capabilityFingerprint,
-            compilationFingerprint,
-            exactCapabilityMatches,
-            executionAdmitted));
+        CapabilityPublicationIdentity candidate = new(
+            routeId, capabilityFingerprint, compilationFingerprint == "compilation" ? compilation : compilationFingerprint,
+            new ResolutionToken(resolutionToken), new AuthoringRevision(revision));
+        ActiveSessionSnapshot stale = new(workflowId, candidate, executionAdmitted,
+            "NT-HEADLESS", "none", "map", [], [], [], null, null, [], exactCapabilityMatches ? exact : exact with { });
+
+        _ = Assert.Throws<InvalidOperationException>(() => admission.ValidateSession(stale));
     }
 }

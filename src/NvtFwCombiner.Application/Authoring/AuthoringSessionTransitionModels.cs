@@ -137,50 +137,36 @@ public sealed class AuthoringPublicationLease
     internal AuthoringPublicationLease(
         object sessionIdentity,
         AuthoringDerivedResultKind kind,
-        ResolutionToken resolutionToken,
-        AuthoringRevision authoringRevision,
-        string selectedRouteId,
-        string capabilityFingerprint,
-        IEnumerable<AuthoringSlotPublicationIdentity> slots,
-        string? compilationFingerprint)
+        CapabilityPublicationIdentity publicationIdentity,
+        IEnumerable<AuthoringSlotPublicationIdentity> slots)
     {
-        ArgumentNullException.ThrowIfNull(sessionIdentity);
-        if (compilationFingerprint is not null &&
-            !CapabilityRouteIdentity.IsSha256(compilationFingerprint))
-        {
-            throw new ArgumentException(
-                "Compilation fingerprint must be a lowercase SHA-256 value.",
-                nameof(compilationFingerprint));
-        }
         SessionIdentity = sessionIdentity;
         Kind = kind;
-        ResolutionToken = resolutionToken;
-        AuthoringRevision = authoringRevision;
-        SelectedRouteId = selectedRouteId;
-        CapabilityFingerprint = capabilityFingerprint;
-        CompilationFingerprint = compilationFingerprint;
+        PublicationIdentity = publicationIdentity;
         Slots = Array.AsReadOnly([.. slots]);
     }
 
     internal object SessionIdentity { get; }
 
+    internal CapabilityPublicationIdentity PublicationIdentity { get; }
+
     /// <summary>Expected result kind.</summary>
     public AuthoringDerivedResultKind Kind { get; }
 
     /// <summary>Captured canonical publication identity.</summary>
-    public ResolutionToken ResolutionToken { get; }
+    public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
 
     /// <summary>Captured authoring-input revision.</summary>
-    public AuthoringRevision AuthoringRevision { get; }
+    public AuthoringRevision AuthoringRevision => PublicationIdentity.AuthoringRevision;
 
     /// <summary>Captured exact route.</summary>
-    public string SelectedRouteId { get; }
+    public string SelectedRouteId => PublicationIdentity.RouteId;
 
     /// <summary>Captured firmware-semantic identity.</summary>
-    public string CapabilityFingerprint { get; }
+    public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 
     /// <summary>Expected exact compilation identity, when work is compilation-bound.</summary>
-    public string? CompilationFingerprint { get; }
+    public string? CompilationFingerprint => PublicationIdentity.CompilationFingerprint;
 
     /// <summary>Captured slot definition, path, and file-stamp identities.</summary>
     public IReadOnlyList<AuthoringSlotPublicationIdentity> Slots { get; }

@@ -44,8 +44,9 @@ public sealed class MemoryLayoutSourceCoordinateTests
                 "output-image", new ByteRange(0, 2), OverlapPolicy.Reject, 1, "First mapping."),
             new("copy-b", ExplicitMappingOperationKind.CopyRange, GeneralMappingSource.File("b.bin"), new ByteRange(0, 2),
                 "output-image", new ByteRange(4, 2), OverlapPolicy.Reject, 1, "Second mapping.")]);
-        ActiveSessionSnapshot session = new(route.WorkflowId, Token, new AuthoringRevision(3), route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        ActiveSessionSnapshot session = new(route.WorkflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, null, Token, new AuthoringRevision(3)),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant],
             [Slot("copy-a", AuthoringSlotLifecycle.Verified, 2), Slot("copy-b", AuthoringSlotLifecycle.Verified, 2)],
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(6), draft), capability.CapabilityFingerprint, []);

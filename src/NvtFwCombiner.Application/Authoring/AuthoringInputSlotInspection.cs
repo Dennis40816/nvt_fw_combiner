@@ -46,10 +46,8 @@ public sealed class AuthoringInputSlotStatus
                 nameof(compilationFingerprint));
         }
         _identity = identity;
-        ResolutionToken = resolutionToken;
-        AuthoringRevision = authoringRevision;
-        CapabilityFingerprint = capabilityFingerprint;
-        CompilationFingerprint = compilationFingerprint;
+        PublicationIdentity = new(identity.RouteId, capabilityFingerprint, compilationFingerprint,
+            resolutionToken, authoringRevision);
         SelectionReadiness = selectionReadiness;
         AddressSpaceId = addressSpaceId;
         SelectedPathHint = selectedPathHint;
@@ -201,25 +199,26 @@ public sealed class AuthoringInputSlotStatus
     public string WorkflowId => _identity.WorkflowId;
 
     /// <summary>Exact selected route identity.</summary>
-    public string RouteId => _identity.RouteId;
+    public string RouteId => PublicationIdentity.RouteId;
+
+    internal CapabilityPublicationIdentity PublicationIdentity { get; }
 
     /// <summary>Catalog publication that owns this projection.</summary>
-    public ResolutionToken ResolutionToken { get; }
+    public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
 
     /// <summary>Authoring-input revision that owns this projection.</summary>
-    public AuthoringRevision AuthoringRevision { get; }
+    public AuthoringRevision AuthoringRevision => PublicationIdentity.AuthoringRevision;
 
     /// <summary>Reviewed capability-definition identity.</summary>
-    public string CapabilityFingerprint { get; }
+    public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 
     /// <summary>Exact compiled-composition identity, or null while a prerequisite prevents compilation.</summary>
-    public string? CompilationFingerprint { get; }
+    public string? CompilationFingerprint => PublicationIdentity.CompilationFingerprint;
 
     /// <summary>Whether this status was published for the session's workflow and exact publication.</summary>
     internal bool BelongsTo(ActiveSessionSnapshot session)
     {
-        return WorkflowId == session.WorkflowId && session.PublicationIdentity ==
-            new CapabilityPublicationIdentity(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+        return WorkflowId == session.WorkflowId && PublicationIdentity == session.PublicationIdentity;
     }
 
     /// <summary>Compiler-owned immutable address-space binding.</summary>

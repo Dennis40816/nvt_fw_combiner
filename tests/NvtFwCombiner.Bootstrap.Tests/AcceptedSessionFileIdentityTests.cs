@@ -488,10 +488,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         ];
         return new ActiveSessionSnapshot(
             accepted.WorkflowId,
-            accepted.ResolutionToken,
-            accepted.AuthoringRevision,
-            accepted.SelectedRouteId,
-            accepted.CapabilityFingerprint,
+            accepted.PublicationIdentity,
             accepted.ExecutionAdmitted,
             accepted.SelectedIc,
             accepted.SelectedIcCount,
@@ -502,7 +499,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
             accepted.DraftState,
             accepted.DraftCapabilityFingerprint,
             accepted.DerivedPublications,
-            accepted.CompilationFingerprint,
             accepted.ExactCapability,
             statuses,
             accepted.InputSelectionReadiness,

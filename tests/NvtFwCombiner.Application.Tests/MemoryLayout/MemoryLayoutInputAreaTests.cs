@@ -197,9 +197,11 @@ public sealed partial class MemoryLayoutInputAreaTests
                 ? new AuthoringSlotState(slot.SlotId, paths[slot.SlotId], new FileStamp(input.LengthBytes, input.Identity.Sha256),
                     AuthoringSlotLifecycle.Verified)
                 : Slot(slot.SlotId, AuthoringSlotLifecycle.Empty))];
-        var session = new ActiveSessionSnapshot(route.WorkflowId, capability.ResolutionToken, new AuthoringRevision(1),
-            route.RouteId, capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
-            [route.IcId], [route.IcCountVariant], slots, null, null, [], composition.CompilationFingerprint,
+        var session = new ActiveSessionSnapshot(route.WorkflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, composition.CompilationFingerprint,
+                capability.ResolutionToken, new AuthoringRevision(1)),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
+            [route.IcId], [route.IcCountVariant], slots, null, null, [],
             capability, metadataInspection: inspection);
         return MemoryLayoutProjector.Project(capability, session, composition);
     }
