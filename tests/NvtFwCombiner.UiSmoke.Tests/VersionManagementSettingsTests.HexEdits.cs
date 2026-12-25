@@ -8,6 +8,11 @@ using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -82,6 +87,66 @@ public sealed partial class VersionManagementSettingsTests
                 await ReportControlTestHost.CloseAndFlushAsync(window);
             }
         }
+    }
+
+    /// <summary>An installation that finishes after Exit was confirmed asks nothing and still reaches the launcher.</summary>
+    [AvaloniaFact]
+    public async Task InstallFinishingAfterConfirmedExitAsksNothingAndStartsTheLauncher()
+    {
+        using var workspace = TempWorkspace.Create("hex-version-install-exit");
+        UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
+        VersionManagementSnapshot initial = Snapshot(retentionReviewDue: false);
+        initial = initial with
+        {
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
+            VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
+            SourceStatus = VersionSourceStatus.Connected,
+        };
+        var inner = new RecordingVersionExperience(initial);
+        var installRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IVersionManagementExperience experience =
+            DispatchProxy.Create<IVersionManagementExperience, WindowLifetimeStorageProxy>();
+        ((WindowLifetimeStorageProxy)experience).Call = (method, args) =>
+            method == nameof(IVersionManagementExperience.InstallAsync)
+                ? new ValueTask<VersionInstallOperationResult>(InstallAsync())
+                : typeof(IVersionManagementExperience).GetMethod(method)!.Invoke(inner, args);
+        async Task<VersionInstallOperationResult> InstallAsync()
+        {
+            await installRelease.Task;
+            return await inner.InstallAsync(available.Version, CancellationToken.None);
+        }
+
+        var handoff = new GatedWindowLifetimeHandoff();
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience, handoff), ShellPreferenceSnapshot.Default);
+        TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => closed.TrySetResult();
+        window.Show();
+        await ReportControlTestHost.AwaitHistoryReadyAsync(window);
+        await window.StartupWork;
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        _ = await HexEditorDiscardConfirmationTests.OpenDirtyDocumentAsync(shell, workspace.Write("source.bin", [0x10]));
+        shell.Settings.ApplyVersionSnapshot(initial);
+        SettingsVersionRowViewModel candidate = Assert.Single(shell.Settings.VersionRows,
+            row => row.Version == available.Version);
+        shell.Settings.RequestVersionPrimaryActionCommand.Execute(candidate);
+        Task install = shell.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+
+        window.Close();
+        (_, Button exit) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+        Assert.True(shell.Navigation.IsExitConfirmationOpen);
+        HexEditorDiscardConfirmationTests.Press(window, exit);
+        Assert.Equal(WindowClosePhase.Draining, window.ClosePhase);
+        installRelease.SetResult();
+
+        Task first = await Task.WhenAny(handoff.Entered, closed.Task)
+            .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        Assert.False(shell.Navigation.IsNavigationClearConfirmationOpen);
+        Assert.Same(handoff.Entered, first);
+        Assert.Equal([available.Version], inner.Activations);
+        handoff.Release(started: true);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await install.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
 
     /// <summary>Retry after a failed handoff restarts the app, so it asks about unsaved Hex edits too.</summary>
