@@ -201,7 +201,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         string displaced = executable + ".displaced";
         try
         {
-            ManagedProcessStartResult started = await RunWithProbeBehaviorAsync(
+            ManagedProcessStartResult started = await RunWithProbeBehaviorUntilLifetimeExitAsync(
                 "ready",
                 statePath,
                 token => new AnonymousPipeManagedApplicationProcess(statePath).StartUntilReadyAsync(
@@ -218,29 +218,8 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         {
             acquired.Lease.Dispose();
         }
-        long releaseDeadline = Environment.TickCount64 + 5_000;
-        while (true)
-        {
-            TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                File.Move(executable, displaced);
-                break;
-            }
-            catch (IOException exception)
-            {
-                long remaining = releaseDeadline - Environment.TickCount64;
-                if (remaining <= 0)
-                {
-                    throw new TimeoutException(
-                        "Executable could not be moved within 5 seconds after launch lease disposal.",
-                        exception);
-                }
-                await Task.Delay(
-                    TimeSpan.FromMilliseconds(Math.Min(25, remaining)),
-                    TestContext.Current.CancellationToken);
-            }
-        }
+        await ExecutableImageRelease.WaitAsync(managedRoot, cancellationToken: TestContext.Current.CancellationToken);
+        File.Move(executable, displaced);
         File.Move(displaced, executable);
     }
 }
