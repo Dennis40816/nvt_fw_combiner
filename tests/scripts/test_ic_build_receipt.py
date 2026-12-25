@@ -74,6 +74,24 @@ class BuildReceiptTests(unittest.TestCase):
                          receipt["TreeDigest"],
                          "documents built from profiles/ic-targets are now:\n"
                          + "\n".join(f"  {built[path]}  {path}" for path in with_targets))
+        # A unit hash enters the capability fingerprint of every route of its IC, and the digest above does
+        # too. When one of them moves, the published fingerprints have to be issued again. Replacing only the
+        # value here leaves a catalog that no longer loads.
+        units = {
+            "NT51917": "db8e7cf9f7291b6f46489f085e92c304ce3859639ea8cff365239e6a6e1ad38b",
+            "NT51919": "94e75336dee9c0820441528173395fa5bbc4e150e34c7019fafb673fbba36cce",
+            "NT51923": "21684320d5f6018fdea3136622dc393bf92eb91b51610537a5bb45e7dc5f0b0c",
+            "NT51925": "938623a4d095b5547d1c9b30711ac2d0b3b6d0663ed43c844c53195b21b2cebc",
+            "NT51926": "7dc4100470ebadb14dc18176e634e71eaa6047511c64c82ca779b755958db117",
+            "NT51927": "98dca75621c6ad337a48cc99393316ad00594b8cbf5d6933090905694fdab599",
+            "NT51928": "48a94e2ecb45a91c06b52d99c5528a70facd49e2897ba1ec6e9f31eff3093c91",
+            "NT51928BT": "1c19b0c1b8b79fca5b9b85a53099f3e242f42dae202638884063587b8c47d931",
+            "NT51929": "94e75336dee9c0820441528173395fa5bbc4e150e34c7019fafb673fbba36cce",
+            "NT51932": "94e75336dee9c0820441528173395fa5bbc4e150e34c7019fafb673fbba36cce",
+            "NT51950": "a1d7ae71242571a8fcc7a99e5454558dd42df8d1856bca0d2bf430e678f0321c",
+            "NT51951": "a2f16a0250185ca7a0c3e77d1c5cd54c0c51cb07d698a2cfc8a5195bd0f20d04",
+        }
+        self.assertEqual(units, receipt["UnitHashes"], "a unit hash moved: issue the capability fingerprints again")
         # Schemas are copied, not locked, so the tree digest does not cover them. They have their own pin,
         # over the files found in the folder, so an added or removed schema moves it too.
         schemas = sorted(path.relative_to(self.root).as_posix()
