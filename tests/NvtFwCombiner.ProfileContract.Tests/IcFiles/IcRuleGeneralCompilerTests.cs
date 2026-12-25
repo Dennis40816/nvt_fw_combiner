@@ -61,6 +61,30 @@ public sealed partial class IcRuleGeneralCompilerTests
             wrongKind ? IcFileErrorCode.InvalidField : IcFileErrorCode.MissingFact);
     }
 
+    /// <summary>Checks both inclusive capacity limits and their immediate neighbours before compilation.</summary>
+    [Theory]
+    [InlineData("0x0", false)]
+    [InlineData("0x1", true)]
+    [InlineData("0x7FFFFFFF", true)]
+    [InlineData("0x80000000", false)]
+    public void GeneralMergeSelectsOnlyLengthsWithinInclusiveLimits(string length, bool accepted)
+    {
+        ArgumentNullException.ThrowIfNull(length);
+        const string key = "setting.requested-output-length";
+        IcFactValue value = IcFactValue.String(length);
+        IcFileResult<IcRuleSelection> result = IcRuleSelector.Select(Catalog(), "NT51926", "customized-merge",
+            ImmutableDictionary<string, IcFactValue>.Empty.Add("ic-count", IcFactValue.Integer(1)).Add(key, value));
+
+        if (accepted)
+        {
+            Assert.Equal(value, IcFileAssertions.Success(result).Facts[key]);
+        }
+        else
+        {
+            Assert.Equal(key, IcFileAssertions.Failure(result, IcFileErrorCode.InvalidField).Subject);
+        }
+    }
+
     /// <summary>Rejects mappings with a source slice outside its concrete binding.</summary>
     [Fact]
     public void GeneralMergeRejectsSourceOutsideConcreteBinding()
