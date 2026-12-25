@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class FirmwareSlotViewModel
@@ -15,7 +17,7 @@ internal sealed partial class FirmwareSlotViewModel
 
     public string SlotIconPathData => SlotIcon.PathData;
 
-    public string SlotIconTooltip => SlotIcon.Tooltip;
+    public string SlotIconTooltip => AddressSpaceId == CompositionAddressSpaceIds.LdcInput ? Title : SlotIcon.Tooltip;
 
     private (string PathData, string Tooltip) SlotIcon => SlotKind switch
     {

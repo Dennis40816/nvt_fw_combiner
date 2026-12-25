@@ -100,18 +100,15 @@ internal sealed partial class MergePresentationViewModel
         foreach (CompiledAuthoringInputBinding input in projection.InputBindings)
         {
             _abMergeBindingsByAddressSpace.Add(input.AddressSpaceId, input);
+            MergeCard card = Text.GetAbCard(input);
             if (!_abMergeSlotsByAddressSpace.TryGetValue(input.AddressSpaceId, out FirmwareSlotViewModel? slot))
             {
-                slot = new FirmwareSlotViewModel(input.SlotId,
-                    ShellTextResources.GetAbSlotTitle(input.Role),
-                    Text.GetAbSlotDescription(input),
-                    input.Role is "dp-ab" or "ldc" ? FirmwareSlotKind.Dp : FirmwareSlotKind.Tp,
-                    isOptional: !projection.Slots.First(member => member.SlotId == input.SlotId).IsRequired,
-                    addressSpaceId: input.AddressSpaceId);
+                slot = card.Create(input.SlotId, input.AddressSpaceId,
+                    isOptional: !projection.Slots.First(member => member.SlotId == input.SlotId).IsRequired);
                 _abMergeSlotsByAddressSpace.Add(input.AddressSpaceId, slot);
             }
 
-            ApplyAbSlotText(slot, input);
+            ApplySlotText(slot, card);
             slots.Add(slot);
         }
 
@@ -145,13 +142,13 @@ internal sealed partial class MergePresentationViewModel
             : string.Join(", ", _appliedStandardMergeRequired.Select(AddressSpaceLabel));
     }
 
-    private static string AddressSpaceLabel(string addressSpaceId)
+    private string AddressSpaceLabel(string addressSpaceId)
     {
         return addressSpaceId switch
         {
-            CompositionAddressSpaceIds.DpInput => "DP",
-            CompositionAddressSpaceIds.TpInput => "TP",
-            CompositionAddressSpaceIds.LdcInput => "LDC",
+            CompositionAddressSpaceIds.DpInput => Text.MergeDpCard.Label,
+            CompositionAddressSpaceIds.TpInput => Text.MergeTpCard.Label,
+            CompositionAddressSpaceIds.LdcInput => Text.MergeLdcCard.Label,
             _ => addressSpaceId,
         };
     }
