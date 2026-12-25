@@ -19,7 +19,7 @@ public sealed class IcBuiltInFirmwareSourceRefusalTests
         IcBuiltInFirmwareSource source = IcTreeResourceFixture.Changed(
             "min-length: \"0x3C000\"\n        too-short: \"reject\"\n        too-long: \"coverage-warning\"",
             "min-length: \"0x3C000\"\n        too-short: \"reject\"\n        too-long: \"reject\"",
-            "ic/nt51923.yaml");
+            "parts/nt51923.facts.yaml");
         CapabilityRouteIdentity identity = new("NT51923", ExperienceIds.StandardMerge,
             "selector-free", "nt51923-standard-merge-256k");
 

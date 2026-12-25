@@ -25,14 +25,19 @@ public sealed class IcSavedRuleParentIdentityTests
         IcBuiltInFirmwareSource original = new(resources.Source());
         SavedRuleParentIdentity parent = original.ReadGeneralMergeSavedRuleParents().Require()["NT51950"].ParentBinding;
         BuiltInIcTreeCapture capture = IcTreeResourceFixture.Success(original.Capture);
-        IcFileSource file = capture.Files.First(candidate => candidate.Path == path);
-        string changed = file.Text.Replace(before, after, StringComparison.Ordinal);
-        // Move the three-byte version range's end and its adjacent flash boundary together.
-        changed = path == "ic/nt51950.yaml"
-            ? changed.Replace("\"0x5019\"", "\"0x501A\"", StringComparison.Ordinal)
-            : changed;
-        Assert.NotEqual(file.Text, changed);
-        resources.ReplaceAndResealTree(path, changed);
+        // The layouts take their records from a part file, so the IC value moves in both files.
+        string[] paths = path == "ic/nt51950.yaml" ? [path, "parts/nt51950.facts.yaml"] : [path];
+        foreach (string target in paths)
+        {
+            IcFileSource file = capture.Files.First(candidate => candidate.Path == target);
+            string changed = file.Text.Replace(before, after, StringComparison.Ordinal);
+            // Move the three-byte version range's end and its adjacent flash boundary together.
+            changed = path == "ic/nt51950.yaml"
+                ? changed.Replace("\"0x5019\"", "\"0x501A\"", StringComparison.Ordinal)
+                : changed;
+            Assert.NotEqual(file.Text, changed);
+            resources.ReplaceAndResealTree(target, changed);
+        }
         IcBuiltInFirmwareSource updated = new(resources.Source());
 
         SavedRuleParentIdentity current = updated.ReadGeneralMergeSavedRuleParents().Require()["NT51950"].ParentBinding;
@@ -65,7 +70,8 @@ public sealed class IcSavedRuleParentIdentityTests
         IcFileError error = Assert.IsType<IcFileError>(refusal.IcError);
         Assert.Equal(IcFileErrorCode.RegionPartitionDiscontinuity, error.Code);
         Assert.Equal("range-from.adjacent", error.Subject);
-        Assert.Equal(file.Path, error.SourcePath);
+        // The boundary record that no longer matches is the one the layouts share.
+        Assert.Equal("parts/nt51950.facts.yaml", error.SourcePath);
         Assert.Equal(refusal, Assert.IsType<BuiltInFirmwareSourceResult<
             ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Refused>(
             source.ReadGeneralMergeSavedRuleParents()).Refusal);
