@@ -49,11 +49,16 @@ class BuildReceiptTests(unittest.TestCase):
             if path.is_file():
                 path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
         lf = self.generate()
+        from scripts import ic_targets
+
+        # every authored file, plus each file the build takes from a target
+        expected = {path.relative_to(self.root).as_posix() for path in self.root.rglob("*") if path.is_file()}
+        expected |= set(ic_targets.built_documents(self.root, self.targets))
         for path in self.root.rglob("*"):
             if path.is_file():
                 path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
         self.assertEqual(lf, self.generate())
-        self.assertEqual(88, len(lf["Files"]))
+        self.assertEqual(sorted(expected), sorted(entry["Path"] for entry in lf["Files"]))
         self.assertEqual(1, lf["SchemaVersion"])
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 
@@ -85,7 +90,7 @@ class BuildReceiptTests(unittest.TestCase):
                                  (embedded / schema).read_bytes())
 
     def test_unknown_source_loader_version_stops_before_embedding(self):
-        path = self.root / "ic/nt51917.yaml"
+        path = self.root / "rules/standard-merge.yaml"
         path.write_bytes(path.read_bytes().replace(b"loader-version: 2", b"loader-version: 3"))
         with self.assertRaisesRegex(build_receipt.ic_files.FormatError,
                                     "unsupported IC source loader version"):
@@ -102,7 +107,7 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(original, self.output.read_bytes())
 
     def test_one_crlf_file_preserves_normalized_hash_and_receipt_bytes(self):
-        path = self.root / "ic/nt51917.yaml"
+        path = self.root / "rules/standard-merge.yaml"
         lf = path.read_bytes().replace(b"\r\n", b"\n")
         path.write_bytes(lf)
         original = self.generate()
@@ -119,16 +124,24 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(crlf, path.read_bytes())
 
     def test_duplicate_ic_identity_across_two_files_fails_admission(self):
-        shutil.copyfile(self.root / "ic/nt51917.yaml", self.root / "ic/duplicate.yaml")
+        # an authored copy of an IC that a target already states
+        from scripts import ic_targets
+
+        copy = self.root / "ic/duplicate.yaml"
+        copy.parent.mkdir(exist_ok=True)
+        document = build_receipt.ic_files.YamlDocument("ic/duplicate.yaml", b"[]\n")
+        document.root = build_receipt.ic_files.node_from(
+            ic_targets.built_documents(self.root, self.targets)["ic/nt51917.yaml"])
+        copy.write_bytes(document.render())
 
         with self.assertRaisesRegex(build_receipt.ic_files.FormatError, "duplicate id .* in ic"):
             self.generate()
         self.assertFalse(self.output.exists())
 
     def test_file_symlink_in_tree_fails_admission(self):
-        link = self.root / "ic/link.yaml"
+        link = self.root / "rules/link.yaml"
         try:
-            link.symlink_to(self.root / "ic/nt51917.yaml")
+            link.symlink_to(self.root / "rules/standard-merge.yaml")
         except (OSError, NotImplementedError) as error:
             self.skipTest(f"Operating system refused file symlink creation: {error}")
 
@@ -139,7 +152,7 @@ class BuildReceiptTests(unittest.TestCase):
     def test_directory_symlink_in_tree_fails_admission(self):
         link = self.root / "linked"
         try:
-            link.symlink_to(self.root / "ic", target_is_directory=True)
+            link.symlink_to(self.root / "rules", target_is_directory=True)
         except (OSError, NotImplementedError) as error:
             self.skipTest(f"Operating system refused directory symlink creation: {error}")
 
