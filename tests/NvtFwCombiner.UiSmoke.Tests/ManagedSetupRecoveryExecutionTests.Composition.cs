@@ -81,7 +81,9 @@ public sealed partial class DistributionLauncherLayoutTests
 
         _ = await WaitForActionAsync(window, () => primary.RaiseEvent(new(Button.ClickEvent)));
 
-        Assert.Equal(nameof(Recovery.ManagedSetupRecoveryExecutionOutcome.LifetimeActive),
+        Assert.Equal("Recovery stopped", window.FindControl<TextBlock>("RecoveryStatusText")!.Text);
+        Assert.False(window.FindControl<Grid>("OperationProgressPanel")!.IsVisible);
+        Assert.Equal("Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
             window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.Null(exit);
         window.FindControl<Button>("CancelButton")!.RaiseEvent(new(Button.ClickEvent));

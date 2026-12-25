@@ -20,23 +20,6 @@ internal static class IcDocument
         return node as YamlMapping ?? throw Error(node, IcFileErrorCode.InvalidField);
     }
 
-    internal static YamlNode WithSource(YamlNode node, string path)
-    {
-        SourceMark mark = node.Mark with { SourcePath = path };
-        return node switch
-        {
-            YamlScalar scalar => scalar with { Mark = mark },
-            YamlSequence sequence => sequence with { Mark = mark, Items = [.. sequence.Items.Select(item => WithSource(item, path))] },
-            YamlMapping mapping => mapping with
-            {
-                Mark = mark,
-                Entries = [.. mapping.Entries.Select(entry => new YamlEntry(
-                    (YamlScalar)WithSource(entry.Key, path), WithSource(entry.Value, path)))],
-            },
-            _ => throw Error(node, IcFileErrorCode.InvalidDocument),
-        };
-    }
-
     internal static YamlNode Required(YamlNode node, string key)
     {
         return Optional(node, key) ?? throw Error(node, IcFileErrorCode.MissingField, key);
@@ -44,7 +27,15 @@ internal static class IcDocument
 
     internal static YamlNode? Optional(YamlNode node, string key)
     {
-        return Map(node).Entries.FirstOrDefault(entry => StringComparer.Ordinal.Equals(entry.Key.Text, key))?.Value;
+        foreach (YamlEntry entry in Map(node).Entries)
+        {
+            if (StringComparer.Ordinal.Equals(entry.Key.Text, key))
+            {
+                return entry.Value;
+            }
+        }
+
+        return null;
     }
 
     internal static string Text(YamlNode node)
@@ -135,17 +126,29 @@ internal static class IcDocument
 
     internal static IEnumerable<YamlNode> Walk(YamlNode node)
     {
-        yield return node;
-        IEnumerable<YamlNode> children = node switch
+        Stack<YamlNode> pending = [];
+        pending.Push(node);
+        while (pending.TryPop(out YamlNode? current))
         {
-            YamlMapping mapping => mapping.Entries.Select(static entry => entry.Value),
-            YamlSequence sequence => sequence.Items,
-            YamlScalar => [],
-            _ => throw new InvalidOperationException("Unknown YAML node."),
-        };
-        foreach (YamlNode child in children.SelectMany(Walk))
-        {
-            yield return child;
+            yield return current;
+            if (current is YamlMapping mapping)
+            {
+                for (int i = mapping.Entries.Length - 1; i >= 0; i--)
+                {
+                    pending.Push(mapping.Entries[i].Value);
+                }
+            }
+            else if (current is YamlSequence sequence)
+            {
+                for (int i = sequence.Items.Length - 1; i >= 0; i--)
+                {
+                    pending.Push(sequence.Items[i]);
+                }
+            }
+            else if (current is not YamlScalar)
+            {
+                throw new InvalidOperationException("Unknown YAML node.");
+            }
         }
     }
 

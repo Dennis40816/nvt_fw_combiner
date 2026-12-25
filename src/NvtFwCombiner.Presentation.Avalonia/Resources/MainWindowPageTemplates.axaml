@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:converters="using:Avalonia.Data.Converters"
     xmlns:focus="using:Nvt.Core.Avalonia.Focus"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
@@ -143,16 +144,18 @@
           <TextBlock VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap" />
         </StackPanel>
         <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="technicalCaption versionRowPublished" Text="{Binding PublishedLabel}" />
-        <Button
-            Grid.Column="3"
-            MinWidth="88"
-            VerticalAlignment="Center"
-            AutomationProperties.Name="{Binding PrimaryActionLabel}"
-            Classes="semanticAction secondary"
-            Command="{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}"
-            CommandParameter="{Binding}"
-            Content="{Binding PrimaryActionLabel}"
-            IsEnabled="{Binding HasPrimaryAction}" />
+        <Panel Grid.Column="3" MinWidth="88">
+          <Button
+              MinWidth="88"
+              VerticalAlignment="Center"
+              AutomationProperties.Name="{Binding PrimaryActionLabel}"
+              Classes="semanticAction secondary"
+              Command="{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}"
+              CommandParameter="{Binding}"
+              Content="{Binding PrimaryActionLabel}"
+              IsVisible="{Binding PrimaryActionLabel, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+              IsEnabled="{Binding HasPrimaryAction}" />
+        </Panel>
         <Button
             Grid.Column="4"
             MinHeight="32"

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from copy import copy as shallow_copy
 from pathlib import Path
 from typing import Any, Iterable, Iterator, NamedTuple, NoReturn
 
@@ -261,12 +262,14 @@ class Target:
         self.tp_size = int(str(data.get("tp-size", "0K")).removesuffix("K")) * 1024
         self.count_kind: str = data["ic-count"]["kind"]
         self.min_count: int = data["ic-count"]["min"]
+        self.max_count: int = data["ic-count"].get("max", 0)  # 0: none stated
 
         standard_view, ab_view = data["map"]["dp"]["standard"], data["map"]["dp"].get("ab", [])
         self.dp = {row.name: row for row in _map(standard_view) if row.name}
         self.dp_ab = [row for row in _map(ab_view) if row.name]
-        self.tp = [row for row in _map(data["map"]["tp"]) if row.name]
-        self.shown = [row for row in _map(standard_view + data["map"]["tp"]) if row.label]
+        tp_view = data["map"].get("tp", [])  # a family without CtrlRAM Replace states none
+        self.tp = [row for row in _map(tp_view) if row.name]
+        self.shown = [row for row in _map(standard_view + tp_view) if row.label]
         self.tp_start = self.dp["tp-code"].start
 
         standard, ab = data["standard-merge"], data.get("ab-merge")
@@ -277,7 +280,11 @@ class Target:
             function: {name: need == "required" for name, need in flow["inputs"].items()}
             for function, flow in merges.items()
         }
-        self.standard_steps = [self._step(row, self.dp) for row in standard["steps"]]
+        self.standard_steps = [
+            self._step(row, [*self.dp, "dp-container"]) for row in standard["steps"]
+        ]
+        first = self.standard_steps[0]  # "dp-container": that file is the whole flash
+        self.container = first.source if first.where == "dp-container" else ""
         self.warn_if_uniform: list[str] = standard["warn-if-uniform"]
         self.ab_steps: list[Step] = []
         if ab:
@@ -287,14 +294,14 @@ class Target:
             if ab["also-export-a-code-only"] != [0, self.bank]:
                 raise ValueError("also-export-a-code-only must be bank A")
 
-        replace = data["ctrlram-replace"]
+        replace = data.get("ctrlram-replace") or {}  # a family may have no CtrlRAM Replace
         self.counts, self.open_cascade = {}, False
         for shape, entry in replace.items():
             if isinstance(entry, dict) and "ic-count" in entry:
                 low, dots, high = str(entry["ic-count"]).partition("..")
                 self.counts[shape] = range(int(low), int(high or low) + 1)
                 self.open_cascade |= bool(dots) and not high  # "2..": one layout for every count
-        self.needs, self.needs_version = replace["needs"].split(" >= ")
+        self.needs, self.needs_version = replace.get("needs", " >= ").split(" >= ")
         if on_ab := replace.get("on-ab-image"):
             self.ab_banks: list[str] = on_ab["banks"]
             self.on_ab_version: str = on_ab["version"]
@@ -302,16 +309,20 @@ class Target:
 
         flows: dict[str, Any] = merges | ({"customized-merge": custom} if custom else {})
         self.status: dict[str, str] = {name: flow["status"] for name, flow in flows.items()}
-        self.status["ctrlram-replace"] = replace["status"]
+        if replace:
+            self.status["ctrlram-replace"] = replace["status"]
         # by workflow; CtrlRAM Replace has one profile version per shape
         self.versions: dict[str, str] = {name: flow["profile"] for name, flow in flows.items()}
         self.versions |= {shape: replace[shape]["profile"] for shape in self.counts}
-        self.blocked_by: list[str] = custom["blocked-by"] if custom else []
-        self.names: dict[str, Any] = data["output-name"]
+        self.blocked_by: dict[str, list[str]] = {
+            name: flow.get("blocked-by", []) for name, flow in flows.items()
+        }
+        self.names: dict[str, Any] = data.get("output-name", {})
 
-        postbuild = data["postbuild"]
-        self.mode, self.crc = [*postbuild["mode"], ""][:2]  # the CRC word is not always stated
-        self.copies = [self._copy(row) for row in postbuild["copy"]]
+        postbuild = data.get("postbuild", {})
+        mode = postbuild.get("mode", [])
+        self.mode, self.crc = [*mode, "", ""][:2]  # the CRC word is not always stated
+        self.copies = [self._copy(row) for row in postbuild.get("copy", [])]
         if slots := postbuild.get("diff-slots"):  # without it DIFF is one file of fixed size
             self.stride: int = slots["stride"]  # one slot after another in flash
             self.file_stride: int = slots.get("file-stride", self.stride)  # ... and in the file
@@ -320,8 +331,8 @@ class Target:
                 raise ValueError("diff-slots count: only 'ic-count - 1' is generated")
         self.backup_at: list[int] = postbuild.get("fwconfig-backup-at", [])  # else the tool places it
         self.fields = {row[0]: self._field(row) for row in data["fields"]}
-        self.dp_version = self.fields["dp-version"]
-        self.tp_header = self.fields["tp-flash-header"]
+        self.dp_version = self.fields.get("dp-version")  # None: no DP version location
+        self.tp_header = self.fields.get("tp-flash-header")  # None: no TP header is stated
 
     def header_copy(self, address: int) -> str:
         """The first region that copies the TP part holding ``address``."""
@@ -341,6 +352,8 @@ class Target:
         match row:
             case ["copy", source, where] if where in destinations:
                 return Step("copy", source, where)
+            case ["replace", source, where] if where in destinations and not relocates:
+                return Step("replace", source, where)
             case ["relocate", source, list(pointers), str(shift)] if relocates:
                 if not shift.startswith("+") or int(shift[1:], 16) != self.bank:
                     raise ValueError(f"relocate must shift by one bank, +{_hex(self.bank)}: {row}")
@@ -652,7 +665,9 @@ class Family:
         self.reads = [Read.of(row) for row in compat["reads"]]
         self.uses = shared["reads"]["use"]
         self.structures = shared["reads"]["structures"]
-        self.statements = shared["header-crc-statement"]
+        self.uses = _with_defaults(self.uses, compat.get("uses", {}))
+        self.structures = _with_defaults(self.structures, compat.get("structures", {}))
+        self.statements = shared["header-crc-statement"] | compat.get("header-crc-statement", {})
         self.logical_output = shared["logical-output"]
 
     def evidence(self, workflow: str, ic: str) -> list[str]:
@@ -697,23 +712,21 @@ class Family:
         return self._sibling(other) if other else self
 
     def ic_file(self) -> dict[str, Any]:
-        """Every section of the IC file that is generated."""
+        """Every section of the IC file that is generated. A family leaves out what it has not."""
         target = self.target
-        version = target.dp_version
-        owner, kind = version.layout.split(".")
-        at = {"a": _hex(version.address), "b": _hex(target.bank + version.address)}
-        return {
+        topology = {"kind": target.count_kind, "min-count": target.min_count}
+        record = {
             "schema-version": self.shared["schema-version"],
             "ic": target.ics,
             "sizes": [_hex(size) for size in target.sizes],
-            "topology": {"kind": target.count_kind, "min-count": target.min_count},
-            "version-info": {owner: {kind: {"format": f"{kind}-version", "at": at}}},
+            "topology": topology | ({"max-count": target.max_count} if target.max_count else {}),
+            "version-info": self._version_places(),
             "layouts": self.layout_records(),
             "rules": self.rules(),
             "binding-integrity": self.binding_integrity(),
             "aliases": [
                 {"previous-id": old, "current-id": new}
-                for old, new in self.compat["renamed-ids"].items()
+                for old, new in self.compat.get("renamed-ids", {}).items()
             ],
             "read-views": self.read_views(),
             "metadata-families": self.metadata_families(),
@@ -721,6 +734,15 @@ class Family:
             "disclosure": self.disclosure(),
             "flash-maps": self.flash_maps(),
         }
+        return {key: value for key, value in record.items() if value not in (None, [])}
+
+    def _version_places(self) -> dict[str, Any] | None:
+        version = self.target.dp_version
+        if version is None:
+            return None
+        owner, kind = version.layout.split(".")
+        at = {"a": _hex(version.address), "b": _hex(self.target.bank + version.address)}
+        return {owner: {kind: {"format": f"{kind}-version", "at": at}}}
 
     # ------------------------------------------------------------ ids
     def _layout(
@@ -748,6 +770,34 @@ class Family:
         variants = self._standard_variants()
         return variants[fw] if fw in variants else next(iter(variants.values()))
 
+    def _sized(self, fw: str) -> Family:
+        """The family as the Standard Merge of one flash size sees it. A variant that is not a
+        flash size is a firmware branch and changes no size."""
+        if not re.fullmatch(r"\d+k", fw):
+            return self
+        size = int(fw.removesuffix("k")) * 1024
+        renames = self.compat.get("row-names", {}).get(fw, {})
+        view, target = shallow_copy(self), shallow_copy(self.target)
+        view.target, target.bank = target, size
+        dp = (r._replace(name=renames.get(r.name, r.name)) for r in self.target.dp.values())
+        target.dp = {row.name: row for row in dp if row.end <= size}
+        target.standard_steps = [
+            s for s in self.target.standard_steps if s.where in (*target.dp, "dp-container")
+        ]
+        used = {step.source for step in target.standard_steps}
+        target.warn_if_uniform = [x for x in self.target.warn_if_uniform if x in used]
+        return view
+
+    def _sources(self, fw: str) -> set[str]:
+        return {step.source for step in self._sized(fw).target.standard_steps}
+
+    def sized_bank(self, fw: str) -> int:
+        return self._sized(fw).target.bank
+
+    def region_name(self, row: str) -> str:
+        """compat "region-as": the id, kind and owner today's files give a map row."""
+        return self.compat.get("region-as", {}).get(row, [row])[0]
+
     def merge_variants(self, function: str) -> list[str]:
         return list(self._standard_variants()) if function == "standard-merge" else [""]
 
@@ -757,6 +807,19 @@ class Family:
             return self.map_variant(function, ic)
         template = self.compat["id-templates"]["map-variant"][f"{function}-route"]
         return _fill(template, ic=ic.lower())
+
+    def _variant_facts(self, fw: str) -> list[dict[str, Any]]:
+        """What picks one variant's Standard Merge rule: a firmware branch by its version, a
+        flash size by whether it takes each optional file."""
+        if not fw:
+            return []
+        if fw in self.target.variants:
+            return [self._version_fact(fw)]
+        return [
+            {"fact": f"{name}-input", "kind": "present" if name in self._sources(fw) else "absent"}
+            for name, need in self.target.merge_inputs["standard-merge"].items()
+            if not need
+        ]
 
     def _version_fact(self, fw: str) -> dict[str, Any]:
         limits = self.target.variants[fw]
@@ -777,7 +840,10 @@ class Family:
         counts, ics = self.target.counts, sorted(self.target.ics)
         # 1. what came from a source profile: by source folder, then profile
         first = [
-            self._layout(function, ic) for function in self.target.merge_inputs for ic in ics
+            self._layout(function, ic, fw=fw)
+            for function in self.target.merge_inputs
+            for ic in ics
+            for fw in self.merge_variants(function)
         ] + [
             self._layout("ctrlram-replace", ic, shape, counts[shape][0])
             for ic in ics
@@ -815,7 +881,8 @@ class Family:
 
     def _metadata_folder(self, ending: str) -> str:
         folders = (document.path.split("/")[0] for document in self.metadata)
-        return next(folder for folder in folders if folder.endswith(ending))
+        endings = (ending, f"{ending}-candidate")
+        return next(folder for folder in folders if folder.endswith(endings))
 
     def _order_by_sharing(self, records: list[dict[str, Any]], group: str) -> None:
         """Order one list of every layout: what only that layout holds, then the NF bytes a
@@ -866,7 +933,7 @@ class Family:
     # ------------------------------------------------------------ layouts
     def layout_records(self) -> list[dict[str, Any]]:
         """Every layout with its lists in place, as the loader holds it after its includes."""
-        records = [self._layout_record(layout) for layout in self.layouts()]
+        records = [self._sized(layout.fw)._layout_record(layout) for layout in self.layouts()]
         for group in ("regions", "inputs"):
             self._order_by_sharing(records, group)
         return records
@@ -934,7 +1001,7 @@ class Family:
 
     def _tp_area(self) -> int:
         """How many bytes of the bank a TP file must reach."""
-        return self.target.bank
+        return self.target.dp["tp-code"].end if self.target.container else self.target.bank
 
     def _map_size(self, layout: Layout) -> int:
         """The size of the reference image a layout takes."""
@@ -965,7 +1032,7 @@ class Family:
         records = []
         for rule in self.input_rules:
             replaces = rule.kind in REPLACE_CLASSES
-            if not replaces and rule.name not in merged:
+            if not (target.counts if replaces else rule.name in merged):
                 continue
             required = merged.get(rule.name, rule.required)
             records.append(
@@ -980,12 +1047,17 @@ class Family:
                     "count": self._file_count(rule.name, required),
                 }
             )
+            if rule.name == target.container:  # the file is the whole flash
+                records[-1] |= {"sizes": [_hex(size)], "min-length": _hex(1), "too-long": "reject"}
         return records
 
     def _header_span(self) -> dict[str, str]:
         header = self.target.tp_header
         start = self.target.tp_start + header.tp_offset
         return _span("output-image", start, start + header.length)
+
+    def _header_locations(self) -> list[dict[str, str]]:
+        return [self._header_span()] if self.target.tp_header else []
 
     def _unknown_header_crc(self, locations: list[dict[str, str]]) -> dict[str, Any]:
         return {
@@ -997,7 +1069,7 @@ class Family:
 
     def _integrity(self, layout: Layout) -> list[dict[str, Any]]:
         records = [
-            self._unknown_header_crc([self._header_span()]),
+            self._unknown_header_crc(self._header_locations()),
             {"id": "vendor-footer", "run": self.shared["vendor-footer-run"]},
         ]
         if layout.function != "ctrlram-replace":
@@ -1137,6 +1209,8 @@ class Family:
         for item in self.reads:
             if item.function != function or item.structure in skips:
                 continue
+            if item.structure not in self.target.fields:  # the target states no such field
+                continue
             for file in item.files:
                 wanted.setdefault((item.structure, file), []).extend(
                     # only AB Merge relocates; an AB reference already holds relocated pointers
@@ -1176,8 +1250,12 @@ class Family:
             return record | {"version": version, "space": space, "region": field.region}
         record["definition"] = field.layout
         if field.marker[0]:
-            search = (target.tp_start, target.bank)
-            record["at"] = self._marker(field, space, "tp-code", search)
+            end = target.dp["tp-code"].end if target.container else target.bank
+            within = self.region_name("tp-code")
+            record["at"] = self._marker(field, space, within, (target.tp_start, end))
+        elif field.address and target.container:  # one address in the TP area
+            span = _span(space, field.address, field.address + field.length)
+            record["at"] = span | {"within": self.region_name("tp-code")}
         elif ab:
             # a TP file is laid out like bank A; only the AB reference has a bank B
             bank_b = layout.function == "ab-replace" and letter == "b"
@@ -1249,9 +1327,14 @@ class Family:
     # ------------------------------------------------------------ rules
     def rules(self) -> list[dict[str, Any]]:
         """In the order of the first layout each rule uses."""
-        ics, shapes = self.target.ics, ("single", "cascade")
+        ics, shapes = self.target.ics, list(self.target.counts)
         rules = [
-            *(self._merge_rule(flow, ic) for flow in self.target.merge_inputs for ic in ics),
+            *(
+                self._merge_rule(flow, ic, fw)
+                for flow in self.target.merge_inputs
+                for ic in ics
+                for fw in self.merge_variants(flow)
+            ),
             *(self._ctrlram_rule(ic, shape) for ic in ics for shape in shapes),
             *(self._ab_replace_rule(ic, shape) for ic in ics for shape in shapes),
             *self._customized_rules(),
@@ -1282,19 +1365,18 @@ class Family:
             "reason": reason,
             "sources": sources,
             "processor-stages": stages,
-            "write-locations": [self._header_span()],
+            "write-locations": self._header_locations(),
         }
 
     def _header_writers(self, function: str) -> list[str]:
         """The files a merge copies over a TP header, in step order."""
         target = self.target
-        header = target.tp_start + target.tp_header.tp_offset
+        header = target.tp_start + (target.tp_header.tp_offset if target.tp_header else 0)
         if function == "standard-merge":
             headers = [header]
-            written = [
-                (step.source, (target.dp[step.where].start, target.dp[step.where].end))
-                for step in target.standard_steps
-            ]
+            spans = {name: (row.start, row.end) for name, row in target.dp.items()}
+            spans["dp-container"] = (0, target.bank)
+            written = [(step.source, spans[step.where]) for step in target.standard_steps]
         else:
             headers = [header, target.bank + header]
             written = [
@@ -1323,7 +1405,8 @@ class Family:
             if rule.kind == "tp-firmware" and rule.name in self.target.merge_inputs[function]
         )
         integrity = self._preserved_header(reason, sources, [])
-        when = [*([self._version_fact(fw)] if fw else []), _present(f"{tp}-input")]
+        lead = self.target.container or tp
+        when = [*self._variant_facts(fw), _present(f"{lead}-input")]
         return _rule(
             f"{profile}@{self.map_variant(function, ic, fw=fw)}",
             [ic],
@@ -1399,8 +1482,10 @@ class Family:
         plan = {"layout": layout, "plan": f"{rule['rule']}-for-{layout}", "naming-ref": layout}
         return _rule(rule["rule"], self.target.ics, rule["rule"], cases, [plan], rule["contract"])
 
-    def binding_integrity(self) -> dict[str, Any]:
+    def binding_integrity(self) -> dict[str, Any] | None:
         """The preserved header of the cascade rules, stated once for all of them."""
+        if "cascade" not in self.target.counts:
+            return None
         bindings = [
             {
                 "id": self._ctrlram_rule_id(ic, "cascade"),
@@ -1418,6 +1503,8 @@ class Family:
     def read_views(self) -> list[dict[str, Any]]:
         """The metadata a full flash image shows without a function."""
         view = self.compat["full-image-view"]
+        if not view:  # the family shows no flash image without a function
+            return []
         metadata = []
         for item in self.reads:
             if item.function != "full-image":
@@ -1489,10 +1576,12 @@ class Family:
             "content-hash": self.pins["source-content-hash"][document.path],
         }
 
-    def document_records(self, ic: str = "", shape: str = "", count: int = 1) -> list[Any]:
+    def document_records(
+        self, ic: str = "", shape: str = "", count: int = 1, fw: str = ""
+    ) -> list[Any]:
         """What a metadata document lists: CtrlRAM Replace of one IC, else Standard Merge."""
         if not ic:
-            return self._standard()
+            return self._sized(fw)._standard()
         return self._ctrlram(self._layout("ctrlram-replace", ic, shape, count))
 
     def metadata_families(self) -> list[dict[str, Any]]:
@@ -1539,10 +1628,13 @@ class Family:
         return records
 
     def _number_choices(self, ic: str) -> list[str]:
-        return [_fill(self.compat["tool"]["invocation"], ic=ic.lower())]
+        name = _fill(self.compat["tool"]["invocation"], ic=ic.lower())
+        return [name] if self.target.counts else []
 
     def flash_maps(self) -> list[dict[str, Any]]:
-        proof = self.compat["flash-map-proof"]
+        proof = self.compat.get("flash-map-proof")
+        if not proof:
+            return []
         members = []
         for ic in sorted(self.target.ics):
             count = self.target.counts["cascade"][0]
@@ -1610,6 +1702,8 @@ class Family:
         return regions + self._ab_steps() if layout.function == "ab-merge" else regions
 
     def physical_maps(self) -> list[dict[str, Any]]:
+        if "ab-merge" not in self.target.merge_inputs:
+            return []
         owners = {self._map_owner(ic) for ic in self.target.ics}
         return sorted(
             (
@@ -1625,61 +1719,67 @@ class Family:
         )
 
     def _standard(self) -> list[dict[str, Any]]:
-        dp = self.target.dp
-        shown = [row for row in dp.values() if row.only != "full-flash"]
+        """The Standard Merge view. Where the DP file is the whole flash (a "dp-container" step),
+        the map rows lie inside it and only the later steps, which replace, get operations."""
+        target, bank, container = self.target, self.target.bank, self.target.container
+        dp = target.dp
+        rows = [row for row in dp.values() if row.only != "full-flash"]
+        if container and (end := max(row.end for row in rows)) < bank:
+            rows.append(Row("unmapped-suffix", end, bank, "unmapped"))
+        copies = target.standard_steps[1:] if container else target.standard_steps
+        steps = {step.source: dp[step.where] for step in copies}
+        written = {row.name for row in steps.values()}
+        shown = self.compat.get("region-as", {})
+        root = "dp-container" if container else "flash-image"
         regions = [self._whole_image()]
-        for row in shown:
+        if container:
+            regions[0] = _region(root, (0, bank), kind="image", owner=container, access="explicit")
+        for row in rows:
             around = [
                 other
-                for other in shown
+                for other in rows
                 if other.start <= row.start
                 and row.end <= other.end
                 and (other.start, other.end) != (row.start, row.end)
             ]
             parent = min(around, key=lambda other: other.end - other.start).name if around else None
+            name, kind, owner = shown.get(row.name, (row.name, row.kind, row.owner or "unknown"))
+            hidden = row.name not in written if container else row.kind in NOT_MERGED
             regions.append(
                 _region(
-                    row.name,
+                    name,
                     (row.start, row.end),
-                    kind=row.kind,
-                    owner=row.owner or "unknown",
-                    parent=parent or "flash-image",
-                    access="hidden" if row.kind in NOT_MERGED else "whole",
+                    kind=kind,
+                    owner=owner,
+                    parent=self.region_name(parent) if parent else root,
+                    access="hidden" if hidden else "whole",
                 )
-            )
-        steps = {step.source: dp[step.where] for step in self.target.standard_steps}
-        for source in self.target.warn_if_uniform:
-            space = f"{source}-input"
-            regions.append(
-                _operation(
-                    f"slice-pre-check-non-uniform-{space}-from-{space}",
-                    (steps[source].start, steps[source].end),
-                    space,
-                )
-            )
-        for source, row in steps.items():
-            regions.append(
-                _operation(
-                    f"slice-steps-copy-{source}-from-{source}-input",
-                    (row.start, row.end),
-                    f"{source}-input",
-                )
-            )
-            regions.append(
-                _operation(f"slice-steps-copy-{source}-to-output-image", (row.start, row.end))
             )
         code = dp["dp-code"]
+        checked = steps | ({container: code} if container else {})  # the part of a file checked
+        for source in target.warn_if_uniform:
+            space, row = f"{source}-input", checked[source]
+            name = f"slice-pre-check-non-uniform-{space}-from-{space}"
+            regions.append(_operation(name, (row.start, row.end), space))
+        word = self.compat.get("step-words", {}).get("replace", "replace") if container else "copy"
+        for source, row in steps.items():
+            name = f"slice-steps-{word}-{source}-from-{source}-input"
+            regions.append(_operation(name, (row.start, row.end), f"{source}-input"))
+            if not container:
+                name = f"slice-steps-copy-{source}-to-output-image"
+                regions.append(_operation(name, (row.start, row.end)))
         regions.append(
             _region(
                 "initial-code-region",
                 (code.start, code.end),
                 kind="code",
                 owner="dp",
-                access="whole",
+                access="hidden" if container else "whole",
                 origin="operation",
             )
         )
-        regions.append(_operation("dp-region", (code.start, code.end), "dp-input"))
+        span = (0, bank) if container else (code.start, code.end)
+        regions.append(_operation("dp-region", span, f"{container or 'dp'}-input"))
         return regions
 
     def _ab_view(self, *, physical: bool) -> list[dict[str, Any]]:
@@ -2051,7 +2151,13 @@ class Family:
     def rule_documents(self) -> dict[str, dict[str, Any]]:
         """The rules/*.yaml files of this family, by path below profiles/ic-files."""
         result = {}
-        for function in RULE_CONTRACTS:
+        merges, replaces = self.target.merge_inputs, bool(self.target.counts)
+        present = {
+            "ab-merge": "ab-merge" in merges,
+            "ab-replace": "ab-merge" in merges and replaces,
+            "ctrlram-replace": replaces,
+        }
+        for function in (name for name in RULE_CONTRACTS if present[name]):
             rule = self.compat["rule-files"][function]
             document = {
                 "schema-version": self.shared["schema-version"],
@@ -2401,19 +2507,21 @@ class Family:
         orders = self.compat["route-order"]
         for ic in self.target.ics:
             routes = {
-                "ab-merge": self._merge_route("ab-merge", ic),
-                "standard-merge": self._merge_route("standard-merge", ic),
-                "customized-merge": self._customized_route(ic),
+                flow: [self._merge_route(flow, ic, fws) for fws in self._route_variants(flow)]
+                for flow in self.target.merge_inputs
             }
+            if self.target.customized:
+                routes["customized-merge"] = [self._customized_route(ic)]
             for shape in self.target.counts:
-                routes[f"ctrlram-{shape}"] = self._ctrlram_route(ic, shape)
-                routes[f"ab-ctrlram-{shape}"] = self._ab_ctrlram_route(ic, shape)
+                routes[f"ctrlram-{shape}"] = [self._ctrlram_route(ic, shape)]
+                if "ab-merge" in self.target.merge_inputs:
+                    routes[f"ab-ctrlram-{shape}"] = [self._ab_ctrlram_route(ic, shape)]
             order = orders.get(ic, orders["default"])
             if sorted(order) != sorted(routes):
                 raise ValueError(f"route-order of {ic} must name each of {sorted(routes)} once")
             result[f"catalog/routes-{ic.lower()}-part1.yaml"] = {
                 "schema-version": self.shared["schema-version"],
-                "routes": [routes[name] for name in order],
+                "routes": [route for name in order for route in routes[name]],
             }
         return result
 
@@ -2479,13 +2587,15 @@ class Family:
             "metadata-plan": metadata,
         }
 
-    def _merge_profile(self, workflow: str, ic: str) -> dict[str, Any]:
+    def _merge_profile(
+        self, workflow: str, ic: str, fws: list[str] | None = None
+    ) -> dict[str, Any]:
         record = self._profile_record(
             self._profile(workflow, ic),
             self.target.versions[workflow],
             workflow,
             ic,
-            self._metadata_plan(workflow, ic),
+            self._metadata_plan(workflow, ic, fws),
         )
         if workflow == "ab-merge":
             record["ab"] = {"fully-symmetric": self.target.fully_symmetric}
@@ -2499,18 +2609,23 @@ class Family:
     def _read_evidence(self, use: str) -> list[str]:
         return self.read_evidence.get(use, [])
 
-    def _metadata_plan(self, workflow: str, ic: str) -> list[dict[str, Any]]:
+    def _metadata_plan(
+        self, workflow: str, ic: str, fws: list[str] | None = None
+    ) -> list[dict[str, Any]]:
         """What the app reads from each input file of a merge, use by use, then file by file."""
         source = self._metadata_source(workflow)
         skips = self.target.chips[ic].skips if workflow == "standard-merge" else []
         entries = []
         wanted = [item for item in self.reads if item.function == workflow]
-        for fw, item in ((fw, item) for fw in self.merge_variants(workflow) for item in wanted):
-            if item.structure in skips:
+        fws = fws or self.merge_variants(workflow)
+        for fw, item in ((fw, item) for fw in fws for item in wanted):
+            if item.structure in skips or item.structure not in self.target.fields:
                 continue
             map_source = source | {"map": self.map_variant(workflow, ic, fw=fw)}
             for use in item.uses:
                 meaning = self.uses[use]
+                if not meaning.get("routes", True):  # a binding of the layout only
+                    continue
                 evidence = self._read_evidence(use)
                 if item.structure == "tp-flash-header":
                     evidence = self.compat.get("header-read-evidence") or (
@@ -2541,7 +2656,7 @@ class Family:
     def _merge_trace(self, workflow: str, ic: str) -> dict[str, Any]:
         """The operations a report lists, and the content checks of Standard Merge."""
         texts = self.compat["texts"]
-        words = texts["report-words"][ic]
+        words = texts.get("report-words", {}).get(ic, {})
         standard = workflow == "standard-merge"
         operations: list[tuple[str, str]] = []
         for step in self.target.standard_steps if standard else self.target.ab_steps:
@@ -2554,7 +2669,13 @@ class Family:
                     for part, word in self.compat["relocation-parts"].items()
                 ]
             else:
-                key = f"copy-{step.name}"
+                if step.where == "dp-container":
+                    key = f"copy-{step.where}"
+                elif step.operation == "replace":
+                    word = self.compat.get("step-words", {}).get("replace", "replace")
+                    key = f"{word}-{step.name}"
+                else:
+                    key = f"copy-{step.name}"
                 operations.append((key, _fill(texts["report"][key], **words)))
         return {
             "operations": [
@@ -2565,19 +2686,40 @@ class Family:
                 {
                     "rule-id": f"{source}-content-plausibility",
                     "issue-code": f"{source.upper()}_UNIFORM_CONTENT_WARNING",
-                    "view-id": f"{source}-source",
+                    "view-id": self.compat.get("content-views", {}).get(source, f"{source}-source"),
                 }
                 for source in (self.target.warn_if_uniform if standard else [])
             ],
         }
 
-    def _merge_blockers(self) -> list[dict[str, Any]]:
+    def _merge_blockers(self, workflow: str, ic: str) -> list[dict[str, Any]]:
         """What keeps a merge profile from support; only an unproven family states any."""
-        return []
+        return self._stated_blockers(workflow, ic)
 
-    def _merge_route(self, workflow: str, ic: str) -> dict[str, Any]:
-        profile = self._profile(workflow, ic)
+    def _stated_blockers(self, workflow: str, ic: str) -> list[dict[str, Any]]:
+        sentences = self.compat["blocker-sentences"].get(workflow, {})
+        return [
+            {
+                "blocker-id": blocker,
+                "kind": sentences[blocker][0],
+                "reason": sentences[blocker][1],
+                "evidence-refs": self.evidence(workflow, ic),
+            }
+            for blocker in self.target.blocked_by.get(workflow, [])
+        ]
+
+    def _route_variants(self, workflow: str) -> list[list[str]]:
+        """The variants each route of a merge covers. Where the DP file is the whole flash, each
+        flash size is a route of its own."""
         fws = self.merge_variants(workflow)
+        split = workflow == "standard-merge" and self.target.container
+        return [[fw] for fw in fws] if split else [fws]
+
+    def _merge_route(
+        self, workflow: str, ic: str, fws: list[str] | None = None
+    ) -> dict[str, Any]:
+        profile = self._profile(workflow, ic)
+        fws = fws or self.merge_variants(workflow)
         files = self._contract_files(workflow)
         optional = [slot for _, slot, required in files if not required]
         size = self.target.bank if workflow == "standard-merge" else self.target.image
@@ -2585,6 +2727,7 @@ class Family:
         chosen = [[slot for _, slot, _ in files]]
         if optional:
             chosen.append([slot for _, slot, required in files if required])
+        unstated = self.compat.get("unstated-facts", [])
         selections = []
         for fw in fws:
             layout = self._layout(workflow, ic, fw=fw).id
@@ -2594,30 +2737,38 @@ class Family:
                     layout,
                     self.compat["rule-files"][workflow],
                     _fill(self.compat["plans"][workflow], layout=layout),
-                    facts | {slot: "present" for slot in slots},
+                    {k: v for k, v in facts.items() if k not in unstated}
+                    | {slot: "present" for slot in slots},
                 )
                 for facts, slots in self._merge_selections(fw, chosen, size)
             ]
-        record = self._merge_profile(workflow, ic)
-        record["promotion"]["blockers"] += self._merge_blockers()
+        record = self._merge_profile(workflow, ic, fws)
+        record["promotion"]["blockers"] += self._merge_blockers(workflow, ic)
         record["static-trace"] = self._merge_trace(workflow, ic)
         return self._route(
             ic,
             workflow,
             "selector-free",
-            self._route_map(workflow, ic),
+            self.map_variant(workflow, ic, fw=fws[0])
+            if len(fws) == 1
+            else self._route_map(workflow, ic),
             [record],
             selections,
             discriminators=[*self._merge_discriminators(fws), *optional],
         )
 
     def _merge_discriminators(self, fws: list[str]) -> list[str]:
-        return [f"fields.{self.target.needs}"] if fws != [""] else []
+        branches = any(fw in self.target.variants for fw in fws)
+        return [f"fields.{self.target.needs}"] if branches else []
 
     def _merge_selections(
         self, fw: str, chosen: list[list[str]], size: int
     ) -> list[tuple[dict[str, Any], list[str]]]:
         """(facts, files taken) of each selection of one variant."""
+        if fw and fw not in self.target.variants:  # a flash size: only the files that reach it
+            sources = {f"{source}-input" for source in self._sources(fw)}
+            facts = {"ic-count": self.target.min_count, "reference-base.length": self.sized_bank(fw)}
+            return [(facts, [slot for slot in chosen[0] if slot in sources])]
         facts: dict[str, Any] = {"ic-count": self.target.min_count}
         facts["reference-base.length"] = size
         if fw:
@@ -2721,16 +2872,7 @@ class Family:
 
     def _customized_route(self, ic: str) -> dict[str, Any]:
         workflow = "customized-merge"
-        sentences = self.compat["blocker-sentences"][workflow]
-        blockers = [
-            {
-                "blocker-id": blocker,
-                "kind": sentences[blocker][0],
-                "reason": sentences[blocker][1],
-                "evidence-refs": self.evidence(workflow, ic),
-            }
-            for blocker in self.target.blocked_by
-        ]
+        blockers = self._stated_blockers(workflow, ic)
         templates = self.compat["id-templates"]
         profile = self._profile_record(
             _fill(templates["profile"][workflow], ic=ic.lower()),
@@ -2766,6 +2908,8 @@ class Family:
     def definition_documents(self) -> dict[str, dict[str, Any]]:
         """The field read out of each FWConfig backup envelope, by path below profiles/ic-files."""
         needs = self.target.needs
+        if not self.target.counts:  # only CtrlRAM Replace reads an envelope
+            return {}
         projection = self.shared["projections"][needs]
         result = {}
         for ic in self.target.ics:
@@ -2831,7 +2975,7 @@ def load_family(
     """A target with "variants" picks its CtrlRAM firmware branch from the reference; one that
     cuts an NF file per chip picks it by IC Count and is one IC file per ``member`` IC."""
     data = read(root / f"{name}.target.yaml")
-    if "nf-file" in data["postbuild"]:
+    if "nf-file" in data.get("postbuild", {}):
         from scripts.ic_targets_counts import CountFamily
 
         return CountFamily.load(name, root, definitions, member=member)

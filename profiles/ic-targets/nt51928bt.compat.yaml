@@ -1,0 +1,69 @@
+# NT51928BT: what differs from the defaults in shared.compat.yaml, for byte-identical output.
+# Nobody reads this to learn the IC. The documents of the current loader are the last block.
+
+renamed-ids: {}
+route-order: {default: [standard-merge]}
+full-image-view: ~                      # no flash image view without a function
+
+id-templates:                           # ids users and reports already saved
+  layout:
+    standard-merge: "{ic}-standard-merge{variant}"
+  map-variant:
+    standard-merge: "{ic}-standard-merge{variant}"
+    standard-merge-route: "{ic}-standard-merge-256k"
+  profile:
+    standard-merge: "{ic}-standard-merge"
+
+standard-merge-variants: {256k: "-256k", 512k: "-512k", 1024k: "-1024k"}
+rule-files: {standard-merge: standard-merge.nt51928bt}
+plans: {standard-merge: standard-merge-for-nt51928bt-standard-merge}
+naming-refs: {standard-merge: nt51928bt-standard-merge-flash-code}
+unstated-facts: [reference-base.length]     # its routes state no reference size
+
+region-as:                              # row: [id, kind, owner] as today's files name it
+  dp-code: [unmapped-prefix, unmapped, unknown]
+  tp-code: [tp-overlay, code, tp]
+step-words: {replace: overlay}          # the word today's ids use for a replace step
+content-views: {dp: dp-identity-source, tp: tp-overlay-source}
+
+uses:
+  identify: {binding: firmware-config-standard-merge-inspection}
+  validate: {purposes: [validation], binding: "{structure}-inspection", routes: no}
+structures:
+  fw-backup: {id: firmware-config-backup, fields: [observed-ic-count]}
+reads:
+  - [standard-merge, tp, fw-backup, validate]
+
+header-crc-statement:
+  unknown: "Header CRC coverage and algorithm are not declared for NT51928BT."
+  default: "Standard Merge for DP and TP only: the immutable input bytes pass through the 0xFF-initialized overlay. No header CRC verification or recalculation is claimed."
+
+texts:
+  report:
+    copy-dp-container: "Copy the selected full DP container into the output image."
+    overlay-tp: "Replace the declared TP range with the selected TP firmware."
+
+blocker-sentences:
+  standard-merge:
+    nt51928bt-standard-merge-golden: [golden,       "No firmware sample or Golden output exists for NT51928BT."]
+    nt51928bt-standard-merge-review: [human-review, "Firmware owner approval of the NT51928BT ranges is pending."]
+
+evidence:
+  standard-merge:
+    NT51928BT: [owner-decision-2026-12-15-nt51928bt-standard-merge-unverified, nt51928bt-owner-flash-map-20261215]
+
+# For the current loader only, as in nt51929.compat.yaml.
+metadata-documents:
+  nt51928bt-standard-merge-candidate:
+    file: nt51928bt-standard-merge
+    family-id: nt51928bt-standard-merge
+    version: 0.1.0
+    gives: [metadata]
+    display-names: {NT51928BT: NT51928 BT/JT}
+    references: {fw-general: [nt51917-nt51927-nt51928-canonical-container, 1.4.1]}
+    region-sets:                        # one per flash size, in flash size order
+      nt51928bt-standard-merge-flash:       [owner-decision-2026-12-15-nt51928bt-standard-merge-unverified, nt51928bt-owner-flash-map-20261215]
+      nt51928bt-standard-merge-flash-512k:  [owner-decision-2026-12-15-nt51928bt-standard-merge-unverified, nt51928bt-owner-flash-map-20261215]
+      nt51928bt-standard-merge-flash-1024k: [owner-decision-2026-12-15-nt51928bt-standard-merge-unverified, nt51928bt-owner-flash-map-20261215]
+    metadata-sets:
+      - [firmware-config-general-parameters-metadata, fw-general, [owner-decision-2026-12-15-nt51928bt-standard-merge-unverified, nt51928bt-owner-flash-map-20261215]]

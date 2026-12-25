@@ -56,7 +56,8 @@ public sealed partial class MemoryLayoutProjectorTests
             ]);
         var route = new CapabilityRouteIdentity("NT-SYNTHETIC", ExperienceIds.GeneralMerge, "selector-free", "generic");
         var session = new ActiveSessionSnapshot(
-            route.WorkflowId, Token, new AuthoringRevision(3), route.RouteId, capability.CapabilityFingerprint,
+            route.WorkflowId,
+            new(route.RouteId, capability.CapabilityFingerprint, null, Token, new AuthoringRevision(3)),
             executionAdmitted: true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant], [Slot("file-map", AuthoringSlotLifecycle.Verified, 4)],
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(Capacity), draft),

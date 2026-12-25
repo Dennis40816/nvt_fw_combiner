@@ -61,6 +61,7 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
     names = list(facts["region-sets"])
     perfect = facts.get("perfect-map")
     cases = []  # (map id, members, region set, topology, evidence)
+    capacities: dict[str, int] = {}  # the maps of a flash size other than the bank
     if ctrlram:
         ics = [ic for ic in ics if (target.chips[ic].alias_of or ic) == base]
         proof = _union(*(family.evidence(function, ic) for ic in ics))
@@ -81,16 +82,21 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
             proof = facts.get("map-evidence") or _union(
                 member.evidence(function, ic), facts.get("also-evidence", [])
             )
-            for fw in member.merge_variants(function):
+            for index, fw in enumerate(member.merge_variants(function)):
                 map_id = member.map_variant(function, ic, fw=fw)
-                since = member.target.variants[fw]["from"] if fw else ""
+                since = member.target.variants.get(fw, {}).get("from", "")
+                if len(names) > 1:  # one region set per flash size
+                    name, capacities[map_id] = names[index], member.sized_bank(fw)
                 cases.append((map_id, [ic], name, {"kind": "none"}, proof, since))
 
     if ab:
         views = [_ab_region_set(target)]
-    else:
-        calls = [(base, shape, n[0]) for shape, n in target.counts.items()] if ctrlram else [()]
+    elif ctrlram:
+        calls = [(base, shape, n[0]) for shape, n in target.counts.items()]
         views = [{"regions": _document_regions(family, *call)} for call in calls]
+    else:
+        sizes = family.merge_variants(function) if len(names) > 1 else [""]
+        views = [{"regions": _document_regions(family, fw=fw)} for fw in sizes]
     region_sets = [
         _region_set(name, view, facts["region-sets"][name])
         for name, view in zip(names, views, strict=True)
@@ -110,7 +116,17 @@ def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
         ]
         modes = perfect["modes"] if perfect else facts.get("modes", [function])
         maps.append(
-            _image_map(map_id, members, modes, topology, capacity, [name], listed, proof, since)
+            _image_map(
+                map_id,
+                members,
+                modes,
+                topology,
+                capacities.get(map_id, capacity),
+                [name],
+                listed,
+                proof,
+                since,
+            )
         )
     aliases = []
     if "alias" in facts:
@@ -222,7 +238,10 @@ def _content(
         "schemaVersion": schema,
         "familyId": family_id,
         "familyVersion": document.version,
-        "members": [{"memberId": ic, "displayName": ic} for ic in members],
+        "members": [
+            {"memberId": ic, "displayName": document.facts.get("display-names", {}).get(ic, ic)}
+            for ic in members
+        ],
         "capabilities": [],
         "regionSets": region_sets,
         "metadataSets": metadata_sets,
@@ -241,9 +260,9 @@ def _text(content: dict[str, Any], compact: bool) -> str:
     return json.dumps(content, indent=2, ensure_ascii=False) + "\n"
 
 
-def _document_regions(family: Any, *layout: Any) -> list[dict[str, Any]]:
+def _document_regions(family: Any, *layout: Any, **size: Any) -> list[dict[str, Any]]:
     """The map regions of a layout, under the ids saved before the renames."""
-    saved = {new: old for old, new in family.compat["renamed-ids"].items()}
+    saved = {new: old for old, new in family.compat.get("renamed-ids", {}).items()}
     return [
         _document_region(
             saved.get(item["id"], item["id"]),
@@ -254,7 +273,7 @@ def _document_regions(family: Any, *layout: Any) -> list[dict[str, Any]]:
             int(item["end"], 16),
             item.get("write-constraint", WRITE_BY_ACCESS[item["access"]]),
         )
-        for item in family.document_records(*layout)
+        for item in family.document_records(*layout, **size)
         if item["origin"] == "map"
     ]
 
@@ -362,6 +381,13 @@ def _metadata_set(
     structures = []
     for identifier, binding in cases:
         locator = _locator(family.target, field, ab, copy, binding == "reference-base")
+        if field.address and family.target.container:  # one address in the TP area
+            region = family.region_name("tp-code")
+            locator = {
+                "kind": "absolute-range",
+                "range": _flash(field.address, field.length),
+                "allowedResultRegionId": region,
+            }
         if document.function == "ctrlram-replace" and locator.get("regionId") == "tp-code":
             region = family.reference_header_region()  # a reference image names the header itself
             locator |= {"regionId": region, "allowedResultRegionId": region}

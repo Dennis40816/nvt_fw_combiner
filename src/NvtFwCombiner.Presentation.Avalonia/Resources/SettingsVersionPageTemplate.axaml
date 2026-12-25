@@ -245,7 +245,7 @@
           <ItemsControl ItemTemplate="{StaticResource SettingsVersionRowTemplate}" ItemsSource="{Binding Settings.VersionRows}" />
         </StackPanel>
       </Border>
-      <TextBlock HorizontalAlignment="Right" Classes="captionText versionCaption" Text="{Binding Settings.InventorySummary}" />
+      <TextBlock HorizontalAlignment="Right" Classes="captionText versionCaption" Text="{Binding Settings.InventorySummary}" TextWrapping="Wrap" />
     </StackPanel>
 
     <Border Classes="statusNotice error" IsVisible="{Binding Settings.IsVersionConfirmationOpen}">
@@ -263,7 +263,7 @@
     <TextBlock
         AutomationProperties.LiveSetting="Polite"
         Classes="captionText"
-        IsVisible="{Binding !Settings.HasPendingRecoveryNotice}"
+        IsVisible="{Binding Settings.IsVersionOperationStatusVisible}"
         Text="{Binding Settings.VersionOperationStatus}"
         TextWrapping="Wrap" />
   </StackPanel>

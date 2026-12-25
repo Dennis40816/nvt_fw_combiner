@@ -17,8 +17,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         FirmwareInspectionBatchResult batch = await InspectPrecompileInputsAsync(workspace, CreateTp(0x97, 1), CreateTp(0x97, 2));
         AuthoringInputSlotStatus[] statuses = [.. batch.InspectionsById.Values.Select(static input => input.InputSlotStatus!)];
         AuthoringInputSlotStatus first = statuses[0];
-        ActiveSessionSnapshot session = new(first.WorkflowId, first.ResolutionToken, first.AuthoringRevision,
-            first.RouteId, first.CapabilityFingerprint, false, "NT51950", "single", "", ["NT51950"], ["single"],
+        ActiveSessionSnapshot session = new(first.WorkflowId,
+            first.PublicationIdentity with { CompilationFingerprint = null },
+            false, "NT51950", "single", "", ["NT51950"], ["single"],
             [], null, null, [], inputSlotStatuses: statuses);
         CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
             session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);

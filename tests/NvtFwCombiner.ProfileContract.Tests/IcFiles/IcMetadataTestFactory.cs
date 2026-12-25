@@ -44,7 +44,7 @@ internal static class IcMetadataTestFactory
 
     internal static YamlMapping Parse(string text)
     {
-        return (YamlMapping)IcDocument.WithSource(IcFileAssertions.Success(RestrictedYamlReader.Read(text)), "metadata-test.yaml");
+        return (YamlMapping)IcFileAssertions.Success(RestrictedYamlReader.Read(text, "metadata-test.yaml"));
     }
 
     internal static IcLocatedField Field(string text)

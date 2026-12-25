@@ -31,11 +31,11 @@ public sealed partial class CompositionIssueSnapshotTests
             inspected.AddressSpaceId, inspected.InspectionLifecycle, inspected.FileStamp, inspected.Inspection,
             observation: inspected.Observation);
         CapabilityRouteIdentity route = capability.Identity;
-        ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, revision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        ActiveSessionSnapshot session = new(route.WorkflowId, CapabilityPublicationIdentity.From(capability, revision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant],
             [new AuthoringSlotState(slotId, "input.bin", inspected.FileStamp, AuthoringSlotLifecycle.Warning)],
-            null, null, [], capability.CompiledComposition.CompilationFingerprint,
+            null, null, [],
             compiledSession ? capability : null, [blocked]);
         CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, revision,
             capability.ResolutionToken, CompositionIssueStage.Authoring);
