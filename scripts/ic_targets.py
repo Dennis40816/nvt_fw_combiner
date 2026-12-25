@@ -1408,10 +1408,6 @@ class Family:
         codes = self.shared["diff-slot-check"]
         region = next(copy.region for copy in self.target.copies if copy.source == "diffdlm")
         minimum = active * stride
-        # some of today's checks ask for the whole DiffDLM region, not only the active slots
-        if self.compat.get("diff-source-minimum") == "region":
-            row = next(row for row in self._tp_rows(layout.shape) if row.name == region)
-            minimum = row.end - row.start
         return [
             {
                 "input": "ctrlram-source",
