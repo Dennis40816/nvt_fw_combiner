@@ -117,7 +117,8 @@ internal sealed partial class SettingsViewModel
 
     private Task<bool> CanRestartAsync()
     {
-        return ConfirmRestartAsync?.Invoke() ?? Task.FromResult(true);
+        // A closing window cannot be answered. Exit is already confirmed, so the activation goes on (ADR 0082).
+        return _windowMayPublish() && ConfirmRestartAsync is { } ask ? ask() : Task.FromResult(true);
     }
 
     public ObservableCollection<SettingsVersionRowViewModel> VersionRows { get; } = [];
