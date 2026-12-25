@@ -19,7 +19,7 @@ public sealed class IcFileTreeLoaderTests
 
         IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
 
-        Assert.Equal(58, sources.Length);
+        Assert.Equal(57, sources.Length);
         Assert.Equal(10, catalog.Ics.Count);
         Assert.Equal("ic/nt51950.yaml", catalog.Ics["ic/nt51950.yaml"].SourcePath);
         Assert.Contains("NT51950", catalog.Ics["ic/nt51950.yaml"].IcIds);
@@ -103,8 +103,8 @@ public sealed class IcFileTreeLoaderTests
 
     /// <summary>A missing included file or fact set is refused. Only the synthetic tree still includes parts.</summary>
     [Theory]
-    [InlineData("\"file\":\"parts/common.yaml\"", "\"file\":\"parts/missing.yaml\"", "parts/missing.yaml")]
-    [InlineData("\"fact-set\":\"shared\"", "\"fact-set\":\"missing-fact-set\"", "missing-fact-set")]
+    [InlineData("file: \"parts/common.yaml\"", "file: \"parts/missing.yaml\"", "parts/missing.yaml")]
+    [InlineData("fact-set: \"shared\"", "fact-set: \"missing-fact-set\"", "missing-fact-set")]
     public void MissingPartOrFactSetFailsAdmission(string before, string after, string expectedSubject)
     {
         ArgumentNullException.ThrowIfNull(before);
@@ -139,8 +139,8 @@ public sealed class IcFileTreeLoaderTests
     [Fact]
     public void EmptyRegionRangeFailsAdmission()
     {
-        IcFileSource[] sources = ReplaceOnce("ic/nt51950.yaml", "end: \"0x100000\"",
-            "end: \"0x0\"");
+        IcFileSource[] sources = ReplaceOnce("ic/nt51950.yaml", "start: \"0x0\"\n        end: \"0x100000\"",
+            "start: \"0x0\"\n        end: \"0x0\"");
 
         _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.EmptyRange);
     }
