@@ -24,7 +24,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed class OutputDeliveryReferenceTests(ShellViewModelTestHostFixture fixture)
     : ShellViewModelTestBase(fixture), IClassFixture<ShellViewModelTestHostFixture>
 {
-    /// <summary>The approved A3/T2 Build settings geometry is identical in Light and Dark themes.</summary>
+    /// <summary>Build settings preserve the approved geometry and pass typed Standard version bytes to the build draft.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -199,6 +199,20 @@ public sealed class OutputDeliveryReferenceTests(ShellViewModelTestHostFixture f
             Assert.True(folderDisplay.IsVisible);
             Assert.False(folder.IsVisible);
             Assert.Same(editBundle, window.FocusManager?.GetFocusedElement());
+
+            Assert.True(firmwareVersion.Focus());
+            firmwareVersion.SelectAll();
+            window.KeyTextInput("2A");
+            Assert.True(firmwareSubVersion.Focus());
+            firmwareSubVersion.SelectAll();
+            window.KeyTextInput("0C");
+            Dispatcher.UIThread.RunJobs();
+
+            (bool succeeded, CtrlRamAuthoringDraftState? edit) =
+                await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(TestContext.Current.CancellationToken);
+            Assert.True(succeeded);
+            Assert.Equal(new CtrlRamFirmwareVersionDraftState(0x2A, 0x0C),
+                Assert.IsType<CtrlRamFirmwareVersionDraftState>(edit));
         }
         finally
         {
@@ -226,8 +240,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.OutputDelivery.IsOpen);
         Assert.True(viewModel.OutputDelivery.HasCtrlRamOptions);
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-        viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "2A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "0C";
         using var destination = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-build-settings-state");
         viewModel.OutputDelivery.SetBundleEnabled(true);
         viewModel.OutputDelivery.SetParentDirectory(destination.Root);
@@ -270,8 +284,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(viewModel.Replace.IsCtrlRamFirmwareVersionEditSelected);
         Assert.True(viewModel.Replace.CanEditCtrlRamFirmwareVersion, viewModel.Replace.CtrlRamFirmwareVersionMetadataDetail);
         Assert.Equal("01 / 00", viewModel.Replace.CtrlRamFirmwareVersionCurrentValue);
-        Assert.Equal("01", viewModel.Replace.CtrlRamFirmwareVersionText);
-        Assert.Equal("00", viewModel.Replace.CtrlRamFirmwareSubVersionText);
+        Assert.Equal("01", viewModel.Replace.StandardVersionEditor!.VersionText);
+        Assert.Equal("00", viewModel.Replace.StandardVersionEditor!.SubVersionText);
         Assert.Empty(viewModel.Replace.AbCtrlRamVersionEditors);
         (bool preserveSucceeded, CtrlRamAuthoringDraftState? preserveEdit) =
             await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
@@ -282,19 +296,19 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.Replace.IsCtrlRamFirmwareVersionEditSelected);
         Assert.False(viewModel.Replace.IsCtrlRamFirmwareVersionPreserveSelected);
 
-        viewModel.Replace.CtrlRamFirmwareVersionText = "A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "04";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "04";
         (bool invalidSucceeded, _) = await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.False(invalidSucceeded);
-        Assert.Equal(viewModel.Text.FormatCtrlRamFirmwareVersionInvalidByteDetail("A", "04"), viewModel.Replace.CtrlRamFirmwareVersionValidationDetail);
+        Assert.Equal(viewModel.Text.FormatCtrlRamFirmwareVersionInvalidByteDetail("A", "04"), viewModel.Replace.StandardVersionEditor!.Validation);
         viewModel.SelectedLanguage = "Traditional Chinese";
         Assert.Equal(viewModel.Text.Format("CtrlRamFirmwareVersionInvalidByteDetail", "A", "04"),
-            viewModel.Replace.CtrlRamFirmwareVersionValidationDetail);
-        Assert.Equal(3, viewModel.Replace.CtrlRamFirmwareVersionValidationDetail.Split('\n').Length);
+            viewModel.Replace.StandardVersionEditor!.Validation);
+        Assert.Equal(3, viewModel.Replace.StandardVersionEditor!.Validation.Split('\n').Length);
         viewModel.SelectedLanguage = "English";
 
-        viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "2A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "0C";
         (bool editSucceeded, CtrlRamAuthoringDraftState? edit) =
             await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.True(editSucceeded);
@@ -321,8 +335,8 @@ public sealed partial class CtrlRamWorkflowTests
 
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-        viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "2A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "0C";
         (bool editSucceeded, CtrlRamAuthoringDraftState? edit) =
             await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.True(editSucceeded);
@@ -514,8 +528,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(await viewModel.Replace.IsCtrlRamFirmwareVersionBuildConfirmationCurrentAsync(
             cancellationToken));
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
-        viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
-        viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        viewModel.Replace.StandardVersionEditor!.VersionText = "2A";
+        viewModel.Replace.StandardVersionEditor!.SubVersionText = "0C";
         (bool succeeded, CtrlRamAuthoringDraftState? edit) =
             await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.True(succeeded);
