@@ -47,19 +47,22 @@
     <value>Event Buffer Format 是 {0:X2}</value>
   </data>
   <data name="AbFormatFeatureDisabled" xml:space="preserve">
-    <value>這顆 IC 關閉了 Event Buffer Format，無法做 AB Merge。</value>
+    <value>這顆 IC 已關閉 Event Buffer Format，無法使用 AB Merge</value>
   </data>
   <data name="AbFormatFeatureDisabledAction" xml:space="preserve">
-    <value>這是 IC profile 的設定，這裡不能改。</value>
+    <value>請改選其他 IC。</value>
   </data>
   <data name="AbFormatInputInvalid" xml:space="preserve">
-    <value>所選輸入與 AB 輸入模式不符，請重新選擇所需輸入。</value>
+    <value>輸入與 AB 模式不符</value>
+  </data>
+  <data name="AbFormatInputInvalidAction" xml:space="preserve">
+    <value>請重新選擇所需的輸入。</value>
   </data>
   <data name="AbFormatMapUnavailable" xml:space="preserve">
-    <value>沒有唯一的 AB 配置符合格式與拓撲</value>
+    <value>無法依這個格式和 IC 數量選出唯一的 AB 配置</value>
   </data>
   <data name="AbFormatMapUnavailableAction" xml:space="preserve">
-    <value>請確認 IC profile。</value>
+    <value>請改選其他 TP BIN 或 IC。</value>
   </data>
   <data name="AbFormatMismatch" xml:space="preserve">
     <value>TPA 與 TPB 的 Event Buffer Format 不同</value>
@@ -68,10 +71,10 @@
     <value>請選擇格式相同的 TP 輸入。</value>
   </data>
   <data name="AbFormatNotDeclared" xml:space="preserve">
-    <value>此 IC 沒有可用的 AB 格式規則</value>
+    <value>這顆 IC 沒有可用的 AB 格式規則</value>
   </data>
   <data name="AbFormatNotDeclaredAction" xml:space="preserve">
-    <value>請確認 IC profile。</value>
+    <value>請改選其他 IC。</value>
   </data>
   <data name="AbFormatPrimaryInvalid" xml:space="preserve">
     <value>TP 主要 FWConfig 無效，請選擇具有有效主要 FWConfig 資料的 TP BIN。</value>
@@ -83,16 +86,16 @@
     <value>請重新檢查輸入。</value>
   </data>
   <data name="AbFormatRouteMismatch" xml:space="preserve">
-    <value>編譯的 AB 配置與通過檢查的格式不同</value>
+    <value>檢查結果已過期</value>
   </data>
   <data name="AbFormatRouteMismatchAction" xml:space="preserve">
-    <value>請重新檢查輸入。</value>
+    <value>請重新選取 TP BIN。</value>
   </data>
   <data name="AbFormatRouteUnavailable" xml:space="preserve">
-    <value>偵測到的 AB 格式沒有唯一的輸出路徑</value>
+    <value>目前無法輸出這個 AB 格式</value>
   </data>
   <data name="AbFormatRouteUnavailableAction" xml:space="preserve">
-    <value>請確認 IC profile。</value>
+    <value>請改選其他 TP BIN。</value>
   </data>
   <data name="AbFormatTopologyRequired" xml:space="preserve">
     <value>尚未選擇 AB 拓撲</value>
@@ -170,7 +173,10 @@
     <value>Bank B 的 Touch payload；relocation 由 compiled plan 定義。必要 prefix：{0}。</value>
   </data>
   <data name="AbTpSourceGeometryInvalid" xml:space="preserve">
-    <value>TP 輸入沒有相容的來源配置，請選擇完整且相容的 BIN。</value>
+    <value>兩個 TP BIN 的配置不相容</value>
+  </data>
+  <data name="AbTpSourceGeometryInvalidAction" xml:space="preserve">
+    <value>請選擇完整且相容的 BIN。</value>
   </data>
   <data name="AbTpTopologyMismatch" xml:space="preserve">
     <value>TPA 與 TPB 的 IC 數量不同</value>
@@ -1887,10 +1893,10 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>{0}：重疊的輸出範圍 {1}</value>
   </data>
   <data name="MappingLimitsEmpty" xml:space="preserve">
-    <value>目前沒有同時符合所有規則的大小上限</value>
+    <value>這顆 IC 沒有可用的檔案大小上限</value>
   </data>
   <data name="MappingLimitsEmptyAction" xml:space="preserve">
-    <value>請檢查 IC 與模式。</value>
+    <value>請改選其他 IC。</value>
   </data>
   <data name="MappingNoSlots" xml:space="preserve">
     <value>無</value>
@@ -1936,6 +1942,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MappingTargetOutOfBounds" xml:space="preserve">
     <value>映射寫入範圍超出輸出結尾</value>
+  </data>
+  <data name="MappingTargetOutOfBoundsAction" xml:space="preserve">
+    <value>請縮短映射長度，或將目標起點往前移。</value>
   </data>
   <data name="MappingTotalWriteExceeded" xml:space="preserve">
     <value>映射寫入的總位元組數超過上限</value>
@@ -2165,13 +2174,13 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請選擇相容的 BIN。</value>
   </data>
   <data name="MergeIssueInputWarningAction" xml:space="preserve">
-    <value>請確認所選 BIN，再重新檢查。</value>
+    <value>請確認這是預期的 BIN。</value>
   </data>
   <data name="MergeIssueMappingRefusedAction" xml:space="preserve">
-    <value>請確認映射內容後再試一次。</value>
+    <value>請檢查此映射的起點與長度。</value>
   </data>
   <data name="MergeIssueOutputNameAction" xml:space="preserve">
-    <value>請確認所選 BIN 與輸出檔名。</value>
+    <value>請確認所選 BIN 或修改輸出檔名。</value>
   </data>
   <data name="MergeIssueSystemDiagnosticAction" xml:space="preserve">
     <value>請開啟「訊息中心」，確認「系統活動」。</value>
@@ -2193,7 +2202,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
     <value>輸出目的地無效
-上層資料夾：{0}。組合資料夾：{1}。
+資料夾：{1}
 請選擇其他目的地。</value>
   </data>
   <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
@@ -2213,17 +2222,17 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
     <value>無法使用目的地資料夾
-上層資料夾：{0}。
+上層資料夾：{0}
 請選擇其他上層資料夾。</value>
   </data>
   <data name="OutputDeliveryPathTooLong" xml:space="preserve">
     <value>目的地名稱或路徑過長
-上層資料夾：{0}。組合資料夾：{1}。
-請縮短目的地名稱。</value>
+資料夾：{0} · {1}
+請縮短資料夾名稱。</value>
   </data>
   <data name="OutputDeliveryProtectedAlias" xml:space="preserve">
     <value>目的地與輸入檔案衝突
-上層資料夾：{0}。組合資料夾：{1}。
+組合資料夾：{1}
 請選擇其他上層資料夾。</value>
   </data>
   <data name="StandardLdcDpFacts" xml:space="preserve">
@@ -2233,19 +2242,19 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>DP 檔案太短，放不下 LDC 資料</value>
   </data>
   <data name="MergeCompilationRefused" xml:space="preserve">
-    <value>Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。</value>
+    <value>這些輸入無法合併</value>
   </data>
   <data name="MergeDpSlotDescription" xml:space="preserve">
     <value>Standard Merge 的 Display payload</value>
   </data>
   <data name="MergeIssueInputError" xml:space="preserve">
-    <value>所選輸入不符合要求</value>
+    <value>{0} 未通過檢查</value>
   </data>
   <data name="MergeIssueInputFacts" xml:space="preserve">
     <value>輸入長度：{0:N0} 位元組（0x{0:X}）。需要：至少 {1:N0} 位元組（0x{1:X}）</value>
   </data>
   <data name="MergeIssueInputWarning" xml:space="preserve">
-    <value>所選輸入有需要確認的問題</value>
+    <value>請確認 {0}</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
     <value>此映射無法通過檢查</value>
@@ -2254,13 +2263,16 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>作業：</value>
   </data>
   <data name="MergeIssueOutputName" xml:space="preserve">
-    <value>輸出檔名含有未知的中繼資料</value>
+    <value>輸出檔名有欄位缺少資料</value>
+  </data>
+  <data name="MergeIssueOutputNameFacts" xml:space="preserve">
+    <value>欄位：{0}</value>
   </data>
   <data name="MergeIssuePlannedOutput" xml:space="preserve">
     <value>預定輸出範圍：</value>
   </data>
   <data name="MergeIssueSystemDiagnostic" xml:space="preserve">
-    <value>系統有需要處理的問題</value>
+    <value>系統檢查未通過</value>
   </data>
   <data name="MergeIssueTpSvn" xml:space="preserve">
     <value>TP SVN 中繼資料有需要確認的問題</value>
@@ -2471,7 +2483,7 @@ IC：{0}。
     <value>{0} 個輸入來源</value>
   </data>
   <data name="OutputDeliveryStaleAcceptedSession" xml:space="preserve">
-    <value>已接受的輸入已變更
+    <value>開啟建置設定後，輸入已變更
 請關閉建置設定後重新建置。</value>
   </data>
   <data name="OutputDeliverySummary" xml:space="preserve">
@@ -3433,7 +3445,7 @@ IC：{0}。模式：{1}。
     <value>選擇 Replace 模式後查看目標範圍。</value>
   </data>
   <data name="SelectedFileChanged" xml:space="preserve">
-    <value>{0} 已變更。輸出仍使用選取時的內容；若要使用目前的內容，請重新選取檔案。</value>
+    <value>輸入檔已變更</value>
   </data>
   <data name="SelectedFileInspectionFailed" xml:space="preserve">
     <value>無法檢查所選 BIN，請重新選取。</value>
@@ -3442,7 +3454,10 @@ IC：{0}。模式：{1}。
     <value>所選 BIN 需要檢查，請重新選取後再 Build。</value>
   </data>
   <data name="SelectedFileUnavailable" xml:space="preserve">
-    <value>無法再讀取 {0}。輸出仍使用選取時的內容；若要變更內容，請重新選取檔案。</value>
+    <value>無法再讀取輸入檔</value>
+  </data>
+  <data name="SelectedFileAction" xml:space="preserve">
+    <value>Build 仍使用先前的內容。如要更新，請重新選取檔案。</value>
   </data>
   <data name="SelectedFilesChanged" xml:space="preserve">
     <value>請重新選取這些檔案：{0}</value>
@@ -4598,7 +4613,7 @@ Runtime 選擇已儲存。
 請選擇其他輸出路徑。</value>
   </data>
   <data name="VendorProblem" xml:space="preserve">
-    <value>無法套用廠商選項。
+    <value>廠商選項未套用{0}
 請重新開啟建置設定。</value>
   </data>
   <data name="ReplaceSelectionBuildHint" xml:space="preserve">

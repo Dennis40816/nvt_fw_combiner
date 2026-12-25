@@ -164,7 +164,9 @@ public sealed partial class CtrlRamIssueTests
             Assert.Equal(key, host.Shell.Replace.Issues.Projection.SelectedKey);
             Button row = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => (button.CommandParameter as string) == key);
             Assert.Contains("selected", row.Classes);
-            Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), text =>
+            Assert.Contains(CompositionIssueCodes.InputAddressSpaceLengthMismatch,
+                Assert.IsType<string>(ToolTip.GetTip(row)), StringComparison.Ordinal);
+            Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
         }
     }

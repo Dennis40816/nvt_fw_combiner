@@ -46,11 +46,11 @@ public sealed class AbMergeBlockingIssueCaptureTests
         Assert.Equal("請確認選對 TP BIN，或重新產生這個檔案。", message.Action);
         Assert.Empty(issue.LocationChips);
         Assert.False(host.Shell.Merge.CanBuildMerge);
-        AssertCodeVisible(false);
+        AssertCodeOnHover();
         host.Capture("abprimary-collapsed");
         list.SelectedKey = issue.Key;
         host.Render();
-        AssertCodeVisible(true);
+        AssertCodeOnHover();
         host.Capture("abprimary-expanded");
         Button eye = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible &&
             AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex");
@@ -100,10 +100,12 @@ public sealed class AbMergeBlockingIssueCaptureTests
         Assert.Null(english.ViewInHex);
         Assert.Equal("Check that you selected the right TP BIN, or generate this file again.", english.Action);
 
-        void AssertCodeVisible(bool visible)
+        void AssertCodeOnHover()
         {
-            Assert.Equal(visible, list.GetVisualDescendants().OfType<TextBlock>().Any(text =>
-                text.IsEffectivelyVisible && text.Text == "AB_FORMAT_PRIMARY_INVALID"));
+            Button issueRow = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => button.CommandParameter as string == issue.Key);
+            Assert.Equal("AB_FORMAT_PRIMARY_INVALID", ToolTip.GetTip(issueRow));
+            Assert.DoesNotContain(issueRow.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text == "AB_FORMAT_PRIMARY_INVALID");
         }
     }
 

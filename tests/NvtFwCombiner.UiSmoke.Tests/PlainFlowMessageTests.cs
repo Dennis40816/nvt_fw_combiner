@@ -76,7 +76,7 @@ public sealed class PlainFlowMessageTests
             ShellTextResources text = ShellTextResources.For(language);
             var words = new VendorOptionsText(language);
             string message = words.Message(new UiPortMessage(code, []));
-            Assert.Equal(text.Get(key), message);
+            Assert.Equal(text.Format(key, string.Empty), message);
             Assert.Equal(lines, message.Split('\n').Length);
             Assert.DoesNotContain(code, message, StringComparison.Ordinal);
             Assert.Empty(words.Message(null));

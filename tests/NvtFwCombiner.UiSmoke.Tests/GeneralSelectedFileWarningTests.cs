@@ -65,6 +65,8 @@ public sealed partial class GeneralSelectedFileWarningTests
         Assert.Equal(2, host.Shell.OutputDelivery.WarningCount);
         Assert.Equal(2, host.Shell.OutputDelivery.WarningRows.Count);
         Assert.Equal(projection.Model!.Issues.Select(static row => row.Sentence),
+            host.Shell.OutputDelivery.WarningRows.Select(static row => row.Role));
+        Assert.Equal(projection.Model.Issues.Select(static row => row.Message!.LocationText + Environment.NewLine + row.Message.Action),
             host.Shell.OutputDelivery.WarningRows.Select(static row => row.Detail));
         host.Shell.OutputDelivery.CancelCommand.Execute(null);
 
@@ -106,20 +108,20 @@ public sealed partial class GeneralSelectedFileWarningTests
         Assert.Equal([GeneralSelectedFileWarningCodes.Changed, GeneralSelectedFileWarningCodes.Unavailable],
             projection.Snapshot!.Occurrences.Select(static occurrence => occurrence.OccurrenceId.Cause.Code));
         Assert.All(model.Issues, row => Assert.Equal(IssueListSeverity.Warning, row.Severity));
-        Assert.Equal(chinese
-            ? "source.bin 已變更。輸出仍使用選取時的內容；若要使用目前的內容，請重新選取檔案。"
-            : "source.bin has changed. The output still uses the content accepted earlier. Pick the file again to use its current content.",
-            model.Issues[0].Sentence);
-        Assert.Equal(chinese
-            ? "無法再讀取 unavailable.bin。輸出仍使用選取時的內容；若要變更內容，請重新選取檔案。"
-            : "unavailable.bin can no longer be read. The output still uses the content accepted earlier. Pick the file again to change it.",
-            model.Issues[1].Sentence);
+        Assert.Equal(chinese ? "輸入檔已變更" : "An input file changed", model.Issues[0].Sentence);
+        Assert.Equal(chinese ? "無法再讀取輸入檔" : "An input file can no longer be read", model.Issues[1].Sentence);
+        Assert.Equal(["source.bin", "unavailable.bin"], model.Issues.Select(static row => row.Message!.LocationText));
+        Assert.All(model.Issues, row => Assert.Equal(chinese
+            ? "Build 仍使用先前的內容。如要更新，請重新選取檔案。"
+            : "Build still uses the earlier copy. Select the file again to update it.", row.Message!.Action));
         Assert.Equal([chinese ? "來源 1" : "Source 1"], model.Issues[0].LocationChips);
         Assert.Equal([chinese ? "來源 2" : "Source 2"], model.Issues[1].LocationChips);
         IReadOnlyList<OutputConfirmationWarningRow> confirmation = MergeIssueProjection.FormatWarningRows(
             projection.Snapshot, ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English), null);
         Assert.Equal(2, confirmation.Count);
-        Assert.Equal(model.Issues.Select(static row => row.Sentence), confirmation.Select(static row => row.Detail));
+        Assert.Equal(model.Issues.Select(static row => row.Sentence), confirmation.Select(static row => row.Role));
+        Assert.Equal(model.Issues.Select(static row => row.Message!.LocationText + Environment.NewLine + row.Message.Action),
+            confirmation.Select(static row => row.Detail));
     }
 
     private static void AssertGroupedWarningsKeepEachFileName(CompositionIssueSnapshot original, ShellTextResources text)

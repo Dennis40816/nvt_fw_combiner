@@ -47,7 +47,9 @@ public sealed partial class MergeIssueProjectionTests
         Assert.Contains(chinese ? "預定輸出範圍：flash [0x10, 0x14)" : "Planned output range: flash [0x10, 0x14)", details, StringComparison.Ordinal);
         Assert.DoesNotContain("[0xB, 0xC)", details, StringComparison.Ordinal);
         Assert.Empty(row.HexLocations);
-        Assert.Contains(host.List.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible &&
+        Button button = Assert.Single(host.List.GetVisualDescendants().OfType<Button>(), item => item.CommandParameter as string == row.Key);
+        Assert.Contains("copy-dp-backup", Assert.IsType<string>(ToolTip.GetTip(button)), StringComparison.Ordinal);
+        Assert.DoesNotContain(button.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible &&
             block.Text!.Contains("copy-dp-backup", StringComparison.Ordinal));
         Assert.Equal(1L, projection.Model!.ErrorCount);
         projection.Present(new CompositionIssueSnapshot(Identity, [original], []), ShellTextResources.For(

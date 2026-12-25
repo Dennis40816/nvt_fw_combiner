@@ -47,19 +47,22 @@
     <value>Event Buffer Format is {0:X2}</value>
   </data>
   <data name="AbFormatFeatureDisabled" xml:space="preserve">
-    <value>Event Buffer Format is off for this IC, so AB Merge is not available.</value>
+    <value>Event Buffer Format is off for this IC, so AB Merge is unavailable</value>
   </data>
   <data name="AbFormatFeatureDisabledAction" xml:space="preserve">
-    <value>The IC profile turns this feature off. It cannot be changed here.</value>
+    <value>Choose another IC.</value>
   </data>
   <data name="AbFormatInputInvalid" xml:space="preserve">
-    <value>The selected inputs do not match the AB input mode. Select the required inputs again.</value>
+    <value>The inputs do not match the AB mode</value>
+  </data>
+  <data name="AbFormatInputInvalidAction" xml:space="preserve">
+    <value>Select the required inputs again.</value>
   </data>
   <data name="AbFormatMapUnavailable" xml:space="preserve">
-    <value>No unique AB layout matches the format and topology</value>
+    <value>No single AB layout matches this format and IC Count</value>
   </data>
   <data name="AbFormatMapUnavailableAction" xml:space="preserve">
-    <value>Review the IC profile.</value>
+    <value>Choose different TP BINs or another IC.</value>
   </data>
   <data name="AbFormatMismatch" xml:space="preserve">
     <value>TPA and TPB use different Event Buffer Formats</value>
@@ -68,10 +71,10 @@
     <value>Select TP inputs with matching formats.</value>
   </data>
   <data name="AbFormatNotDeclared" xml:space="preserve">
-    <value>AB format rules are unavailable for this IC</value>
+    <value>This IC has no AB format rules</value>
   </data>
   <data name="AbFormatNotDeclaredAction" xml:space="preserve">
-    <value>Review the IC profile.</value>
+    <value>Choose another IC.</value>
   </data>
   <data name="AbFormatPrimaryInvalid" xml:space="preserve">
     <value>The TP primary FWConfig is invalid. Select TP BINs with valid primary FWConfig data.</value>
@@ -83,16 +86,16 @@
     <value>Inspect the inputs again.</value>
   </data>
   <data name="AbFormatRouteMismatch" xml:space="preserve">
-    <value>The compiled AB layout differs from the admitted format</value>
+    <value>The inspection result is out of date</value>
   </data>
   <data name="AbFormatRouteMismatchAction" xml:space="preserve">
-    <value>Inspect the inputs again.</value>
+    <value>Select the TP BINs again.</value>
   </data>
   <data name="AbFormatRouteUnavailable" xml:space="preserve">
-    <value>The detected AB format has no unique output route</value>
+    <value>Cannot build this AB format</value>
   </data>
   <data name="AbFormatRouteUnavailableAction" xml:space="preserve">
-    <value>Review the IC profile.</value>
+    <value>Choose different TP BINs.</value>
   </data>
   <data name="AbFormatTopologyRequired" xml:space="preserve">
     <value>The AB topology has not been selected</value>
@@ -170,7 +173,10 @@
     <value>Touch payload for bank B; relocation uses the compiled plan. Required prefix: {0}.</value>
   </data>
   <data name="AbTpSourceGeometryInvalid" xml:space="preserve">
-    <value>The TP inputs do not share a compatible source layout. Select complete, compatible BINs.</value>
+    <value>The two TP BINs have incompatible layouts</value>
+  </data>
+  <data name="AbTpSourceGeometryInvalidAction" xml:space="preserve">
+    <value>Select complete, compatible BINs.</value>
   </data>
   <data name="AbTpTopologyMismatch" xml:space="preserve">
     <value>TPA and TPB have different IC Counts</value>
@@ -1887,10 +1893,10 @@ Select Retry.</value>
     <value>{0}: overlapping output range {1}</value>
   </data>
   <data name="MappingLimitsEmpty" xml:space="preserve">
-    <value>No size limit fits every active rule</value>
+    <value>No file size limit is available for this IC</value>
   </data>
   <data name="MappingLimitsEmptyAction" xml:space="preserve">
-    <value>Review the IC and mode.</value>
+    <value>Choose another IC.</value>
   </data>
   <data name="MappingNoSlots" xml:space="preserve">
     <value>none</value>
@@ -1936,6 +1942,9 @@ Select Retry.</value>
   </data>
   <data name="MappingTargetOutOfBounds" xml:space="preserve">
     <value>A mapping writes past the output end</value>
+  </data>
+  <data name="MappingTargetOutOfBoundsAction" xml:space="preserve">
+    <value>Shorten the mapping or move its start earlier in the output.</value>
   </data>
   <data name="MappingTotalWriteExceeded" xml:space="preserve">
     <value>The mappings write more bytes in total than allowed</value>
@@ -2165,13 +2174,13 @@ Change one mapping’s Start or Length to remove the overlap.</value>
     <value>Select a compatible BIN.</value>
   </data>
   <data name="MergeIssueInputWarningAction" xml:space="preserve">
-    <value>Review the selected BIN and inspect it again.</value>
+    <value>Check that this is the intended BIN.</value>
   </data>
   <data name="MergeIssueMappingRefusedAction" xml:space="preserve">
-    <value>Check the mapping rows and try again.</value>
+    <value>Check the start and length of this mapping.</value>
   </data>
   <data name="MergeIssueOutputNameAction" xml:space="preserve">
-    <value>Review the selected BINs and the output file name.</value>
+    <value>Check the selected BIN or edit the output file name.</value>
   </data>
   <data name="MergeIssueSystemDiagnosticAction" xml:space="preserve">
     <value>Open Message Center and review System activity.</value>
@@ -2193,7 +2202,7 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
     <value>The output destination is invalid
-Parent folder: {0}. Bundle folder: {1}.
+Folder: {1}
 Choose another destination.</value>
   </data>
   <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
@@ -2213,17 +2222,17 @@ Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
     <value>The destination folder cannot be used
-Parent folder: {0}.
+Parent folder: {0}
 Choose another parent folder.</value>
   </data>
   <data name="OutputDeliveryPathTooLong" xml:space="preserve">
     <value>A destination name or path is too long
-Parent folder: {0}. Bundle folder: {1}.
-Shorten a destination name.</value>
+Folder: {0} · {1}
+Shorten a folder name.</value>
   </data>
   <data name="OutputDeliveryProtectedAlias" xml:space="preserve">
     <value>The destination conflicts with an input file
-Parent folder: {0}. Bundle folder: {1}.
+Bundle folder: {1}
 Choose another parent folder.</value>
   </data>
   <data name="StandardLdcDpFacts" xml:space="preserve">
@@ -2233,19 +2242,19 @@ Choose another parent folder.</value>
     <value>The DP file is too short to hold the LDC data</value>
   </data>
   <data name="MergeCompilationRefused" xml:space="preserve">
-    <value>Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.</value>
+    <value>These inputs cannot be merged</value>
   </data>
   <data name="MergeDpSlotDescription" xml:space="preserve">
     <value>Display payload for Standard Merge</value>
   </data>
   <data name="MergeIssueInputError" xml:space="preserve">
-    <value>The selected input does not meet the requirements</value>
+    <value>{0} failed inspection</value>
   </data>
   <data name="MergeIssueInputFacts" xml:space="preserve">
     <value>Input length: {0:N0} bytes (0x{0:X}). Required: at least {1:N0} bytes (0x{1:X})</value>
   </data>
   <data name="MergeIssueInputWarning" xml:space="preserve">
-    <value>The selected input needs attention</value>
+    <value>Check {0}</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
     <value>The mapping cannot be accepted</value>
@@ -2254,13 +2263,16 @@ Choose another parent folder.</value>
     <value>Operation: </value>
   </data>
   <data name="MergeIssueOutputName" xml:space="preserve">
-    <value>The output file name contains unknown metadata</value>
+    <value>A value is missing from the output file name</value>
+  </data>
+  <data name="MergeIssueOutputNameFacts" xml:space="preserve">
+    <value>Field: {0}</value>
   </data>
   <data name="MergeIssuePlannedOutput" xml:space="preserve">
     <value>Planned output range: </value>
   </data>
   <data name="MergeIssueSystemDiagnostic" xml:space="preserve">
-    <value>A system problem needs attention</value>
+    <value>A system check failed</value>
   </data>
   <data name="MergeIssueTpSvn" xml:space="preserve">
     <value>The TP SVN metadata needs attention</value>
@@ -2471,7 +2483,7 @@ Enter a different name.</value>
     <value>{0} input sources</value>
   </data>
   <data name="OutputDeliveryStaleAcceptedSession" xml:space="preserve">
-    <value>The accepted inputs have changed
+    <value>Inputs changed after Build settings opened
 Close Build settings and build again.</value>
   </data>
   <data name="OutputDeliverySummary" xml:space="preserve">
@@ -3433,7 +3445,7 @@ Open Interpreters and choose an installed interpreter.</value>
     <value>Select a replace mode to inspect its target ranges.</value>
   </data>
   <data name="SelectedFileChanged" xml:space="preserve">
-    <value>{0} has changed. The output still uses the content accepted earlier. Pick the file again to use its current content.</value>
+    <value>An input file changed</value>
   </data>
   <data name="SelectedFileInspectionFailed" xml:space="preserve">
     <value>The selected BIN could not be inspected; select it again.</value>
@@ -3442,7 +3454,10 @@ Open Interpreters and choose an installed interpreter.</value>
     <value>The selected BIN needs inspection; select it again before Build.</value>
   </data>
   <data name="SelectedFileUnavailable" xml:space="preserve">
-    <value>{0} can no longer be read. The output still uses the content accepted earlier. Pick the file again to change it.</value>
+    <value>An input file can no longer be read</value>
+  </data>
+  <data name="SelectedFileAction" xml:space="preserve">
+    <value>Build still uses the earlier copy. Select the file again to update it.</value>
   </data>
   <data name="SelectedFilesChanged" xml:space="preserve">
     <value>Select these files again: {0}</value>
@@ -4598,7 +4613,7 @@ Source: {1}; Output: {0}.
 Choose a different output path.</value>
   </data>
   <data name="VendorProblem" xml:space="preserve">
-    <value>The vendor option could not be applied.
+    <value>Vendor options were not applied{0}
 Reopen Build settings.</value>
   </data>
   <data name="ReplaceSelectionBuildHint" xml:space="preserve">

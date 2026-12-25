@@ -248,7 +248,7 @@ internal sealed partial class MergePresentationViewModel
     internal IReadOnlyDictionary<string, FirmwareSlotViewModel> AbMergeSlotsByAddressSpace =>
         _abMergeSlotsByAddressSpace;
 
-    private string SelectedIc => _stateBindings.SelectedIc();
+    internal string SelectedIc => _stateBindings.SelectedIc();
 
     private bool HasSelectedIc => !string.IsNullOrWhiteSpace(SelectedIc);
 

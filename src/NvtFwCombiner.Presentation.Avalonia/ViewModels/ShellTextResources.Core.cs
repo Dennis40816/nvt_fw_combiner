@@ -9,6 +9,7 @@ internal sealed partial class ShellTextResources
 
     public string ProductTitle => Get(nameof(ProductTitle));
     public string HomeLabel => Get(nameof(HomeLabel));
+    public string DiagnosticCodeLabel => Get(nameof(DiagnosticCodeLabel));
     public string CatalogLoadingTitle => Get(nameof(CatalogLoadingTitle));
     public string CatalogLoadingDetail => Get(nameof(CatalogLoadingDetail));
     public string CatalogMaterializingDetail => Get(nameof(CatalogMaterializingDetail));

@@ -64,6 +64,7 @@ internal sealed class IssueListItem
     public bool IsRepeated => OccurrenceCount > 1;
     public string Multiplicity => IssueListTextResources.Multiplicity(OccurrenceCount);
     public IReadOnlyList<string> DetailLines { get; }
+    public string? DiagnosticTooltip => HasMessage ? string.Join(Environment.NewLine, DetailLines) : null;
     public IReadOnlyList<IssueListHexLocation> HexLocations { get; internal set; } = [];
 
     private static ReadOnlyCollection<string> CopyLines(IEnumerable<string> lines)
@@ -90,6 +91,7 @@ internal sealed record IssueMessage(string Headline, string? ValuePrefix, string
     string? ValueSuffix, string? LocationText, IssueListHexLocation? ViewInHex, string Action, string Code)
 {
     public string? ValueSentence => ValuePrefix is null ? null : ValuePrefix + EmphasizedValue + ValueSuffix;
+    internal string FactLine => string.Join(" · ", new[] { LocationText, ValueSentence }.OfType<string>());
     public string Tooltip => string.Join(Environment.NewLine,
         new[] { Headline, ValueSentence, LocationText, Action }.Where(static part => !string.IsNullOrEmpty(part)));
 }

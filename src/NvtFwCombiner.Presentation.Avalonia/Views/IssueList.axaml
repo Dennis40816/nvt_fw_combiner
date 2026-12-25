@@ -46,7 +46,7 @@
     <ItemsPanelTemplate x:Key="IssueLines"><StackPanel Spacing="{DynamicResource NfcSpace4}" /></ItemsPanelTemplate>
     <DataTemplate x:Key="IssueRow" x:DataType="vm:IssueListItem">
       <Button Classes="command issueListRow" Cursor="{x:Null}" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}" Classes.message="{Binding HasMessage}"
-              CommandParameter="{Binding Key}" AutomationProperties.AutomationId="{Binding Key, StringFormat='IssueList.Row.{0}'}">
+              CommandParameter="{Binding Key}" ToolTip.Tip="{Binding DiagnosticTooltip}" AutomationProperties.AutomationId="{Binding Key, StringFormat='IssueList.Row.{0}'}">
         <Grid ColumnDefinitions="20,*,16" ColumnSpacing="{DynamicResource NfcSpace12}">
           <Path Classes="issueListSeverity" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}"
                 Data="{Binding IconPath}" Stretch="Uniform" VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw" />
@@ -114,7 +114,7 @@
                   <ContentControl.ContentTemplate>
                     <DataTemplate x:DataType="vm:IssueMessage">
                       <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Classes="issueListTechnical" Text="{Binding Code}" VerticalAlignment="Center" Foreground="{DynamicResource NfcTextSecondaryBrush}" />
+                        <TextBlock Classes="issueListTechnical" Text="{ReflectionBinding $parent[Window].DataContext.Text.DiagnosticCodeLabel}" VerticalAlignment="Center" Foreground="{DynamicResource NfcTextSecondaryBrush}" />
                         <Button Grid.Column="1" Classes="command issueHexButton" Width="32" Height="24" Padding="0"
                                 behaviors:ReportCopyAction.Text="{Binding Code}" AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}"
                                 ToolTip.Tip="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}">

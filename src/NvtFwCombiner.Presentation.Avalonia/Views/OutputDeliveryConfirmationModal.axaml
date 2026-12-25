@@ -529,7 +529,7 @@
                   Stroke="{DynamicResource NfcWarningAccentStrongBrush}" IsVisible="{Binding HasVendorWarning}" />
             <TextBlock x:Name="BuildReadinessSummary" Grid.Column="1" VerticalAlignment="Center"
                        Classes.detailText="{Binding !HasVendorWarning}" Classes.warningText="{Binding HasVendorWarning}"
-                       AutomationProperties.LiveSetting="Polite" Text="{Binding BuildReadinessSummary}" />
+                       AutomationProperties.LiveSetting="Polite" Text="{Binding BuildReadinessSummary}" ToolTip.Tip="{Binding VendorOptions.ProblemCode}" />
           </Grid>
           </Panel>
           <StackPanel Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">

@@ -536,7 +536,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     {
         bool chinese = Text.Language == ShellLanguage.ChineseTraditional;
         string quotes = chinese ? "「{0}」" : "“{0}”";
-        return Text.Format(key, ParentDirectory, BundleFolderName,
+        string parent = Path.GetFileName(Path.TrimEndingDirectorySeparator(ParentDirectory));
+        return Text.Format(key, parent.Length == 0 ? ParentDirectory : parent, BundleFolderName,
             refusedName ?? string.Join(chinese ? "，" : ", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
                 BundleEnabled ? BundleFolderName : null }.Where(name => name is not null).Select(name => string.Format(CultureInfo.InvariantCulture, quotes, name))));
     }

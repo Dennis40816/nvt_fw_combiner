@@ -7,11 +7,10 @@ internal static class GeneralSelectedFileText
 {
     internal static string FormatGeneralSelectedFileWarning(this ShellTextResources text, CompositionIssue issue)
     {
-        string fileName = issue.Arguments[1];
         return issue.Code switch
         {
-            GeneralSelectedFileWarningCodes.Changed => text.Format("SelectedFileChanged", fileName),
-            GeneralSelectedFileWarningCodes.Unavailable => text.Format("SelectedFileUnavailable", fileName),
+            GeneralSelectedFileWarningCodes.Changed => text.Get("SelectedFileChanged"),
+            GeneralSelectedFileWarningCodes.Unavailable => text.Get("SelectedFileUnavailable"),
             _ => throw new ArgumentOutOfRangeException(nameof(issue)),
         };
     }

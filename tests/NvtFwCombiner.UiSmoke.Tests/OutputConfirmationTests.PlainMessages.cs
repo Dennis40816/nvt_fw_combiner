@@ -61,7 +61,8 @@ public sealed partial class OutputConfirmationTests
 
             Assert.False(vm.CanConfirm);
             Assert.Equal(chinese ? "組合資料夾名稱" : "Bundle folder name", text.OutputDeliveryFolderNameLabel);
-            Assert.Equal(text.Format(key, workspace.Root, "release", chinese
+            Assert.DoesNotContain(workspace.Root, vm.ValidationMessage, StringComparison.Ordinal);
+            Assert.Equal(text.Format(key, Path.GetFileName(workspace.Root), "release", chinese
                 ? $"「{vm.DeliveryOutputFileName}」，「release」"
                 : $"“{vm.DeliveryOutputFileName}”, “release”"),
                 vm.ValidationMessage);

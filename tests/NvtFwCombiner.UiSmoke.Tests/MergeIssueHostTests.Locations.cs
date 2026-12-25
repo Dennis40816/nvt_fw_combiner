@@ -178,9 +178,14 @@ public sealed partial class MergeIssueHostTests
         IssueListItem[] warnings = [.. host.Shell.Merge.Issues.Projection.Model!.Issues
             .Where(static item => item.Severity == IssueListSeverity.Warning)];
         Assert.Equal(warnings.SelectMany(static item => Enumerable.Repeat(item.Sentence, item.OccurrenceCount)),
-            rows.Select(static row => row.Detail));
-        Assert.All(rows, row => Assert.Contains(warnings, item => item.Sentence == row.Detail &&
-            item.LocationChips.Any(chip => row.Role.Contains(chip, StringComparison.Ordinal))));
+            rows.Select(static row => row.Role));
+        Assert.All(rows, row =>
+        {
+            Assert.Contains(warnings, item => item.Sentence == row.Role && item.Message!.Code == row.Code &&
+                row.Detail.EndsWith(item.Message.Action, StringComparison.Ordinal));
+            Assert.Contains(confirmation.InputRows, input => row.Detail.Contains(input.FileName, StringComparison.Ordinal));
+            Assert.DoesNotContain(row.Code!, row.Detail, StringComparison.Ordinal);
+        });
         OutputDeliveryConfirmationModal modal = Assert.Single(host.Window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
         Border panel = modal.FindControl<Border>("BuildWarningsPanel")!;
         Assert.True(panel.IsEffectivelyVisible);
@@ -191,6 +196,7 @@ public sealed partial class MergeIssueHostTests
         {
             Assert.True(block.IsEffectivelyVisible);
             Assert.Equal(Avalonia.Media.TextWrapping.Wrap, block.TextWrapping);
+            Assert.Equal(((OutputConfirmationWarningRow)block.DataContext!).Code, ToolTip.GetTip(block));
         });
         TextBlock[] roles = [.. panel.GetVisualDescendants().OfType<TextBlock>().Where(static block =>
             block.DataContext is OutputConfirmationWarningRow row && block.Text == row.Role)];

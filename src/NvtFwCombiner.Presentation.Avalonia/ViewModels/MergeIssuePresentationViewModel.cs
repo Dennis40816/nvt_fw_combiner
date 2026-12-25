@@ -69,7 +69,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                 ? PreCompilationDiagnostics.FromRefusedCompilation(inputs, session?.InputSlotStatuses ?? [])
                 : PreCompilationDiagnostics.FromInputs(inputs);
             Projection.Present(diagnostics, Text, LocationName,
-                selectedTopology: _merge?.GetSelectedAbMergeTopologyToken(), inputForSpace: InputForSpace);
+                selectedTopology: _merge?.GetSelectedAbMergeTopologyToken(), inputForSpace: InputForSpace, selectedIc: _merge?.SelectedIc);
             // A refusal row names its inputs; each finding of an inspected input has its own row.
             MarkListed(slot => slot.IsSemanticStateError && inspected.Contains(slot) && diagnostics.ErrorSlotIds.Contains(slot.SlotId));
             OnPropertyChanged(nameof(IsBuildAvailable));
@@ -137,7 +137,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     private void Publish(CompositionIssueSnapshot? snapshot)
     {
         Projection.Present(snapshot, Text, LocationName, HexRange,
-            _general?.Identity == snapshot?.Identity ? _general?.Value : null, FileName);
+            _general?.Identity == snapshot?.Identity ? _general?.Value : null, FileName, selectedIc: CurrentSession?.SelectedIc);
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(IsBuildAvailable));
         OnPropertyChanged(nameof(IsCustomized));
@@ -198,7 +198,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
 
     private string? FileName(string id)
     {
-        return FindSlot(id)?.DisplayName;
+        return FindSlot(id) is { HasFile: true } slot ? slot.DisplayName : null;
     }
 
     private (string FileName, FirmwareInspectionSnapshot? Inspection)? InputForSpace(string id)
