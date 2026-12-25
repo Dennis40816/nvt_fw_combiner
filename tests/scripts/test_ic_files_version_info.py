@@ -87,12 +87,8 @@ def test_selected_version_resolves_region_relative_anchor(checker, capacity_spec
     tree = checker.Tree(IC_FILES)
     file, layout_id = "ic/nt51951.yaml", "nt51951-standard-merge-512k"
     expected = copy.deepcopy(tree.layout(file, layout_id))
-    field = next(
-        f
-        for facts in tree.parts["parts/nt51951.facts.yaml"]["fact-sets"]
-        for f in facts.get("fields", [])
-        if f["id"] == "nt51951-dpcmi-standard-merge"
-    )
+    stated = next(item for item in tree.documents[file]["layouts"] if item["id"] == layout_id)
+    field = next(f for f in stated["fields"] if f["id"] == "nt51951-dpcmi-standard-merge")
     branch = field["at"]["cases"][0]
     branch["anchor"] = {
         "space": "dp-input",

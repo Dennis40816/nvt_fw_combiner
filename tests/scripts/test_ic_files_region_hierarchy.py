@@ -29,7 +29,7 @@ def test_nt51951_ab_physical_map_names_both_bank_tails_for_merge_and_replace(
     checker, parent, expected
 ) -> None:
     file = "ic/nt51951.yaml"
-    document = checker.YamlDocument(file, (IC_FILES / file).read_bytes()).root.plain()
+    document = checker.load_documents(IC_FILES)[file]
     physical_map, = document["physical-maps"]
     layouts = [layout for layout in document["layouts"] if layout.get("banks")]
     assert len(layouts) == 5
