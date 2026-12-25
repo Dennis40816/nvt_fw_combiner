@@ -251,7 +251,14 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                         Describe(ManagedFirstInstallationOutcome.Busy),
                     ManagedSetupRecoveryExecutionOutcome.PermissionDenied => "Allow access to the installation folder and try again.",
                     ManagedSetupRecoveryExecutionOutcome.ManualInterventionRequired => "Contact support before trying recovery again.",
-                    _ => "Close Setup and reopen the Launcher to check recovery.",
+                    ManagedSetupRecoveryExecutionOutcome.Completed or
+                        ManagedSetupRecoveryExecutionOutcome.ConfirmationRequired or
+                        ManagedSetupRecoveryExecutionOutcome.HealthUnavailable or
+                        ManagedSetupRecoveryExecutionOutcome.StateUnavailable or
+                        ManagedSetupRecoveryExecutionOutcome.SourceChanged or
+                        ManagedSetupRecoveryExecutionOutcome.RecoveryRequired or
+                        ManagedSetupRecoveryExecutionOutcome.Cancelled or
+                        _ => "Close Setup and reopen the Launcher to check recovery.",
                 };
             }
             else if (_setup is not null)

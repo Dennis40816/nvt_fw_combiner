@@ -133,7 +133,7 @@ internal sealed partial class App : Avalonia.Application
             DistributionLauncherExitCode.TerminationUnconfirmed => "NVT FW Combiner is already running or is still closing. Close it, then open the Launcher again.",
             DistributionLauncherExitCode.HostUnavailable => "The Launcher could not check or start NVT FW Combiner.",
             DistributionLauncherExitCode.RecoveryRequired => "The Launcher could not read the saved installation location. Contact support.",
-            _ => null,
+            DistributionLauncherExitCode.LaunchInstalled or DistributionLauncherExitCode.SetupRequired or DistributionLauncherExitCode.Cancelled or _ => null,
         };
         if (message is null)
         {
