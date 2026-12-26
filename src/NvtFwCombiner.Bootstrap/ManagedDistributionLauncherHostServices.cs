@@ -141,7 +141,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
         string managedRoot,
         string statePath,
         JsonVersionManagerStateStore stateStore,
-        FileSystemManagedInstallationRootProbe rootProbe,
+        Nvt.Core.Launcher.Setup.IManagedInstallationRootProbe rootProbe,
         EmbeddedManagedDistributionPayloadSource payloadSource,
         VersionManagementExperience versionManagement,
         FileSystemManagedFirstInstallationRootMaterializer rootMaterializer,
@@ -234,7 +234,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             readEnvironment);
 
         var stateStore = new JsonVersionManagerStateStore(exactStatePath);
-        var rootProbe = new FileSystemManagedInstallationRootProbe();
+        var rootProbe = new Recovery.FileSystemManagedInstallationRootProbe();
         var payloadSource = new EmbeddedManagedDistributionPayloadSource(
             exactLauncherPath,
             () => openEmbeddedResource(PayloadAdmissionResourceName),

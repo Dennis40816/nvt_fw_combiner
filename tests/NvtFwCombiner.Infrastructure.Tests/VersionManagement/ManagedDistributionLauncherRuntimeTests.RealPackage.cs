@@ -1,5 +1,6 @@
 using Nvt.Core.Launcher.Setup;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
@@ -45,7 +46,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         string launcherStatePath = JsonLauncherBootstrapStateStore.DerivePath(statePath);
         byte[] launcherState = await File.ReadAllBytesAsync(launcherStatePath, token);
         Dictionary<string, (long Length, string Sha256)> members = await ReadInstalledMembersAsync(root);
-        FileSystemManagedInstallationRootProbe rootProbe = new();
+        Recovery.FileSystemManagedInstallationRootProbe rootProbe = new();
         FileSystemManagedSetupRecoveryProbe markerProbe = new();
         FileSystemManagedProcessLifetimeProbe lifetime = new();
         Recovery.FileSystemManagedSetupRecoveryExecution adapter = CoreExperienceDependencies.CreateRecoveryExecution(statePath);
@@ -202,7 +203,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             Directory.EnumerateFileSystemEntries(root)
                 .Select(Path.GetFileName)
                 .Order(StringComparer.Ordinal));
-        string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
+        string marker = ManagedSetupPaths.GetTransactionMarkerPath(root);
         Assert.True(File.Exists(marker));
         Assert.Equal(
             ManagedFirstInstallationTransactionIssue.None,
