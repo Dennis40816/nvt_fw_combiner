@@ -192,7 +192,8 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
 
         Assert.Equal(FirmwareInputInspectionSeverity.Blocking, baseSlot.InputInspectionSeverity);
         Assert.Equal(FirmwareSlotSemanticState.Error, baseSlot.SemanticState);
-        Assert.Equal(englishDiagnostic, baseSlot.InputInspectionStatus);
+        Assert.Equal($"{baseSlot.Title} 未通過檢查。", baseSlot.InputInspectionStatus);
+        Assert.NotEqual(englishDiagnostic, baseSlot.InputInspectionStatus);
         Assert.NotEqual(englishLabel, baseSlot.SemanticStateLabel);
         Assert.False(viewModel.Replace.CanBuildReplace);
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);

@@ -23,7 +23,8 @@ public sealed partial class MergeIssueProjectionTests
         IssueListItem item = Assert.Single(projection.Model!.Issues);
         Assert.Equal(["a.bin · [0x4, 0x6)", "b.bin · [0x4, 0x6)"], item.HexLocations.Select(location => location.Label));
         using var host = new IssueListTestHost(projection.Model, selectedKey: item.Key);
-        Button[] eyes = [.. host.List.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("issueHexButton"))];
+        Button[] eyes = [.. host.List.GetVisualDescendants().OfType<Button>().Where(button =>
+            button.IsEffectivelyVisible && AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex")];
         Assert.Equal(["View in Hex · a.bin · [0x4, 0x6)", "View in Hex · b.bin · [0x4, 0x6)"],
             eyes.Select(AutomationProperties.GetName));
     }

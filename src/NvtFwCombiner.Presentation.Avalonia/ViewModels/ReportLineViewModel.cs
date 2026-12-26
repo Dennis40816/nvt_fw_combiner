@@ -24,8 +24,10 @@ internal sealed class ReportLineViewModel(
     string codeBlockLabel = "",
     IEnumerable<ReportRuntimeCommandViewModel>? runtimeCommands = null,
     string issueSummary = "",
-    InputDiagnosticEvidence? diagnosticEvidence = null)
+    InputDiagnosticEvidence? diagnosticEvidence = null,
+    string? inputFileName = null)
 {
+    internal string? InputFileName { get; } = inputFileName;
     internal InputDiagnosticEvidence? DiagnosticEvidence { get; } = diagnosticEvidence;
     public string IssueSummary { get; } = issueSummary;
     public string IssueDescription => IssueSummary.Length > 0 ? IssueSummary : Detail;

@@ -287,11 +287,15 @@ public sealed partial class MergeWorkflowTests
     }
 
     /// <summary>A failed A FlashCode write keeps the committed AB shortcut and publishes a blocking report.</summary>
-    [Fact]
-    public async Task AbFlashCodeWriteFailureKeepsPrimaryShortcutAndReportsFailure()
+    [Theory]
+    [InlineData(false, "Build partially delivered.", "The primary file was saved, but A FlashCode was not.", "Check the A FlashCode destination.")]
+    [InlineData(true, "Build 已部分交付。", "已儲存主要輸出檔，但未能儲存 A FlashCode。", "請檢查 A FlashCode 的儲存位置。")]
+    public async Task AbFlashCodeWriteFailureKeepsPrimaryShortcutAndReportsFailure(
+        bool chinese, string title, string facts, string action)
     {
-        using var workspace = TempWorkspace.Create("ab-partial-delivery");
+        using TempWorkspace workspace = TempWorkspace.Create("ab-partial-delivery");
         MainWindowViewModel model = await CreateAbOutputNamingModelAsync(workspace);
+        model.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
         string primary = workspace.PathFor("output/nt51929-ab.bin");
         await model.Merge.RequestBuildOutputDeliveryAsync();
         model.OutputDelivery.SetBundleEnabled(false);
@@ -306,6 +310,18 @@ public sealed partial class MergeWorkflowTests
         Assert.False(BuildOutcomeTests.HasCompletionToast(model));
         Assert.False(model.RunSession.LastRunResult.Succeeded);
         Assert.True(model.Reports.LoadedReport.HasKnownBlockingOutcome);
+        ReportReviewViewModel live = model.Reports.LoadedReport;
+        ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(
+            model.Reports.LoadedReportJson, "saved.json", language: model.Text.Language);
+        foreach (ReportReviewViewModel review in new[] { live, reopened })
+        {
+            Assert.True(review.IsOutputCommitted);
+            Assert.Equal(title, review.OutcomeTitle);
+            Assert.Equal(title, review.PrimaryIssue.IssueDescription);
+            Assert.Equal(facts, review.OutcomeDetail);
+            Assert.Equal(action, review.NextStepDetail);
+        }
+        Assert.Equal(string.Join("\n", title, facts, action), model.Reports.ReportToastText);
         Assert.True(Assert.Single(model.Reports.ReportHistoryEntries).IsError);
         using var report = JsonDocument.Parse(model.Reports.LoadedReportJson);
         Assert.Contains(report.RootElement.GetProperty("Issues").EnumerateArray(),

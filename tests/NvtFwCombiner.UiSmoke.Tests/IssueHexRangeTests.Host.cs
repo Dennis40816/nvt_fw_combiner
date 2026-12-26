@@ -41,13 +41,16 @@ public sealed partial class IssueHexRangeTests
         IssueList list = Assert.Single(host.Window.GetVisualDescendants().OfType<IssueList>());
         Button row = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button =>
             button.Classes.Contains("issueListRow") && (string?)button.CommandParameter == item.Key);
-        Button eye = row.GetVisualDescendants().OfType<Button>().First(button => button.Classes.Contains("issueHexButton"));
+        Button eye = row.GetVisualDescendants().OfType<Button>().First(button =>
+            button.IsEffectivelyVisible && AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex");
         Assert.Equal(new Size(32, 32), eye.Bounds.Size);
         Assert.Equal("View in Hex", ToolTip.GetTip(eye));
         Assert.StartsWith("View in Hex · ", AutomationProperties.GetName(eye), StringComparison.Ordinal);
         Avalonia.Controls.Shapes.Path glyph = Assert.Single(eye.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
-        TextBlock detail = row.GetVisualDescendants().OfType<TextBlock>().First(text => item.DetailLines.Contains(text.Text));
-        Assert.InRange(Math.Abs(host.Bounds(glyph).Left - host.Bounds(detail).Left), 0, 0.5);
+        TextBlock sentence = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text =>
+            text.Classes.Contains("issueListSentence"));
+        Assert.Equal(item.DiagnosticTooltip, ToolTip.GetTip(row));
+        Assert.InRange(Math.Abs(host.Bounds(glyph).Left - host.Bounds(sentence).Left), 0, 0.5);
         string theme = dark ? "dark" : "light";
         string kind = shortFile ? "short" : "warning";
         host.Capture($"hex-list-{kind}-{theme}");
@@ -144,6 +147,7 @@ public sealed partial class IssueHexRangeTests
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
         Assert.All(host.Shell.Merge.Issues.Projection.Model?.Issues ?? [], item => Assert.Empty(item.HexLocations));
-        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<Button>(), button => button.Classes.Contains("issueHexButton"));
+        Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<Button>(), button =>
+            AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex" && button.IsEffectivelyVisible);
     }
 }

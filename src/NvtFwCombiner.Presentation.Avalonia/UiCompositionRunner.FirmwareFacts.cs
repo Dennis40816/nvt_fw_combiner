@@ -15,37 +15,39 @@ internal static partial class UiCompositionRunner
         FirmwareInspectionSnapshot inspection,
         bool includeBaseFacts = false,
         ShellTextResources? text = null,
-        bool includeTpVersion = true)
+        bool includeTpVersion = true, string? fileName = null)
     {
         ArgumentNullException.ThrowIfNull(inspection);
         text ??= ShellTextResources.For(ShellLanguage.English);
         IReadOnlyList<FirmwareSlotFactViewModel> facts = GetFirmwareSlotFactsBeforeFooter(
-            inspection, includeBaseFacts, text, includeTpVersion);
+            inspection, includeBaseFacts, text, includeTpVersion, fileName);
         return includeBaseFacts && inspection.CtrlRamBaseInspection is { VendorFooterFields: { } footer, VendorFooter: { } recognized }
-            ? [.. facts, .. CreateFooterFacts(footer, recognized.Intent.Algorithm, text)]
+            ? [.. facts, .. CreateFooterFacts(footer, recognized.Intent.Algorithm, text, fileName)]
             : facts;
     }
 
     /// <summary>Appends the footer found in one Merge input, whatever the output footer choice is.</summary>
     internal static IReadOnlyList<FirmwareSlotFactViewModel> WithInputFooterFacts(
-        IReadOnlyList<FirmwareSlotFactViewModel> facts, FirmwareInspectionSnapshot inspection, ShellTextResources text)
+        IReadOnlyList<FirmwareSlotFactViewModel> facts, FirmwareInspectionSnapshot inspection, ShellTextResources text, string? fileName)
     {
         return inspection.InputSlotStatus?.Inspection is { FooterFields: { } footer, ReferenceFooter: { } recognized }
-            ? [.. facts, .. CreateFooterFacts(footer, recognized.Algorithm, text)] : facts;
+            ? [.. facts, .. CreateFooterFacts(footer, recognized.Algorithm, text, fileName)] : facts;
     }
 
     // Q304: every declared INX footer field of an input is shown, as stored.
-    internal static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
+    internal static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text, string? fileName)
     {
         bool unsupported = footer.State == VendorFooterParseState.NotSupported;
+        string method = FormattableString.Invariant($"0x{footer.MethodCode:X}");
         return
         [
             // An unsupported method shows its stored code only (N-107 board, panel C).
             new(text.FirmwareFooterMethodLabel,
-                FormattableString.Invariant($"0x{footer.MethodCode:X}") + (unsupported ? "" : $" {algorithm}"),
+                unsupported ? method : $"{method} {algorithm}",
                 unsupported ? FirmwareSlotFactState.Warning : FirmwareSlotFactState.Ordinary,
                 unsupported ? text.FirmwareSlotWarningLabel : null,
-                unsupported ? text.FirmwareFooterNotSupportedLabel : null),
+                unsupported ? text.FirmwareSlotFactDetail("FirmwareFooterNotSupportedLabel",
+                    ShellTextResources.FileFacts(fileName, $"{text.FirmwareFooterMethodLabel} {method}")) : null),
             new(text.FirmwareFooterDateLabel, FormattableString.Invariant($"{footer.Date:yyyy-MM-dd}")),
             new(text.FirmwareFooterTimeLabel, FormattableString.Invariant($"{footer.Time:HH:mm:ss}")),
             new(text.FirmwareFooterValueLabel, "0x" + new FirmwareMetadataBytes(
@@ -54,19 +56,19 @@ internal static partial class UiCompositionRunner
     }
 
     private static IReadOnlyList<FirmwareSlotFactViewModel> GetFirmwareSlotFactsBeforeFooter(
-        FirmwareInspectionSnapshot inspection, bool includeBaseFacts, ShellTextResources text, bool includeTpVersion)
+        FirmwareInspectionSnapshot inspection, bool includeBaseFacts, ShellTextResources text, bool includeTpVersion, string? fileName)
     {
         if (includeBaseFacts && inspection.CtrlRamBaseInspection is { Kind: CtrlRamBaseKind.AbFlash } ab)
         {
-            return GetAbBaseFacts(ab.Banks, text, inspection.ShowEventBufferNames, inspection.ShowTpSvn);
+            return GetAbBaseFacts(ab.Banks, text, inspection.ShowEventBufferNames, inspection.ShowTpSvn, fileName);
         }
 
         FirmwareConfigMetadataSnapshot? metadata = inspection.FirmwareConfig;
         IReadOnlyList<FirmwareSlotFactViewModel> dpFacts = includeBaseFacts
-            ? GetDpFirmwareSlotFacts(inspection, text, FirmwareSlotFactPriority.Details)
+            ? GetDpFirmwareSlotFacts(inspection, text, FirmwareSlotFactPriority.Details, fileName)
             : [];
         // Decision 36: the parsed TP code stamp never depends on FWConfig; the other facts keep their conditions.
-        FirmwareSlotFactViewModel? tpSvnFact = inspection.ShowTpSvn && inspection.StandardTpSvn is { } tpSvn ? CreateTpSvnFact(tpSvn, text) : null;
+        FirmwareSlotFactViewModel? tpSvnFact = inspection.ShowTpSvn && inspection.StandardTpSvn is { } tpSvn ? CreateTpSvnFact(tpSvn, text, fileName: fileName) : null;
         if (metadata is null || (!metadata.IsFirmwareVersionBarValid && !includeBaseFacts && inspection.AbMergeFacts is null))
         {
             return tpSvnFact is null ? dpFacts : [tpSvnFact, .. dpFacts];
@@ -80,7 +82,7 @@ internal static partial class UiCompositionRunner
                 FormattableString.Invariant($"T{metadata.FirmwareVersion:X2}-{metadata.FirmwareSubVersion:X2}"),
                 metadata.IsFirmwareVersionBarValid ? FirmwareSlotFactState.Ordinary : FirmwareSlotFactState.Warning,
                 metadata.IsFirmwareVersionBarValid ? null : text.FirmwareSlotWarningLabel,
-                metadata.IsFirmwareVersionBarValid ? null : text.FirmwareSlotWarningFactDetail));
+                metadata.IsFirmwareVersionBarValid ? null : text.FirmwareSlotFactDetail("FirmwareSlotWarningFactDetail", fileName)));
         }
         facts.AddRange([
             new("PID", FormattableString.Invariant($"0x{metadata.ProjectId:X4}")),
@@ -106,15 +108,17 @@ internal static partial class UiCompositionRunner
     /// </summary>
     // Feature: NfcTpSvnDisplay
     internal static FirmwareSlotFactViewModel CreateTpSvnFact(
-        TpSvnObservation tpSvn, ShellTextResources text, string label = "TP SVN")
+        TpSvnObservation tpSvn, ShellTextResources text, string label = "TP SVN", string? fileName = null)
     {
         ArgumentNullException.ThrowIfNull(tpSvn);
         ArgumentNullException.ThrowIfNull(text);
         IReadOnlyList<string> flagNames = TpSvnMetadataContract.GetFlagNames(tpSvn.Flags);
         FirmwareSlotFactNoteWarning[] warnings = tpSvn.Anomaly switch
         {
-            TpSvnAnomaly.UndefinedFlagBits => [new(text.FormatTpSvnUndefinedFlagBitsWarning(tpSvn.UndefinedFlagBits))],
-            TpSvnAnomaly.NotStamped => [new(text.TpSvnNotStampedWarning)],
+            TpSvnAnomaly.UndefinedFlagBits => [new(text.FirmwareSlotFactDetail("MergeIssueTpSvnUndefinedFlags",
+                ShellTextResources.FileFacts(fileName, text.FormatInvariant("TpSvnUndefinedFlagBitsWarning", tpSvn.UndefinedFlagBits)), "MergeIssueTpSvnAction"))],
+            TpSvnAnomaly.NotStamped => [new(text.FirmwareSlotFactDetail("MergeIssueTpSvnNotStamped",
+                ShellTextResources.FileFacts(fileName, text.Get("TpSvnNotStampedWarning")), "MergeIssueTpSvnAction"))],
             TpSvnAnomaly.None => [],
             _ => throw new ArgumentOutOfRangeException(nameof(tpSvn), tpSvn.Anomaly, "Unknown TP SVN anomaly."),
         };
@@ -149,7 +153,7 @@ internal static partial class UiCompositionRunner
     }
 
     private static List<FirmwareSlotFactViewModel> GetAbBaseFacts(
-        IReadOnlyList<CtrlRamBaseBankInspection> banks, ShellTextResources text, bool showEventBufferNames, bool showTpSvn)
+        IReadOnlyList<CtrlRamBaseBankInspection> banks, ShellTextResources text, bool showEventBufferNames, bool showTpSvn, string? fileName)
     {
         List<FirmwareSlotFactViewModel> facts = [];
         foreach (CtrlRamBaseBankInspection bank in banks)
@@ -175,7 +179,7 @@ internal static partial class UiCompositionRunner
             if (showTpSvn && bank.TpSvn is { } tpSvn)
             {
                 // Decision 40: each bank code's stamp, on the row after Event Buffer Version (A)/(B).
-                facts.Add(CreateTpSvnFact(tpSvn, text, $"TP SVN ({BankLabel(bank)})"));
+                facts.Add(CreateTpSvnFact(tpSvn, text, $"TP SVN ({BankLabel(bank)})", fileName));
             }
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
@@ -210,7 +214,7 @@ internal static partial class UiCompositionRunner
         FirmwareSlotFactViewModel Unknown(string label, FirmwareSlotFactPriority priority = FirmwareSlotFactPriority.Primary)
         {
             return new(label, text.FirmwareSlotUnknownValueLabel, FirmwareSlotFactState.Unknown,
-                text.FirmwareSlotUnknownValueLabel, text.FirmwareSlotUnknownFactDetail, priority);
+                text.FirmwareSlotUnknownValueLabel, text.FirmwareSlotFactDetail("FirmwareSlotUnknownFactDetail", fileName), priority);
         }
 
         void AddMetadata(string label, Func<FirmwareConfigMetadataSnapshot, string> value,
@@ -234,7 +238,7 @@ internal static partial class UiCompositionRunner
     internal static IReadOnlyList<FirmwareSlotFactViewModel> GetDpFirmwareSlotFacts(
         FirmwareInspectionSnapshot inspection,
         ShellTextResources? text = null,
-        FirmwareSlotFactPriority priority = FirmwareSlotFactPriority.Primary)
+        FirmwareSlotFactPriority priority = FirmwareSlotFactPriority.Primary, string? fileName = null)
     {
         ArgumentNullException.ThrowIfNull(inspection);
         text ??= ShellTextResources.For(ShellLanguage.English);
@@ -273,7 +277,7 @@ internal static partial class UiCompositionRunner
                     text.FirmwareSlotUnknownValueLabel,
                     FirmwareSlotFactState.Unknown,
                     text.FirmwareSlotUnknownValueLabel,
-                    text.FirmwareSlotUnknownFactDetail, priority),
+                    text.FirmwareSlotFactDetail("FirmwareSlotUnknownFactDetail", fileName), priority),
             ];
         }
 

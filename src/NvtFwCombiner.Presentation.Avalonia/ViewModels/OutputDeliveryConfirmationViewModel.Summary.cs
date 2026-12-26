@@ -54,7 +54,9 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     internal CompositionIssueSnapshot? IssueSnapshot => UsesIssueSnapshot ? Confirmation!.IssueSnapshot : null;
     public int WarningCount => UsesIssueSnapshot ? Confirmation!.IssueSnapshot!.WarningOccurrenceCount : WarningRows.Count;
     public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => IssueSnapshot is { } snapshot
-        ? MergeIssueProjection.FormatWarningRows(snapshot, Text, _issueLocationName) : Confirmation?.Inputs.SelectMany(input =>
+        ? MergeIssueProjection.FormatWarningRows(snapshot, Text, _issueLocationName, id =>
+            Confirmation!.Inputs.FirstOrDefault(input => input.SlotId == id || input.BindingId == id)?.SourceFileName)
+        : Confirmation?.Inputs.SelectMany(input =>
         Text.FormatOutputInputWarnings(input).Select(warning => new OutputConfirmationWarningRow(
             ShellTextResources.GetOutputInputLabel(input.BindingId), warning.Detail, warning.Code))).ToArray() ?? [];
     public bool HasInputWarnings => WarningCount > 0;

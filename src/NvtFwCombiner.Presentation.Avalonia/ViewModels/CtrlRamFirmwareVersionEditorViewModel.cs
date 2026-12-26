@@ -9,10 +9,13 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Edits the inspected TP version for a Standard reference or one AB bank.</summary>
 internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
 {
+    private string BaseName { get; }
+
     internal CtrlRamFirmwareVersionEditorViewModel(string? bankId, string title,
         CompiledInputVersionObservation? observation, CtrlRamFirmwareVersionDraftState? edit,
-        ShellTextResources text)
+        ShellTextResources text, string baseName)
     {
+        BaseName = baseName;
         BankId = bankId;
         Title = title;
         Text = text;
@@ -33,7 +36,7 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
     public ShellTextResources Text { get; private set; }
     public bool IsEditSelected { get; private set; }
     public bool IsPreserveSelected => !IsEditSelected;
-    public string Detail => CanEdit ? Text.CtrlRamFirmwareVersionDetail : Text.CtrlRamFirmwareVersionEditUnavailableDetail;
+    public string Detail => CanEdit ? Text.CtrlRamFirmwareVersionDetail : Text.Format("CtrlRamFirmwareVersionEditUnavailableDetail", BaseName);
     public string Validation { get; private set; } = string.Empty;
     public bool HasValidation => Validation.Length != 0;
     public IRelayCommand PreserveCommand { get; }
@@ -71,7 +74,7 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
         if (!CanEdit || !AuthoringByteRangeCodec.TryParseHexByte(VersionText, out byte version) ||
             !AuthoringByteRangeCodec.TryParseHexByte(SubVersionText, out byte subVersion))
         {
-            Validation = CanEdit ? Text.FormatCtrlRamFirmwareVersionInvalidByteDetail(VersionText, SubVersionText) : Text.CtrlRamFirmwareVersionEditUnavailableDetail;
+            Validation = CanEdit ? Text.FormatCtrlRamFirmwareVersionInvalidByteDetail(VersionText, SubVersionText) : Detail;
             OnPropertyChanged(nameof(Validation));
             OnPropertyChanged(nameof(HasValidation));
             return false;

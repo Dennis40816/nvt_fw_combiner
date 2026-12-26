@@ -87,8 +87,10 @@ public sealed class AbDpMetadataTests
         FirmwareSlotFactViewModel unknown = slot.FirmwareFacts[0];
         Assert.True(unknown.IsUnknown);
         Assert.Equal(text.FirmwareSlotUnknownValueLabel, unknown.Value);
-        Assert.Equal(text.FirmwareSlotUnknownFactDetail, unknown.StateDetail);
-        Assert.Contains(text.FirmwareSlotUnknownFactDetail, unknown.StateAutomationText, StringComparison.Ordinal);
+        string expected = chinese ? $"無法讀取此欄位。\n{slot.DisplayName}\n請確認這是預期的 BIN。"
+            : $"This field could not be read.\n{slot.DisplayName}\nCheck that this is the intended BIN.";
+        Assert.Equal(expected, unknown.StateDetail);
+        Assert.Contains(expected, unknown.StateAutomationText, StringComparison.Ordinal);
     }
 
     /// <summary>Both bank labels identify versions while preserving their decoded values.</summary>

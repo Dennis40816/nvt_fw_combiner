@@ -39,9 +39,6 @@ internal sealed partial class ShellTextResources
     public string FirmwareSlotErrorLabel => Get("ErrorLabel");
     public string FirmwareSlotNotApplicableLabel => Get("NotApplicableLabel");
     public string FirmwareSlotUnknownValueLabel => Get("UnknownLabel");
-    public string FirmwareSlotUnknownFactDetail => Get(nameof(FirmwareSlotUnknownFactDetail));
-    public string FirmwareSlotPendingFactDetail => Get(nameof(FirmwareSlotPendingFactDetail));
-    public string FirmwareSlotWarningFactDetail => Get(nameof(FirmwareSlotWarningFactDetail));
     public string FirmwareSlotDetailsLabel => Get(nameof(FirmwareSlotDetailsLabel));
 
     // TP SVN value note (decisions 34 and 40). The owner's tooltip terms stay verbatim in both languages,
@@ -51,17 +48,11 @@ internal sealed partial class ShellTextResources
     public string TpSvnNoFlagsValue => Get(nameof(TpSvnNoFlagsValue));
     public string TpSvnRevisionNotBcdValue => Get(nameof(TpSvnRevisionNotBcdValue));
 
-    /// <summary>
-    /// Byte 0 has bits outside <c>0x80</c>, <c>0x40</c> and <c>0x20</c> (owner text; decision 93: a full stop
-    /// between the two sentences).
-    /// </summary>
-    public string FormatTpSvnUndefinedFlagBitsWarning(byte undefinedBits)
+    internal string FirmwareSlotFactDetail(string titleKey, string? facts, string actionKey = "InputIssueCheckBin")
     {
-        return FormatInvariant("TpSvnUndefinedFlagBitsWarning", undefinedBits);
+        return Get(titleKey) + "\n" + (facts is null ? string.Empty : facts + "\n") + Get(actionKey);
     }
 
-    /// <summary>All four TP SVN bytes are zero (owner text; decision 93: a full stop between the two sentences).</summary>
-    public string TpSvnNotStampedWarning => Get(nameof(TpSvnNotStampedWarning));
     public string ModeSettingsLabel => Get(nameof(ModeSettingsLabel));
 
     public string FormatCtrlRamBankView(bool bankB, bool selected)
@@ -83,7 +74,6 @@ internal sealed partial class ShellTextResources
     public string OpenRule => Get(nameof(OpenRule));
     public string SaveRule => Get(nameof(SaveRule));
     public string RuleReplacePrompt => Get(nameof(RuleReplacePrompt));
-    public string RuleRangesRequired => Get(nameof(RuleRangesRequired));
     public string RuleCancelLabel => Get("CancelLabel");
     public string RuleSaveLabel => Get("ScriptSave");
     public string CtrlRamInputFilesDetail => Get(nameof(CtrlRamInputFilesDetail));
@@ -94,7 +84,6 @@ internal sealed partial class ShellTextResources
     public string CtrlRamFirmwareVersionByteLabel => Get(nameof(CtrlRamFirmwareVersionByteLabel));
     public string CtrlRamFirmwareSubVersionByteLabel => Get(nameof(CtrlRamFirmwareSubVersionByteLabel));
     public string CtrlRamFirmwareVersionSourceDetail => Get(nameof(CtrlRamFirmwareVersionSourceDetail));
-    public string CtrlRamFirmwareVersionEditUnavailableDetail => Get(nameof(CtrlRamFirmwareVersionEditUnavailableDetail));
     public string FormatCtrlRamFirmwareVersionInvalidByteDetail(string version, string subversion)
     {
         return Format("CtrlRamFirmwareVersionInvalidByteDetail", version, subversion);
@@ -123,7 +112,6 @@ internal sealed partial class ShellTextResources
     public string WorkflowContextMergeDetail => Get(nameof(WorkflowContextMergeDetail));
     public string WorkflowContextSafetyDetail => Get(nameof(WorkflowContextSafetyDetail));
     public string FirmwareNumberMismatchTitle => Get(nameof(FirmwareNumberMismatchTitle));
-    public string FirmwareNumberMismatchDetail => Get(nameof(FirmwareNumberMismatchDetail));
     public string FirmwareNumberMismatchCurrentLabel => Get(nameof(FirmwareNumberMismatchCurrentLabel));
     public string FirmwareNumberMismatchDetectedLabel => Get(nameof(FirmwareNumberMismatchDetectedLabel));
     public string FirmwareNumberMismatchCancelLabel => Get("CancelLabel");
@@ -142,9 +130,16 @@ internal sealed partial class ShellTextResources
         return Format("FirmwareInspectionProgressDetail", completed, total);
     }
 
-    public string GetFirmwareInspectionFailureDetail(string failureType)
+    internal static string FactsAndAction(string? facts, string action)
     {
-        return Format("FirmwareInspectionFailureDetail", failureType);
+        return string.IsNullOrEmpty(facts) ? action : facts + Environment.NewLine + action;
+    }
+
+    /// <summary>Labels a fact line that holds only file names.</summary>
+    internal string? FileFact(string? names)
+    {
+        return string.IsNullOrEmpty(names) ? null : Format("MergeIssueFileFacts",
+            names.Contains(", ", StringComparison.Ordinal) ? Get("FilesLabel") : FileLabel, names);
     }
 
     public string UtilToolsLabel => Get(nameof(UtilToolsLabel));

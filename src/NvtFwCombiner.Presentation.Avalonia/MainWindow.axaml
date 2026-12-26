@@ -426,12 +426,14 @@
                           Foreground="{DynamicResource NfcTextBrush}"
                           Text="{ReflectionBinding Title}" />
                       <StackPanel Grid.Column="2">
-                        <TextBlock Foreground="{DynamicResource NfcTextMutedBrush}" Text="{ReflectionBinding Detail}" />
+                        <TextBlock Foreground="{DynamicResource NfcTextMutedBrush}" Text="{ReflectionBinding Detail}"
+                                   ToolTip.Tip="{ReflectionBinding CurrentAttempt.Diagnostic}" />
                         <TextBlock
                             FontSize="{DynamicResource NfcFontSize11}"
                             Foreground="{DynamicResource NfcDangerTextBrush}"
-                            IsVisible="{ReflectionBinding HasDiagnostic}"
-                            Text="{ReflectionBinding CurrentAttempt.Diagnostic}"
+                            IsVisible="{ReflectionBinding CanRetry}"
+                            Text="{ReflectionBinding $parent[Window].DataContext.Text.PreloadRetryHint}"
+                            ToolTip.Tip="{ReflectionBinding CurrentAttempt.Diagnostic}"
                             TextTrimming="CharacterEllipsis" />
                       </StackPanel>
                       <StackPanel Grid.Column="3" Spacing="{DynamicResource NfcSpace2}">
@@ -567,12 +569,12 @@
 
     <!-- Declared after the report window, so a report toast stays visible while that window is open.
          The spacer keeps the slot of the waiting toast, so the two toasts never cover each other. -->
-    <StackPanel x:Name="ReportToastLayer" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
+    <StackPanel x:Name="ReportToastLayer" HorizontalAlignment="Center" VerticalAlignment="Top">
       <Panel Height="{Binding #ActionToast.Bounds.Height}" IsVisible="{Binding #ActionToast.IsVisible}" />
       <ContentControl
           x:Name="ReportToastHost"
           HorizontalAlignment="Center"
-          IsHitTestVisible="False"
+          IsHitTestVisible="{Binding Reports.ReportToast.Diagnostic, Converter={x:Static ObjectConverters.IsNotNull}}"
           ContentTemplate="{StaticResource ReportToastPanelTemplate}"
           IsVisible="{Binding Reports.HasReportToast}"
           Opacity="{Binding Reports.ReportToastOpacity}">

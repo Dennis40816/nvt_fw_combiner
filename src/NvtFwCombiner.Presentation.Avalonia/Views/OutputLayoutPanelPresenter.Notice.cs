@@ -46,7 +46,9 @@ internal sealed partial class OutputLayoutPanelPresenter
             return;
         }
         StackPanel reason = OutputLayoutVisuals.Stack();
-        reason.Children.Add(OutputLayoutVisuals.Text(notice.Reason, "captionText"));
+        TextBlock message = OutputLayoutVisuals.Text(notice.Reason, "captionText");
+        if (_owner.Model?.MappingBlocker?.Detail is { Length: > 0 } detail) { ToolTip.SetTip(message, detail); }
+        reason.Children.Add(message);
         var frame = new Panel { MinHeight = 34, Children = { OutputLayoutVisuals.Inset(reason, "NfcSpace8") } };
         var outline = new global::Avalonia.Controls.Shapes.Rectangle
         {

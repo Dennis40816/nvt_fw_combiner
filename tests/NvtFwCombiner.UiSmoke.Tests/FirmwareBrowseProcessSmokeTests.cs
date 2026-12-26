@@ -638,7 +638,8 @@ public sealed partial class FirmwareBrowseProcessSmokeTests
             Assert.Equal(WorkflowInspectionAttemptState.Failed, viewModel.Replace.Inspection.State);
             Assert.False(viewModel.Replace.CanBuildReplace);
             Assert.Equal(FirmwareInputInspectionSeverity.Blocking, baseSlot.InputInspectionSeverity);
-            Assert.Equal(ExpectedDiagnostic, baseSlot.InputInspectionStatus);
+            Assert.Equal(ExpectedDiagnostic, baseSlot.IssueCard!.DiagnosticCode);
+            Assert.Equal($"{baseSlot.Title} failed inspection.", baseSlot.InputInspectionStatus);
             Assert.True(baseSlot.BlocksBuild);
             Assert.Equal(FirmwareSlotSemanticState.Error, baseSlot.SemanticState);
             Assert.Contains(ExpectedDiagnostic, baseSlot.SemanticStateAutomationText, StringComparison.Ordinal);

@@ -19,7 +19,6 @@ internal sealed class SupportMatrixPresentationViewModel(
 
     private readonly ICanonicalSupportMatrixQuery _query =
         query ?? throw new ArgumentNullException(nameof(query));
-    private DisclosureStatusViewModel? _developerStatusNotice;
 
     public ShellTextResources Text { get; private set; } = ShellTextResources.For(ShellLanguage.English);
 
@@ -42,7 +41,6 @@ internal sealed class SupportMatrixPresentationViewModel(
                 cell.ShowDeveloperDetails = value;
             }
 
-            UpdateStatusNotice();
             OnPropertyChanged(nameof(DeveloperDetails));
         }
     }
@@ -55,6 +53,9 @@ internal sealed class SupportMatrixPresentationViewModel(
     public ObservableCollection<SupportMatrixIcRowViewModel> IcRows { get; } = [];
 
     public DisclosureStatusViewModel? StatusNotice { get; private set; }
+
+    /// <summary>Original reload issue codes are available on hover without entering the visible notice.</summary>
+    public string StatusTechnicalDetail { get; private set; } = string.Empty;
 
     public string RouteCountLabel { get; private set; } = string.Empty;
 
@@ -98,12 +99,14 @@ internal sealed class SupportMatrixPresentationViewModel(
             : $"{result.Matrix.SourceSha256[..12]}…";
         ResolutionToken = result.Matrix?.ResolutionToken.ToString() ??
             text.NotAvailableLabel;
-        _developerStatusNotice = CreateStatusNotice(result, text);
-        UpdateStatusNotice();
+        StatusNotice = CreateStatusNotice(result, text);
+        StatusTechnicalDetail = string.Join("; ", result.ReloadIssues.Select(static issue => issue.Code));
+        OnPropertyChanged(nameof(StatusNotice));
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(UserText));
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(HasStatusNotice));
+        OnPropertyChanged(nameof(StatusTechnicalDetail));
         OnPropertyChanged(nameof(IsStale));
         OnPropertyChanged(nameof(CatalogState));
         OnPropertyChanged(nameof(RouteCountLabel));
@@ -113,19 +116,10 @@ internal sealed class SupportMatrixPresentationViewModel(
         OnPropertyChanged(nameof(ResolutionToken));
     }
 
-    private void UpdateStatusNotice()
-    {
-        StatusNotice = _developerStatusNotice is { } notice && !ShowDeveloperDetails
-            ? new DisclosureStatusViewModel(notice.Tone, notice.Title, notice.Detail)
-            : _developerStatusNotice;
-        OnPropertyChanged(nameof(StatusNotice));
-    }
-
     private static DisclosureStatusViewModel? CreateStatusNotice(
         CanonicalSupportMatrixQueryResult result,
         ShellTextResources text)
     {
-        string technicalDetail = string.Join("; ", result.ReloadIssues.Select(static issue => issue.Code));
         return result.State switch
         {
             CanonicalSupportMatrixCatalogState.Loading =>
@@ -133,9 +127,9 @@ internal sealed class SupportMatrixPresentationViewModel(
             CanonicalSupportMatrixCatalogState.Current when result.IsEmpty =>
                 new(DisclosureStatusTone.Neutral, text.SupportMatrixEmptyTitle, text.SupportMatrixEmptyDetail),
             CanonicalSupportMatrixCatalogState.ColdStartBlocked =>
-                new(DisclosureStatusTone.Error, text.SupportMatrixColdStartTitle, text.SupportMatrixColdStartDetail, technicalDetail),
+                new(DisclosureStatusTone.Error, text.SupportMatrixColdStartTitle, text.SupportMatrixColdStartDetail),
             CanonicalSupportMatrixCatalogState.LastKnownGood =>
-                new(DisclosureStatusTone.Warning, text.SupportMatrixLastKnownGoodTitle, text.SupportMatrixLastKnownGoodDetail, technicalDetail),
+                new(DisclosureStatusTone.Warning, text.SupportMatrixLastKnownGoodTitle, text.SupportMatrixLastKnownGoodDetail),
             _ => null,
         };
     }

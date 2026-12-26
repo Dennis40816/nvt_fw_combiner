@@ -93,9 +93,7 @@ internal sealed partial class MergePresentationViewModel
             _stateBindings.IsWorkflowAuthorable(SelectedIc, GeneralMergeMode);
         foreach (GeneralMergeMappingViewModel mapping in GeneralMergeMappings)
         {
-            mapping.SetFileSelectionAvailability(
-                isAuthorable,
-                Text.FirmwareSlotPendingFactDetail);
+            mapping.UnavailableIc = isAuthorable ? null : SelectedIc;
             mapping.Footer = mapping.Footer?.IcId == SelectedIc ? mapping.Footer : null;
         }
 
@@ -183,7 +181,7 @@ internal sealed partial class MergePresentationViewModel
                         mapping.ApplyPreparation(prepared);
                         mapping.Footer = prepared.InputFooters.TryGetValue(
                             mapping.MappingId, out (VendorFooterParseResult Fields, string Algorithm) found)
-                            ? (icId, found.Fields, found.Algorithm, Text) : null;
+                            ? (icId, found.Fields, found.Algorithm) : null;
                     }
                 }
                 finally

@@ -20,10 +20,10 @@ public sealed class ApprovedInputMessageTests
     [InlineData(true, "input.inspection.extension-not-accepted", AuthoringSlotLifecycle.Error, true, "不接受此副檔名。")]
     [InlineData(false, "input.inspection.source-unreadable", AuthoringSlotLifecycle.Error, true, "The selected BIN could not be read.")]
     [InlineData(true, "input.inspection.source-unreadable", AuthoringSlotLifecycle.Error, true, "無法讀取所選 BIN。")]
-    [InlineData(false, "OTHER_ERROR", AuthoringSlotLifecycle.Error, false, "The selected BIN does not meet the Input requirements.")]
-    [InlineData(true, "OTHER_ERROR", AuthoringSlotLifecycle.Error, false, "所選 BIN 不符合輸入要求。")]
-    [InlineData(false, "OTHER_WARNING", AuthoringSlotLifecycle.Warning, false, "The selected BIN has a warning.")]
-    [InlineData(true, "OTHER_WARNING", AuthoringSlotLifecycle.Warning, false, "所選 BIN 有警告。")]
+    [InlineData(false, "OTHER_ERROR", AuthoringSlotLifecycle.Error, false, "TP BIN failed inspection.")]
+    [InlineData(true, "OTHER_ERROR", AuthoringSlotLifecycle.Error, false, "TP BIN 未通過檢查。")]
+    [InlineData(false, "OTHER_WARNING", AuthoringSlotLifecycle.Warning, false, "TP BIN has a warning.")]
+    [InlineData(true, "OTHER_WARNING", AuthoringSlotLifecycle.Warning, false, "TP BIN 有警告。")]
     public void InspectionSentencePreservesHealth(bool chinese, string code,
         AuthoringSlotLifecycle lifecycle, bool unreadable, string expected)
     {
@@ -107,7 +107,9 @@ public sealed class ApprovedInputMessageTests
         CompositionRunReport report = ReportInputFeedbackTests.Report([issue], [new(0, CompositionSlotIds.ReplaceBase, evidence)]);
         ReportReviewViewModel review = ReportReviewViewModel.FromReportCancellable(report, false, "live", null, null, language,
             TestContext.Current.CancellationToken);
-        Assert.Equal(new[] { facts, text.Get("ReportFixInputSizeHint") }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
+        string hint = chinese ? "請選擇大小符合要求的 BIN，再重試 Build。" : "Select a BIN that matches the required size and retry Build.";
+        Assert.Equal(new[] { facts, hint }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
+        Assert.Equal(hint, review.NextStepDetail);
         // The short-input row (item 20) keeps its approved decimal-only facts line.
         Assert.Contains(chinese ? "實際：\u20604,096\u00a0位元組 · 需要：\u2060≥\u00a024,576\u00a0位元組 · 缺少：\u206020,480\u00a0位元組"
             : "Actual:\u00a04,096\u00a0bytes · Required:\u00a0≥\u00a024,576\u00a0bytes · Missing:\u00a020,480\u00a0bytes",
@@ -154,10 +156,10 @@ public sealed class ApprovedInputMessageTests
         Assert.DoesNotContain(inputName, legacy.SummaryIssueDescriptions, StringComparison.Ordinal);
     }
 
-    /// <summary>Matching input cards retain the existing Chip_Num detail and the next step in either language and as the primary blocker.</summary>
+    /// <summary>Matching input cards retain the file name and the next step in either language and as the primary blocker.</summary>
     [Theory]
-    [InlineData(false, "FWConfig Chip_Num (offset\u00a00x17):\u00a00.", "Select a BIN with a valid IC count.")]
-    [InlineData(true, "FWConfig Chip_Num（位⁠移\u00a00x17）：\u20600。", "請選擇 IC 數量有效的 BIN。")]
+    [InlineData(false, "synthetic-input.bin", "Select a BIN with a valid IC count.")]
+    [InlineData(true, "synthetic-input.bin", "請選擇 IC 數量有效的 BIN。")]
     public void ChipCountInputDetailSurvivesBuildProjection(bool chinese, string expectedFacts, string expectedAction)
     {
         string expectedDetail = expectedFacts + Environment.NewLine + expectedAction;
@@ -181,8 +183,8 @@ public sealed class ApprovedInputMessageTests
 
     /// <summary>Generic input errors retain the approved action and the existing blocking impact.</summary>
     [Theory]
-    [InlineData(false, "Review the Input status and select a compatible BIN.")]
-    [InlineData(true, "請查看輸入狀態並選擇相容的 BIN。")]
+    [InlineData(false, "Select another compatible BIN.")]
+    [InlineData(true, "請改選相容的 BIN。")]
     public void GenericInputErrorKeepsBlockingAction(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -246,14 +248,16 @@ public sealed class ApprovedInputMessageTests
 
     /// <summary>General mapping inspection messages preserve the typed issue and file-selection availability.</summary>
     [Theory]
-    [InlineData(false, "authoring.general.selected-file-inspection-failed", "The selected BIN could not be inspected; select it again.")]
-    [InlineData(true, "authoring.general.selected-file-inspection-failed", "無法檢查所選 BIN，請重新選取。")]
-    [InlineData(false, "authoring.general.selected-file-snapshot-required", "The selected BIN needs inspection; select it again before Build.")]
-    [InlineData(true, "authoring.general.selected-file-snapshot-required", "所選 BIN 需要檢查，請重新選取後再 Build。")]
+    [InlineData(false, "authoring.general.selected-file-inspection-failed", "This file could not be read.\nFile: source.bin\nCheck read access and select the file again.")]
+    [InlineData(true, "authoring.general.selected-file-inspection-failed", "無法讀取此檔案。\n檔案：source.bin\n請確認讀取權限後重新選取。")]
+    [InlineData(false, "authoring.general.selected-file-snapshot-required", "This file has not been inspected.\nFile: source.bin\nSelect the file again.")]
+    [InlineData(true, "authoring.general.selected-file-snapshot-required", "此檔案尚未檢查。\n檔案：source.bin\n請重新選取檔案。")]
+    [InlineData(false, GeneralAuthoringIssueCodes.FileSizeExceeded, "A selected file is larger than allowed.\nFile: source.bin\nSelect a smaller file.")]
+    [InlineData(true, GeneralAuthoringIssueCodes.FileSizeExceeded, "所選檔案超過允許的大小。\n檔案：source.bin\n請改選較小的檔案。")]
     public void GeneralInspectionSentencePreservesIssue(bool chinese, string code, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
-        GeneralMergeMappingViewModel row = new("mapping", 1, ShellTextResources.For(language));
+        GeneralMergeMappingViewModel row = new("mapping", 1, ShellTextResources.For(language)) { FilePath = @"C:\data\source.bin" };
         var issue = new GeneralSelectedFileInspectionIssue(code, "Original diagnostic", "mapping");
         row.ApplyFileInspection(null, issue);
 
@@ -272,7 +276,7 @@ public sealed class ApprovedInputMessageTests
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var issue = new GeneralSelectedFileInspectionIssue("future-code", "Opaque diagnostic 0x1234", "mapping");
-        Assert.Equal(issue.Message, ShellTextResources.For(language).GetGeneralSelectedFileInspectionIssue(issue));
+        Assert.Equal(issue.Message, ShellTextResources.For(language).GetGeneralSelectedFileInspectionIssue(issue, "source.bin"));
     }
 
     /// <summary>Creates typed terminal input facts, including a pre-content read failure.</summary>

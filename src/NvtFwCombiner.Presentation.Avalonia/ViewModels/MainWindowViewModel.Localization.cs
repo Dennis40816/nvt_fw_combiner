@@ -31,9 +31,10 @@ internal sealed partial class MainWindowViewModel
 
     private void ApplyCatalogBackedTextResources()
     {
-        WorkflowSession.ApplyLanguageChanged();
         Merge.ApplyLanguageChanged();
         Replace.ApplyLanguageChanged();
+        // After the pages: the inspection sentences name the slot titles.
+        WorkflowSession.ApplyLanguageChanged();
         OutputDelivery.ApplyLanguageChanged();
         Replace.NotifyCommandStateChanged();
     }

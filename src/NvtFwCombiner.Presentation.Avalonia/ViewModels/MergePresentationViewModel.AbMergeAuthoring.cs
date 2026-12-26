@@ -140,7 +140,8 @@ internal sealed partial class MergePresentationViewModel
                 string ic = SelectedIc;
                 string?[] paths = [.. AbMergeSlots.Select(static slot => slot.FilePath)];
                 OutputLayout.WithdrawWhile(AbCodeMergeMode, () => !IsAbCodeMergeModeSelected ? null :
-                    SelectedIc == ic && paths.SequenceEqual(AbMergeSlots.Select(static slot => slot.FilePath)), Text);
+                    SelectedIc == ic && paths.SequenceEqual(AbMergeSlots.Select(static slot => slot.FilePath)), Text,
+                    ShellTextResources.IssueFileNames(AbMergeSlots.Where(static slot => slot.IsSemanticStateError)));
                 RefreshMergeMemoryMapState(refreshAuthoring: false);
                 await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
                 return false;

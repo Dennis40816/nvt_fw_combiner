@@ -126,7 +126,8 @@
                 TextWrapping="Wrap"
                 IsVisible="{Binding LoadedReport.IsOutcomeUnknown}" />
           </StackPanel>
-          <Label Grid.Column="2" Classes="compactBadge neutralBadge reportBadge" Content="{Binding LoadedReport.OutcomeMeta}" />
+          <Label Grid.Column="2" Classes="compactBadge neutralBadge reportBadge" Content="{Binding LoadedReport.OutcomeMeta}"
+                 ToolTip.Tip="{Binding LoadedReport.PrimaryIssue.CodeBlock}" />
         </Grid>
       </Expander.Header>
 
@@ -138,15 +139,12 @@
             BorderBrush="{DynamicResource NfcRequiredMissingBorderBrush}"
             BorderThickness="1"
             IsVisible="{Binding LoadedReport.HasPrimaryIssue}">
-          <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
-            <TextBlock Classes="tableHeader" Text="{Binding Text.FailedStepLabel}" />
-            <TextBlock Grid.Column="1" Classes="technicalDetail" Text="{Binding LoadedReport.PrimaryIssue.Meta}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="112,*" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="10">
+            <TextBlock Classes="tableHeader" Text="{Binding Text.OutputImpactLabel}" />
+            <TextBlock Grid.Column="1" Classes="bodyText" Text="{Binding LoadedReport.OutcomeDetail}" TextWrapping="Wrap" />
 
-            <TextBlock Grid.Row="1" Classes="tableHeader" Text="{Binding Text.OutputImpactLabel}" />
-            <TextBlock Grid.Row="1" Grid.Column="1" Classes="bodyText" Text="{Binding LoadedReport.OutcomeDetail}" TextWrapping="Wrap" />
-
-            <TextBlock Grid.Row="2" Classes="tableHeader" Text="{Binding Text.NextActionLabel}" />
-            <TextBlock Grid.Row="2" Grid.Column="1" Classes="bodyStrongText" Text="{Binding LoadedReport.NextStepDetail}" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="1" Classes="tableHeader" Text="{Binding Text.NextActionLabel}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="bodyStrongText" Text="{Binding LoadedReport.NextStepDetail}" TextWrapping="Wrap" />
           </Grid>
         </Border>
 

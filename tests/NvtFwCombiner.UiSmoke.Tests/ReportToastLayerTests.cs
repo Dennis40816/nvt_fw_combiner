@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -56,6 +57,42 @@ public sealed class ReportToastLayerTests
         Color actual = IssueListRenderTests.ReadPixel(host.Window, frame);
         Assert.True(Close(expected, actual), $"Toast frame pixel {actual} is not the frame colour {expected}; the report window covers the toast.");
         Assert.False(toastHost.IsHitTestVisible);
+    }
+
+    /// <summary>Only a toast with a hidden detail takes the pointer, so that its tooltip can be read.</summary>
+    [AvaloniaTheory]
+    [InlineData(null)]
+    [InlineData("synthetic/report.json")]
+    public async Task ToastTakesThePointerOnlyWhenItCarriesADiagnostic(string? diagnostic)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("report-toast-tooltip");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        ContentControl toastHost = host.Window.FindControl<ContentControl>("ReportToastHost")!;
+        List<double> opacities = [];
+        toastHost.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == Visual.OpacityProperty) { opacities.Add(toastHost.Opacity); }
+        };
+
+        host.Shell.Reports.SetShellToast("Synthetic title", "Synthetic detail", reportLoadFailureReason: null, diagnostic);
+        await SettleAsync(host, toastHost, opacities);
+
+        Border surface = Assert.Single(toastHost.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("toastSurface"));
+        Point centre = surface.TranslatePoint(new Point(surface.Bounds.Width / 2, surface.Bounds.Height / 2), host.Window)!.Value;
+        Visual? hit = host.Window.InputHitTest(centre) as Visual;
+        Assert.Equal(diagnostic is not null, (hit is not null && surface.IsVisualAncestorOf(hit)) || ReferenceEquals(hit, surface));
+        if (diagnostic is null) { return; }
+
+        host.Window.MouseMove(centre);
+        for (int attempt = 0; attempt < 40 && !ToolTip.GetIsOpen(surface); attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+            host.Render();
+        }
+
+        Assert.True(ToolTip.GetIsOpen(surface));
+        Assert.Equal(diagnostic, ToolTip.GetTip(surface));
     }
 
     private static async Task SettleAsync(MergeOutputLayoutTestHost host, ContentControl toastHost, List<double> opacities)

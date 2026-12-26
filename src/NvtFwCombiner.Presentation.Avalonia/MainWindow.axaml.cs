@@ -104,8 +104,8 @@ public sealed partial class MainWindow : Window, IDisposable
         viewModel.RunSession.SetWindowPublication(() => !_isDisposed && !_isCloseFlushDone);
         viewModel.RunSession.SetWindowAdmission(() => ClosePhase == WindowClosePhase.Open);
         _localStateSave = new(() => viewModel.Text, viewModel.MessageCenter);
-        _localStateSave.Attach(LocalStateSaveTarget.ReportHistory, _reportHistoryPersistence.TryRetry);
-        _localStateSave.Attach(LocalStateSaveTarget.Preferences, _shellPreferencePersistence.TryRetry);
+        _localStateSave.Attach(LocalStateSaveTarget.ReportHistory, _reportHistoryPersistence.TryRetry, reportHistoryPath);
+        _localStateSave.Attach(LocalStateSaveTarget.Preferences, _shellPreferencePersistence.TryRetry, shellPreferencesPath);
         _localStateSave.ObserveRead(LocalStateSaveTarget.Preferences, shellPreferencesPath, preferencesReadError);
         LocalStateSaveNoticeHost.DataContext = _localStateSave;
         viewModel.Settings.UpdateSourceBrowseRequested += Settings_UpdateSourceBrowseRequested;
@@ -430,7 +430,7 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             loading.Fail(
                 text.CatalogLoadingFailedTitle,
-                prefix + text.CatalogLoadingFailedDetail,
+                text.CatalogLoadingFailedDetail,
                 text.RetryLabel,
                 text.CancelStartupLabel);
             return;

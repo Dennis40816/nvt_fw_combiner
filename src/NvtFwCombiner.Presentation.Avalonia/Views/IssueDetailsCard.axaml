@@ -80,7 +80,7 @@
         </Grid>
       </StackPanel>
       <TextBlock Margin="0,8,0,0" FontSize="{DynamicResource NfcFontSize11}" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
-                 Text="{Binding DiagnosticCode}" IsVisible="{Binding HasDiagnosticCode}" TextWrapping="Wrap" />
+                 Text="{Binding DiagnosticTooltip}" IsVisible="{Binding HasDiagnosticCode}" TextWrapping="Wrap" />
     </StackPanel>
   </Border>
   <Path x:Name="BottomPointer" Grid.Row="2" Width="20" Height="10" Margin="24,0,24,0" HorizontalAlignment="Right" IsVisible="{Binding IsBuildStatus}"

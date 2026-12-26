@@ -72,7 +72,8 @@ public sealed class IssueCardProjectionTests
             new(1, "tp-input", new("tp-input", null, null, new ByteRange(0x7000, 0x39000), 0xFF)),
             new(2, "tp-input", new("tp-input", 262143, 262144, new ByteRange(0x7000, 0x39000), null)),
         ];
-        CompositionRunReport source = ReportInputFeedbackTests.Report(issues, diagnostics);
+        CompositionRunReport source = ReportInputFeedbackTests.Report(issues, diagnostics,
+            inputs: [new("tp-input", "slot", 262143, "abc", "sensor.bin")]);
         var live = ReportReviewViewModel.FromReportCancellable(source, false, "live", null, null, language, TestContext.Current.CancellationToken);
         var reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(source), "saved.json", language: language);
         Assert.Equal(live.SummaryIssueDescriptions, reopened.SummaryIssueDescriptions);
@@ -80,6 +81,9 @@ public sealed class IssueCardProjectionTests
         Assert.DoesNotContain("0xFF", reopened.Issues[1].IssueSummary, StringComparison.Ordinal);
         Assert.Contains("0xFF", reopened.Issues[1].Detail, StringComparison.Ordinal);
         Assert.Contains("[0x7000, 0x40000)", reopened.Issues[1].Detail, StringComparison.Ordinal);
+        Assert.Contains("sensor.bin", reopened.Issues[1].Detail, StringComparison.Ordinal);
+        Assert.Contains("sensor.bin", reopened.Issues[2].Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("tp-input", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Contains("262,143", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Contains("262,144", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Contains(chinese ? "缺少：\u20601\u00a0位元組" : "Missing:\u00a01\u00a0bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
@@ -90,7 +94,7 @@ public sealed class IssueCardProjectionTests
         Assert.Equal(issues.Select(static issue => issue.Message), reopened.Issues.Select(static row => row.CodeBlock[(row.CodeBlock.IndexOf('\n', StringComparison.Ordinal) + 1)..]));
         Assert.Equal(1, reopened.BlockingIssueCount);
         Assert.Equal(2, reopened.WarningCount);
-        Assert.Equal(chinese ? "報告：saved.json；未記錄輸出。" : "Report: saved.json; no output recorded.", reopened.OutcomeDetail);
+        Assert.Equal("sensor.bin · [0x7000, 0x40000) · " + (chinese ? "未記錄輸出" : "No output recorded"), reopened.OutcomeDetail);
     }
 
     /// <summary>Invalid optional evidence cannot break or reclassify a durable report.</summary>

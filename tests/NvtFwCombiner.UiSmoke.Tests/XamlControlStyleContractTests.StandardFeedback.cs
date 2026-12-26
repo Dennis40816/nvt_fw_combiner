@@ -32,7 +32,7 @@ public sealed partial class XamlControlStyleContractTests
             new("TP_UNIFORM_CONTENT_WARNING", "Original warning: repeated-byte placeholder and cannot be used.", "inspect-tp", "warning"),
             new("CUSTOM_INFO", "An informational diagnostic.", "inspect", "info"),
         ])), "rendered.json");
-        var content = new ContentControl { Content = presentation };
+        var content = new ContentControl { Content = presentation, Focusable = true };
         var host = new Window
         {
             Width = 760,
@@ -67,24 +67,7 @@ public sealed partial class XamlControlStyleContractTests
             content.ContentTemplate = Assert.IsType<IDataTemplate>(issueTemplate, exactMatch: false);
             content.Content = presentation.LoadedReport.Issues[1];
             Dispatcher.UIThread.RunJobs();
-            Expander disclosure = Assert.Single(content.GetVisualDescendants().OfType<Expander>());
-            Assert.Contains("inlineDisclosure", disclosure.Classes);
-            Assert.False(disclosure.IsExpanded);
-            Assert.Equal(presentation.LoadedReport.Issues[1].CodeBlockLabel, disclosure.Header);
-            Assert.DoesNotContain(content.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.IsEffectivelyVisible && block.Text == presentation.LoadedReport.Issues[1].CodeBlock);
-            ToggleButton toggle = Assert.Single(disclosure.GetVisualDescendants().OfType<ToggleButton>());
-            Assert.True(toggle.Focus());
-            host.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
-            host.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(disclosure.IsExpanded);
-            TextBlock raw = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.Text == presentation.LoadedReport.Issues[1].CodeBlock);
-            Assert.True(raw.IsEffectivelyVisible);
-            Assert.True(raw.Bounds.Height > 0);
-            Assert.Contains("cannot be used", raw.Text, StringComparison.Ordinal);
-            Assert.Equal(TextWrapping.Wrap, raw.TextWrapping);
+            Assert.Empty(content.GetVisualDescendants().OfType<Expander>());
             Assert.Contains(content.GetVisualDescendants().OfType<TextBlock>(),
                 block => block.IsEffectivelyVisible && block.Text == presentation.LoadedReport.Issues[1].Detail);
             Border warning = Assert.Single(content.GetVisualDescendants().OfType<Border>(),
@@ -92,9 +75,20 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(new Thickness(3, 0, 0, 0), warning.BorderThickness);
             Assert.Contains(content.GetVisualDescendants().OfType<Label>(),
                 label => label.IsEffectivelyVisible && Equals(label.Content, chinese ? "警告" : "Warning"));
-            // The diagnostic code moved from a fact into the raw diagnostic block, so it stays in the original text.
-            Assert.Contains(chinese ? "診斷碼：TP_UNIFORM_CONTENT_WARNING" : "Code: TP_UNIFORM_CONTENT_WARNING", raw.Text, StringComparison.Ordinal);
-            _ = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "inspect-tp");
+            Assert.True(content.Focus());
+            host.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            host.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(warning.IsFocused);
+            Assert.True(ToolTip.GetIsOpen(warning));
+            string diagnostic = Assert.IsType<string>(ToolTip.GetTip(warning));
+            Assert.Equal(presentation.LoadedReport.Issues[1].CodeBlock, diagnostic);
+            Assert.Equal(diagnostic, AutomationProperties.GetHelpText(warning));
+            Assert.Contains("cannot be used", diagnostic, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "診斷碼：TP_UNIFORM_CONTENT_WARNING" : "Code: TP_UNIFORM_CONTENT_WARNING", diagnostic, StringComparison.Ordinal);
+            Assert.Contains("inspect-tp", diagnostic, StringComparison.Ordinal);
+            Assert.DoesNotContain(content.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.IsEffectivelyVisible && (block.Text == diagnostic || block.Text == "inspect-tp"));
             content.Content = presentation.LoadedReport.Issues[2];
             Dispatcher.UIThread.RunJobs();
             Border info = Assert.Single(content.GetVisualDescendants().OfType<Border>(),
