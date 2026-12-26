@@ -41,22 +41,22 @@
                 AutomationProperties.Name="{Binding Text.CloseLabel}"
                 Command="{Binding CloseCommand}"
                 ToolTip.Tip="{Binding Text.CloseLabel}">
-              <Path Width="12" Height="12" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
+              <Path Width="10" Height="10" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
             </Button>
           </Grid>
         </Border>
 
         <Grid x:Name="MessageCenterBody" Grid.Row="1" ColumnDefinitions="296,*">
           <Border x:Name="MessageCenterNavigationRail" Classes="messageCenterNavigationSurface">
-            <StackPanel Spacing="{DynamicResource NfcSpace2}">
+            <StackPanel Spacing="{DynamicResource NfcSpace4}">
               <RadioButton
                   Classes="semanticAction command settingsNavItem messageCenterNavigationItem" GroupName="MessageCenterNavigation"
                   Classes.selected="{Binding IsRunReportsSelected}"
                   AutomationProperties.Name="{Binding Text.RunReportsLabel}"
                   Command="{Binding ShowRunReportsCommand}"
                   IsChecked="{Binding IsRunReportsSelected, Mode=OneWay}">
-                <Grid ColumnDefinitions="24,*" ColumnSpacing="{DynamicResource NfcSpace12}">
-                  <Path Width="14" Height="10" Data="M3 4H15 M3 9H15 M3 14H15 M1 4H1.2 M1 9H1.2 M1 14H1.2" Stretch="Uniform" />
+                <Grid ColumnDefinitions="20,*" ColumnSpacing="{DynamicResource NfcSpace12}">
+                  <Path Width="20" Height="20" Data="M6.67 5H17.5 M6.67 10H17.5 M6.67 15H17.5 M2.5 5H2.58 M2.5 10H2.58 M2.5 15H2.58" />
                   <TextBlock Grid.Column="1" Text="{Binding Text.RunReportsLabel}" />
                 </Grid>
               </RadioButton>
@@ -66,9 +66,9 @@
                   AutomationProperties.Name="{Binding Text.SystemActivityTitle}"
                   Command="{Binding ShowSystemInformationCommand}"
                   IsChecked="{Binding IsSystemInformationSelected, Mode=OneWay}">
-                <Grid ColumnDefinitions="24,*" ColumnSpacing="{DynamicResource NfcSpace12}">
-                  <Path Width="16" Height="16" Data="M9 1A8 8 0 1 0 9 17A8 8 0 1 0 9 1 M9 5A4 4 0 1 0 9 13A4 4 0 1 0 9 5"
-                      Stretch="Uniform" StrokeThickness="1.6" />
+                <Grid ColumnDefinitions="20,*" ColumnSpacing="{DynamicResource NfcSpace12}">
+                  <Path Width="20" Height="20" Data="M10 2.5A7.5 7.5 0 1 0 10 17.5A7.5 7.5 0 1 0 10 2.5 M10 6.67A3.33 3.33 0 1 0 10 13.33A3.33 3.33 0 1 0 10 6.67"
+                      StrokeThickness="1.6" />
                   <TextBlock Grid.Column="1" Text="{Binding Text.SystemActivityTitle}" />
                 </Grid>
               </RadioButton>
@@ -84,7 +84,7 @@
                     Click="LoadReportButton_OnClick"
                     AutomationProperties.Name="{Binding Text.LoadRunReportLabel}" ToolTip.Tip="{Binding Text.LoadJsonTooltip}">
                   <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                    <Path Width="14" Height="14" Data="M9 12V1 M4 6L9 1L14 6 M1 12V17H17V12" Stretch="Uniform"
+                    <Path Width="16" Height="16" Data="M8 10.67V2.67 M4.67 6L8 2.67L11.33 6 M2.67 10.67V13.33H13.33V10.67"
                         Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" />
                     <TextBlock VerticalAlignment="Center" Text="{Binding Text.LoadRunReportLabel}" />
                   </StackPanel>
@@ -142,13 +142,13 @@
                   </StackPanel>
                   <Button x:Name="ExportActivityButton" Classes="semanticAction browseAction" Click="ExportDiagnosticsButton_OnClick"
                       AutomationProperties.Name="{Binding Text.ExportActivityLabel}" ToolTip.Tip="{Binding Text.ExportActivityLabel}">
-                    <Path Width="14" Height="14" Data="M9 1V12 M4 7L9 12L14 7 M1 12V17H17V12" Stretch="Uniform"
+                    <Path Width="18" Height="18" Data="M9 3V12 M5.25 8.25L9 12L12.75 8.25 M3 12V15H15V12"
                         Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" />
                   </Button>
                   <Button Classes="semanticAction browseAction" Command="{Binding RefreshCommand}"
                       AutomationProperties.Name="{Binding RefreshActionLabel}" AutomationProperties.LiveSetting="Polite"
                       ToolTip.Tip="{Binding RefreshActionLabel}" ToolTip.ShowOnDisabled="True">
-                    <Path Width="12" Height="13" Data="{StaticResource NfcRefreshIconGeometry}" Stretch="Uniform"
+                    <Path Width="18" Height="18" Data="{StaticResource NfcRefreshIconGeometry}"
                         Classes.refreshing="{Binding IsRefreshInProgress}"
                         Classes.reducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}"
                         Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6">

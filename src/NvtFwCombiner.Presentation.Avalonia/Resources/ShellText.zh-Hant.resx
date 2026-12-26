@@ -3909,7 +3909,7 @@ IC：{0}。模式：{1}。
     <value>啟動時間：{0} 毫秒</value>
   </data>
   <data name="SystemActivitySeveritySuccess" xml:space="preserve">
-    <value>已完成</value>
+    <value>成功</value>
   </data>
   <data name="SystemActivitySubtitle" xml:space="preserve">
     <value>本次工作階段的事件。「顯示 Debug 活動」會加入操作與內部變更。關閉應用程式後會清除清單。</value>

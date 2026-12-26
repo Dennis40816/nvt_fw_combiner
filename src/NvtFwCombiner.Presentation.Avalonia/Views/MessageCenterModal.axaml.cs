@@ -35,8 +35,8 @@ public sealed partial class MessageCenterModal : UserControl
         bool compact = availableSize.Width < 1200;
         MessageCenterSurface.Margin = compact ? new Thickness(14, 10, 14, 12) : new Thickness(24, 16);
         MessageCenterBody.ColumnDefinitions[0].Width = new GridLength(compact ? 200 : 296);
-        MessageCenterNavigationRail.Padding = compact ? new Thickness(8, 20) : new Thickness(12, 20);
         // The wide reference measures its insets from a 1 px outline. The shared modal keeps its 2 px frame.
+        MessageCenterNavigationRail.Padding = compact ? new Thickness(8, 20) : new Thickness(11, 19, 12, 20);
         MessageCenterContent.Margin = compact ? new Thickness(24, 24, 24, 20) : new Thickness(31, 23);
         return base.MeasureOverride(availableSize);
     }

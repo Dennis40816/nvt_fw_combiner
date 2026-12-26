@@ -122,7 +122,7 @@ public sealed partial class ReportHistoryControlTests
                 _ = Assert.Single(modal.Styles.OfType<Styles>().SelectMany(styles => styles.OfType<Style>()),
                     style => style.Selector?.ToString() == "Border.messageCenterHeader");
                 Border rail = modal.FindControl<Border>("MessageCenterNavigationRail")!;
-                Assert.Equal(new Thickness(12, 20), rail.Padding);
+                Assert.Equal(new Thickness(11, 19, 12, 20), rail.Padding);
                 Assert.Equal(new Thickness(0, 0, 2, 0), rail.BorderThickness);
                 Border header = Assert.Single(modal.GetVisualDescendants().OfType<Border>(),
                     border => border.Classes.Contains("messageCenterHeader"));

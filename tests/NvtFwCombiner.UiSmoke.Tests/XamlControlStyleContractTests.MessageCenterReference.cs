@@ -14,6 +14,7 @@ using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
+using ShapePath = Avalonia.Controls.Shapes.Path;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -75,6 +76,13 @@ public sealed partial class XamlControlStyleContractTests
                     ? "應用程式已啟動。" : "The application started.";
                 Assert.Contains(activity.GetVisualDescendants().OfType<TextBlock>(),
                     block => block.IsEffectivelyVisible && block.Text == startupTitle);
+                Border success = timeline.GetVisualDescendants().OfType<Border>().First(row =>
+                    row.Classes.Contains("activityRow") && row.DataContext is MessageCenterActivityItem { IsSuccess: true });
+                TextBlock status = Assert.Single(success.GetVisualDescendants().OfType<TextBlock>(),
+                    block => block.Classes.Contains("activityStatus"));
+                bool chinese = language == ShellLanguage.ChineseTraditional;
+                Assert.Equal(chinese ? "成功" : "Success", status.Text);
+                Assert.Contains(chinese ? ". 成功. " : ". Success. ", AutomationProperties.GetName(success), StringComparison.Ordinal);
                 Assert.All(
                     activity.GetVisualDescendants().OfType<Button>().Where(static button => button.IsVisible),
                     button => AssertControlFits(button, activity));
@@ -153,14 +161,31 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(surface.Bounds.Height, 867.5, 868.5);
             Assert.InRange(body.Bounds.Height, 799.5, 800.5);
             Assert.InRange(navigation.Bounds.Width, 295.5, 296.5);
+            RadioButton[] items = [.. navigation.GetVisualDescendants().OfType<RadioButton>()];
+            Assert.Equal(2, items.Length);
+            for (int index = 0; index < items.Length; index++)
+            {
+                RadioButton item = items[index];
+                TextBlock label = Assert.Single(item.GetVisualDescendants().OfType<TextBlock>());
+                ShapePath icon = Assert.Single(item.GetVisualDescendants().OfType<ShapePath>());
+                Assert.Equal(13, label.FontSize);
+                Assert.Equal(83, label.TranslatePoint(default, window)!.Value.X, 0.5);
+                Assert.Equal(new Size(20, 20), icon.Bounds.Size);
+                Assert.Equal(51, icon.TranslatePoint(default, window)!.Value.X, 0.5);
+                Assert.Equal(101 + (44 * index), item.TranslatePoint(default, window)!.Value.Y, 0.5);
+                AssertBrushMatchesThemeToken(label.Foreground, index == 0 ? "NfcTextBrush" : "NfcAccentStrongBrush", useDarkTheme);
+            }
             Assert.Equal(32, close.Bounds.Width);
             Assert.Equal(close.Bounds.Width, close.Bounds.Height);
+            Assert.Equal(new Size(10, 10), Assert.IsType<ShapePath>(close.Content).Bounds.Size);
             Assert.InRange(activity.Bounds.Width, 1029.5, 1030.5);
             Button export = modal.FindControl<Button>("ExportActivityButton")!;
             Button refresh = Assert.Single(activity.GetVisualDescendants().OfType<Button>(),
                 button => button.Command == viewModel.MessageCenter.RefreshCommand);
             Assert.InRange(export.TranslatePoint(default, window)!.Value.X, 1306, 1308);
             Assert.InRange(refresh.TranslatePoint(default, window)!.Value.X, 1350, 1352);
+            Assert.Equal(new Size(18, 18), Assert.IsType<ShapePath>(export.Content).Bounds.Size);
+            Assert.Equal(new Size(18, 18), Assert.IsType<ShapePath>(refresh.Content).Bounds.Size);
             foreach (Control tool in new Control[] { export, refresh, modal.FindControl<ToggleSwitch>("DebugActivitySwitch")! })
             {
                 Assert.InRange(tool.TranslatePoint(new Point(0, tool.Bounds.Height / 2), window)!.Value.Y, 120, 122);

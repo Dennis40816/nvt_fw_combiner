@@ -5,10 +5,18 @@
     <Setter Property="BorderThickness" Value="0,0,0,2" />
   </Style>
   <Style Selector="Border.messageCenterNavigationSurface">
-    <Setter Property="Padding" Value="12,20" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDividerBrush}" />
     <Setter Property="BorderThickness" Value="0,0,2,0" />
+  </Style>
+  <Style Selector="RadioButton.messageCenterNavigationItem">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+  </Style>
+  <Style Selector="RadioButton.messageCenterNavigationItem:not(.selected):not(:disabled)">
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}" />
+  </Style>
+  <Style Selector="RadioButton.messageCenterNavigationItem:not(.selected) Path">
+    <Setter Property="Stroke" Value="{DynamicResource NfcTextMutedBrush}" />
   </Style>
   <Style Selector="Border.messageCenterList">
     <Setter Property="VerticalAlignment" Value="Top" />

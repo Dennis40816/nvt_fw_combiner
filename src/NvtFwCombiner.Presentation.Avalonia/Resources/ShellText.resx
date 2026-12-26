@@ -3909,7 +3909,7 @@ Select Refresh in Message Center &gt; System activity.</value>
     <value>Startup time: {0} ms</value>
   </data>
   <data name="SystemActivitySeveritySuccess" xml:space="preserve">
-    <value>Completed</value>
+    <value>Success</value>
   </data>
   <data name="SystemActivitySubtitle" xml:space="preserve">
     <value>Events from this session. Show Debug activity adds your actions and internal changes. The list is cleared when the app closes.</value>

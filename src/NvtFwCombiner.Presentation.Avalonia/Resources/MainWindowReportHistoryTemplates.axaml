@@ -5,6 +5,14 @@
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
   <DataTemplate x:Key="ReportHistoryEntryTemplate" DataType="vm:ReportHistoryEntryViewModel">
     <Grid Height="48">
+      <Grid.Styles>
+        <Style Selector="views|ReportTableText.activityStatus">
+          <Setter Property="Text" Value="{Binding ResultLabel}" />
+        </Style>
+        <Style Selector="Border.messageCenterList views|ReportTableText.activityStatus">
+          <Setter Property="Text" Value="{Binding MessageCenterResultLabel}" />
+        </Style>
+      </Grid.Styles>
       <Button Classes="semanticAction command reportListRow"
           HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
           Padding="0" Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
@@ -25,7 +33,7 @@
             <Grid Classes="activitySeverity" ColumnDefinitions="Auto,*"
                 Classes.success="{Binding IsSuccess}" Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}">
               <Border Classes="activityDot" />
-              <views:ReportTableText Grid.Column="1" Classes="activityStatus" Text="{Binding ResultLabel}" FullText="{Binding ResultDetail}" />
+              <views:ReportTableText Grid.Column="1" Classes="activityStatus" FullText="{Binding ResultDetail}" />
             </Grid>
           </Border>
           <views:ReportTableText Grid.Column="4" Classes="bodyText" Classes.zeroIssues="{Binding HasZeroIssues}" Text="{Binding Issues}" />

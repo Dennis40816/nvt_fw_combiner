@@ -36,6 +36,7 @@ internal sealed class ReportHistoryEntryViewModel
         bool readFailed = snapshot.Metadata.Status == "report-json";
         bool loadFailed = Status == text.ReportLoadFailedStatus || readFailed;
         ResultLabel = loadFailed ? text.ReportLoadFailedLabel : Status;
+        MessageCenterResultLabel = IsError && !loadFailed ? text.ToolchainFailedLabel : ResultLabel;
         ResultDetail = loadFailed ? string.Join("\n", Status, text.Format("ReportSourceFacts", snapshot.SourceName),
             text.Get(readFailed ? "ReportReadHint" : "ReportLoadHint")) : null;
         StoredByteCount = GetStoredByteCount(snapshot, reportJsonUtf8ByteCount);
@@ -61,6 +62,9 @@ internal sealed class ReportHistoryEntryViewModel
     public string Status { get; }
 
     public string ResultLabel { get; }
+
+    /// <summary>The Message Center has a separate Issues column for the count.</summary>
+    public string MessageCenterResultLabel { get; }
 
     public string? ResultDetail { get; }
 

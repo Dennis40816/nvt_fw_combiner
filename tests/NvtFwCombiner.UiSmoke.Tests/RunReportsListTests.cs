@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -12,6 +13,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
+using ShapePath = Avalonia.Controls.Shapes.Path;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -46,7 +48,8 @@ public sealed partial class RunReportsListTests
             shell.MessageCenter.OpenCommand.Execute(null);
             shell.MessageCenter.ShowRunReportsCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.Name == "LoadRunReportButton" && b.IsEffectivelyVisible && b.IsEnabled);
+            Button load = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                b => b.Name == "LoadRunReportButton" && b.IsEffectivelyVisible && b.IsEnabled);
             Assert.Contains(window.GetVisualDescendants().OfType<Border>(), b => b.Name == "RunReportsTableSurface" && b.IsEffectivelyVisible);
             foreach (Avalonia.Controls.Primitives.ToggleButton button in window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Where(b => b.Classes.Contains("messageCenterNavigationItem")))
             {
@@ -80,6 +83,8 @@ public sealed partial class RunReportsListTests
             Assert.Equal(new Thickness(1), surface.BorderThickness);
             if (width == 1440)
             {
+                Assert.Equal(132, load.Bounds.Width, 0.5);
+                Assert.Equal(new Size(16, 16), Assert.Single(load.GetVisualDescendants().OfType<ShapePath>()).Bounds.Size);
                 Assert.InRange(surface.TranslatePoint(default, window)!.Value.Y, 152, 154);
                 Assert.InRange(surface.Bounds.Width, 1029, 1031);
             }
@@ -158,6 +163,36 @@ public sealed partial class RunReportsListTests
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "LoadRunReportButton").IsFocused);
         }
         finally { await CloseAndFlushAsync(window); }
+    }
+
+    /// <summary>Only the Message Center shortens a blocked run. The row name and separate history retain the details.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MessageCenterFailedResultKeepsCountAndAccessibleStatus(bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("message-center-failed-result");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1440, 900, chinese: chinese);
+        ReportPresentationViewModel reports = host.Shell.Reports;
+        reports.LoadReportJson(ReportInputFeedbackTests.Json(ReportInputFeedbackTests.Report(
+            [new("INPUT", "Missing input", "run", "error"), new("OUTPUT", "Missing output", "run", "error")])), "failed.json");
+        ReportHistoryEntryViewModel entry = Assert.Single(reports.ReportHistoryEntries);
+        Assert.Equal(host.Shell.Text.FormatInvariant("ReportStatusBlocked", 2), entry.Status);
+        host.Shell.MessageCenter.OpenRunReportsCommand.Execute(null);
+        host.Render();
+        Button row = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
+            button => button.IsEffectivelyVisible && button.Classes.Contains("reportListRow"));
+        ReportTableText[] cells = [.. row.GetVisualDescendants().OfType<ReportTableText>()];
+        Assert.Equal(chinese ? "失敗" : "Failed", cells[3].Text);
+        Assert.Equal("2", cells[4].Text);
+        Assert.Contains(entry.Status, AutomationProperties.GetName(row), StringComparison.Ordinal);
+
+        host.Shell.MessageCenter.CloseCommand.Execute(null);
+        reports.ShowReportHistoryCommand.Execute(null);
+        host.Render();
+        ReportTableText historyResult = Assert.Single(host.Window.GetVisualDescendants().OfType<ReportTableText>(),
+            cell => cell.IsEffectivelyVisible && cell.Classes.Contains("activityStatus"));
+        Assert.Equal(entry.Status, historyResult.Text);
     }
 
     /// <summary>A warning-only report result keeps a visible hue in both themes instead of reading as body text.</summary>
