@@ -37,8 +37,12 @@ public sealed partial class AuthoringInputSlotInspectionTests
         Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectReadableInput, unreadable.InspectionNextAction);
         AuthoringInputSlotStatus status = Assert.Single(batch.Statuses.Values);
         Assert.Equal(prerequisite.Code, status.SelectionReadiness.IssueCode);
+        Assert.Equal("source.bin", status.SelectedPathHint);
+        Assert.True(status.SelectionReadiness.IsSelected);
         Assert.Equal(ResolvedChildReadiness.Blocked, status.Readiness);
         Assert.False(status.CanSelect);
+        Assert.Equal(new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, SourceSlot),
+            status.ReadinessNextAction);
         Assert.Null(status.InspectionLifecycle);
     }
 
