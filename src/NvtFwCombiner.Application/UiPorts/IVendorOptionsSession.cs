@@ -32,7 +32,14 @@ public sealed record VendorToggleSetting(string Id, bool Value, bool CanChange, 
 /// </summary>
 public sealed record VendorChoiceSetting(
     string Id, string? Value, IReadOnlyList<VendorOptionChoice> Choices, bool CanChange, UiPortMessage? Reason)
-    : VendorSetting(Id, CanChange, Reason);
+    : VendorSetting(Id, CanChange, Reason)
+{
+    /// <summary>Finds the published choice for a dialog or command value.</summary>
+    public VendorOptionChoice? FindChoice(string? value)
+    {
+        return Choices.FirstOrDefault(choice => StringComparer.Ordinal.Equals(choice.Value, value));
+    }
+}
 
 /// <summary>
 /// One declared capability in port order. Unavailable capabilities remain published with a Reason;

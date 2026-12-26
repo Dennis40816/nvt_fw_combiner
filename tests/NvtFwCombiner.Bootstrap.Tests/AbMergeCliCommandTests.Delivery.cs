@@ -137,6 +137,7 @@ public sealed partial class AbMergeCliCommandTests
         }
 
         using var workspace = TempWorkspace.Create("ab-cli-loose-readonly");
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("zh-TW");
         string primaryPath = workspace.PathFor("ab.bin");
         string dpPath = workspace.Write("dp.bin", new byte[0x80000]);
         string tpAPath = workspace.Write("a.bin", CreateTp(0x80, 1));
@@ -152,6 +153,8 @@ public sealed partial class AbMergeCliCommandTests
                 TestContext.Current.CancellationToken);
 
             Assert.Equal(1, result.ExitCode);
+            Assert.StartsWith("Status: Build partially delivered" + Environment.NewLine, result.Output, StringComparison.Ordinal);
+            Assert.DoesNotContain("Status: Succeeded", result.Output, StringComparison.Ordinal);
             Assert.Contains("delivery.ab-a-flashcode.failed", result.Error, StringComparison.Ordinal);
             Assert.True(File.Exists(primaryPath));
         }

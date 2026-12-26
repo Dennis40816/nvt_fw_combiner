@@ -184,6 +184,55 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.Equal("customized-merge-map-1", provenance.GetProperty("SourceId").GetString());
     }
 
+    /// <summary>Manual CLI rows retain the same row identity, code and cause as the window draft.</summary>
+    [Fact]
+    public async Task InvalidSecondMappingPrintsTheAuthoringIssue()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string first = workspace.Write("first.bin", new byte[16]);
+        string second = workspace.Write("second.bin", [1]);
+        GeneralMergeDraftPreparation draft = BootstrapTestHost.Services.GeneralAuthoring.PrepareMergeDraft(
+            "0x100", null, [Mapping("customized-merge-map-1", first, "0", "0", "0x10"),
+                Mapping("customized-merge-map-2", second, "0", "0", "0")]);
+        CompositionIssue issue = Assert.Single(draft.Issues);
+        Assert.Equal(GeneralMergeRangeInvalid, issue.Code);
+        Assert.Equal("customized-merge-map-2", issue.OperationId);
+        Assert.Contains("Range length must be a positive", issue.Message, StringComparison.Ordinal);
+
+        CliRunResult run = await RunCliAsync(["customized-merge", "build", "--profile", "NT51929", "--size", "0x100",
+            "--mapping", $"0+0+0x10={first}", "--mapping", $"0+0+0={second}"]);
+
+        Assert.Equal(64, run.ExitCode);
+        Assert.Contains($"{issue.Code}: {issue.Message}", run.Error, StringComparison.Ordinal);
+        Assert.Contains("customized-merge-map-2", run.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("customized-merge-map-1", run.Error, StringComparison.Ordinal);
+    }
+
+    /// <summary>A syntax error follows earlier draft issues and never admits a partial draft.</summary>
+    [Theory]
+    [InlineData("0", null, GeneralMergeInitializerIssueCodes.CapacityInvalid, 1)]
+    [InlineData("16", "0+0+0", GeneralMergeRangeInvalid, 2)]
+    [InlineData("16", "0+0+1", null, 2)]
+    public async Task MalformedMappingPreservesEarlierIssues(string size, string? first, string? earlierIssue, int row)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string source = workspace.Write("source.bin", [1]);
+        string[] prefix = first is null ? [] : ["--mapping", $"{first}={source}"];
+        CliRunResult run = await RunCliAsync(["customized-merge", "preview", "--profile", "NT51929", "--size", size,
+            .. prefix, "--mapping", $"0+0={source}"]);
+
+        Assert.Equal(64, run.ExitCode);
+        Assert.Empty(run.Output);
+        string[] errors = run.Error.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(earlierIssue is null ? 1 : 2, errors.Length);
+        if (earlierIssue is not null)
+        {
+            Assert.StartsWith($"error: {earlierIssue}:", errors[0], StringComparison.Ordinal);
+        }
+        Assert.StartsWith($"error: --mapping row {row}:", errors[^1], StringComparison.Ordinal);
+        Assert.Contains("positive length", errors[^1], StringComparison.Ordinal);
+    }
+
     /// <summary>Rejects Customized Merge requests without explicit mappings.</summary>
     [Fact]
     public async Task GeneralMergePreviewRejectsMissingMapping()
