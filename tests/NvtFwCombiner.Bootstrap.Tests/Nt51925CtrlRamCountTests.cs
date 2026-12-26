@@ -179,6 +179,14 @@ public sealed class Nt51925CtrlRamCountTests
 
     private static CtrlRamAuthoringSessionPreparation Prepare(string icId, string request, byte[] reference)
     {
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> inputs) = Inputs(reference);
+        AuthoringSessionState session = new(ExperienceIds.CtrlRamReplace);
+        return BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
+            session, icId, request, paths, inputs);
+    }
+
+    internal static (Dictionary<string, string> Paths, Dictionary<string, byte[]> Bytes) Inputs(byte[] reference)
+    {
         byte[] replacement = new byte[0x120];
         replacement[0] = 0x5A;
         Dictionary<string, string> paths = new(StringComparer.Ordinal)
@@ -191,8 +199,6 @@ public sealed class Nt51925CtrlRamCountTests
             [CompositionSlotIds.ReplaceBase] = reference,
             ["replace-ctrlram-vn"] = replacement,
         };
-        AuthoringSessionState session = new(ExperienceIds.CtrlRamReplace);
-        return BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
-            session, icId, request, paths, inputs);
+        return (paths, inputs);
     }
 }

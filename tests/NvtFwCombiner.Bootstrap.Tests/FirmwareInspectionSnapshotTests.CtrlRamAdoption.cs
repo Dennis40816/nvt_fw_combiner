@@ -348,13 +348,13 @@ public sealed partial class FirmwareInspectionSnapshotTests
             ],
             static path => File.ReadAllBytes(path));
         Assert.Equal(1, countingAdapter.ResolveCalls);
-        (int Resolve, int IsAccepted) callsAfterInspection = countingAdapter.Counts;
+        int callsAfterInspection = countingAdapter.ResolveCalls;
         AuthoringSessionTransitionResult countedAdoption = countedAuthoring.AdoptInspectedBatch(
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace),
             Assert.IsType<AuthoringCapabilityCatalogSnapshot>(countedBatch.Catalog),
             [.. countedBatch.Statuses.Values]);
         Assert.True(countedAdoption.Succeeded, countedAdoption.Issue?.Message);
-        Assert.Equal(callsAfterInspection, countingAdapter.Counts);
+        Assert.Equal(callsAfterInspection, countingAdapter.ResolveCalls);
     }
 
     /// <summary>Prepare cannot adopt a compilation from a publication different from its base observations.</summary>
@@ -439,93 +439,66 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Null(state.CurrentSnapshot);
         Assert.Equal(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, Assert.Single(refused.Issues).Code);
     }
+}
 
-    private sealed class CountingCtrlRamAuthoringAdapter(ICtrlRamAuthoringAdapter inner)
-        : ICtrlRamAuthoringAdapter
+internal sealed class CountingCtrlRamAuthoringAdapter(ICtrlRamAuthoringAdapter inner)
+    : ICtrlRamAuthoringAdapter
+{
+    internal int ResolveCalls { get; private set; }
+    internal Action? BeforeResolve { get; set; }
+    internal CtrlRamAuthoringCompilation? CompilationOverride { get; set; }
+
+    public CapabilityRouteResolutionResult ResolveAbReferenceRoute(string icId, string number)
     {
-        internal int ResolveCalls { get; private set; }
-        internal Action? BeforeResolve { get; set; }
-        internal CtrlRamAuthoringCompilation? CompilationOverride { get; set; }
+        return inner.ResolveAbReferenceRoute(icId, number);
+    }
 
-        internal (int Resolve, int IsAccepted) Counts =>
-            (ResolveCalls, IsAcceptedCapabilityCalls);
+    public AbReferenceValidation ValidateAbReference(CompiledComposition layout, ReadOnlyMemory<byte> reference)
+    {
+        return inner.ValidateAbReference(layout, reference);
+    }
 
-        private int IsAcceptedCapabilityCalls { get; set; }
+    public CtrlRamInspectionDisplay GetDiscoveryDisplay(
+        string icId,
+        string number)
+    {
+        return inner.GetDiscoveryDisplay(icId, number);
+    }
 
-        public CapabilityRouteResolutionResult ResolveAbReferenceRoute(string icId, string number)
-        {
-            return inner.ResolveAbReferenceRoute(icId, number);
-        }
+    public CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(
+        string icId,
+        string number,
+        ReadOnlyMemory<byte> acceptedBaseBytes)
+    {
+        return inner.GetDiscoveryDisplayFromAcceptedBase(icId, number, acceptedBaseBytes);
+    }
 
-        public AbReferenceValidation ValidateAbReference(CompiledComposition layout, ReadOnlyMemory<byte> reference)
-        {
-            return inner.ValidateAbReference(layout, reference);
-        }
+    public CtrlRamAuthoringCompilation Resolve(
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths,
+        CtrlRamAuthoringDraftState? firmwareVersionEdit,
+        IReadOnlyDictionary<string, byte[]>? selectedInputBytes = null)
+    {
+        ResolveCalls++;
+        BeforeResolve?.Invoke();
+        return CompilationOverride ?? inner.Resolve(
+            icId,
+            number,
+            slotPaths,
+            firmwareVersionEdit,
+            selectedInputBytes);
+    }
 
-        public CtrlRamInspectionDisplay GetDiscoveryDisplay(
-            string icId,
-            string number)
-        {
-            return inner.GetDiscoveryDisplay(icId, number);
-        }
-
-        public CtrlRamInspectionDisplay GetDiscoveryDisplayFromAcceptedBase(
-            string icId,
-            string number,
-            ReadOnlyMemory<byte> acceptedBaseBytes)
-        {
-            return inner.GetDiscoveryDisplayFromAcceptedBase(icId, number, acceptedBaseBytes);
-        }
-
-        public CtrlRamAuthoringCompilation Resolve(
-            string icId,
-            string number,
-            IReadOnlyDictionary<string, string> slotPaths,
-            CtrlRamAuthoringDraftState? firmwareVersionEdit,
-            IReadOnlyDictionary<string, byte[]>? selectedInputBytes = null)
-        {
-            ResolveCalls++;
-            BeforeResolve?.Invoke();
-            return CompilationOverride ?? inner.Resolve(
-                icId,
-                number,
-                slotPaths,
-                firmwareVersionEdit,
-                selectedInputBytes);
-        }
-
-        public CtrlRamAuthoringCompilation ResolveForInspection(
-            string icId,
-            string number,
-            IReadOnlyDictionary<string, string> slotPaths,
-            CtrlRamAuthoringDraftState? firmwareVersionEdit,
-            IReadOnlyDictionary<string, byte[]> selectedInputBytes)
-        {
-            ResolveCalls++;
-            BeforeResolve?.Invoke();
-            return inner.ResolveForInspection(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes);
-        }
-
-        public bool IsAcceptedCapability(
-            string icId,
-            string number,
-            IReadOnlyDictionary<string, string> slotPaths,
-            CtrlRamAuthoringDraftState? firmwareVersionEdit,
-            IReadOnlyDictionary<string, byte[]>? selectedInputBytes,
-            ResolvedCapability capability,
-            out IReadOnlyDictionary<string, string> expectedPaths,
-            out IReadOnlyList<CompositionIssue> issues)
-        {
-            IsAcceptedCapabilityCalls++;
-            return inner.IsAcceptedCapability(
-                icId,
-                number,
-                slotPaths,
-                firmwareVersionEdit,
-                selectedInputBytes,
-                capability,
-                out expectedPaths,
-                out issues);
-        }
+    public CtrlRamAuthoringCompilation ResolveForInspection(
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths,
+        CtrlRamAuthoringDraftState? firmwareVersionEdit,
+        IReadOnlyDictionary<string, byte[]> selectedInputBytes)
+    {
+        ResolveCalls++;
+        BeforeResolve?.Invoke();
+        return inner.ResolveForInspection(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes);
     }
 }
