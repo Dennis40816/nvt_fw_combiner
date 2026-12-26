@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus"
     xmlns:coreReportList="using:Nvt.Core.Avalonia.ReportList">
 
 <DataTemplate x:Key="ReportLineBadgeTemplate" DataType="vm:ReportLineBadgeViewModel">
@@ -68,7 +69,8 @@
 
 <DataTemplate x:Key="ReportIssueRowTemplate" DataType="vm:ReportLineViewModel">
   <Border Padding="16,12" Classes="statusNotice" Classes.error="{Binding IsError}" Classes.warning="{Binding IsWarning}" Classes.info="{Binding IsInfo}" BorderThickness="3,0,0,0" CornerRadius="{DynamicResource NfcCompactCornerRadius}" Margin="0,8,0,0"
-          Focusable="True" ToolTip.Tip="{Binding CodeBlock}" AutomationProperties.HelpText="{Binding CodeBlock}">
+          Focusable="True" focus:FocusToolTipBehavior.IsEnabled="True"
+          ToolTip.Tip="{Binding CodeBlock}" AutomationProperties.HelpText="{Binding CodeBlock}">
     <Border.Styles>
       <Style Selector="Label.reportBadge">
         <Setter Property="Margin" Value="0" />

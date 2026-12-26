@@ -1124,7 +1124,7 @@ Event Buffer Format 設定已儲存。
   </data>
   <data name="FirmwareNumberMismatchDetail" xml:space="preserve">
     <value>{0} · 偵測到 {1} IC · 目前選取 {2}
-切換後，請重新確認 CtrlRAM 輸入。</value>
+切換後，請重新確認 CtrlRAM 輸入。取消會保留目前的選擇，仍無法執行 Build。</value>
   </data>
   <data name="FirmwareNumberMismatchDetectedLabel" xml:space="preserve">
     <value>偵測值</value>
@@ -1133,7 +1133,7 @@ Event Buffer Format 設定已儲存。
     <value>切換 Number</value>
   </data>
   <data name="FirmwareNumberMismatchTitle" xml:space="preserve">
-    <value>韌體的 IC 數量與所選不同</value>
+    <value>韌體的 IC 數量與所選不同。</value>
   </data>
   <data name="FirmwareSelectionNotRetainedToast" xml:space="preserve">
     <value>此 IC 未保留先前的 BIN。請選擇相容的 BIN。</value>
@@ -1910,6 +1910,8 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MappingFileSizeExceededAction" xml:space="preserve">
     <value>請改選較小的檔案。</value>
   </data>
+  <data name="MappingIncomplete" xml:space="preserve"><value>映射尚未完成。</value></data>
+  <data name="MappingIncompleteAction" xml:space="preserve"><value>請填妥起始位址與長度。</value></data>
   <data name="MappingInvalidRange" xml:space="preserve">
     <value>映射範圍無效。
 {0} · 來源起點：{1} · 輸出起點：{2} · 長度：{3}
@@ -1925,7 +1927,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請移除重複的項目。</value>
   </data>
   <data name="MappingInputResourceMissing" xml:space="preserve">
-    <value>映射需要已檢查的輸入</value>
+    <value>映射需要已檢查的輸入。</value>
   </data>
   <data name="MappingInputResourceMissingAction" xml:space="preserve">
     <value>請選擇此映射的 BIN，再重新檢查。</value>
@@ -1970,25 +1972,25 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>來源範圍：{0}。輸入長度：{1:N0} 位元組</value>
   </data>
   <data name="MappingSourceOutOfBounds" xml:space="preserve">
-    <value>映射讀取範圍超出輸入結尾</value>
+    <value>映射讀取範圍超出輸入結尾。</value>
   </data>
   <data name="MappingSourceOutOfBoundsAction" xml:space="preserve">
     <value>請縮短來源範圍，或選擇完整的 BIN。</value>
   </data>
   <data name="MappingTargetIntersection" xml:space="preserve">
-    <value>映射寫入的輸出範圍重疊</value>
+    <value>映射寫入的輸出範圍重疊。</value>
   </data>
   <data name="MappingTargetIntersectionAction" xml:space="preserve">
     <value>請調整目標範圍，避免重疊。</value>
   </data>
   <data name="MappingTargetOutOfBounds" xml:space="preserve">
-    <value>映射寫入範圍超出輸出結尾</value>
+    <value>映射寫入範圍超出輸出結尾。</value>
   </data>
   <data name="MappingTargetOutOfBoundsAction" xml:space="preserve">
     <value>請縮短映射長度，或將目標起點往前移。</value>
   </data>
   <data name="MappingTotalWriteExceeded" xml:space="preserve">
-    <value>映射寫入的總位元組數超過上限</value>
+    <value>映射寫入的總位元組數超過上限。</value>
   </data>
   <data name="MappingTotalWriteExceededAction" xml:space="preserve">
     <value>請縮短一個映射。</value>
@@ -2886,7 +2888,7 @@ IC：{0}。模式：{1}。
     <value>輸入 BIN 不符合所需大小。</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>請選擇大小符合所需範圍的 BIN，再重試 Build。</value>
+    <value>請選擇大小符合要求的 BIN，再重試 Build。</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
     <value>請到「問題」查看原因。</value>
@@ -2945,6 +2947,9 @@ IC：{0}。模式：{1}。
   <data name="ReportGeneratedToast" xml:space="preserve">
     <value>{0} 報告已備妥，請到「執行報告」查看</value>
   </data>
+  <data name="ReportPartialDelivery" xml:space="preserve"><value>Build 已部分交付。</value></data>
+  <data name="ReportPartialDeliveryFacts" xml:space="preserve"><value>已儲存主要輸出檔，但未能儲存 A FlashCode。</value></data>
+  <data name="ReportPartialDeliveryHint" xml:space="preserve"><value>請檢查 A FlashCode 的儲存位置。</value></data>
   <data name="ReportRunFailedToast" xml:space="preserve"><value>{0} 未完成。
 錯誤報告：已產生
 請到「執行報告」查看原因。</value></data>
@@ -3212,8 +3217,8 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ReportStartupFailed" xml:space="preserve"><value>啟動參數無法使用。</value></data>
   <data name="ReportStartupHint" xml:space="preserve"><value>請修正啟動參數，或按「載入報告」。</value></data>
-  <data name="ReportStartupInputFailed" xml:space="preserve"><value>無法載入啟動時指定的輸入檔。</value></data>
-  <data name="ReportStartupInputHint" xml:space="preserve"><value>請按「瀏覽」選擇輸入檔。</value></data>
+  <data name="ReportStartupInputFailed" xml:space="preserve"><value>無法套用啟動設定。</value></data>
+  <data name="ReportStartupInputHint" xml:space="preserve"><value>請檢查啟動時指定的 IC、Number 和檔案。</value></data>
   <data name="ReportStartupSource" xml:space="preserve">
     <value>未載入報告。</value>
   </data>

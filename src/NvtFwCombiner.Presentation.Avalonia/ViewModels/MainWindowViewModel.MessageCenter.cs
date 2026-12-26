@@ -9,7 +9,7 @@ internal sealed partial class MainWindowViewModel
     public MessageCenterViewModel MessageCenter { get; }
 
     public bool HasMergeBuildBlocker => !Merge.CanBuildMerge &&
-        HasBuildBlocker(Merge.GeneralMergeAdmission, Merge.PrimaryBuildBlocker);
+        (HasBuildBlocker(Merge.GeneralMergeAdmission, Merge.PrimaryBuildBlocker) || Merge.IncompleteMapping is not null);
 
     public string MergeBuildBlockerText => HasMergeBuildBlocker ? MergeBuildBlockerCard.AutomationText : string.Empty;
 
@@ -38,7 +38,11 @@ internal sealed partial class MainWindowViewModel
             ? MergeIssueText.SystemMessage(diagnostic, Text).Tooltip : MessageCenter.GlobalBuildBlockerText;
         return IssueCardViewModel.FromBuildAvailability(availability, slots, Text, IsGlobalBuildBlocked(), global,
             admission is { IsAdmitted: false, Issues.Count: > 0 }
-                ? MergeIssueText.GeneralBlocker(admission, Text, Merge.Issues.LocationName, ic) : null,
+                ? MergeIssueText.GeneralBlocker(admission, Text, Merge.Issues.LocationName, ic)
+                : owner == WorkflowInspectionOwner.Merge && Merge.IncompleteMapping is { } row
+                    ? new IssueMessage(Text.Get("MappingIncomplete"), $"{MergeIssueText.Mapping(row.Index, Text)} · {row.DisplayName}",
+                        null, null, null, null, Text.Get("MappingIncompleteAction"), CompositionPlanningIssueCodes.GeneralMergeRangeInvalid)
+                    : null,
             paused, $"{ic} · {WorkflowModeDisplayConverters.GetDisplayName(mode)}");
     }
 

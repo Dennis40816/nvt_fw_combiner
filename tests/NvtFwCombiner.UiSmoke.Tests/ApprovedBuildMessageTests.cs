@@ -42,7 +42,7 @@ public sealed class ApprovedBuildMessageTests
         Assert.Equal(expected, card.Summary);
         Assert.Empty(card.Action);
         Assert.DoesNotContain(blocker.Message, card.VisibleText, StringComparison.Ordinal);
-        Assert.Equal(blocker.Code + Environment.NewLine + blocker.Message, card.DiagnosticTooltip);
+        Assert.Equal(string.Join(Environment.NewLine, blocker.Code, blocker.Message, next.Message), card.DiagnosticTooltip);
         Assert.Equal(code, card.DiagnosticCode);
         Assert.True(card.IsError);
         Assert.True(card.IsBuildStatus);

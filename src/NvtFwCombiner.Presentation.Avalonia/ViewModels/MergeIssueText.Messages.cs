@@ -176,9 +176,14 @@ internal static partial class MergeIssueText
             string? file = Path.GetFileName(admission.Draft.Rows.FirstOrDefault(row => row.MappingId == id)?.SourceReference);
             return label is null ? file : file is null ? label : $"{label} · {file}";
         }
-        string? facts = GeneralFacts(issue, admission, text, issue.Intersection is null ? locationName : Source, selectedIc)
-            ?? string.Join(" · ", issue.MappingIds.Select(Source).OfType<string>());
-        return new(text.Get(key), facts, null, null, null, null, text.Get(key + "Action"), issue.Code);
+        string Facts(GeneralAuthoringAdmissionIssue item)
+        {
+            return GeneralFacts(item, admission, text, item.Intersection is null ? locationName : Source, selectedIc)
+                ?? string.Join(" · ", item.MappingIds.Select(Source).OfType<string>());
+        }
+        string detail = string.Join(Environment.NewLine, admission.Issues.Skip(1)
+            .Select(other => $"{text.Get(GeneralKey(other.Code))} {Facts(other)}"));
+        return new(text.Get(key), Facts(issue), null, null, null, null, text.Get(key + "Action"), issue.Code) { Detail = detail };
     }
 
     private static string? GeneralFacts(GeneralAuthoringAdmissionIssue issue, GeneralAuthoringAdmissionResult? admission,

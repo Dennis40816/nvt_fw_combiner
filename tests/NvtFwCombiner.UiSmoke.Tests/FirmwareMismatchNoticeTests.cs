@@ -385,7 +385,16 @@ public sealed class FirmwareMismatchNoticeTests
                 ? host.Shell.Text.Format("FirmwareNumberMismatchDetail", "firmware-review.bin", 3, actions.CurrentValue)
                 : model.Detail;
             Assert.Contains(notice.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == detail);
-            if (!numberMismatch)
+            if (numberMismatch)
+            {
+                Assert.Equal(chinese ? "韌體的 IC 數量與所選不同。" : "Firmware IC count differs from the selection.", model.Title);
+                Assert.Equal($"{model.Title} {model.Detail}", model.AccessibleName);
+                Assert.Equal(chinese
+                    ? "切換後，請重新確認 CtrlRAM 輸入。取消會保留目前的選擇，仍無法執行 Build。"
+                    : "After switching, check the CtrlRAM inputs again. Cancelling keeps the current selection and leaves Build blocked.",
+                    model.Detail.Split('\n')[1]);
+            }
+            else
             {
                 Assert.Contains(chinese ? "因為檔名含有 NT51950" : "Because the file name contains NT51950", model.Detail, StringComparison.Ordinal);
                 Assert.Equal(chinese ? "切換到 NT51950" : "Switch to NT51950", actions.AcceptLabel);

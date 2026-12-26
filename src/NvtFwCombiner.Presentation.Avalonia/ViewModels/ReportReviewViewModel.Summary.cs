@@ -4,6 +4,11 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
+    private const string AFlashCodeDeliveryFailed = $"delivery.{CompiledAdditionalDelivery.AbAFlashCodeKind}.failed";
+
+    internal bool IsPartialDelivery => PrimaryIssue.Title == AFlashCodeDeliveryFailed;
+    internal string OutcomeMessage => string.Join("\n", OutcomeTitle, OutcomeDetail, NextStepDetail);
+
     internal static (int? Count, bool? Blocking, bool? Warnings) ReadHistoryIssueFacts(
         System.Text.Json.JsonElement root, ShellLanguage language, CancellationToken cancellationToken)
     {
@@ -59,9 +64,9 @@ internal sealed partial class ReportReviewViewModel
 
     private string CreateOutcomeDetail(OutputDifferenceProjection outputDifferences, ShellTextResources text)
     {
-        if (_failure is not null)
+        if (_failure is not null || IsPartialDelivery)
         {
-            return PrimaryIssue.Detail.Split('\n')[0];
+            return PrimaryIssue.Detail.Split('\n')[0].TrimEnd();
         }
         ReportLineViewModel? primary = Issues.FirstOrDefault(IsBlocking) ?? Issues.FirstOrDefault(IsWarning);
         if (primary is null)
@@ -113,6 +118,7 @@ internal sealed partial class ReportReviewViewModel
     {
         return code switch
         {
+            AFlashCodeDeliveryFailed => text.Get("ReportPartialDelivery"),
             CompositionIssueCodes.InputAddressSpaceLengthMismatch => text.Get("ReportFixInputSize"),
             CompositionIssueCodes.InputAddressSpaceTruncated => text.Get("ReportTruncatedTitle"),
             CompositionPlanningIssueCodes.ReplaceWorkflowNotSupported => text.Get("ReportCheckIcAndRoles"),
@@ -176,6 +182,7 @@ internal sealed partial class ReportReviewViewModel
     {
         return code switch
         {
+            AFlashCodeDeliveryFailed => text.Get("ReportPartialDeliveryHint"),
             CompositionIssueCodes.InputAddressSpaceLengthMismatch => text.Get("ReportFixInputSizeHint"),
             CompositionIssueCodes.InputAddressSpaceTruncated => text.Get("ReportTruncatedHint"),
             CompositionPlanningIssueCodes.ReplaceWorkflowNotSupported => text.Get("ReportCheckIcAndRolesHint"),

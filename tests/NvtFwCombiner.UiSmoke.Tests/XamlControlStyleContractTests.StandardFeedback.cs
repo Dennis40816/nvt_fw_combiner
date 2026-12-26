@@ -32,7 +32,7 @@ public sealed partial class XamlControlStyleContractTests
             new("TP_UNIFORM_CONTENT_WARNING", "Original warning: repeated-byte placeholder and cannot be used.", "inspect-tp", "warning"),
             new("CUSTOM_INFO", "An informational diagnostic.", "inspect", "info"),
         ])), "rendered.json");
-        var content = new ContentControl { Content = presentation };
+        var content = new ContentControl { Content = presentation, Focusable = true };
         var host = new Window
         {
             Width = 760,
@@ -75,7 +75,12 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(new Thickness(3, 0, 0, 0), warning.BorderThickness);
             Assert.Contains(content.GetVisualDescendants().OfType<Label>(),
                 label => label.IsEffectivelyVisible && Equals(label.Content, chinese ? "警告" : "Warning"));
-            Assert.True(warning.Focus());
+            Assert.True(content.Focus());
+            host.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            host.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(warning.IsFocused);
+            Assert.True(ToolTip.GetIsOpen(warning));
             string diagnostic = Assert.IsType<string>(ToolTip.GetTip(warning));
             Assert.Equal(presentation.LoadedReport.Issues[1].CodeBlock, diagnostic);
             Assert.Equal(diagnostic, AutomationProperties.GetHelpText(warning));

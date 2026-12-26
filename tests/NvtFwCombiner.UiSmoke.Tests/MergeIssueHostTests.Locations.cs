@@ -179,11 +179,17 @@ public sealed partial class MergeIssueHostTests
             .Where(static item => item.Severity == IssueListSeverity.Warning)];
         Assert.Equal(warnings.SelectMany(static item => Enumerable.Repeat(item.Sentence, item.OccurrenceCount)),
             rows.Select(static row => row.Role));
-        Assert.All(rows, row =>
+        CompositionIssueSnapshot snapshot = confirmation.IssueSnapshot!;
+        CompositionIssueOccurrenceId[] occurrences = [.. snapshot.ListedGroups
+            .Where(group => group.Key.Severity == CompositionIssueSeverity.Warning).SelectMany(group => group.Members)];
+        Assert.All(rows, (row, index) =>
         {
             Assert.Contains(warnings, item => item.Sentence == row.Role && item.Message!.Code == row.Code &&
                 row.Detail.EndsWith(item.Message.Action, StringComparison.Ordinal));
-            Assert.Contains(confirmation.InputRows, input => row.Detail.Contains(input.FileName, StringComparison.Ordinal));
+            CompositionIssueOccurrence occurrence = Assert.Single(snapshot.Occurrences, item => item.OccurrenceId == occurrences[index]);
+            string slotId = Assert.Single(occurrence.Locations.Select(location => location.SlotId).OfType<string>().Distinct());
+            FirmwareSlotViewModel slot = Assert.Single(host.Shell.Merge.MergeSlots, input => input.InspectedSlotId == slotId);
+            Assert.Equal(slot.FileName, row.Detail.Split(" · ", 2, StringSplitOptions.None)[0]);
             Assert.DoesNotContain(row.Code!, row.Detail, StringComparison.Ordinal);
         });
         OutputDeliveryConfirmationModal modal = Assert.Single(host.Window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());

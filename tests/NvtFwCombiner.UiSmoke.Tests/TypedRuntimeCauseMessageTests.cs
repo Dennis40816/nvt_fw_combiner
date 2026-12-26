@@ -39,7 +39,7 @@ public sealed class TypedRuntimeCauseMessageTests
         Assert.Equal(expected, card.Summary);
         Assert.Empty(card.Action);
         Assert.DoesNotContain(blocker.Message, card.VisibleText, StringComparison.Ordinal);
-        Assert.Equal(blocker.Code + Environment.NewLine + blocker.Message, card.DiagnosticTooltip);
+        Assert.Equal(string.Join(Environment.NewLine, blocker.Code, blocker.Message, second.Message), card.DiagnosticTooltip);
         Assert.DoesNotContain(blocker.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.DoesNotContain(second.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.Equal(blocker.Code, card.DiagnosticCode);

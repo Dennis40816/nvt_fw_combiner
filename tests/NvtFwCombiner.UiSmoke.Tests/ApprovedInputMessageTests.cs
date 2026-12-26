@@ -107,7 +107,9 @@ public sealed class ApprovedInputMessageTests
         CompositionRunReport report = ReportInputFeedbackTests.Report([issue], [new(0, CompositionSlotIds.ReplaceBase, evidence)]);
         ReportReviewViewModel review = ReportReviewViewModel.FromReportCancellable(report, false, "live", null, null, language,
             TestContext.Current.CancellationToken);
-        Assert.Equal(new[] { facts, text.Get("ReportFixInputSizeHint") }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
+        string hint = chinese ? "請選擇大小符合要求的 BIN，再重試 Build。" : "Select a BIN that matches the required size and retry Build.";
+        Assert.Equal(new[] { facts, hint }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
+        Assert.Equal(hint, review.NextStepDetail);
         // The short-input row (item 20) keeps its approved decimal-only facts line.
         Assert.Contains(chinese ? "實際：\u20604,096\u00a0位元組 · 需要：\u2060≥\u00a024,576\u00a0位元組 · 缺少：\u206020,480\u00a0位元組"
             : "Actual:\u00a04,096\u00a0bytes · Required:\u00a0≥\u00a024,576\u00a0bytes · Missing:\u00a020,480\u00a0bytes",

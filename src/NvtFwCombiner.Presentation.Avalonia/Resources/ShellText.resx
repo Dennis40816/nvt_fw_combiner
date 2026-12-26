@@ -1124,7 +1124,7 @@ Select it again before Build.</value>
   </data>
   <data name="FirmwareNumberMismatchDetail" xml:space="preserve">
     <value>{0} · Detected {1} IC · Selected {2}
-After switching, check the CtrlRAM inputs again.</value>
+After switching, check the CtrlRAM inputs again. Cancelling keeps the current selection and leaves Build blocked.</value>
   </data>
   <data name="FirmwareNumberMismatchDetectedLabel" xml:space="preserve">
     <value>Detected</value>
@@ -1133,7 +1133,7 @@ After switching, check the CtrlRAM inputs again.</value>
     <value>Switch Number</value>
   </data>
   <data name="FirmwareNumberMismatchTitle" xml:space="preserve">
-    <value>Firmware IC count differs from the selection</value>
+    <value>Firmware IC count differs from the selection.</value>
   </data>
   <data name="FirmwareSelectionNotRetainedToast" xml:space="preserve">
     <value>The previous BIN was not kept for this IC. Select a compatible BIN.</value>
@@ -1910,6 +1910,8 @@ Select Retry.</value>
   <data name="MappingFileSizeExceededAction" xml:space="preserve">
     <value>Select a smaller file.</value>
   </data>
+  <data name="MappingIncomplete" xml:space="preserve"><value>The mapping is incomplete.</value></data>
+  <data name="MappingIncompleteAction" xml:space="preserve"><value>Enter the start addresses and length.</value></data>
   <data name="MappingInvalidRange" xml:space="preserve">
     <value>The mapping range is invalid.
 {0} · Source start: {1} · Output start: {2} · Length: {3}
@@ -1925,7 +1927,7 @@ Check both start addresses and enter a positive length.</value>
     <value>Remove the duplicate.</value>
   </data>
   <data name="MappingInputResourceMissing" xml:space="preserve">
-    <value>A mapping requires an inspected input</value>
+    <value>A mapping requires an inspected input.</value>
   </data>
   <data name="MappingInputResourceMissingAction" xml:space="preserve">
     <value>Select the BIN for this mapping and inspect it again.</value>
@@ -1970,25 +1972,25 @@ Check both start addresses and enter a positive length.</value>
     <value>Source range: {0}. Input length: {1:N0} bytes</value>
   </data>
   <data name="MappingSourceOutOfBounds" xml:space="preserve">
-    <value>A mapping reads past the input end</value>
+    <value>A mapping reads past the input end.</value>
   </data>
   <data name="MappingSourceOutOfBoundsAction" xml:space="preserve">
     <value>Shorten the source range or select a complete BIN.</value>
   </data>
   <data name="MappingTargetIntersection" xml:space="preserve">
-    <value>Mappings write to overlapping output ranges</value>
+    <value>Mappings write to overlapping output ranges.</value>
   </data>
   <data name="MappingTargetIntersectionAction" xml:space="preserve">
     <value>Change the target ranges so they do not overlap.</value>
   </data>
   <data name="MappingTargetOutOfBounds" xml:space="preserve">
-    <value>A mapping writes past the output end</value>
+    <value>A mapping writes past the output end.</value>
   </data>
   <data name="MappingTargetOutOfBoundsAction" xml:space="preserve">
     <value>Shorten the mapping or move its start earlier in the output.</value>
   </data>
   <data name="MappingTotalWriteExceeded" xml:space="preserve">
-    <value>The mappings write more bytes in total than allowed</value>
+    <value>The mappings write more bytes in total than allowed.</value>
   </data>
   <data name="MappingTotalWriteExceededAction" xml:space="preserve">
     <value>Shorten a mapping.</value>
@@ -2886,7 +2888,7 @@ Review this range in Changes.</value>
     <value>The input BIN does not meet the required size.</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>Select a BIN that covers the required range and retry Build.</value>
+    <value>Select a BIN that matches the required size and retry Build.</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
     <value>Open Issues to review the cause.</value>
@@ -2945,6 +2947,9 @@ Review this range in Changes.</value>
   <data name="ReportGeneratedToast" xml:space="preserve">
     <value>{0} report ready in Run reports</value>
   </data>
+  <data name="ReportPartialDelivery" xml:space="preserve"><value>Build partially delivered.</value></data>
+  <data name="ReportPartialDeliveryFacts" xml:space="preserve"><value>The primary file was saved, but A FlashCode was not.</value></data>
+  <data name="ReportPartialDeliveryHint" xml:space="preserve"><value>Check the A FlashCode destination.</value></data>
   <data name="ReportRunFailedToast" xml:space="preserve"><value>{0} did not finish.
 Error report: available
 Open Run reports to review the cause.</value></data>
@@ -3212,8 +3217,8 @@ Save a local copy.</value>
   </data>
   <data name="ReportStartupFailed" xml:space="preserve"><value>The startup arguments could not be used.</value></data>
   <data name="ReportStartupHint" xml:space="preserve"><value>Correct the startup arguments or select Load report.</value></data>
-  <data name="ReportStartupInputFailed" xml:space="preserve"><value>The specified startup inputs could not be loaded.</value></data>
-  <data name="ReportStartupInputHint" xml:space="preserve"><value>Select Browse to choose the input files.</value></data>
+  <data name="ReportStartupInputFailed" xml:space="preserve"><value>The startup settings could not be applied.</value></data>
+  <data name="ReportStartupInputHint" xml:space="preserve"><value>Check the IC, Number and files specified at startup.</value></data>
   <data name="ReportStartupSource" xml:space="preserve">
     <value>No report was loaded.</value>
   </data>

@@ -39,7 +39,7 @@ internal sealed record IssueCardViewModel(
         {
             return new IssueCardViewModel(text.BuildIssueCaption, text.BuildBlockedTitle,
                 issue.Headline, string.Empty, ShellTextResources.FactsAndAction(issue.ValueSentence, issue.Action),
-                IsError: true, DiagnosticCode: issue.Code, IsBuildStatus: true);
+                IsError: true, DiagnosticCode: issue.Code, IsBuildStatus: true, DiagnosticDetail: issue.Detail);
         }
 
         CapabilityActionBlocker? blocker = availability.PrimaryBlocker;
@@ -54,7 +54,8 @@ internal sealed record IssueCardViewModel(
         return new IssueCardViewModel(text.BuildIssueCaption, paused ? text.Get("BuildPausedTitle") : text.BuildBlockedTitle,
             summary, string.Empty, action,
             IsError: true, DiagnosticCode: input?.DiagnosticCode ?? (globalBlocked ? string.Empty : blocker?.Code ?? string.Empty),
-            DiagnosticDetail: globalBlocked || input is not null ? string.Empty : blocker?.Message ?? string.Empty,
+            DiagnosticDetail: globalBlocked ? string.Empty : string.Join(Environment.NewLine,
+                availability.Blockers.Skip(input is null ? 0 : 1).Select(static item => item.Message)),
             IsBuildStatus: true, AdditionalBlockerCount: additional,
             AdditionalBlockerText: additional > 0 ? text.FormatAdditionalBuildBlockers(additional, next) : string.Empty);
     }

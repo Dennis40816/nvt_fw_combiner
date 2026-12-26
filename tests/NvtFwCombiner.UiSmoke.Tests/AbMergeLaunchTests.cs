@@ -142,6 +142,41 @@ public sealed class AbMergeLaunchTests
         finally { await CloseAndFlushAsync(window); }
     }
 
+    /// <summary>Startup setup failures identify the launch settings before any file is loaded.</summary>
+    [AvaloniaTheory]
+    [InlineData("NT51999", "single", false, "IC 'NT51999' is unavailable")]
+    [InlineData("NT51929", "3", true, "IC Number '3' is unavailable")]
+    public async Task UnavailableStartupContextExplainsHowToCorrectTheArguments(
+        string ic, string number, bool chinese, string diagnostic)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-launch-settings");
+        UiLaunchOptions options = UiLaunchOptions.Parse(
+            ["--workflow", "ab-merge", "--ic", ic, "--ic-num", number, "--dp", Dp, "--tp-a", Tp, "--tp-b", Tp]);
+        Assert.Empty(options.Issues);
+        using var window = new MainWindow(options, StartupTraceSession.Disabled, await CreateServicesAsync(workspace),
+            ShellPreferenceSnapshot.Default with { Language = chinese ? "Traditional Chinese" : "English" });
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            Assert.False(shell.HasSelectedFiles);
+            Assert.False(shell.WorkflowSession.IsWorkflowContextModalOpen);
+            // The history restore that follows the startup inputs replaces the loaded report, so the
+            // window is checked through its notification and the report through its factory.
+            ReportReviewViewModel report = ReportReviewViewModel.Error("Startup arguments", diagnostic, "input-startup",
+                chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+            Assert.Contains(diagnostic, report.PrimaryIssue.CodeBlock, StringComparison.Ordinal);
+            string title = chinese ? "無法套用啟動設定。" : "The startup settings could not be applied.";
+            string facts = chinese ? "來源：啟動參數" : "Source: Startup arguments";
+            string action = chinese ? "請檢查啟動時指定的 IC、Number 和檔案。" : "Check the IC, Number and files specified at startup.";
+            Assert.Equal(title, report.OutcomeTitle);
+            Assert.Equal(action, report.NextStepDetail);
+            Assert.Equal(string.Join("\n", title, facts, action), shell.Reports.ReportToastText);
+        }
+        finally { await CloseAndFlushAsync(window); }
+    }
+
     private static AbMergeLaunchRequest Nt51929Request()
     {
         JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");

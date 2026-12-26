@@ -92,6 +92,7 @@ internal sealed record IssueListHexLocation(string Label, string Tooltip, Action
 internal sealed record IssueMessage(string Headline, string? ValuePrefix, string? EmphasizedValue,
     string? ValueSuffix, string? LocationText, IssueListHexLocation? ViewInHex, string Action, string Code)
 {
+    internal string Detail { get; init; } = string.Empty;
     public string? ValueSentence => ValuePrefix is null ? null : ValuePrefix + EmphasizedValue + ValueSuffix;
     internal string FactLine => string.Join(" · ", new[] { LocationText, ValueSentence }.OfType<string>());
     // Only a location with a hex link has a box of its own, for the eye button. Otherwise it opens line two.

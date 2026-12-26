@@ -366,8 +366,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
             Text.Language);
         LoadedReportJson = string.Empty;
         CaptureLoadedReportInHistory();
-        SetReportToast(issueTitle == "report-load" ? Text.FormatReportIssueToast(sourceName)
-            : string.Join("\n", LoadedReport.OutcomeTitle, LoadedReport.OutcomeDetail, LoadedReport.NextStepDetail));
+        SetReportToast(issueTitle == "report-load" ? Text.FormatReportIssueToast(sourceName) : LoadedReport.OutcomeMessage);
         NotifyReportChanged();
     }
 
@@ -647,7 +646,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(action);
         ShellTextResources text = Text;
         string toastTitle = text.ReportToastTitle;
-        string toastText = report.HasKnownBlockingOutcome
+        string toastText = report.IsPartialDelivery ? report.OutcomeMessage : report.HasKnownBlockingOutcome
             ? text.Format("ReportRunFailedToast", action) : text.FormatReportGeneratedToast(action);
         bool open = show && !report.IsEmpty;
         if (open)

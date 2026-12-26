@@ -25,8 +25,10 @@ internal sealed partial class MergePresentationViewModel
     public bool CanOpenRule => IsGeneralMergeModeSelected && HasSelectedIc && !_stateBindings.IsRunInProgress();
     public bool CanSaveRule => _rulePath is not null && CanSaveRuleAs;
     public bool CanSaveRuleAs => CanOpenRule && _saveDraft is not null;
+    internal GeneralMergeMappingViewModel? IncompleteMapping => IsGeneralMergeModeSelected
+        ? GeneralMergeMappings.FirstOrDefault(static row => row.HasAuthoringIssue && !row.NeedsSlotFile) : null;
     public string RuleSaveHint => Issues.HasGeneralMergeInitializerIssue ? Issues.GeneralMergeInitializerIssueMessage
-        : GeneralMergeMappings.FirstOrDefault(row => row.HasAuthoringIssue && !row.NeedsSlotFile) is { } row
+        : IncompleteMapping is { } row
             ? Text.Format("RuleRangesIncomplete", MergeIssueText.Mapping(row.Index, Text))
             : Text.Get("RuleRangesRequired");
     internal string SuggestedRuleFileName => CurrentRuleName is null ? $"{SelectedIc}-rule.json" : $"{CurrentRuleName}.json";

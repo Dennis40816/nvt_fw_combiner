@@ -124,7 +124,11 @@ internal sealed partial class ReportReviewViewModel
         });
         string detail = help?.Detail ?? (title is null ? text.Get("ReportUnknownIssueHint") : CreateIssueAction(code, severity, text));
         string? location = fileName;
-        if (code == CompositionIssueCodes.InputAddressSpaceLengthMismatch)
+        if (code == AFlashCodeDeliveryFailed)
+        {
+            location = text.Get("ReportPartialDeliveryFacts");
+        }
+        else if (code == CompositionIssueCodes.InputAddressSpaceLengthMismatch)
         {
             detail = string.Join(Environment.NewLine, detail.Split(Environment.NewLine).SkipLast(1)
                 .Append(text.Get("ReportFixInputSizeHint")));
