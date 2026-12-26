@@ -153,7 +153,7 @@ internal static partial class MergeIssueText
     }
 
     internal static IssueMessage GeneralBlocker(GeneralAuthoringAdmissionResult admission,
-        ShellTextResources text, Func<string, string?> locationName, string? selectedIc)
+        ShellTextResources text, Func<string, string?> locationName, string? selectedIc = null)
     {
         GeneralAuthoringAdmissionIssue issue = admission.Issues[0];
         string key = GeneralKey(issue.Code);
