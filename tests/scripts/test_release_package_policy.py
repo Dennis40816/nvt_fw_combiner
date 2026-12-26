@@ -888,9 +888,13 @@ class ReleasePackagePolicyTests(unittest.TestCase):
     def test_each_sbom_reads_only_its_published_projects(self) -> None:
         app = PACKAGE_SCRIPT.read_text(encoding="utf-8")
         launcher = LAUNCHER_PACKAGE_SCRIPT.read_text(encoding="utf-8")
-        for source in (app, launcher):
+        for source, product in ((app, "NvtFwCombiner"), (launcher, "DistributionLauncher")):
             self.assertEqual(source.count("scripts/locked-components.ps1"), 1)
             self.assertIn("$Sbom.packages += $Components", source)
+            # With several packages in the file, the document must name the one that it describes.
+            self.assertIn("relationshipType = 'DESCRIBES'", source)
+            self.assertIn(f"relatedSpdxElement = 'SPDXRef-Package-{product}'", source)
+            self.assertIn(f"SPDXID = 'SPDXRef-Package-{product}'", source)
         self.assertIn("$PublishedProjects = @($AppProject)", app)
         self.assertIn("if ($IncludeManagedLauncher) { $PublishedProjects += $LauncherProject }", app)
         self.assertIn("-Projects $PublishedProjects", app)

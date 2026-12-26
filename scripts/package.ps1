@@ -1464,6 +1464,11 @@ $Sbom = [ordered]@{
             }
         }
     )
+    relationships = @([ordered]@{
+        spdxElementId = 'SPDXRef-DOCUMENT'
+        relationshipType = 'DESCRIBES'
+        relatedSpdxElement = 'SPDXRef-Package-NvtFwCombiner'
+    })
 }
 $Sbom.packages += $Components
 $Sbom | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $ReleaseRoot $SbomName) -Encoding utf8NoBOM
