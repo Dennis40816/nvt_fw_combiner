@@ -52,7 +52,8 @@ public sealed partial class BuildOutcomeTests
             if (!success)
             {
                 Assert.Equal(shell.Text.FileRevealFailedTitle, shell.Reports.ShellToastTitle);
-                Assert.Equal(shell.Text.FileRevealFailedDetail, shell.Reports.ReportToastText);
+                Assert.Equal(shell.Text.FormatFileRevealFailedDetail("latest.bin"), shell.Reports.ReportToastText);
+                Assert.Equal(outputPath, shell.Reports.ReportToast.Diagnostic);
             }
         }
         finally

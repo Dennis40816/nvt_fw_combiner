@@ -37,11 +37,7 @@ public sealed partial class DistributionLauncherLayoutTests
         {
             window.PresentInstallationResult(result);
             AssertMessage(outcome.Text);
-            // The status line is a short badge unless it carries the facts of a required recovery.
-            if (status.Text!.Contains('\n'))
-            {
-                AssertMessage(status.Text);
-            }
+            Assert.DoesNotContain('\n', status.Text!);
         });
 
         static void AssertMessage(string? text)
@@ -55,14 +51,18 @@ public sealed partial class DistributionLauncherLayoutTests
         }
     }
 
-    /// <summary>With the Launcher's own styles, no first-start failure text covers the Setup page or a button.</summary>
-    [AvaloniaFact]
-    public void FirstStartFailureTextStaysClearOfThePageAndButtons()
+    /// <summary>First-start failures keep the status in view and the message clear of the page and buttons.</summary>
+    [AvaloniaTheory]
+    [InlineData(960, 640)]
+    [InlineData(760, 560)]
+    public void FirstStartFailureTextStaysClearOfThePageAndButtons(int width, int height)
     {
-        using LauncherWindow window = new();
+        using LauncherWindow window = new() { Width = width, Height = height };
         UseLauncherStyles(window);
         window.Show();
+        ScrollViewer scroll = window.FindControl<ScrollViewer>("SetupScroll")!;
         Grid setup = window.FindControl<Grid>("SetupPanel")!;
+        TextBlock status = window.FindControl<TextBlock>("SourceStatusText")!;
         TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
         Button cancel = window.FindControl<Button>("CancelButton")!;
 
@@ -74,9 +74,11 @@ public sealed partial class DistributionLauncherLayoutTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
-            double setupBottom = setup.TranslatePoint(new Point(0, setup.Bounds.Height), window)!.Value.Y;
+            Rect statusBounds = new(status.TranslatePoint(default, scroll)!.Value, status.Bounds.Size);
+            Assert.True(status.IsEffectivelyVisible && new Rect(scroll.Viewport).Contains(statusBounds),
+                $"Status {statusBounds} must be visible inside the Setup viewport {scroll.Viewport}.");
+            AssertNoSetupProgressOverlap(setup, outcome, window);
             Point text = outcome.TranslatePoint(default, window)!.Value;
-            Assert.True(setupBottom <= text.Y, $"{outcome.Text} starts at {text.Y}, above the page end {setupBottom}.");
             Assert.True(text.X + outcome.Bounds.Width + 12 <= cancel.TranslatePoint(default, window)!.Value.X + 0.5, outcome.Text);
         }
         window.Close();
@@ -301,7 +303,9 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.False(window.FindControl<TextBlock>("RecoveryIntroText")!.IsVisible);
         Assert.Equal(expected, recoveryStatus.Text);
         Assert.Equal(step is null ? null : recovery.ManagedRoot, ToolTip.GetTip(recoveryStatus));
-        Assert.Equal(step is null ? "Folder: Installed" : string.Empty, window.FindControl<TextBlock>("RecoveryRootText")!.Text ?? string.Empty);
+        TextBlock root = window.FindControl<TextBlock>("RecoveryRootText")!;
+        Assert.Equal(step is null ? "Folder: Installed" : string.Empty, root.Text ?? string.Empty);
+        Assert.Equal(step is null, root.IsVisible);
         Assert.Equal(string.Empty, window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.False(window.FindControl<Button>("PrimaryButton")!.IsEnabled);
         window.Close();

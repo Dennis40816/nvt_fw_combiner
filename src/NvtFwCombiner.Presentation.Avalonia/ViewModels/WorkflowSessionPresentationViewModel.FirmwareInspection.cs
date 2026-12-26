@@ -255,6 +255,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                         throw new InvalidDataException("Firmware inspection returned an incomplete or unexpected result set.");
                     }
                     bool sourceFailed = result.FileStamps.Values.Any(static stamp => stamp is null);
+                    string? unreadable = sourceFailed ? string.Join(", ", result.FileStamps
+                        .Where(static entry => entry.Value is null).Select(static entry => Path.GetFileName(entry.Key))) : null;
                     if (isCurrent() && FirmwareInspectionProjection.IsCurrent(
                             request, result,
                             SelectedIc, SelectedNumber, InspectionContext(request.Context.Owner),
@@ -266,12 +268,13 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                                 result.FileStamps.GetValueOrDefault(item.Path) is null &&
                                 result.InspectionsById[item.SlotId].InputSlotStatus is not { IsTerminal: true, BlocksBuild: true }))
                         {
-                            return new(false, "input.artifact.read-failed");
+                            return new(false, "input.artifact.read-failed", FileNames: unreadable);
                         }
                         (batchAdopted, mergeLayoutPublished) = ApplyFirmwareInspectionBatch(request, result);
                         if (!batchAdopted)
                         {
-                            return new(false, sourceFailed ? "input.artifact.read-failed" : "input.inspection.result-unavailable");
+                            return new(false, sourceFailed ? "input.artifact.read-failed" : "input.inspection.result-unavailable",
+                                FileNames: unreadable);
                         }
                         if (request.Context.IsCtrlRamReplace && request.BindsInputs)
                         {
@@ -294,7 +297,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                             Text))
                     {
                         _stateBindings.RefreshCommandState();
-                        return new(false, "input.artifact.changed-during-inspection");
+                        return new(false, "input.artifact.changed-during-inspection",
+                            FileNames: string.Join(", ", result.UnstableFilePaths.Select(Path.GetFileName)));
                     }
                     throw new OperationCanceledException(cancellationToken);
                 }
@@ -318,7 +322,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                         if (context.IsCtrlRamReplace && rejected.Length > 0)
                         {
                             Func<bool> stillRejected = FirmwareInspectionProjection.CreateWithdrawalCheck(rejected, slotId => FindInspectionSlot(context, slotId), () => _replace.ReplaceInputAuthoringRevision);
-                            _replace.OutputLayout.WithdrawWhile("ctrlram", () => InspectionContext(context.Owner) != context ? null : stillRejected(), Text);
+                            _replace.OutputLayout.WithdrawWhile("ctrlram", () => InspectionContext(context.Owner) != context ? null : stillRejected(), Text,
+                                string.Join(", ", rejected.Select(static item => Path.GetFileName(item.Path))));
                         }
                         NotifySlotFileOutputNames();
                         _stateBindings.RefreshCommandState();

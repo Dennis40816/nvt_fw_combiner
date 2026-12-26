@@ -69,7 +69,7 @@ public sealed partial class MergeIssueHostTests
             Assert.Equal(loadedStates, SlotStates(host));
             bool primary = code == "AB_FORMAT_PRIMARY_INVALID";
             string name = sourceId == a.SlotId ? "TPA" : "TPB";
-            string sentence = primary ? chinese ? $"{name} 的 FW 版本與反碼對不上" : $"{name} firmware version and its complement do not match"
+            string sentence = primary ? chinese ? $"{name} 的 FW 版本與反碼對不上。" : $"{name} firmware version and its complement do not match."
                 : AbBlockingSentence(code, chinese);
             MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
             Assert.False(host.Shell.Merge.CanBuildMerge);
@@ -98,7 +98,7 @@ public sealed partial class MergeIssueHostTests
             if (primary)
             {
                 Assert.Empty(item.LocationChips);
-                Assert.Equal(chinese ? "版本是 02，反碼應為 FD，讀到 FC" : "Version is 02. The complement should be FD but is FC.", item.Message!.ValueSentence);
+                Assert.Equal(chinese ? "版本是 02，反碼應為 FD，讀到 FC" : "Version is 02. The complement should be FD but is FC", item.Message!.ValueSentence);
             }
             Assert.Equal(code == "firmware-config.chip-count-unreadable", findings.Length == 0);
             list.SelectedKey = item.Key;
@@ -211,14 +211,14 @@ public sealed partial class MergeIssueHostTests
     {
         return (code, chinese) switch
         {
-            ("firmware-config.chip-count-required", false) => "The TP IC Count must be positive",
-            ("firmware-config.chip-count-required", true) => "TP IC 數量必須是正整數",
-            ("firmware-config.chip-count-unreadable", false) => "The TP IC Count cannot be read",
-            ("firmware-config.chip-count-unreadable", true) => "無法讀取 TP IC 數量",
-            ("AB_TP_TOPOLOGY_MISMATCH", false) => "TPA and TPB have different IC Counts",
-            ("AB_TP_TOPOLOGY_MISMATCH", true) => "TPA 與 TPB 的 IC 數量不同",
-            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts",
-            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC 數量不符",
+            ("firmware-config.chip-count-required", false) => "The TP IC Count must be positive.",
+            ("firmware-config.chip-count-required", true) => "TP IC 數量必須是正整數。",
+            ("firmware-config.chip-count-unreadable", false) => "The TP IC Count cannot be read.",
+            ("firmware-config.chip-count-unreadable", true) => "無法讀取 TP IC 數量。",
+            ("AB_TP_TOPOLOGY_MISMATCH", false) => "TPA and TPB have different IC Counts.",
+            ("AB_TP_TOPOLOGY_MISMATCH", true) => "TPA 與 TPB 的 IC 數量不同。",
+            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts.",
+            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC 數量不符。",
             ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats",
             ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同",
             _ => throw new ArgumentOutOfRangeException(nameof(code)),

@@ -33,7 +33,8 @@ public sealed class TypedInputCauseMessageTests
 
         Assert.Equal(expected, slot.InputInspectionStatus);
         Assert.Equal(expected, input.Summary);
-        Assert.Equal(text.Get("InputIssuePrerequisiteUnavailableDetail"), input.Action);
+        Assert.Equal((chinese ? "需要此 BIN 的輸入為 TP BIN。" : "Required by TP BIN.") +
+            Environment.NewLine + text.Get("InputIssuePrerequisiteUnavailableDetail"), input.Action);
         Assert.Equal(1, input.AutomationText.Split(expected, StringSplitOptions.None).Length - 1);
         Assert.Equal(expected, build.Summary);
         Assert.Equal(input.Action, build.Action);
@@ -82,8 +83,8 @@ public sealed class TypedInputCauseMessageTests
 
     /// <summary>The read-error code alone never promotes a warning to a blocking error.</summary>
     [Theory]
-    [InlineData(false, "The selected BIN has a warning.")]
-    [InlineData(true, "所選 BIN 有警告。")]
+    [InlineData(false, "TP BIN has a warning.")]
+    [InlineData(true, "TP BIN 有警告。")]
     public void NonErrorLifecycleKeepsExistingWarning(bool chinese, string expected)
     {
         AuthoringInputSlotStatus status = StandardMergeFeedbackTests.Status(
@@ -93,7 +94,8 @@ public sealed class TypedInputCauseMessageTests
 
         Assert.Equal(expected, slot.InputInspectionStatus);
         Assert.Equal(expected, card.Summary);
-        Assert.Equal(slot.DisplayName + Environment.NewLine + (chinese ? $"請確認這是預期的 {slot.Title}。" : $"Confirm this is the intended {slot.Title}."), card.Action);
+        Assert.Equal(slot.DisplayName + Environment.NewLine +
+            (chinese ? "請確認這是預期的 BIN。" : "Check that this is the intended BIN."), card.Action);
         Assert.False(slot.BlocksBuild);
         Assert.False(card.IsError);
         Assert.Equal(AuthoringSlotLifecycle.Warning, status.InspectionLifecycle);

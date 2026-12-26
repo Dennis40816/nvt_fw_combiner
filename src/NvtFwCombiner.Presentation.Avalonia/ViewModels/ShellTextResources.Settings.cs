@@ -65,7 +65,6 @@ internal sealed partial class ShellTextResources
     public string EventBufferVersionLabel => Get(nameof(EventBufferVersionLabel));
     public string FirmwareFooterDateLabel => Get(nameof(FirmwareFooterDateLabel));
     public string FirmwareFooterMethodLabel => Get(nameof(FirmwareFooterMethodLabel));
-    public string FirmwareFooterNotSupportedLabel => Get(nameof(FirmwareFooterNotSupportedLabel));
     public string FirmwareFooterTimeLabel => Get(nameof(FirmwareFooterTimeLabel));
     public string FirmwareFooterValueLabel => Get(nameof(FirmwareFooterValueLabel));
 

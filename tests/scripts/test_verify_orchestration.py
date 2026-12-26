@@ -37,6 +37,7 @@ MODULE = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 import validate_repository as REPOSITORY_VALIDATOR  # noqa: E402
+from split_equivalence_source import class_at, code_lines, has_test_attributes  # noqa: E402
 
 
 PRIVATE_REFERENCE_BOOTSTRAP_SKIPS = MODULE.PRIVATE_REFERENCE_BOOTSTRAP_SKIPS
@@ -6173,7 +6174,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertEqual(MODULE.UISMOKE_TEST_PROJECT, uismoke.namespace)
         self.assertEqual(3, uismoke.part_count)
         self.assertLessEqual(uismoke.part_count, MODULE.MAXIMUM_LOCAL_DOTNET_JOBS)
-        self.assertEqual([29, 41], [len(types) for types in uismoke.listed_parts])
         for index in range(1, uismoke.part_count + 1):
             self.assertLess(
                 len(MODULE.dotnet_partition_filter(MODULE.DotnetPartitionPart(uismoke, index))),
@@ -6700,8 +6700,27 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     self.assertNotIn(marker, source)
                 self.assertNotIn("test_case_filter", source)
 
-    def test_uismoke_writers_outside_the_session_are_isolated_per_compiled_type(self) -> None:
+    @staticmethod
+    def uismoke_sources() -> list[Path]:
         project_root = ROOT / "tests" / MODULE.UISMOKE_TEST_PROJECT
+        return sorted(
+            path for path in project_root.rglob("*.cs")
+            if not {"bin", "obj"} & set(path.relative_to(project_root).parts)
+        )
+
+    def test_uismoke_partition_lists_only_classes_with_tests(self) -> None:
+        test_classes = set()
+        for path in self.uismoke_sources():
+            lines = code_lines(tuple(path.read_text(encoding="utf-8").splitlines()))
+            test_classes.update(
+                class_at(lines, index)
+                for index, line in enumerate(lines)
+                if has_test_attributes((line,))
+            )
+        uismoke = MODULE.DOTNET_TEST_PARTITIONS[MODULE.UISMOKE_TEST_PROJECT]
+        self.assertEqual(set(), set().union(*uismoke.listed_parts) - test_classes)
+
+    def test_uismoke_writers_outside_the_session_are_isolated_per_compiled_type(self) -> None:
         type_pattern = re.compile(
             r"^(?:(?:public|internal|private|protected|sealed|static|abstract|partial|file)\s+)*"
             r"(?:class|record|struct)\s+([A-Za-z_][A-Za-z0-9_]*)",
@@ -6719,10 +6738,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         allowed = process_local | set(MODULE.LOCAL_PARTITION_OVERRIDE_ENVIRONMENT_VARIABLES)
         writers: dict[str, set[str]] = {}
         variables: dict[str, set[str]] = {}
-        sources = sorted(
-            path for path in project_root.rglob("*.cs")
-            if not {"bin", "obj"} & set(path.relative_to(project_root).parts)
-        )
+        sources = self.uismoke_sources()
         self.assertGreater(len(sources), 100)
         for path in sources:
             text = path.read_text(encoding="utf-8")

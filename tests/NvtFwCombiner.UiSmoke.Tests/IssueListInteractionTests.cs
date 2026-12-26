@@ -95,6 +95,24 @@ public sealed partial class IssueListInteractionTests
         Assert.False(host.Details("read-only").IsEffectivelyVisible);
     }
 
+    /// <summary>A message keeps its chips unless the one chip only repeats the location on line two.</summary>
+    [AvaloniaTheory]
+    [InlineData(1, "tp.bin · Source [0x0, 0x40000)", 0)]
+    [InlineData(1, null, 1)]
+    [InlineData(2, "tp.bin · Source [0x0, 0x40000)", 2)]
+    public void MessageRowKeepsTheChipsThatNameItsInputs(int chips, string? location, int shown)
+    {
+        IssueListItem row = new("row", IssueListSeverity.Error, "A supplied sentence.",
+            Enumerable.Repeat("TPA BIN", chips), chips, [])
+        {
+            Message = new("A supplied sentence.", null, null, null, location, null, "Choose another file.", "sample.code"),
+        };
+        using var host = new IssueListTestHost(new IssueListModel([row]));
+
+        Assert.Equal(shown, host.Row("row").GetVisualDescendants().OfType<Border>()
+            .Count(border => border.Classes.Contains("issueListChip") && border.IsEffectivelyVisible));
+    }
+
     /// <summary>Keyboard activation selects and toggles the focused row.</summary>
     [AvaloniaTheory]
     [InlineData(Key.Enter, PhysicalKey.Enter, null)]

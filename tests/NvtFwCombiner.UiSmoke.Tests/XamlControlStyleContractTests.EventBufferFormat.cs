@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -193,6 +194,12 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(viewModel.Text.EventBufferFormatReloadHint, ToolTip.GetTip(reload));
             Assert.True(EventBufferBounds(reload, window).Left > EventBufferBounds(restore, window).Right);
             AssertEventBufferFits(EventBufferBounds(reload, window), editorBounds);
+            Avalonia.Controls.Shapes.Path reloadIcon = Assert.Single(
+                reload.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
+            TextBlock restoreText = Assert.Single(restore.GetVisualDescendants().OfType<TextBlock>());
+            double iconCentre = EventBufferInkCentre(frame, EventBufferBounds(reloadIcon, window));
+            double textCentre = EventBufferInkCentre(frame, EventBufferBounds(restoreText, window));
+            Assert.InRange(Math.Abs(iconCentre - textCentre), 0, 0.5);
 
             // Exercise production bindings and keyboard commands, not just the draft methods.
             EventBufferFormatDraftRowViewModel row = Assert.Single(viewModel.Settings.EventBufferFormatRows);
@@ -309,6 +316,30 @@ public sealed partial class XamlControlStyleContractTests
     private static Rect EventBufferBounds(Control control, Window window)
     {
         return new(Assert.IsType<Point>(control.TranslatePoint(new Point(), window)), control.Bounds.Size);
+    }
+
+    // Vertical centre of the drawn pixels of one control, so the check follows what the eye sees.
+    private static double EventBufferInkCentre(Avalonia.Media.Imaging.Bitmap frame, Rect bounds)
+    {
+        Rect around = bounds.Inflate(2);
+        PixelRect region = new((int)around.Left, (int)around.Top, (int)around.Width, (int)around.Height);
+        int stride = region.Width * 4;
+        byte[] pixels = new byte[stride * region.Height];
+        GCHandle handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            frame.CopyPixels(region, handle.AddrOfPinnedObject(), pixels.Length, stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        // The first pixel is background, so any clearly different pixel is drawn content.
+        int[] rows = [.. Enumerable.Range(0, region.Height).Where(y => Enumerable.Range(0, region.Width).Any(x =>
+            Enumerable.Range(0, 3).Any(channel => Math.Abs(pixels[(y * stride) + (x * 4) + channel] - pixels[channel]) > 48)))];
+        Assert.NotEmpty(rows);
+        return region.Y + ((rows[0] + rows[^1] + 1) / 2.0);
     }
 
     private static void AssertEventBufferFits(Rect control, Rect container)

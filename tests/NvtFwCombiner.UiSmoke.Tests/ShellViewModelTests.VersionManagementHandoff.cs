@@ -686,7 +686,8 @@ public sealed partial class VersionManagementSettingsTests
         await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(WindowClosePhase.Open, window.ClosePhase);
         Assert.True(lifecycle.Loading.CanRetry);
-        Assert.Contains("IOException", lifecycle.Loading.Detail, StringComparison.Ordinal);
+        Assert.Equal("IOException", lifecycle.Loading.HiddenDetail);
+        Assert.Equal("Select Retry.", lifecycle.Loading.Detail);
     }
 
     /// <summary>A window result committed while a store is sealed is replayed after handoff recovery.</summary>

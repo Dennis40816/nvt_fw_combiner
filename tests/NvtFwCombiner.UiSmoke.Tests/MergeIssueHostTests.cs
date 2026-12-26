@@ -179,7 +179,8 @@ public sealed partial class MergeIssueHostTests
         Button selected = SelectedRow(list);
         Assert.True(selected.IsFocused);
         Assert.Contains(selected.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "×2");
-        Button[] eyes = [.. selected.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("issueHexButton"))];
+        Button[] eyes = [.. selected.GetVisualDescendants().OfType<Button>().Where(button =>
+            button.IsEffectivelyVisible && AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex")];
         Assert.Equal(2, eyes.Length);
         Button replacement = Assert.Single(eyes, eye => AutomationProperties.GetName(eye)!.Contains("replacement.bin", StringComparison.Ordinal));
         Assert.Contains(eyes, eye => AutomationProperties.GetName(eye)!.Contains("second.bin", StringComparison.Ordinal));

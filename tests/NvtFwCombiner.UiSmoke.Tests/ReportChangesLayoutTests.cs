@@ -220,17 +220,17 @@ public sealed class ReportChangesLayoutTests
             Assert.Equal(FontWeight.Normal, reason.FontWeight);
             Assert.True(reasonBounds.Top >= whyBounds.Bottom + 3);
             Assert.InRange(Math.Abs(reasonBounds.Left - summaryBounds.Left), 0, 1);
-            TextBlock metadata = Assert.Single(first.GetVisualDescendants().OfType<TextBlock>(),
-                text => text.IsEffectivelyVisible && text.Text == "reported-output · diff-00000");
-            Assert.InRange(first.Bounds.Height - BoundsIn(metadata, first).Bottom, 8, 12);
-            Assert.Equal(metadata.Text, ToolTip.GetTip(metadata));
-            Assert.Equal(PlacementMode.BottomEdgeAlignedRight, ToolTip.GetPlacement(metadata));
+            const string metadata = "reported-output · diff-00000";
+            Assert.DoesNotContain(first.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == metadata);
             StackPanel tooltipOwner = Assert.Single(first.GetVisualDescendants().OfType<StackPanel>(),
                 panel => Equals(ToolTip.GetTip(panel), shell.Reports.LoadedReport.HexDiff.SelectedRange!.Tooltip));
+            Assert.Contains(metadata, Assert.IsType<string>(ToolTip.GetTip(tooltipOwner)), StringComparison.Ordinal);
             Assert.Equal(PlacementMode.BottomEdgeAlignedRight, ToolTip.GetPlacement(tooltipOwner));
-            Assert.Equal(metadata.Text, AutomationProperties.GetName(metadata));
+            Assert.Equal(shell.Reports.LoadedReport.HexDiff.SelectedRange!.AccessibleLabel, AutomationProperties.GetName(tooltipOwner));
+            Assert.InRange(first.Bounds.Height - BoundsIn(tooltipOwner, first).Bottom, 8, 12);
             Assert.NotEqual(Assert.IsType<ISolidColorBrush>(summary.Foreground, exactMatch: false).Color,
-                Assert.IsType<ISolidColorBrush>(metadata.Foreground, exactMatch: false).Color);
+                Assert.IsType<ISolidColorBrush>(range.Foreground, exactMatch: false).Color);
             Border rail = Assert.Single(first.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "PART_SelectedRail");
             Assert.InRange(BoundsIn(rail, first).Left, 0, 2);
@@ -239,7 +239,7 @@ public sealed class ReportChangesLayoutTests
                 .Where(item => item.IsEffectivelyVisible).Skip(1).First();
             Assert.DoesNotContain(second.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == shell.Text.HexDiffWhyLabel);
-            Assert.InRange(second.Bounds.Height, 76, 88);
+            Assert.InRange(second.Bounds.Height, 58, 66);
             TextBlock tabHeader = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == shell.Text.ReportTabChanges &&
                     text.GetVisualAncestors().OfType<TabItem>().Any(item => item.IsSelected));

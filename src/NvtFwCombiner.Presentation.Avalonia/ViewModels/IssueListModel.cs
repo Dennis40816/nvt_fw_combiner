@@ -60,10 +60,13 @@ internal sealed class IssueListItem
     public bool HasMessage => Message is not null;
     public string Chevron => HasMessage ? "⌄" : "›";
     public IReadOnlyList<string> LocationChips { get; }
+    // One chip beside a located message repeats line two. Otherwise the chips are what names the inputs.
+    public bool ShowsLocationChips => LocationChips.Count > (Message?.LocationText is null ? 0 : 1);
     public int OccurrenceCount { get; }
     public bool IsRepeated => OccurrenceCount > 1;
     public string Multiplicity => IssueListTextResources.Multiplicity(OccurrenceCount);
     public IReadOnlyList<string> DetailLines { get; }
+    public string? DiagnosticTooltip => HasMessage ? string.Join(Environment.NewLine, DetailLines) : null;
     public IReadOnlyList<IssueListHexLocation> HexLocations { get; internal set; } = [];
 
     private static ReadOnlyCollection<string> CopyLines(IEnumerable<string> lines)
@@ -89,7 +92,14 @@ internal sealed record IssueListHexLocation(string Label, string Tooltip, Action
 internal sealed record IssueMessage(string Headline, string? ValuePrefix, string? EmphasizedValue,
     string? ValueSuffix, string? LocationText, IssueListHexLocation? ViewInHex, string Action, string Code)
 {
+    internal string Detail { get; init; } = string.Empty;
     public string? ValueSentence => ValuePrefix is null ? null : ValuePrefix + EmphasizedValue + ValueSuffix;
+    internal string FactLine => string.Join(" · ", new[] { LocationText, ValueSentence }.OfType<string>());
+    // Only a location with a hex link has a box of its own, for the eye button. Otherwise it opens line two.
+    public string? BoxText => ViewInHex is null ? null : LocationText;
+    public string? LineStart => ViewInHex is not null || LocationText is null ? ValuePrefix
+        : ValuePrefix is null ? LocationText : LocationText + " · " + ValuePrefix;
+    public bool HasLine => LineStart is not null;
     public string Tooltip => string.Join(Environment.NewLine,
         new[] { Headline, ValueSentence, LocationText, Action }.Where(static part => !string.IsNullOrEmpty(part)));
 }

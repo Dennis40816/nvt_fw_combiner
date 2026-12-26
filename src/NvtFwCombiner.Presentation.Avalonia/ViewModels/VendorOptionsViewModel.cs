@@ -43,6 +43,7 @@ internal sealed class VendorOptionsViewModel(IVendorOptionsSession? defaultSessi
     public long? OutputLength => _session?.OutputLength;
     internal long GetOutputLength(long payloadLength) { return _session?.GetOutputLength(payloadLength) ?? payloadLength; }
     public string Warning { get; private set; } = string.Empty;
+    public string? ProblemCode => _session?.Problem?.Code;
 
     internal string ResolveOutputFileName(string fileName)
     {
@@ -185,7 +186,7 @@ internal sealed class VendorOptionsViewModel(IVendorOptionsSession? defaultSessi
             while (Settings.Count > settings.Count) { Settings.RemoveAt(Settings.Count - 1); }
             VendorOptionChoice? unverified = Settings.Where(static row => row.IsChoice)
                 .Select(static row => row.SelectedChoice).FirstOrDefault(static choice => choice is { IsVerified: false });
-            Warning = _session?.Problem is { } problem ? words.Message(problem)
+            Warning = _session?.Problem is { } problem ? words.Message(problem, _session.SelectedVendor?.DisplayName)
                 : unverified is not null ? words.Unverified(unverified.Label) : string.Empty;
             OnPropertyChanged(string.Empty);
             refreshed();
