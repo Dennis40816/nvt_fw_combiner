@@ -12,7 +12,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// </summary>
 internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
 {
-    private const int BytesPerRow = HexViewportSnapshot.BytesPerRow;
     private const string AddressSpace = "raw-binary-work-buffer";
     private RawBinaryEditorSession _editor = new();
     private IRawBinaryEditorFileSession _files;
@@ -41,7 +40,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     public ShellTextResources Text { get; private set; }
 
     public IReadOnlyList<HexEditorColumnHeaderViewModel> ColumnHeaders { get; } =
-        [.. Enumerable.Range(0, BytesPerRow).Select(index => new HexEditorColumnHeaderViewModel(index))];
+        [.. Enumerable.Range(0, HexViewportSnapshot.BytesPerRow).Select(index => new HexEditorColumnHeaderViewModel(index))];
 
     internal HexViewportSnapshot ViewportSnapshot { get; private set; } =
         HexViewportSnapshot.Empty(HexViewportCapabilityProfile.RawEditor, AddressSpace);
@@ -138,7 +137,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
 
     public string WorkingLengthLabel => Text.FormatInvariant("HexEditorWorkingLengthTemplate", _state.WorkingLength);
 
-    public int TotalRowCount => checked((int)((_state.WorkingLength + BytesPerRow - 1) / BytesPerRow));
+    public int TotalRowCount => checked((int)((_state.WorkingLength + HexViewportSnapshot.BytesPerRow - 1) / HexViewportSnapshot.BytesPerRow));
 
     /// <summary>Gets the greatest valid first-row position for the bounded document viewport.</summary>
     public int DocumentScrollMaximum => TotalRowCount - CountVisibleRows(TotalRowCount - 1, -1);
@@ -193,7 +192,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
 
     private void NavigateTo(long address)
     {
-        SetViewportStartRow(checked((int)(address / BytesPerRow)) - 4);
+        ApplyViewportStartRow(GetNavigationStartRow(address));
         UpdateSelection(address);
     }
 
@@ -218,10 +217,10 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         }
 
         long next = Math.Clamp(address + offsetDelta, 0, _state.WorkingLength - 1);
-        long row = next / BytesPerRow;
+        long row = next / HexViewportSnapshot.BytesPerRow;
         if (row < ViewportStartRow || row >= ViewportStartRow + VisibleRowCount)
         {
-            SetViewportStartRow(checked((int)row) - 4);
+            ApplyViewportStartRow(GetNavigationStartRow(next));
         }
 
         SelectByte(next);
@@ -341,20 +340,27 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     [RelayCommand]
     private void SetViewportStartRow(int requestedRow)
     {
-        int nextRow = Math.Clamp(requestedRow, 0, DocumentScrollMaximum);
-        if (ViewportStartRow == nextRow)
-        {
-            return;
-        }
+        ApplyViewportStartRow(Math.Clamp(requestedRow, 0, DocumentScrollMaximum));
+    }
 
-        ViewportStartRow = nextRow;
-        RefreshViewportSnapshot();
+    private int GetNavigationStartRow(long address)
+    {
+        return Math.Clamp(checked((int)(address / HexViewportSnapshot.BytesPerRow)) - 4, 0, DocumentScrollMaximum);
+    }
+
+    private void ApplyViewportStartRow(int nextRow)
+    {
+        if (ViewportStartRow != nextRow)
+        {
+            ViewportStartRow = nextRow;
+            RefreshViewportSnapshot();
+        }
     }
 
     private void RefreshViewportSnapshot(bool updateHistoryFeedback = false)
     {
         _selections.Clear();
-        long start = checked((long)ViewportStartRow * BytesPerRow);
+        long start = checked((long)ViewportStartRow * HexViewportSnapshot.BytesPerRow);
         RawBinaryEditorViewport? page = TotalRowCount == 0 ? null : _editor.CreatePage(start, VisibleRowCount);
         if (updateHistoryFeedback)
         {

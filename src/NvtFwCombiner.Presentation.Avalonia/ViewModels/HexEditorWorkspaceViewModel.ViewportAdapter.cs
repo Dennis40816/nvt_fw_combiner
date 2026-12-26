@@ -12,7 +12,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     private HexViewportRow CreateViewportRow(RawBinaryEditorViewportRow row)
     {
-        var cells = new HexViewportCell[row.Bytes.Count];
+        HexViewportCell[] cells = new HexViewportCell[row.Bytes.Count];
         for (int index = 0; index < cells.Length; index++)
         {
             RawBinaryEditorByte value = row.Bytes[index];
@@ -55,7 +55,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
             }
 
             (label, snapshot) = entry;
-            column = ColumnHeaders[(int)(selected % BytesPerRow)];
+            column = ColumnHeaders[(int)(selected % HexViewportSnapshot.BytesPerRow)];
             if (selectRange)
             {
                 RangeStartAddress = label;
