@@ -36,15 +36,12 @@ public sealed partial class GeneralWorkflowTests
         await shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId, source,
             TestContext.Current.CancellationToken);
         Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
-        MemoryCoverageSegmentViewModel[] coverage = [.. shell.Merge.OutputLayout.Current.CoverageSegments];
+        OutputLayoutPublication coverage = shell.Merge.OutputLayout.Current;
 
         mapping.Length = "invalid";
         await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
         Assert.False(shell.Merge.CanBuildMerge);
-        Assert.Equal(
-            coverage.Select(segment => (segment.RangeLabel, segment.SourceLabel, segment.Detail, segment.FillRole)),
-            shell.Merge.OutputLayout.Current.CoverageSegments.Select(segment =>
-                (segment.RangeLabel, segment.SourceLabel, segment.Detail, segment.FillRole)));
+        OutputLayoutTreeTestHost.AssertSameCoverage(coverage, shell.Merge.OutputLayout.Current, "source.bin");
         shell.Merge.SelectedMergeMode = mode;
         shell.WorkflowSession.SelectedIc = ic;
         Assert.Equal(mode, shell.Merge.SelectedMergeMode);
@@ -58,14 +55,11 @@ public sealed partial class GeneralWorkflowTests
         Assert.False(shell.Merge.CanBuildMerge);
         Assert.False(shell.Merge.PreviewMergeCommand.CanExecute(null));
         Assert.Equal("Waiting for source mapping",
-            Assert.Single(shell.Merge.OutputLayout.Current.CoverageSegments).SourceLabel);
+            shell.Merge.OutputLayout.Current.Panel!.Context.Notice!.Title);
         mapping.Length = "2";
         await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
         Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
-        Assert.Equal(
-            coverage.Select(segment => (segment.RangeLabel, segment.SourceLabel, segment.Detail, segment.FillRole)),
-            shell.Merge.OutputLayout.Current.CoverageSegments.Select(segment =>
-                (segment.RangeLabel, segment.SourceLabel, segment.Detail, segment.FillRole)));
+        OutputLayoutTreeTestHost.AssertSameCoverage(coverage, shell.Merge.OutputLayout.Current);
     }
 
     /// <summary>Rejected edits preserve diagnostic coverage while revoking pending and open output confirmation.</summary>
@@ -105,7 +99,7 @@ public sealed partial class GeneralWorkflowTests
         await shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
             workspace.Write("source.bin", [1, 2]), TestContext.Current.CancellationToken);
         Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
-        MemoryCoverageSegmentViewModel[] coverage = [.. shell.Merge.OutputLayout.Current.CoverageSegments];
+        OutputLayoutPublication coverage = shell.Merge.OutputLayout.Current;
         Task preparing = shell.Merge.RequestBuildOutputDeliveryAsync();
         _ = await naming.Entered.Task.WaitAsync(TestContext.Current.CancellationToken);
         try
@@ -149,10 +143,9 @@ public sealed partial class GeneralWorkflowTests
             await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
             Assert.False(shell.Merge.CanBuildMerge);
             Assert.False(shell.Merge.PreviewMergeCommand.CanExecute(null));
-            Assert.Equal(
-                coverage.Select(segment => (segment.RangeLabel, segment.SourceLabel, segment.Detail, segment.FillRole)),
-                shell.Merge.OutputLayout.Current.CoverageSegments.Select(segment =>
-                    (segment.RangeLabel, segment.SourceLabel, segment.Detail, segment.FillRole)));
+            // An out-of-bounds value still parses, so the panel keeps the file name.
+            OutputLayoutTreeTestHost.AssertSameCoverage(coverage, shell.Merge.OutputLayout.Current,
+                change.EndsWith("-bounds", StringComparison.Ordinal) ? null : "source.bin");
             _ = naming.Release.TrySetResult();
             await preparing.WaitAsync(TestContext.Current.CancellationToken);
             string output = workspace.PathFor("stale.bin");
@@ -177,7 +170,7 @@ public sealed partial class GeneralWorkflowTests
             shell.WorkflowSession.ClearSelectedInputs(ShellPage.Merge);
             Assert.False(shell.Merge.CanBuildMerge);
             Assert.Equal("Waiting for source mapping",
-                Assert.Single(shell.Merge.OutputLayout.Current.CoverageSegments).SourceLabel);
+                shell.Merge.OutputLayout.Current.Panel!.Context.Notice!.Title);
         }
         finally
         {

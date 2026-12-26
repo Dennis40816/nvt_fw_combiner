@@ -104,7 +104,8 @@ public sealed partial class CtrlRamIssueTests
                 : normalUnreadable ? "Blocked by 2 input issues" : "Blocked by 1 input issue";
             Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
             Assert.Equal(blocked, host.Shell.Replace.ReplaceReadinessStatus);
-            Assert.Empty(host.Model.Segments);
+            Assert.Null(host.Model.Layout);
+            Assert.Null(host.Model.Context.Pending);
             Assert.Null(host.Model.Notice);
             foreach (FirmwareSlotViewModel slot in host.Shell.Replace.ReplaceSlots.Where(slot =>
                 slot.SlotId == "replace-ctrlram-vn" || (normalUnreadable && slot.SlotId == "replace-ctrlram-normal")))

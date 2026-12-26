@@ -255,7 +255,8 @@ public sealed class OutputLayoutIntegratedBehaviorTests
         Assert.True(host.Shell.Merge.UseDummyDpForAbMerge);
         Assert.DoesNotContain(host.Model.Nodes, node => node.Node.File == MemoryArtifactKind.DpAb);
         Assert.Contains(host.Model.Nodes, node => node.Node.Kind == MemoryLayoutNodeKind.Gap && node.IsHatched);
-        Assert.Contains(host.Model.Segments, segment => segment.SourceFieldLabel == host.Shell.Text.MemoryInitializationLabel && segment.SourceLabel == "0xFF");
+        Assert.Contains(host.Model.Nodes, node => node.IsHatched && node.Facts.Any(fact =>
+            fact.Label == host.Shell.Text.MemoryInitializationLabel && fact.Value == "0xFF"));
         Assert.DoesNotContain(host.Shell.Merge.AbMergeSlots, slot => slot.SlotId == CompositionAddressSpaceIds.DpAbInput);
     }
 

@@ -230,16 +230,18 @@ public sealed partial class GeneralWorkflowTests
                 await viewModel.Merge.Inspection.ActiveTask;
 
                 Assert.False(viewModel.Merge.PreviewMergeCommand.CanExecute(null));
-                MemoryCoverageSegmentViewModel overlap = Assert.Single(
-                    viewModel.Merge.OutputLayout.Current.CoverageSegments,
-                    segment => segment.SourceLabel == "Overlap error");
-                Assert.Equal("0x00002-0x00003 (len 0x2)", overlap.RangeLabel);
-                Assert.Contains(first.MappingId, overlap.Detail, StringComparison.Ordinal);
-                Assert.Contains(second.MappingId, overlap.Detail, StringComparison.Ordinal);
-                string expected = viewModel.Text.Format("MemoryMappingConflict",
-                    overlap.AddressSpaceId, 2, 4, $"{first.MappingId}, {second.MappingId}");
-                Assert.Equal(expected, overlap.Detail);
-                Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.Detail == expected);
+                OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+                OutputLayoutNodeViewModel firstNode = Assert.Single(panel.Nodes, node => node.Node.SourceSlotId == first.MappingId);
+                OutputLayoutNodeViewModel secondNode = Assert.Single(panel.Nodes, node => node.Node.SourceSlotId == second.MappingId);
+                Assert.Equal("Source 1 · first.bin", firstNode.DisplayName);
+                Assert.Equal("Source 2 · second.bin", secondNode.DisplayName);
+                Assert.Contains(new MemoryRegionFact("With", secondNode.DisplayName), firstNode.Problems);
+                Assert.Contains(new MemoryRegionFact("With", firstNode.DisplayName), secondNode.Problems);
+                Assert.All<OutputLayoutNodeViewModel>([firstNode, secondNode], node =>
+                {
+                    Assert.True(node.HasProblem);
+                    Assert.Contains(new MemoryRegionFact("Overlap", "0x00002–0x00003 · 2 B"), node.Problems);
+                });
             });
         }
         finally

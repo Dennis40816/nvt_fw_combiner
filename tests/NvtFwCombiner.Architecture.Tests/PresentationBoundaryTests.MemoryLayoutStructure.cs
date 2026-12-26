@@ -32,8 +32,10 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/UiCompositionRunner.Replace.cs");
         string memoryRunner = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/UiCompositionRunner.Common.cs");
-        string memorySegmentViewModel = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MemoryCoverageSegmentViewModel.cs");
+        string layoutLabels = string.Join("\n", memoryRunner,
+            ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ShellTextResources.MemoryLayout.cs"),
+            ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/OutputLayoutPanelModel.cs"),
+            ReadText("src/NvtFwCombiner.Presentation.Avalonia/ViewModels/OutputLayoutNodeViewModel.cs"));
 
         AssertContainsAll(models, "public FirmwareRegion? CanonicalRegion { get; }",
             "public string RegionId { get; }", "MemoryLayoutGeometryKind", "MemoryLayoutPendingItem");
@@ -53,10 +55,9 @@ public sealed partial class PresentationBoundaryTests
         AssertDoesNotContainAny(projector, "new FirmwareRegion(", "ResolveMap(", ".Compile(",
             ".Execute(", ".RegionId.Contains(", ".Role.Contains(");
         AssertDoesNotContainAny(combined, "System.IO", "Avalonia", "Brush", "Color", "Pixel");
-        AssertDoesNotContainAny(memoryRunner, "NT51950", "NT51951", "0x37000", "0x37FFF");
-        Assert.DoesNotContain("customer-info", memoryRunner, StringComparison.OrdinalIgnoreCase);
         AssertContainsAll(memoryRunner, "ShellTextResources text,");
-        AssertDoesNotContainAny(memoryRunner, "text ??=");
-        AssertDoesNotContainAny(memorySegmentViewModel, "NormalizeSourceLabel", "CreateCompactDetail");
+        AssertDoesNotContainAny(layoutLabels, "NT51950", "NT51951", "0x37000", "0x37FFF",
+            "text ??=", "NormalizeSourceLabel", "CreateCompactDetail");
+        Assert.DoesNotContain("customer-info", layoutLabels, StringComparison.OrdinalIgnoreCase);
     }
 }

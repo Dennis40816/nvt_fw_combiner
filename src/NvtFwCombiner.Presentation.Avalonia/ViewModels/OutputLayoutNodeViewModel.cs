@@ -5,6 +5,39 @@ using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
+internal enum MemoryCoverageFillRole
+{
+    Neutral,
+    Dp,
+    /// <summary>Normal touch firmware.</summary>
+    Tp,
+    /// <summary>Backup touch firmware.</summary>
+    TpBackup,
+    /// <summary>LDC firmware.</summary>
+    Ldc,
+    /// <summary>General source or vector data.</summary>
+    Source,
+    /// <summary>Reference-owned bytes that remain preserved.</summary>
+    Kept,
+    Conflict,
+    /// <summary>CtrlRAM without a more specific reviewed subtype.</summary>
+    CtrlRam,
+    /// <summary>NF CtrlRAM.</summary>
+    CtrlRamNf,
+    /// <summary>Normal CtrlRAM.</summary>
+    CtrlRamNormal,
+    /// <summary>MP CtrlRAM.</summary>
+    CtrlRamMp,
+    /// <summary>VN CtrlRAM.</summary>
+    CtrlRamVn,
+    /// <summary>Vector CtrlRAM.</summary>
+    CtrlRamVector,
+    DiffDlm,
+}
+
+/// <summary>One localized display fact, formatted from an existing typed memory projection.</summary>
+internal sealed record MemoryRegionFact(string Label, string Value);
+
 /// <summary>One presentation of a display node, shared by its segment and row.</summary>
 internal sealed class OutputLayoutNodeViewModel
 {
@@ -27,16 +60,9 @@ internal sealed class OutputLayoutNodeViewModel
         AddressText = Ranges.Count == 1 ? Ranges[0] : text.Format("OutputLayoutRangeCount", Ranges.Count);
         HexLength = OutputLayoutPanelText.Address(Length);
         KiBText = OutputLayoutPanelText.KiB(Length);
-        FillBrushKey = fileFill?.Invoke(node) ?? (node.File is { } file ? file switch
-        {
-            MemoryArtifactKind.Dp or MemoryArtifactKind.DpAb or MemoryArtifactKind.DpReplacement => "NfcMemoryDpFillBrush",
-            MemoryArtifactKind.Tp or MemoryArtifactKind.TpA => "NfcMemoryTpFillBrush",
-            MemoryArtifactKind.TpB or MemoryArtifactKind.TpBWork => "NfcMemoryTpBackupFillBrush",
-            MemoryArtifactKind.Ldc or MemoryArtifactKind.LdcReplacement => "NfcMemoryLdcFillBrush",
-            MemoryArtifactKind.Reference => "NfcMemoryKeptFillBrush",
-            MemoryArtifactKind.Other => "NfcMemorySourceFillBrush",
-            _ => throw new ArgumentOutOfRangeException(nameof(node)),
-        } : fill ?? "NfcMemoryNeutralFillBrush");
+        FillBrushKey = fileFill?.Invoke(node) ?? (node.File is { } file
+            ? $"NfcMemory{UiCompositionRunner.ResolveFileFillRole(file)}FillBrush"
+            : fill ?? "NfcMemoryNeutralFillBrush");
         ShadeOpacity = node.Kind == MemoryLayoutNodeKind.Region ? (shade % 3) switch { 1 => 0.12, 2 => 0.24, _ => 0 } : 0;
         source = layout?.WorkflowId == ExperienceIds.CtrlRamReplace ? inputTitle(node)
             : node.Kind == MemoryLayoutNodeKind.Input ? DisplayName : source;

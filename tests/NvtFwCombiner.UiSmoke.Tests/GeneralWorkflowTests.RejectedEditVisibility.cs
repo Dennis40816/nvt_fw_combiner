@@ -33,7 +33,7 @@ public sealed partial class GeneralWorkflowTests
             await host.SettleAsync();
             Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
         }
-        MemoryCoverageSegmentViewModel[] coverage = [.. host.Shell.Merge.OutputLayout.Current.CoverageSegments];
+        OutputLayoutPublication coverage = host.Shell.Merge.OutputLayout.Current;
 
         mapping.TargetStartAddress = rejectedAdmission ? "0x10" : "0x";
         if (!preparedBefore)
@@ -43,10 +43,8 @@ public sealed partial class GeneralWorkflowTests
         }
         await host.SettleAsync();
 
-        Assert.Equal(
-            coverage.Select(static segment => (segment.RangeLabel, segment.SourceLabel, segment.Detail, segment.FillRole)),
-            host.Shell.Merge.OutputLayout.Current.CoverageSegments.Select(static segment =>
-                (segment.RangeLabel, segment.SourceLabel, segment.Detail, segment.FillRole)));
+        OutputLayoutTreeTestHost.AssertSameCoverage(coverage, host.Shell.Merge.OutputLayout.Current,
+            preparedBefore && !rejectedAdmission ? "source.bin" : null);
         Assert.False(host.Shell.Merge.CanBuildMerge);
         Assert.False(host.Shell.Merge.BuildMergeCommand.CanExecute(null));
         Assert.False(host.Shell.Merge.PreviewMergeCommand.CanExecute(null));
@@ -72,7 +70,7 @@ public sealed partial class GeneralWorkflowTests
         else
         {
             Assert.Equal(OutputLayoutNoticeKind.Waiting, host.Model.Notice!.Kind);
-            Assert.Equal("Waiting for source mapping", Assert.Single(coverage).SourceLabel);
+            Assert.Equal("Waiting for source mapping", coverage.Panel!.Context.Notice!.Title);
             Assert.False(string.IsNullOrWhiteSpace(host.Model.Notice.Reason));
         }
     }
