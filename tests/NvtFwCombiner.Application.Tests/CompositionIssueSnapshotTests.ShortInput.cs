@@ -54,12 +54,13 @@ public sealed partial class CompositionIssueSnapshotTests
         ResolvedCapability capability = CreateCapability(workflow);
         (CompiledInputArtifactInspectionResult _, AuthoringInputSlotStatus slot,
             CompositionIssueSnapshotIdentity identity) = InspectPrimaryFinding(capability, [0x10, 0x20, 0x30]);
+        string sourceSlot = SourceSlotFor(workflow);
         MemoryLayoutOutputWrite[] writes = [
-            new("copy-source", new("flash", new ByteRange(0, 3)), SourceSlot, SourceSpace, new ByteRange(0, 3), null),
-            new("copy-source", new("flash", new ByteRange(8, 4)), SourceSlot, SourceSpace, new ByteRange(0, 4), null),
-            new("copy-source", new("flash", new ByteRange(12, 2)), SourceSlot, SourceSpace, new ByteRange(2, 2), null),
+            new("copy-source", new("flash", new ByteRange(0, 3)), sourceSlot, SourceSpace, new ByteRange(0, 3), null),
+            new("copy-source", new("flash", new ByteRange(8, 4)), sourceSlot, SourceSpace, new ByteRange(0, 4), null),
+            new("copy-source", new("flash", new ByteRange(12, 2)), sourceSlot, SourceSpace, new ByteRange(2, 2), null),
             new("copy-source", new("flash", new ByteRange(16, 4)), "other-slot", SourceSpace, new ByteRange(0, 4), null),
-            new("copy-source", new("flash", new ByteRange(20, 4)), SourceSlot, "other-space", new ByteRange(0, 4), null),
+            new("copy-source", new("flash", new ByteRange(20, 4)), sourceSlot, "other-space", new ByteRange(0, 4), null),
             new("initialize", new("flash", new ByteRange(24, 4)), null, null, null, null)];
         MemoryLayoutSnapshot layout = CombinationLayout(capability, slot.AuthoringRevision, writes);
 

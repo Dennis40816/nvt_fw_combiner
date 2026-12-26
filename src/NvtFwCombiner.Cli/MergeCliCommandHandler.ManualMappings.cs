@@ -7,6 +7,7 @@ namespace NvtFwCombiner.Cli;
 internal static partial class MergeCliCommandHandler
 {
     internal static bool TryCreateGeneralMergeDraft(
+        IGeneralAuthoring authoring,
         ParsedCliOptions options,
         TextWriter error,
         [NotNullWhen(true)] out GeneralMergeDraftState? draft)
@@ -24,75 +25,45 @@ internal static partial class MergeCliCommandHandler
             return false;
         }
 
-        if (!new GeneralMergeInitializerInput(
-                outputLength,
-                options.Values.GetValueOrDefault("--fill")).TryResolve(
-                out GeneralMergeOutputInitializer? initializer,
-                out CompositionIssue? initializationIssue))
+        List<AuthoringMappingState> items = [];
+        string? syntaxError = null;
+        foreach (string value in values)
         {
-            error.WriteLine(
-                $"error: {initializationIssue!.Code}: {initializationIssue.Message}");
-            return false;
-        }
-
-        List<GeneralMappingDraftRow> items = [];
-        for (int index = 0; index < values.Count; index++)
-        {
-            if (!TryParseMappingValue(values[index], index + 1, error, out GeneralMappingDraftRow? mapping))
+            if (!CliOptionParser.TrySplitAssignment(value, out string rangeText, out string path))
             {
-                return false;
+                syntaxError = "expected <source-start+target-start+length=path>, for example --mapping 0x0+0x100+0x20=C:\\path\\source.bin";
+                break;
+            }
+            if (path.Length == 0)
+            {
+                syntaxError = "path must not be empty";
+                break;
             }
 
-            items.Add(mapping);
+            string[] parts = rangeText.Split('+', StringSplitOptions.TrimEntries);
+            if (parts.Length != 3)
+            {
+                syntaxError = "expected non-negative source start, non-negative target start, and positive length";
+                break;
+            }
+
+            items.Add(GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
+                GeneralMergeIds.MappingId(items.Count + 1), Path.GetFullPath(path), parts[0], parts[1], parts[2]));
         }
 
-        try
+        GeneralMergeDraftPreparation prepared = authoring.PrepareMergeDraft(
+            outputLength, options.Values.GetValueOrDefault("--fill"), items);
+        foreach (CompositionIssue issue in prepared.Issues)
         {
-            draft = new GeneralMergeDraftState(
-                initializer!,
-                new GeneralMappingDraftState(items));
-            return true;
+            error.WriteLine($"error: {issue.Code}: {issue.Message}");
         }
-        catch (ArgumentException exception)
+        if (syntaxError is not null)
         {
-            error.WriteLine($"error: {exception.Message}");
-            return false;
-        }
-    }
-
-    private static bool TryParseMappingValue(
-        string value,
-        int index,
-        TextWriter error,
-        [NotNullWhen(true)] out GeneralMappingDraftRow? mapping)
-    {
-        mapping = null;
-        if (!CliOptionParser.TrySplitAssignment(value, out string rangeText, out string path))
-        {
-            error.WriteLine(
-                "error: Customized Merge expects --mapping <source-start+target-start+length=path>; example: --mapping 0x0+0x100+0x20=C:\\path\\source.bin");
+            error.WriteLine($"error: --mapping row {items.Count + 1}: {syntaxError}");
             return false;
         }
 
-        if (path.Length == 0)
-        {
-            error.WriteLine("error: --mapping path must not be empty");
-            return false;
-        }
-
-        string[] parts = rangeText.Split('+', StringSplitOptions.TrimEntries);
-        if (parts.Length == 3)
-        {
-            mapping = GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
-                GeneralMergeIds.MappingId(index), Path.GetFullPath(path), parts[0], parts[1], parts[2]).Mapping;
-        }
-
-        if (mapping is null)
-        {
-            error.WriteLine("error: --mapping must use non-negative source start, non-negative target start, and positive length");
-            return false;
-        }
-
-        return true;
+        draft = prepared.Draft;
+        return draft is not null;
     }
 }

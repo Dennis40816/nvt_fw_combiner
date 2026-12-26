@@ -115,6 +115,12 @@ public sealed class CompositionRunResult : CompositionRunOutcome
     /// <summary>True when every selected additional delivery completed.</summary>
     public bool IsDeliveryComplete { get; }
 
+    /// <summary>True when execution and all requested firmware deliveries succeeded.</summary>
+    public bool DeliverySucceeded => Succeeded && IsDeliveryComplete;
+
+    /// <summary>True when execution succeeded but an additional output was not delivered.</summary>
+    public bool IsPartiallyDelivered => Succeeded && !IsDeliveryComplete;
+
     /// <summary>Operator-safe detail when the primary output committed but an additional delivery failed.</summary>
     public string? DeliveryFailureMessage { get; }
 

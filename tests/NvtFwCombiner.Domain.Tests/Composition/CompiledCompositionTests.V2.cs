@@ -15,7 +15,7 @@ public sealed partial class CompiledCompositionTests
         Assert.Equal("profile-v2", composition.V2Details.ProfileId);
         Assert.Equal("2.0.0", composition.V2Details.ProfileVersion);
         Assert.Equal("NT-SYNTHETIC", composition.V2Details.Provenance.Context.MemberId);
-        Assert.Equal("standard", composition.V2Details.Provenance.Context.ModeId);
+        Assert.Equal("standard-merge", composition.V2Details.Provenance.Context.ModeId);
         Assert.Equal("standard-merge", composition.V2Details.ExperienceId);
         Assert.Equal(CompositionKind.Merge, composition.V2Details.CompositionKind);
         Assert.Equal("{original-name}_merged.bin", composition.V2Details.OutputNamingRequirement.FileNameTemplate);
@@ -23,8 +23,7 @@ public sealed partial class CompiledCompositionTests
         Assert.Null(composition.V2Details.IcNumberInputMode);
         V2CompiledCompositionDetails details = Assert.IsType<V2CompiledCompositionDetails>(composition.V2Details);
         V2CompilationProvenance provenance = details.Provenance;
-        Assert.Equal("bundle-v2", provenance.Bundle.BundleId);
-        Assert.Equal("profile-entry", provenance.ProfileEntry.EntryId);
+        Assert.Equal(IcPhysicalContextTestFactory.Identity(), provenance.IcIdentity);
         Assert.Equal("map", provenance.ResolvedMap.ImageMap.MapId);
         Assert.Equal(CompiledProfilePromotionStage.Compilable, provenance.Promotion.Stage);
         Assert.Equal(["profile-evidence"], provenance.ProfileEvidenceRefs);
@@ -33,7 +32,7 @@ public sealed partial class CompiledCompositionTests
         Assert.True(composition.CompilationFingerprint.All(character =>
             character is (>= '0' and <= '9') or (>= 'a' and <= 'f')));
         Assert.Equal(
-            "c944019eeaa7592c0801b22951d1353400c8a51b4dc8685f10e5a4a721bb1644",
+            "285fe4d8f8e149f09444a8d0156d562bf46c6a7c7eb356856299df612f18f5fc",
             composition.CompilationFingerprint);
         Assert.Null(typeof(CompiledComposition).GetMethod("CreateV2", BindingFlags.Static | BindingFlags.Public));
     }
@@ -247,13 +246,16 @@ public sealed partial class CompiledCompositionTests
         CompiledComposition baseline = CreateV2();
         CompiledComposition[] variants =
         [
-            CreateV2(bundleId: "bundle-v3"),
-            CreateV2(bundleVersion: "2.0.0"),
-            CreateV2(bundleContentHash: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
-            CreateV2(trustAnchorBindingId: "release-binding-two"),
-            CreateV2(profileEntryId: "profile-entry-two"),
-            CreateV2(profileEntryHash: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"),
-            CreateV2(familyContentHash: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"),
+            CreateV2(identity: ChangedIdentity(receipt: new string('b', 64))),
+            CreateV2(identity: ChangedIdentity(tree: new string('b', 64))),
+            CreateV2(identity: ChangedIdentity(sourcePath: "ic/other.yaml")),
+            CreateV2(identity: ChangedIdentity(sourceH1: new string('b', 64))),
+            CreateV2(identity: ChangedIdentity(binding: "binding-two")),
+            CreateV2(identity: ChangedIdentity(rule: "rule-two")),
+            CreateV2(identity: ChangedIdentity(plan: "plan-two")),
+            CreateV2(identity: ChangedIdentity(naming: "naming-two")),
+            CreateV2(identity: ChangedIdentity(unit: new string('b', 64))),
+            CreateV2(identity: ChangedIdentity(layout: "layout-two")),
             CreateV2(
                 outputTemplate: "{source-name}_alternate.bin",
                 requiredOutputTokenIds: ["source-name"]),
@@ -465,13 +467,18 @@ public sealed partial class CompiledCompositionTests
         }
     }
 
+    private static IcCompilationIdentity ChangedIdentity(string? receipt = null, string? tree = null,
+        string sourcePath = "ic/synthetic.yaml", string? sourceH1 = null, string binding = "binding",
+        string rule = "rule", string plan = "plan", string naming = "naming", string? unit = null,
+        string layout = "layout")
+    {
+        string digest = new('a', 64);
+        return new(receipt ?? digest, new IcTreeSourceIdentity(tree ?? digest, 1, 1), sourcePath, sourceH1 ?? digest,
+            binding, rule, plan, naming, unit ?? digest, layout, "NT-SYNTHETIC");
+    }
+
     private static CompiledComposition CreateV2(
-        string bundleId = "bundle-v2",
-        string bundleVersion = "1.0.0",
-        string bundleContentHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        string trustAnchorBindingId = "release-binding",
-        string profileEntryId = "profile-entry",
-        string profileEntryHash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        IcCompilationIdentity? identity = null,
         string familyContentHash = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
         CompiledProfilePromotion? promotion = null,
         string outputTemplate = "{original-name}_merged.bin",
@@ -487,7 +494,7 @@ public sealed partial class CompiledCompositionTests
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? resolvedMap = null,
         CompositionPlan? plan = null,
         bool runtimeExecutable = false,
-        string modeId = "standard",
+        string modeId = "standard-merge",
         string experienceId = "standard-merge",
         CompositionKind compositionKind = CompositionKind.Merge,
         IcNumberInputMode? icNumberInputMode = null,
@@ -496,16 +503,11 @@ public sealed partial class CompiledCompositionTests
         IEnumerable<CompiledAdditionalDelivery>? additionalDeliveries = null)
     {
         resolvedMap ??= CreateResolvedMap(familyContentHash, modeId: modeId);
-        var bundle = new ProfileBundleIdentity(
-            bundleId,
-            bundleVersion,
-            bundleContentHash,
-            trustAnchorBindingId);
-        var entry = new ProfileBundleEntryIdentity(profileEntryId, profileEntryHash);
+        IcPhysicalMapCompilationContext context = IcPhysicalContextTestFactory.FromResolvedMap(
+            resolvedMap, identity: identity ?? IcPhysicalContextTestFactory.Identity(resolvedMap.MemberId));
         var provenance = new V2CompilationProvenance(
-            bundle,
-            entry,
-            new ResolvedMapV2CompilationContext(resolvedMap),
+            context.IcIdentity!,
+            context,
             promotion ?? new CompiledProfilePromotion(CompiledProfilePromotionStage.Compilable, []),
             profileEvidenceRefs ?? ["profile-evidence"],
             validationRequirements ?? [],
@@ -573,7 +575,7 @@ public sealed partial class CompiledCompositionTests
     private static FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap CreateResolvedMap(
         string familyContentHash,
         long capacity = 4,
-        string modeId = "standard",
+        string modeId = "standard-merge",
         string memberId = "NT-SYNTHETIC")
     {
         FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect(
@@ -621,7 +623,7 @@ public sealed partial class CompiledCompositionTests
             "flash",
             new FirmwareMapApplicability(
                 ["NT-SYNTHETIC"],
-                ["standard"],
+                ["standard-merge"],
                 TopologyRequirement.NoTopologyConstraint(),
                 4),
             FirmwareImageMapCoveragePolicy.CompleteWithExplicitGaps,
@@ -662,7 +664,7 @@ public sealed partial class CompiledCompositionTests
             []);
         FirmwareMapResolutionResult result = definition.ResolveMap(new FirmwareMapResolutionInputs(
             "NT-SYNTHETIC",
-            "standard",
+            "standard-merge",
             4,
             requestedTopology: null,
             []));

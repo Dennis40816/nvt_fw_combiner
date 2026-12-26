@@ -168,7 +168,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // 2026-12-22: NT51951 AB/Standard LDC declarations rebind the merged IC tree/receipt custody.
         // 2026-12-24: the NT51929 family is built from the target files; only the tree identity changes.
         Assert.Equal(
-            "45ea33e5d399394004b723ec94f2bca948c38484a88aa35b3003c1bf2498d4eb",
+            "3a4b7fd902b475b3661b5683175aa3d7c9afd22e8c071b00d780917d8b9aa138",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

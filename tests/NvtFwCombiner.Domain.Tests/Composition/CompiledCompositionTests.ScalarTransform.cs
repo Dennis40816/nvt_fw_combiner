@@ -11,7 +11,7 @@ public sealed partial class CompiledCompositionTests
         CompiledComposition composition = CreateExternalProcessorComposition();
 
         Assert.Equal(
-            "ab62d604a3e8e44d27a80f751055dcd384ab5f007f53e09c28a6a4a407457c88",
+            "7c740ead24fe826faa9ff097ec7e25daf198983768feeaf103e44239738f5554",
             composition.CompilationFingerprint);
     }
 

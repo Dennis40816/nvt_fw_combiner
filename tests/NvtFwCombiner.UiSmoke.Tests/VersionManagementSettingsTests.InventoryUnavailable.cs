@@ -28,6 +28,8 @@ public sealed partial class VersionManagementSettingsTests
         Assert.False(viewModel.Settings.HasManagedCurrentVersion);
         Assert.Equal("Inventory unavailable", viewModel.Settings.CurrentStatusLabel);
         Assert.Equal("Inventory unavailable", viewModel.Settings.InventorySummary);
+        Assert.Equal("The version list is unavailable.\nInstalled versions: not shown\nReopen Settings → Version.", viewModel.Settings.InventorySummaryTip);
+        Assert.Equal(viewModel.Settings.InventorySummaryTip, viewModel.Settings.CurrentStatusTip);
         Assert.Empty(viewModel.Settings.VersionRows);
     }
 

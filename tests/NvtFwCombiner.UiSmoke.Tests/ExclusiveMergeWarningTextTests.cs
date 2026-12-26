@@ -25,7 +25,8 @@ public sealed class ExclusiveMergeWarningTextTests
         CompositionExecutionResult execution = CompositionEngine.Execute(plan,
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["a"] = [0], ["b"] = [0] }));
         CompositionIssue issue = Assert.Single(execution.Issues);
-        CompositionRunReport report = ReportInputFeedbackTests.Report([issue]);
+        CompositionRunReport report = ReportInputFeedbackTests.Report([issue], inputs:
+            [new("a", "left", 1, "aa", "one.bin"), new("b", "right", 1, "bb", "two.bin")]);
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
 
         ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(report, false, "live", null, null,
@@ -37,7 +38,9 @@ public sealed class ExclusiveMergeWarningTextTests
         Assert.True(live.HasWarningsWithoutBlockingIssues);
         Assert.Equal(0, live.BlockingIssueCount);
         Assert.Equal(CompositionIssueSeverity.Warning, row.Severity);
-        Assert.Contains(chinese ? "相同值" : "same value", row.Detail, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "相同值" : "same value", row.IssueSummary, StringComparison.Ordinal);
+        Assert.Equal("one.bin, two.bin · [0x4, 0x5)" + Environment.NewLine +
+            ShellTextResources.For(language).Get("ExclusiveMergeDetail"), row.Detail);
         Assert.EndsWith(issue.Message, row.CodeBlock, StringComparison.Ordinal);
         Assert.Contains("output", row.CodeBlock, StringComparison.Ordinal);
         Assert.Contains("[0x4, 0x5)", row.CodeBlock, StringComparison.Ordinal);

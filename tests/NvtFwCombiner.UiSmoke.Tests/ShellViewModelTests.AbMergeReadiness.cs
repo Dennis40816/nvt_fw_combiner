@@ -45,6 +45,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.DoesNotContain(issueCode, slot.InputInspectionStatus, StringComparison.Ordinal);
         Assert.Equal(AbMergeIssueText.Sentence(issueCode, ShellLanguage.English), slot.InputInspectionStatus);
         Assert.Contains(model.Merge.Issues.Projection.Model!.Issues, item => item.DetailLines[0] == issueCode);
+        Assert.Equal("invalid-b.bin", slot.IssueCard!.VisibleText.Split(Environment.NewLine)[1]);
         await model.WorkflowSession.SetSlotFileAsync("tp-b-input", workspace.Write("fixed-b.bin", good), TestContext.Current.CancellationToken);
         Assert.False(slot.BlocksBuild);
         Assert.True(model.Merge.CanBuildMerge);

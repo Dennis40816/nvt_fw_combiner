@@ -111,11 +111,10 @@ cardinality: exactly-one | zero-or-one | one-or-more
 acceptedExtensions[]
 lengthRule: source-view-coverage | exact-resolved-map-capacity |
              exact-bytes | bounded
-normalization: none | pad-shorter | truncate-ctrlram
+normalization: none | truncate-ctrlram
 ```
 
 A selected file is a run binding; filenames do not define IC or range truth.
-The workflow-named TP/Normal-DP rules above are compatibility vocabulary.
 Canonical section admission is one source-view-coverage requirement: the input
 must cover the greatest selected source/metadata/validation/processor read end,
 while optional expected outer lengths produce diagnostics. Initial Code, DP,

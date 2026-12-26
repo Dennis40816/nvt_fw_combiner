@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.VersionManagement;
 using UpdateSourceRegistryReplicaObservation = Nvt.Core.Launcher.Integration.UpdateSourceRegistryReplicaObservation;
 using UpdateSourceRegistryIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryIssue;
 using VersionEnvironmentSelfTestAttempt = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestAttempt;
@@ -30,16 +31,18 @@ public static partial class CliApplication
         IVersionManagementExperience versionManagement = createVersionManagement(locators);
         using var lifetime = versionManagement as IDisposable;
         return await RunVersionEnvironmentSelfTestAsync(
-            versionManagement.RunEnvironmentSelfTestAsync, output, cancellationToken).ConfigureAwait(false);
+            versionManagement.RunEnvironmentSelfTestAsync, output, error, cancellationToken).ConfigureAwait(false);
     }
 
     internal static async Task<int> RunVersionEnvironmentSelfTestAsync(
         Func<CancellationToken, ValueTask<VersionEnvironmentSelfTestResult>> runSelfTest,
         TextWriter output,
+        TextWriter error,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(runSelfTest);
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
 
         VersionEnvironmentSelfTestResult result = await runSelfTest(cancellationToken)
             .ConfigureAwait(false);
@@ -72,6 +75,24 @@ public static partial class CliApplication
                 .ConfigureAwait(false);
         }
 
+        if (result.Attempts.Count != 0)
+        {
+            EnvironmentSelfTestSummary summary = new(result);
+            if (summary.NeedsAttention)
+            {
+                string status = result.IsSuccess ? "Self-test needs attention" : "Self-test failed";
+                string sources = string.Join(", ", result.Attempts.Select(static attempt => attempt.Status));
+                await error.WriteLineAsync(
+                    $"{status}.{error.NewLine}" +
+                    $"Verified automatic sources: {summary.VerifiedSources}; {sources}.{error.NewLine}" +
+                    "Check the update source.").ConfigureAwait(false);
+            }
+            else
+            {
+                await output.WriteLineAsync($"Self-test passed: {summary.VerifiedSources} automatic sources verified.")
+                    .ConfigureAwait(false);
+            }
+        }
         return result.IsSuccess ? Success : CompositionFailed;
     }
 }

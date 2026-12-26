@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Application.VendorOptions;
 /// <summary>Run-local vendor authoring from declared facts; no persistence, profile loading or firmware execution.</summary>
 internal sealed class VendorOptionsSession : IVendorOptionsSession
 {
-    private readonly Func<string, VendorFooterIntent, string>? _resolveOutputFileName;
+    private readonly Func<VendorFooterIntent, VendorFooterDefinition>? _resolveFooter;
     private readonly long? _payloadLength;
     private long? _reportedLength;
     private ImmutableDictionary<string, ImmutableArray<VendorCapability>> _capabilities =
@@ -22,10 +22,10 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
     /// <summary>Starts a new context at None with disabled capabilities and declared checksum32 defaults.</summary>
     internal VendorOptionsSession(string icId, string modeId, IReadOnlyList<VendorChoice> vendors,
         IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities,
-        Func<string, VendorFooterIntent, string>? resolveOutputFileName = null,
+        Func<VendorFooterIntent, VendorFooterDefinition>? resolveFooter = null,
         long? payloadLength = null)
     {
-        _resolveOutputFileName = resolveOutputFileName;
+        _resolveFooter = resolveFooter;
         _payloadLength = payloadLength;
         SetContext(icId, modeId, vendors, capabilities);
     }
@@ -33,11 +33,15 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
     /// <inheritdoc />
     public string ResolveOutputFileName(string fileName)
     {
-        return !string.IsNullOrWhiteSpace(fileName) && EffectiveFooter is { } footer && _resolveOutputFileName is not null
-            ? _resolveOutputFileName(fileName, footer) : fileName;
+        return !string.IsNullOrWhiteSpace(fileName) && ResolvedFooter is { } footer
+            ? Composition.VendorFooterOutputNaming.Apply(fileName, footer) : fileName;
     }
 
     private VendorFooterIntent? EffectiveFooter => ((IVendorOptionsSession)this).EffectiveFooter;
+
+    /// <inheritdoc />
+    public VendorFooterDefinition? ResolvedFooter => EffectiveFooter is { } intent
+        ? _resolveFooter?.Invoke(intent) : null;
 
     /// <inheritdoc />
     public IReadOnlyList<VendorChoice> Vendors => _context?.Vendors ?? [];
@@ -86,7 +90,7 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
 
     /// <inheritdoc />
     public long? OutputLength => _payloadLength is { } payload
-        ? payload + (EffectiveFooter is null ? 0 : VendorFooterReader.Length) : _reportedLength;
+        ? ((IVendorOptionsSession)this).GetOutputLength(payload) : _reportedLength;
 
     /// <inheritdoc />
     public UiPortMessage? Problem { get; private set; }

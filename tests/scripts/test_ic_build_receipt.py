@@ -49,26 +49,49 @@ class BuildReceiptTests(unittest.TestCase):
             if path.is_file():
                 path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
         lf = self.generate()
+        from scripts import ic_targets
+
+        # every authored file, plus each file the build takes from a target
+        expected = {path.relative_to(self.root).as_posix() for path in self.root.rglob("*") if path.is_file()}
+        expected |= set(ic_targets.built_documents(self.root, self.targets))
         for path in self.root.rglob("*"):
             if path.is_file():
                 path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
         self.assertEqual(lf, self.generate())
-        self.assertEqual(88, len(lf["Files"]))
+        self.assertEqual(sorted(expected), sorted(entry["Path"] for entry in lf["Files"]))
         self.assertEqual(1, lf["SchemaVersion"])
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 
     def test_the_built_tree_keeps_its_digest(self):
-        # The one pin of the shipped IC data: it moves only with an intended data or expansion change.
+        # The one pin of the shipped IC data: it moves only with an intended data, expansion or spelling change.
         from scripts import ic_targets
 
         embedded = Path(self.workspace.name) / "embedded"
         receipt = build_receipt.generate(self.root, self.output, embedded)
         built = {entry["Path"]: entry["RawSha256"] for entry in receipt["Files"]}
         with_targets = sorted(ic_targets.built_documents(self.root, self.targets))
-        self.assertEqual("21257026f0f4f3c5b5af31fe3f9a8c8b4f0871e3d8c2fe86e3a5bb7e633afff1",
+        self.assertEqual("e777546f7c2c580d75180bbb964755743fc850ab1be6b43ae9dc51d6482bb296",
                          receipt["TreeDigest"],
                          "documents built from profiles/ic-targets are now:\n"
                          + "\n".join(f"  {built[path]}  {path}" for path in with_targets))
+        # A unit hash enters the capability fingerprint of every route of its IC, and the digest above does
+        # too. When one of them moves, the published fingerprints have to be issued again. Replacing only the
+        # value here leaves a catalog that no longer loads.
+        units = {
+            "NT51917": "db8e7cf9f7291b6f46489f085e92c304ce3859639ea8cff365239e6a6e1ad38b",
+            "NT51919": "94e75336dee9c0820441528173395fa5bbc4e150e34c7019fafb673fbba36cce",
+            "NT51923": "21684320d5f6018fdea3136622dc393bf92eb91b51610537a5bb45e7dc5f0b0c",
+            "NT51925": "938623a4d095b5547d1c9b30711ac2d0b3b6d0663ed43c844c53195b21b2cebc",
+            "NT51926": "7dc4100470ebadb14dc18176e634e71eaa6047511c64c82ca779b755958db117",
+            "NT51927": "98dca75621c6ad337a48cc99393316ad00594b8cbf5d6933090905694fdab599",
+            "NT51928": "48a94e2ecb45a91c06b52d99c5528a70facd49e2897ba1ec6e9f31eff3093c91",
+            "NT51928BT": "1c19b0c1b8b79fca5b9b85a53099f3e242f42dae202638884063587b8c47d931",
+            "NT51929": "94e75336dee9c0820441528173395fa5bbc4e150e34c7019fafb673fbba36cce",
+            "NT51932": "94e75336dee9c0820441528173395fa5bbc4e150e34c7019fafb673fbba36cce",
+            "NT51950": "a1d7ae71242571a8fcc7a99e5454558dd42df8d1856bca0d2bf430e678f0321c",
+            "NT51951": "a2f16a0250185ca7a0c3e77d1c5cd54c0c51cb07d698a2cfc8a5195bd0f20d04",
+        }
+        self.assertEqual(units, receipt["UnitHashes"], "a unit hash moved: issue the capability fingerprints again")
         # Schemas are copied, not locked, so the tree digest does not cover them. They have their own pin,
         # over the files found in the folder, so an added or removed schema moves it too.
         schemas = sorted(path.relative_to(self.root).as_posix()
@@ -85,7 +108,7 @@ class BuildReceiptTests(unittest.TestCase):
                                  (embedded / schema).read_bytes())
 
     def test_unknown_source_loader_version_stops_before_embedding(self):
-        path = self.root / "ic/nt51917.yaml"
+        path = self.root / "rules/standard-merge.yaml"
         path.write_bytes(path.read_bytes().replace(b"loader-version: 2", b"loader-version: 3"))
         with self.assertRaisesRegex(build_receipt.ic_files.FormatError,
                                     "unsupported IC source loader version"):
@@ -102,7 +125,7 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(original, self.output.read_bytes())
 
     def test_one_crlf_file_preserves_normalized_hash_and_receipt_bytes(self):
-        path = self.root / "ic/nt51917.yaml"
+        path = self.root / "rules/standard-merge.yaml"
         lf = path.read_bytes().replace(b"\r\n", b"\n")
         path.write_bytes(lf)
         original = self.generate()
@@ -119,16 +142,24 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(crlf, path.read_bytes())
 
     def test_duplicate_ic_identity_across_two_files_fails_admission(self):
-        shutil.copyfile(self.root / "ic/nt51917.yaml", self.root / "ic/duplicate.yaml")
+        # an authored copy of an IC that a target already states
+        from scripts import ic_targets
+
+        copy = self.root / "ic/duplicate.yaml"
+        copy.parent.mkdir(exist_ok=True)
+        document = build_receipt.ic_files.YamlDocument("ic/duplicate.yaml", b"[]\n")
+        document.root = build_receipt.ic_files.node_from(
+            ic_targets.built_documents(self.root, self.targets)["ic/nt51917.yaml"])
+        copy.write_bytes(document.render())
 
         with self.assertRaisesRegex(build_receipt.ic_files.FormatError, "duplicate id .* in ic"):
             self.generate()
         self.assertFalse(self.output.exists())
 
     def test_file_symlink_in_tree_fails_admission(self):
-        link = self.root / "ic/link.yaml"
+        link = self.root / "rules/link.yaml"
         try:
-            link.symlink_to(self.root / "ic/nt51917.yaml")
+            link.symlink_to(self.root / "rules/standard-merge.yaml")
         except (OSError, NotImplementedError) as error:
             self.skipTest(f"Operating system refused file symlink creation: {error}")
 
@@ -139,7 +170,7 @@ class BuildReceiptTests(unittest.TestCase):
     def test_directory_symlink_in_tree_fails_admission(self):
         link = self.root / "linked"
         try:
-            link.symlink_to(self.root / "ic", target_is_directory=True)
+            link.symlink_to(self.root / "rules", target_is_directory=True)
         except (OSError, NotImplementedError) as error:
             self.skipTest(f"Operating system refused directory symlink creation: {error}")
 

@@ -190,19 +190,34 @@ public sealed partial class SupportMatrixChecksReportTests(ITestOutputHelper out
         }
     }
 
-    /// <summary>The committed file a rule or step comes from. A build writes some rule files from a target file.</summary>
+    /// <summary>The committed file a rule or step comes from. A build writes some rule files from target files.</summary>
     private static string SourceFile(string? path)
     {
         ArgumentNullException.ThrowIfNull(path);
+        string root = RepositoryPaths.FindRepositoryRoot();
         string authored = "profiles/ic-files/" + path;
-        if (File.Exists(Path.Combine(RepositoryPaths.FindRepositoryRoot(), authored)))
+        if (File.Exists(Path.Combine(root, authored)))
         {
             return authored;
         }
 
-        // rules/<workflow>.<family>.yaml is built from that family's target file
-        string family = Path.GetFileNameWithoutExtension(path).Split('.')[^1];
-        return $"profiles/ic-targets/{family}.target.yaml";
+        // A built rules/<workflow>.<family>.yaml: a target names the whole file, or lists the family IC.
+        // A file that two targets name is reported under the first of them.
+        string stem = Path.GetFileNameWithoutExtension(path);
+        string[] targets = [.. Directory.GetFiles(Path.Combine(root, "profiles", "ic-targets"), "*.target.yaml")
+            .Select(static file => Path.GetFileName(file)[..^".target.yaml".Length]).Order(StringComparer.Ordinal)];
+        string target = targets.FirstOrDefault(name => TargetLine(root, name + ".compat.yaml", "rule-files:")
+                .Contains(stem, StringComparison.Ordinal)) ??
+            targets.Single(name => TargetLine(root, name + ".target.yaml", "ics:")
+                .Split(['[', ',', ']', ' '], StringSplitOptions.RemoveEmptyEntries)
+                .Contains(stem.Split('.')[^1].ToUpperInvariant(), StringComparer.Ordinal));
+        return $"profiles/ic-targets/{target}.target.yaml";
+    }
+
+    private static string TargetLine(string root, string file, string key)
+    {
+        return File.ReadLines(Path.Combine(root, "profiles", "ic-targets", file))
+            .FirstOrDefault(line => line.StartsWith(key, StringComparison.Ordinal)) ?? "";
     }
 
     private static string SelectionKey(string[] fields)

@@ -1,67 +1,23 @@
-using NvtFwCombiner.Domain.Composition;
+using Avalonia.Headless.XUnit;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Masked and full DiffDLM routes expose localized equivalent disclosure semantics.</summary>
-    [Fact]
-    public void DiffDlmCoverageFormatsPreservationAndFullArtifactStates()
+    /// <summary>Cascade Replace presents the DiffDLM input once with its own color and result.</summary>
+    [AvaloniaFact]
+    public async Task CascadeReplacePublishesOneDiffDlmInput()
     {
-        var detail = new Application.MemoryLayout.MemoryLayoutPreservationDetail(
-            "diff-nf-0",
-            blockIndex: 0,
-            Application.MemoryLayout.MemoryEndpointIdentity.NotApplicable,
-            "postbuild-diffdlm",
-            new ByteRange(0xB90, 0x870),
-            new ByteRange(0x2DC90, 0x870));
-        var masked = new MemoryCoverageSegmentViewModel(
-            "0x2D100-0x2E4FF",
-            "DiffDLM",
-            "Canonical DiffDLM",
-            MemoryCoverageFillRole.DiffDlm,
-            preservationDetails: [detail],
-            text: ShellTextResources.For(ShellLanguage.English));
-        var localized = new MemoryCoverageSegmentViewModel(
-            "0x2D100-0x2E4FF",
-            "DiffDLM",
-            "Canonical DiffDLM",
-            MemoryCoverageFillRole.DiffDlm,
-            preservationDetails: [detail],
-            text: ShellTextResources.For(ShellLanguage.ChineseTraditional));
-        var full = new MemoryCoverageSegmentViewModel(
-            "0x27800-0x29FFF",
-            "DiffDLM",
-            "Canonical DiffDLM",
-            MemoryCoverageFillRole.DiffDlm);
-        var firstDetailedRange = new MemoryCoverageSegmentViewModel(
-            "0x2D100-0x2E4FF",
-            "DiffDLM",
-            "First preserved range",
-            MemoryCoverageFillRole.DiffDlm,
-            sourceSlotId: "replace-ctrlram-diff",
-            preservationDetails: [detail],
-            rangeStart: 0x2D100,
-            rangeEndExclusive: 0x2E500);
-        var secondDetailedRange = new MemoryCoverageSegmentViewModel(
-            "0x2E500-0x2E5FF",
-            "DiffDLM",
-            "Second preserved range",
-            MemoryCoverageFillRole.DiffDlm,
-            sourceSlotId: "replace-ctrlram-diff",
-            preservationDetails: [detail],
-            rangeStart: 0x2E500,
-            rangeEndExclusive: 0x2E600);
-        var panel = new OutputLayoutPanelModel([firstDetailedRange, secondDetailedRange]);
+        MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
+        await CtrlRamCascadeMemoryLayoutTests.LoadCascadeAsync(shell, "NT51951");
 
-        Assert.Equal("Kept 1 active Diff NF segments", masked.PreservationSummary);
-        Assert.Contains("Block 0", masked.AccessibleDetail, StringComparison.Ordinal);
-        Assert.True(masked.HasPreservationDetails);
-        Assert.Contains("保留 1 個有效 Diff NF 區段", localized.PreservationSummary, StringComparison.Ordinal);
-        Assert.Equal("Entire DiffDLM", full.PreservationSummary);
-        Assert.False(full.HasPreservationDetails);
-        Assert.Equal([firstDetailedRange, secondDetailedRange], panel.Segments);
-        Assert.All(panel.Segments, static range => Assert.True(range.HasPreservationDetails));
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
+        OutputLayoutNodeViewModel diff = Assert.Single(panel.Nodes, node => node.Node.SourceSlotId == "replace-ctrlram-diff");
+        Assert.Equal("DiffDLM", diff.DisplayName);
+        Assert.Equal("NfcMemoryDiffDlmFillBrush", diff.FillBrushKey);
+        Assert.Contains(new MemoryRegionFact("From", "DiffDLM"), diff.Facts);
+        Assert.Contains(new MemoryRegionFact("Result", "Replaced"), diff.Facts);
+        Assert.StartsWith("DiffDLM, ", diff.AccessibleName, StringComparison.Ordinal);
     }
 }

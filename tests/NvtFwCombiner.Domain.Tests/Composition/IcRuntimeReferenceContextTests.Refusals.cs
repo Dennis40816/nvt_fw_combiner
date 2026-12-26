@@ -111,9 +111,9 @@ public sealed partial class IcRuntimeReferenceContextTests
             map, metadata.StructureDefinition, inputs));
     }
 
-    /// <summary>V2 region names do not become a second source of declared IC bank instances.</summary>
+    /// <summary>Region names do not become a second source of declared IC bank instances.</summary>
     [Fact]
-    public void V2PhysicalContextDoesNotInferIcBanksFromRegionNames()
+    public void IcPhysicalContextDoesNotInferBanksFromRegionNames()
     {
         FirmwareMapGeometry geometry = new("flash", 8,
         [
@@ -124,16 +124,9 @@ public sealed partial class IcRuntimeReferenceContextTests
             new FirmwareRegion("b-bank", "root", FirmwareRegionOwner.System, FirmwareRegionKind.Image,
                 new ByteRange(4, 4), FirmwareWriteConstraint.ExplicitRange),
         ]);
-        FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect("map", "flash",
-            new FirmwareMapApplicability(["member"], [ExperienceIds.AbMerge], TopologyRequirement.NoTopologyConstraint(), 8),
-            FirmwareImageMapCoveragePolicy.CompleteWithExplicitGaps,
-            [new FirmwareRegionSet("regions", "flash", geometry.Regions, ["synthetic-evidence"])], [], ["synthetic-evidence"]);
-        FirmwareFamilyResolutionDefinition family = new("synthetic", "1.0.0", new string('a', 64), [map], []);
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = family.ResolveMap(
-            new FirmwareMapResolutionInputs("member", ExperienceIds.AbMerge, 8, null, [])).ResolvedMap ??
-            throw new InvalidOperationException("The synthetic map must resolve.");
-        ResolvedMapV2CompilationContext context = new(resolved);
+        IcPhysicalMapCompilationContext context = new(Identity(), ExperienceIds.AbMerge, "map", geometry, []);
 
+        Assert.Empty(context.Banks);
         Assert.Empty(context.BankInstances);
     }
 

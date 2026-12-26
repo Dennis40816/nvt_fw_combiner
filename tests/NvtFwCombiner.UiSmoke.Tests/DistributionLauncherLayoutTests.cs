@@ -251,10 +251,11 @@ public sealed partial class DistributionLauncherLayoutTests
     }
 
     /// <summary>Launcher admission failures show the observed cause without leaking raw internals.</summary>
-    [Fact]
+    [AvaloniaFact]
     public void SetupFailureTextShowsInheritedContextExitReason()
     {
-        var result = new ManagedFirstInstallationResult(
+        using LauncherWindow window = new();
+        ManagedFirstInstallationResult result = new(
             ManagedFirstInstallationOutcome.InstalledButLaunchFailed,
             @"C:\private\managed-root",
             ManagedAppVersion.Parse("1.0.7"),
@@ -263,23 +264,25 @@ public sealed partial class DistributionLauncherLayoutTests
                 ManagedFirstInstallationLaunchIssue.InvalidInheritedContext,
                 22));
 
-        string text = LauncherWindow.Describe(result);
+        window.PresentInstallationResult(result);
+        TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
+        string? text = outcome.Text;
 
         Assert.Equal(
-            "Launcher admission failed: Bootstrap inherited an incomplete process context. " +
-            "Bootstrap exit code: 22. Close Setup. If the Launcher offers recovery when reopened, run it; " +
-            "otherwise contact support and report this stage and exit code.",
+            "NVT FW Combiner could not start.\nReason: Startup information was incomplete\nReopen the Launcher for recovery, or contact support if none is offered.",
             text);
+        Assert.Equal("LauncherAdmission · InvalidInheritedContext\nExit code: 22", ToolTip.GetTip(outcome));
         Assert.DoesNotContain("InvalidInheritedContext", text, StringComparison.Ordinal);
         Assert.DoesNotContain(result.ManagedRoot, text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(" at ", text, StringComparison.Ordinal);
     }
 
     /// <summary>Timeouts remain factual when no child exit code was observed.</summary>
-    [Fact]
+    [AvaloniaFact]
     public void SetupFailureTextDoesNotInventAnExitCodeForTimeout()
     {
-        var result = new ManagedFirstInstallationResult(
+        using LauncherWindow window = new();
+        ManagedFirstInstallationResult result = new(
             ManagedFirstInstallationOutcome.InstalledButLaunchFailed,
             @"C:\private\managed-root",
             ManagedAppVersion.Parse("1.0.7"),
@@ -287,31 +290,34 @@ public sealed partial class DistributionLauncherLayoutTests
                 ManagedFirstInstallationLaunchStage.BootstrapStart,
                 ManagedFirstInstallationLaunchIssue.TimedOut));
 
-        string text = LauncherWindow.Describe(result);
+        window.PresentInstallationResult(result);
+        TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
 
-        Assert.StartsWith("Bootstrap start failed: the bounded operation timed out.", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("exit code:", text, StringComparison.OrdinalIgnoreCase);
-        Assert.EndsWith(
-            "otherwise contact support and report this stage.",
-            text,
-            StringComparison.Ordinal);
+        Assert.Equal(
+            "NVT FW Combiner could not start.\nReason: Startup took too long\nReopen the Launcher for recovery, or contact support if none is offered.",
+            outcome.Text);
+        Assert.DoesNotContain("exit code:", outcome.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("BootstrapStart · TimedOut", ToolTip.GetTip(outcome));
     }
 
     /// <summary>A planning result cannot be presented as a completed installation.</summary>
-    [Fact]
+    [AvaloniaFact]
     public void SetupFailureTextRejectsMalformedFinalResult()
     {
+        using LauncherWindow window = new();
         ManagedFirstInstallationResult result = new(
             ManagedFirstInstallationOutcome.ReadyToInstall,
             @"C:\private\managed-root",
             ManagedAppVersion.Parse("1.0.7"));
 
-        string text = LauncherWindow.Describe(result);
+        window.PresentInstallationResult(result);
+        TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
+        string? text = outcome.Text;
 
         Assert.Equal(
-            "Setup returned an invalid post-install result. Close Setup. " +
-            "If the Launcher offers recovery when reopened, run it; otherwise contact support and report this stage.",
+            "Setup could not confirm the installation.\nFolder: managed-root\nReopen the Launcher for recovery, or contact support if none is offered.",
             text);
+        Assert.Equal(result.ManagedRoot, ToolTip.GetTip(outcome));
         Assert.DoesNotContain(result.ManagedRoot, text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("ManagedFirstInstallation", text, StringComparison.Ordinal);
     }
@@ -330,7 +336,7 @@ public sealed partial class DistributionLauncherLayoutTests
         planField.SetValue(
             window,
             RuntimeHelpers.GetUninitializedObject(typeof(ManagedFirstInstallationPlan)));
-        var result = new ManagedFirstInstallationResult(
+        ManagedFirstInstallationResult result = new(
             ManagedFirstInstallationOutcome.InstalledButLaunchFailed,
             @"C:\private\managed-root",
             ManagedAppVersion.Parse("1.0.7"),
@@ -349,8 +355,9 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.False(install.IsEnabled);
         Assert.False(edit.IsEnabled);
         Assert.Equal("Recovery required", install.Content);
-        Assert.Equal("●  Recovery required", status.Text);
-        Assert.Contains("Bootstrap inherited an incomplete process context", outcome.Text, StringComparison.Ordinal);
+        Assert.Equal("●  Recovery required.\nFolder: managed-root\nReview the message below before closing Setup.", status.Text);
+        Assert.Equal(result.ManagedRoot, ToolTip.GetTip(status));
+        Assert.Contains("\nReason: Startup information was incomplete\n", outcome.Text, StringComparison.Ordinal);
     }
 
     /// <summary>A recovery-owned result without a launch receipt is still terminal in Setup.</summary>
@@ -376,7 +383,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.Null(planField.GetValue(window));
         Assert.False(Assert.IsType<Button>(window.FindControl<Button>("PrimaryButton")).IsEnabled);
         Assert.False(Assert.IsType<Button>(window.FindControl<Button>("EditLocationButton")).IsEnabled);
-        Assert.Equal("Setup could not finish. Close NVT FW Combiner and Setup, then reopen the Launcher for recovery.",
+        Assert.Equal("Setup could not finish.\nFolder: managed-root\nClose NVT FW Combiner and Setup, then reopen the Launcher.",
             window.FindControl<TextBlock>("OutcomeText")!.Text);
     }
 
@@ -393,6 +400,8 @@ public sealed partial class DistributionLauncherLayoutTests
             @"C:\private\managed-root",
             ManagedAppVersion.Parse("1.0.7")));
 
+        Assert.Equal("Installation status unavailable.\nFolder: managed-root\nClose Setup and reopen the Launcher.",
+            window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.True(Assert.IsType<Button>(window.FindControl<Button>("PrimaryButton")).IsEnabled);
         Assert.True(Assert.IsType<Button>(window.FindControl<Button>("EditLocationButton")).IsEnabled);
     }

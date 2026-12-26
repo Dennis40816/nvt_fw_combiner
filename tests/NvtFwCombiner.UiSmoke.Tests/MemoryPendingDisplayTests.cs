@@ -11,6 +11,26 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Original blocked facts remain renderable across the slot and pending memory surfaces.</summary>
 public sealed class MemoryPendingDisplayTests
 {
+    /// <summary>Blocked layouts name the selected file and keep producer details off screen.</summary>
+    [Theory]
+    [InlineData(MemoryInputAvailabilityIssue.InspectionFailed, false, "FirmwareInspectionFailedTitle", "MemoryReselectInput")]
+    [InlineData(MemoryInputAvailabilityIssue.None, true, "MemoryInputNeedsAttention", "MergeIssueInputErrorAction")]
+    [InlineData(MemoryInputAvailabilityIssue.None, false, "MemoryReviewInput", "MemoryReselectInput")]
+    public void BlockedLayoutNamesTheSelectedFile(MemoryInputAvailabilityIssue availability, bool refused,
+        string titleKey, string actionKey)
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+        FirmwareSlotViewModel slot = new("dp", "DP BIN", "DP input", FirmwareSlotKind.Dp) { FilePath = "input/panel.bin" };
+        MemoryLayoutPendingDisplay pending = new("dp", MemoryArtifactKind.Dp, MemoryPendingPrerequisite.DpBin,
+            MemoryLayoutReadiness.Blocked, MemoryLayoutNextAction.ReviewInputIssue, MemoryDiagnosticSeverity.Error,
+            AvailabilityIssue: availability, AuthoringIssues: refused ? [new CompositionIssue("code", "Raw detail")] : []);
+
+        (string label, string detail) = text.GetBlockingInputText(pending, slot);
+
+        Assert.Equal(text.Format(titleKey, "DP BIN"), label);
+        Assert.Equal(text.FileFact("panel.bin") + Environment.NewLine + text.Get(actionKey), detail);
+    }
+
     /// <summary>Non-terminal prerequisite errors use readiness text, not terminal BIN-health formatting.</summary>
     [Theory]
     [InlineData(false)]
@@ -28,9 +48,9 @@ public sealed class MemoryPendingDisplayTests
         FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, text);
         Assert.Same(status, slot.InputIssueStatus);
         Assert.True(Assert.IsType<IssueCardViewModel>(slot.IssueCard).IsError);
-        (_, _, IReadOnlyList<MemoryCoverageSegmentViewModel> coverage) = UiCompositionRunner.GetPendingMemoryDisplay(
+        OutputLayoutDisplayContext context = UiCompositionRunner.GetPendingMemoryDisplay(
             text, [slot], MemoryPendingPrerequisite.DpBin);
-        Assert.Equal(text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness), Assert.Single(coverage).Detail);
+        Assert.Equal(text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness), context.Notice!.Reason);
         slot.FilePath = "different.bin";
         Assert.Null(slot.InputIssueStatus);
         Assert.Empty(slot.InputAuthoringIssues);

@@ -109,32 +109,31 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringInputSlotStatus result = AuthoringInputSlotInspectionService.Inspect(
             capability,
             new AuthoringRevision(6),
-            ReadySelection(),
+            ReadySelection(SourceSlotFor(workflowId)),
             SourceSpace,
             source);
 
         Assert.Equal(workflowId, result.WorkflowId);
         Assert.Equal(expectedLifecycle, result.InspectionLifecycle);
         Assert.Equal(FileStamp.FromBytes(source), result.FileStamp);
-        Assert.Equal(SourceSlot, result.SlotId);
+        Assert.Equal(SourceSlotFor(workflowId), result.SlotId);
         Assert.Equal(capability.ResolutionToken, result.ResolutionToken);
         Assert.Equal(CapabilityFingerprint, result.CapabilityFingerprint);
         Assert.Equal(capability.CompiledComposition.CompilationFingerprint, result.CompilationFingerprint);
         Assert.NotNull(result.Inspection);
     }
 
-    /// <summary>The retained TP maximum alias reaches terminal shared source-view health without throwing.</summary>
+    /// <summary>A TP source view reaches terminal shared health without throwing.</summary>
     [Theory]
     [InlineData(3, AuthoringSlotLifecycle.Error, CompositionIssueCodes.InputSourceViewIncomplete)]
     [InlineData(4, AuthoringSlotLifecycle.Error, "firmware-config.chip-count-unreadable")]
     [InlineData(8, AuthoringSlotLifecycle.Error, "firmware-config.chip-count-unreadable")]
-    [InlineData(262145, AuthoringSlotLifecycle.Error, CompositionIssueCodes.InputAddressSpaceLengthMismatch)]
-    public void TpMaximumCompatibilityPublishesTerminalCompiledInspection(
+    public void TpSourceViewPublishesTerminalCompiledInspection(
         int sourceLength,
         AuthoringSlotLifecycle expectedLifecycle,
         string expectedIssueCode)
     {
-        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge, tpMaximum: true);
+        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge, tpSourceView: true);
 
         AuthoringInputSlotStatus result = AuthoringInputSlotInspectionService.Inspect(
             capability,
@@ -221,7 +220,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringInputSlotStatus result = AuthoringInputSlotInspectionService.Inspect(
             capability,
             new AuthoringRevision(7),
-            ReadySelection(),
+            ReadySelection(SourceSlotFor(workflowId)),
             SourceSpace,
             sourceBytes: null);
 
@@ -250,7 +249,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringInputSlotStatus result = AuthoringInputSlotInspectionService.Inspect(
             capability,
             new AuthoringRevision(7),
-            ReadySelection(),
+            ReadySelection(SourceSlotFor(workflowId)),
             SourceSpace,
             source);
         source[0] = 0xff;
@@ -272,7 +271,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringInputSlotStatus result = AuthoringInputSlotInspectionService.Inspect(
             capability,
             new AuthoringRevision(7),
-            ReadySelection(),
+            ReadySelection(SourceSlotFor(ExperienceIds.CtrlRamReplace)),
             SourceSpace,
             new byte[sourceLength]);
 
@@ -285,10 +284,10 @@ public sealed partial class AuthoringInputSlotInspectionTests
         Assert.Null(result.AcceptedBytes);
     }
 
-    private static InputSelectionMemberReadiness ReadySelection()
+    private static InputSelectionMemberReadiness ReadySelection(string slotId = SourceSlot)
     {
         return new InputSelectionMemberReadiness(
-            SourceSlot,
+            slotId,
             IsSelected: true,
             ResolvedChildReadiness.Ready,
             CanSelect: true,

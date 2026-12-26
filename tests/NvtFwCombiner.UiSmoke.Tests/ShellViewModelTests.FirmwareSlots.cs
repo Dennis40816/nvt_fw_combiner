@@ -261,7 +261,7 @@ public sealed partial class FirmwareInspectionSlotTests
             static fact => fact.IsUnknown);
         Assert.Equal("未知", localizedUnknown.Value);
         Assert.Equal("未知", localizedUnknown.StateLabel);
-        Assert.Contains("無法解碼 metadata", localizedUnknown.StateDetail, StringComparison.Ordinal);
+        Assert.Equal("無法讀取此欄位。\nnt51951-no-nvt-backup.bin\n請確認這是預期的 BIN。", localizedUnknown.StateDetail);
         Assert.Contains("DP", localizedUnknown.StateAutomationText, StringComparison.Ordinal);
         Assert.Contains("未知", localizedUnknown.StateAutomationText, StringComparison.Ordinal);
     }

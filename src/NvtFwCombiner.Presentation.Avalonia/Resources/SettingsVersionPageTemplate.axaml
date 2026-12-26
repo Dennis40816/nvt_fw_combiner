@@ -83,6 +83,8 @@
             VerticalAlignment="Center"
             Classes="compactBadge reportBadge info"
             Content="{Binding Settings.CurrentStatusLabel}"
+            ToolTip.Tip="{Binding Settings.CurrentStatusTip}"
+            AutomationProperties.HelpText="{Binding Settings.CurrentStatusTip}"
             IsVisible="{Binding !Settings.HasManagedCurrentVersion}" />
       </StackPanel>
     </StackPanel>
@@ -245,7 +247,8 @@
           <ItemsControl ItemTemplate="{StaticResource SettingsVersionRowTemplate}" ItemsSource="{Binding Settings.VersionRows}" />
         </StackPanel>
       </Border>
-      <TextBlock HorizontalAlignment="Right" Classes="captionText versionCaption" Text="{Binding Settings.InventorySummary}" TextWrapping="Wrap" />
+      <TextBlock HorizontalAlignment="Right" Classes="captionText versionCaption" Text="{Binding Settings.InventorySummary}" TextWrapping="Wrap"
+                 ToolTip.Tip="{Binding Settings.InventorySummaryTip}" AutomationProperties.HelpText="{Binding Settings.InventorySummaryTip}" />
     </StackPanel>
 
     <Border Classes="statusNotice error" IsVisible="{Binding Settings.IsVersionConfirmationOpen}">

@@ -42,7 +42,7 @@ internal static partial class MergeCliCommandHandler
             return UsageError;
         }
 
-        return !TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft)
+        return !TryCreateGeneralMergeDraft(services.GeneralAuthoring, options, error, out GeneralMergeDraftState? draft)
             ? UsageError
             : await ExecuteDraftAsync(services, scriptPreparation, icId, draft, options, args[0] == "build", rulePath: null,
                 ruleSkips: [], output, error, cancellationToken).ConfigureAwait(false);

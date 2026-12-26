@@ -130,7 +130,7 @@ public sealed class CtrlRamLaunchTests
             Assert.NotNull(normal.IssueCard);
             FirmwareSlotViewModel vn = Assert.Single(shell.Replace.ReplaceSlots, s => s.SlotId == "replace-ctrlram-vn");
             Assert.Equal(VnPath, vn.FilePath);
-            Assert.NotEmpty(shell.Replace.ReplaceCoverageSegments);
+            Assert.NotEmpty(shell.Replace.OutputLayout.Current.Panel!.Layout!.AfterSegments);
             Assert.Empty(shell.Reports.ReportHistoryEntries);
             Assert.False(shell.Reports.HasLoadedReport);
             Grid shellInteractionHost = window.FindControl<Grid>("ShellInteractionHost")!;
@@ -232,8 +232,10 @@ public sealed class CtrlRamLaunchTests
             await manual.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", NfPath, TestContext.Current.CancellationToken);
             await manual.WorkflowSession.SetSlotFileAsync("replace-ctrlram-normal", NormalPath, TestContext.Current.CancellationToken);
             await manual.WorkflowSession.SetSlotFileAsync("replace-ctrlram-vn", VnPath, TestContext.Current.CancellationToken);
-            Assert.Equal(manual.Replace.ReplaceCoverageSegments.Select(s => (s.RangeLabel, s.LengthLabel, s.SourceLabel)),
-                shell.Replace.ReplaceCoverageSegments.Select(s => (s.RangeLabel, s.LengthLabel, s.SourceLabel)));
+            Assert.Equal(manual.Replace.OutputLayout.Current.Panel!.Layout!.AfterSegments.Select(segment =>
+                (UiCompositionRunner.FormatMemoryRange(segment.Range), manual.Text.GetMemorySourceLabel(segment))),
+                shell.Replace.OutputLayout.Current.Panel!.Layout!.AfterSegments.Select(segment =>
+                    (UiCompositionRunner.FormatMemoryRange(segment.Range), shell.Text.GetMemorySourceLabel(segment))));
         }
         finally { await CloseAndFlushAsync(window); }
     }

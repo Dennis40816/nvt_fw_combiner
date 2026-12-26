@@ -36,12 +36,10 @@ public sealed class TypedRuntimeCauseMessageTests
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(availability, [], text, false, string.Empty);
 
         Assert.Equal(expected, text.FormatCapabilityActionBlocker(blocker));
-        // The English card keeps the producer reason before the next step; the Chinese card has no reason.
-        ArgumentNullException.ThrowIfNull(expected);
-        string[] lines = expected.Split('\n');
-        Assert.Equal(chinese ? expected : lines[0], card.Summary);
-        Assert.Equal(chinese ? string.Empty : blocker.Message + Environment.NewLine + lines[1], card.Action);
-        Assert.Equal(!chinese, card.VisibleText.Contains(blocker.Message, StringComparison.Ordinal));
+        Assert.Equal(expected, card.Summary);
+        Assert.Empty(card.Action);
+        Assert.DoesNotContain(blocker.Message, card.VisibleText, StringComparison.Ordinal);
+        Assert.Equal(string.Join(Environment.NewLine, blocker.Code, blocker.Message, second.Message), card.DiagnosticTooltip);
         Assert.DoesNotContain(blocker.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.DoesNotContain(second.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.Equal(blocker.Code, card.DiagnosticCode);
@@ -58,8 +56,8 @@ public sealed class TypedRuntimeCauseMessageTests
                 Assert.Same(second, next);
             });
         Assert.Equal(1, card.AdditionalBlockerCount);
-        Assert.Equal(text.FormatAdditionalBuildBlockers(1,
-            chinese ? expected : expected + Environment.NewLine + second.Message), card.AdditionalBlockerText);
+        Assert.Equal(text.FormatAdditionalBuildBlockers(1, expected), card.AdditionalBlockerText);
+        Assert.DoesNotContain(second.Message, card.VisibleText, StringComparison.Ordinal);
         Assert.Equal(CapabilityReadinessNextAction.RefreshRuntimeDependencies, blocker.NextAction);
     }
 

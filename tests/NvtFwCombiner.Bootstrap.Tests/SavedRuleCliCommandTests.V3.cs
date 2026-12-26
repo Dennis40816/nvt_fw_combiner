@@ -60,7 +60,8 @@ public sealed partial class SavedRuleCliCommandTests
             new Dictionary<string, string> { ["--size"] = "0x40000", ["--fill"] = "0xff" },
             new Dictionary<string, List<string>> { ["--mapping"] = [$"0+0+0x20000={tp}", $"0+0x20000+0x20000={dp}"] },
             new HashSet<string>());
-        Assert.True(MergeCliCommandHandler.TryCreateGeneralMergeDraft(options, TextWriter.Null, out GeneralMergeDraftState? manual));
+        Assert.True(MergeCliCommandHandler.TryCreateGeneralMergeDraft(
+            BootstrapTestHost.Services.GeneralAuthoring, options, TextWriter.Null, out GeneralMergeDraftState? manual));
         Assert.Null(rule.ToDraft(new Dictionary<string, string> { ["tp"] = tp, ["dp"] = dp }, out GeneralMergeDraftState? bound));
         Assert.NotNull(bound);
         Assert.Equal(manual!.OutputInitializer, bound.OutputInitializer);

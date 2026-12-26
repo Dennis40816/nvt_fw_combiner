@@ -84,7 +84,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal("The INX Footer value does not match the file.", dpSlot.InputInspectionStatus);
         IssueListItem issue = Assert.Single(viewModel.Merge.Issues.Projection.Model!.Issues);
         Assert.Equal(dpSlot.InputInspectionStatus, issue.Sentence);
-        Assert.Equal("The value in the INX Footer (the last 16 bytes) differs from the value calculated from the data before it.",
+        Assert.Equal("INX Footer (last 16 bytes): differs from the calculated value",
             issue.Message?.ValueSentence);
         Assert.Equal("Select a BIN with a correct INX Footer, or one without an INX Footer.", issue.Message?.Action);
         Assert.StartsWith("dp.bin", issue.Message?.LocationText, StringComparison.Ordinal);
@@ -112,7 +112,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
         IssueListItem issue = Assert.Single(viewModel.Replace.Issues.Projection.Model!.Issues);
         Assert.Equal("The INX Footer value does not match the file.", issue.Sentence);
-        Assert.Equal("The value in the INX Footer (the last 16 bytes) differs from the value calculated from the data before it.",
+        Assert.Equal("INX Footer (last 16 bytes): differs from the calculated value",
             issue.Message?.ValueSentence);
         Assert.Equal("Select a BIN with a correct INX Footer, or one without an INX Footer.", issue.Message?.Action);
     }

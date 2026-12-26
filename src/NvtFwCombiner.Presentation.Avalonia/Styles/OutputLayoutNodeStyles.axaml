@@ -143,6 +143,7 @@
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
   </Style>
   <Style Selector="Button.layoutNodeRow.problem"><Setter Property="Background" Value="{DynamicResource NfcCriticalSurfaceBrush}" /></Style>
+  <Style Selector="Button.layoutNodeRow.problem TextBlock.layoutNodeAddress"><Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}" /></Style>
   <Style Selector="Button.layoutNodeRow /template/ Border#NodeMask">
     <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12" /></Transitions></Setter>
   </Style>

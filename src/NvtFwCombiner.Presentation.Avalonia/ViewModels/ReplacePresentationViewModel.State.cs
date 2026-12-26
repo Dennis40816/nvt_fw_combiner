@@ -79,14 +79,6 @@ internal sealed partial class ReplacePresentationViewModel
 
     public OutputLayoutPresentationViewModel OutputLayout { get; } = new();
 
-    internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> ReplaceCoverageSegments { get; } = [];
-
-    internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> CtrlRamOverview { get; } = [];
-
-    internal ObservableCollection<MemoryMapRowViewModel> ReplaceMemoryRows { get; } = [];
-
-    internal string ReplaceMemoryRangeLabel { get; private set; } = string.Empty;
-
     public string SelectedReplaceMode
     {
         get => _selectedReplaceMode;

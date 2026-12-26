@@ -60,7 +60,7 @@ public sealed class CtrlRamBaseFactsTests
         ShellTextResources text = ShellTextResources.For(
             chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
 
-        IReadOnlyList<FirmwareSlotFactViewModel> facts = UiCompositionRunner.GetFirmwareSlotFacts(inspection, true, text);
+        IReadOnlyList<FirmwareSlotFactViewModel> facts = UiCompositionRunner.GetFirmwareSlotFacts(inspection, true, text, fileName: "base.bin");
 
         string[] labels = chinese
             ? ["INX Footer 方法", "INX Footer 日期", "INX Footer 時間", "INX Footer 值"]
@@ -76,11 +76,14 @@ public sealed class CtrlRamBaseFactsTests
             Assert.Equal(unsupported ? FirmwareSlotFactState.Warning : FirmwareSlotFactState.Ordinary, fact.State);
             Assert.Equal(unsupported, fact.HasStateIcon);
             Assert.False(fact.HasNote);
-            Assert.Equal(unsupported ? (chinese ? "不支援" : "Not supported") : null, fact.StateDetail);
+            string expected = chinese
+                ? "不支援此 INX Footer 方法。\nbase.bin · INX Footer 方法 0x1\n請確認這是預期的 BIN。"
+                : "This INX Footer method is not supported.\nbase.bin · INX Footer method 0x1\nCheck that this is the intended BIN.";
+            Assert.Equal(unsupported ? expected : null, fact.StateDetail);
             if (unsupported)
             {
                 Assert.Equal(FirmwareSlotFactViewModel.WarningIconPathData, fact.StateIconPathData);
-                Assert.Contains(chinese ? "不支援" : "Not supported", fact.StateAutomationText, StringComparison.Ordinal);
+                Assert.Contains(expected, fact.StateAutomationText, StringComparison.Ordinal);
             }
         }
 

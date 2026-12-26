@@ -293,36 +293,13 @@ public sealed partial class AuthoringInputSlotInspectionTests
         ActiveSessionSnapshot? before = session.CurrentSnapshot;
         AuthoringPublicationLease lease = session.CapturePublicationLease(AuthoringDerivedResultKind.Validation);
         AuthoringInputSlotStatus status = AuthoringInputSlotInspectionService.Inspect(
-            exact, lease.AuthoringRevision, ReadySelection(), SourceSpace, new byte[4], "source.bin");
+            exact, lease.AuthoringRevision, ReadySelection(SourceSlotFor(ExperienceIds.CtrlRamReplace)), SourceSpace, new byte[4], "source.bin");
 
         AuthoringSessionTransitionResult result = session.TryAdoptExactSlotFileInspectionBatch(catalog, [status]);
 
         Assert.Equal(AuthoringSessionIssueCodes.InvalidPublication, result.Issue?.Code);
         Assert.Same(before, session.CurrentSnapshot);
         Assert.True(session.IsPublicationCurrent(lease));
-    }
-
-    /// <summary>A retained exact batch never rediscovers or recompiles its workflow.</summary>
-    [Fact]
-    public void RetainedExactInspectionSkipsResolverCompilation()
-    {
-        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge);
-        var resolver = new CountingRejectingResolver(ExperienceIds.StandardMerge);
-        var service = new CompiledAuthoringWorkflowService(resolver);
-        CompiledInputSlotRequirement slot = Assert.Single(
-            capability.CompiledComposition.V2Details.InputContract.Slots);
-
-        CompiledAuthoringInspectionBatch result = service.InspectBatch(
-            "NT-HEADLESS",
-            new AuthoringRevision(6),
-            [new CompiledAuthoringSelectedInput(slot.SlotId, "source.bin", new byte[4])],
-            capability);
-
-        Assert.Empty(result.Issues);
-        Assert.Same(capability, Assert.Single(result.Catalog.Routes).ExactCapability);
-        Assert.Equal(0, resolver.DiscoverCalls);
-        Assert.Equal(0, resolver.ResolveCalls);
-        Assert.All(result.Statuses.Values, static status => Assert.True(status.IsTerminal));
     }
 
     /// <summary>File identity alone cannot compile an exact route; captured bytes still distinguish equal lengths.</summary>
@@ -474,32 +451,6 @@ public sealed partial class AuthoringInputSlotInspectionTests
         Assert.False(replacement.Succeeded);
         Assert.Equal(AuthoringSessionIssueCodes.InvalidPublication, replacement.Issue!.Code);
         Assert.Same(accepted, session.CurrentSnapshot!.ExactCapability);
-    }
-
-    private sealed class CountingRejectingResolver(string workflowId)
-        : ICompiledAuthoringWorkflowResolver
-    {
-        public string WorkflowId { get; } = workflowId;
-
-        public int DiscoverCalls { get; private set; }
-
-        public int ResolveCalls { get; private set; }
-
-        public CompiledAuthoringWorkflowDiscovery Discover(string icId)
-        {
-            DiscoverCalls++;
-            throw new InvalidOperationException("Retained exact inspection must not rediscover.");
-        }
-
-        public CompiledAuthoringWorkflowResolution ResolveExact(
-            string icId,
-            AuthoringRevision authoringRevision,
-            CompilationPrerequisite prerequisite,
-            IReadOnlyCollection<string> selectedSlotIds)
-        {
-            ResolveCalls++;
-            throw new InvalidOperationException("Retained exact inspection must not recompile.");
-        }
     }
 
     private sealed class FixedCapabilityResolver(

@@ -22,6 +22,9 @@ public sealed class AcceptedCompositionExecutionRequest(
     /// <summary>Skips footer finishing, including an explicit intent and the inspected Base footer fallback.</summary>
     public bool DisableFooter { get; init; }
 
+    /// <summary>The footer for execution, including the CtrlRAM Base fallback unless finishing is disabled.</summary>
+    public VendorFooterIntent? EffectiveFooter => DisableFooter ? null : FooterIntent ?? AcceptedSession.ReferenceFooter;
+
     /// <summary>Per-Build confirmation of mapping and final script lengths before publication; never persisted.</summary>
     public Func<long, long, CancellationToken, ValueTask<bool>>? ConfirmScriptOutputLengthAsync { get; init; }
 

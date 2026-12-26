@@ -83,8 +83,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
         // Commit one field against the other committed value, never its unrelated draft.
         string folder = field == OutputNameField.Folder ? value : _acceptedBundleFolderName;
-        string primary = field == OutputNameField.Primary ? value : VendorOptions.ResolveOutputFileName(_acceptedOutputFileName);
-        string additional = field == OutputNameField.Additional ? value : VendorOptions.ResolveOutputFileName(_acceptedAdditionalOutputFileName);
+        string primary = field == OutputNameField.Primary ? OutputFileName : _acceptedOutputFileName;
+        string additional = field == OutputNameField.Additional ? AdditionalOutputFileName : _acceptedAdditionalOutputFileName;
         try
         {
             CompositionOutputBundleIntent intent = CreateBundleIntent(folder, primary, additional);
@@ -100,14 +100,16 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         }
     }
 
-    /// <summary>Overrides a proposed file name only when the delivered name differs from it.</summary>
+    /// <summary>Compare edits with the original suggestions before the footer marks the delivery names.</summary>
     private CompositionOutputBundleIntent CreateBundleIntent(string folder, string primary, string additional)
     {
         return _request!.Proposal.CreateIntent(
             ParentDirectory, folder,
             AdditionalDeliveryEnabled ? _request.AdditionalDelivery?.DeliveryKind : null,
-            outputFileNameOverride: StringComparer.Ordinal.Equals(primary, CanonicalOutputFileName) ? null : primary,
+            outputFileNameOverride: StringComparer.Ordinal.Equals(primary, CanonicalOutputFileName)
+                ? null : VendorOptions.ResolveOutputFileName(primary),
             additionalOutputFileNameOverride: AdditionalDeliveryEnabled &&
-                !StringComparer.Ordinal.Equals(additional, AdditionalSuggestedFileName) ? additional : null);
+                !StringComparer.Ordinal.Equals(additional, AdditionalSuggestedFileName) ? additional : null,
+            footer: VendorOptions.ResolvedFooter);
     }
 }

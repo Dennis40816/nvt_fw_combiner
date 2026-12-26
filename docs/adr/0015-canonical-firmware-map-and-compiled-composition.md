@@ -2,7 +2,7 @@
 
 - Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-11
-- Last amended: 2026-11-27
+- Last amended: 2026-12-25
 - Owners: Product owner + architecture owner + firmware reviewers
 - Supersedes: ADR 0008 catalog-join ownership and the C# catalog ownership in
   ADR 0012/ADR 0013 after #194 compatibility migration; their firmware
@@ -834,6 +834,13 @@ is the only current built-in payload-relative source; TPB is a TP-native source
 window plus a resolved bank placement delta. The original workflow-named
 Normal-DP/TP length rules and declared-prefix AB compatibility lowerings are
 deleted only after R3 golden and firmware-owner migration gates pass.
+
+2026-12-25 record: the `normal-dp-extract-with-warning`, `tp-maximum-256k`,
+`declared-prefix-with-warning` and `pad-shorter` rules are deleted. No profile, IC
+rule, saved rule, testdata or Golden manifest used them (checked at `1.3.x`
+`36e0f8756` and `nvt-testdata` `527d60e03`), and the Golden regression tests
+passed after the deletion. The firmware-owner gate is the R3 owner approval of
+the pull request that deletes them.
 
 ### Capability, promotion, and future workflows
 

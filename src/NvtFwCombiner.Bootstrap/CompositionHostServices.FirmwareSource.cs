@@ -32,14 +32,12 @@ public sealed partial class CompositionHostServices
             ReadVendorOptions(session.SelectedRouteId);
         CompositionPlan? plan = session.ExactCapability?.CompiledComposition.Plan;
         VendorOptionsSession options = new(session.SelectedIc, session.WorkflowId, vendors, capabilities,
-            (fileName, intent) =>
+            intent =>
             {
                 (VendorFooterDefinition? footer, CompositionRefusal? refusal) =
                     AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
                         session.ExactCapability!.CompiledComposition, intent, Compiler.DynamicCompiler.Value);
-                // The vendor-options port returns only a name; the run itself returns this refusal.
-                return VendorFooterOutputNaming.Apply(fileName,
-                    footer ?? throw new InvalidOperationException(refusal!.Message));
+                return footer ?? throw new InvalidOperationException(refusal!.Message);
             },
             plan?.AddressSpaces.Single(space => space.AddressSpaceId == plan.OutputSpaceId).Length);
         // A route that declares no vendor cannot append the footer that its Merge input carries.

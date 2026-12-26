@@ -50,5 +50,11 @@ of the same kind use it too. Result under 8 busy CPU processes, 12 runs of each 
 2 and the launcher case 5; after, no delete failed. The upgrade lab failed 1 run for another reason, recorded in
 [BUG-20261225-upgrade-lab-termination-unconfirmed](BUG-20261225-upgrade-lab-termination-unconfirmed.md).
 
+Recurrence after the change (2026-12-25T18:47Z, run `51830073982`, job `160236774681` `dotnet / test (core)`,
+pull request head `b4ae69d00c5b7e09b9a572ac632514f84da11544` of nfc#1398, whose base holds `65f8e825d`):
+`NvtFwCombiner.Infrastructure.Tests.VersionManagement.FileSystemManagedVersionRepositoryTests.RepositoryLeaseRemainsStableThroughManagedProcessStart`
+failed on its first attempt and passed when retried. The job log shows only the flaky report, with no exception type
+or message, so this entry does not show that the cause is the same. The pull request changes no code under test.
+
 Owner: Claude Code PC-NFC, `feature/1.3.x/test-file-release`
 Resolution: none yet. Close only after later CI runs show no recurrence.

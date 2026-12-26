@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -10,24 +11,43 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiProcessWideObservationCollection.Name)]
 public sealed class AvaloniaApplicationResourceTests
 {
-    /// <summary>Loads the application resource tree and resolves every shared visual token.</summary>
-    [AvaloniaFact]
-    public void ThemeTokensResolveFromTheApplicationResourceTree()
+    /// <summary>Both hosts use Core's palette and scale, with NFC borders and dividers taking precedence.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThemeTokensResolveFromTheApplicationResourceTree(bool launcher)
     {
         Assert.True(global::Avalonia.Threading.Dispatcher.UIThread.CheckAccess());
-        var app = new App();
+        Avalonia.Application app = launcher ? new DistributionLauncher.App() : new App();
         app.Initialize();
 
-        foreach (string key in XamlControlStyleContractTests.ReadThemeTokenDefinitions()
-                     .Select(static definition => definition.Groups["key"].Value)
-                     .Distinct(StringComparer.Ordinal))
+        IResourceDictionary core = Assert.IsType<IResourceDictionary>(app.Resources.MergedDictionaries[0], exactMatch: false);
+        IResourceProvider nfc = app.Resources.MergedDictionaries[1];
+        HashSet<string> localBrushes = XamlControlStyleContractTests.ReadThemeTokenDefinitions()
+            .Select(static definition => definition.Groups["key"].Value)
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
-            foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+            IResourceDictionary palette = Assert.IsType<IResourceDictionary>(core.ThemeDictionaries[theme], exactMatch: false);
+            string[] coreBrushes = [.. palette.Keys.OfType<string>()
+                .Where(key => key.StartsWith("Nfc", StringComparison.Ordinal))];
+            Assert.Equal(
+                [
+                    "NfcAccentBorderBrush", "NfcAccentBorderLightBrush", "NfcAccentBorderStrongBrush",
+                    "NfcBorderBrush", "NfcBorderMutedBrush", "NfcBorderSoftBrush",
+                    "NfcCautionBorderBrush", "NfcCautionBorderSoftBrush", "NfcCriticalBorderBrush",
+                    "NfcDangerBorderBrush", "NfcDangerBorderStrongBrush", "NfcDividerBrush",
+                    "NfcSuccessBorderBrush", "NfcWarningBorderBrush", "NfcWarningBorderStrongBrush",
+                ],
+                localBrushes.Intersect(coreBrushes, StringComparer.Ordinal).Order(StringComparer.Ordinal));
+            foreach (string key in localBrushes.Union(coreBrushes, StringComparer.Ordinal))
             {
+                IResourceProvider owner = localBrushes.Contains(key) ? nfc : core;
+                Assert.True(owner.TryGetResource(key, theme, out object? expected), key);
                 Assert.True(
                     app.TryGetResource(key, theme, out object? resource),
                     $"{theme} theme token '{key}' was not available from Application.Resources.");
-                _ = Assert.IsType<SolidColorBrush>(resource);
+                Assert.Same(expected, Assert.IsType<SolidColorBrush>(resource));
             }
         }
 
@@ -44,8 +64,7 @@ public sealed class AvaloniaApplicationResourceTests
             }
         }
 
-        foreach (string key in XamlControlStyleContractTests.ReadThemeCornerRadiusTokenDefinitions()
-                     .Select(static definition => definition.Groups["key"].Value))
+        foreach (string key in new[] { "NfcCompactCornerRadius", "NfcSurfaceCornerRadius", "NfcPillCornerRadius" })
         {
             Assert.True(
                 app.TryGetResource(key, ThemeVariant.Default, out object? resource),
@@ -62,15 +81,21 @@ public sealed class AvaloniaApplicationResourceTests
             _ = Assert.IsType<double>(resource);
         }
 
-        foreach (string key in XamlControlStyleContractTests.ReadThemeFontSizeTokenDefinitions()
-                     .Select(static definition => definition.Groups["key"].Value))
+        foreach (int spacing in new[] { 2, 4, 8, 12, 16, 24 })
         {
-            Assert.True(
-                app.TryGetResource(key, ThemeVariant.Default, out object? resource),
-                $"Theme token '{key}' was not available from Application.Resources.");
-            _ = Assert.IsType<double>(resource);
+            Assert.Equal(spacing, Assert.IsType<double>(app.FindResource($"NfcSpace{spacing}")));
+        }
+        Assert.Equal(4d, Assert.IsType<double>(app.FindResource("NfcFieldSpacing")));
+        foreach (int size in new[] { 10, 11, 12, 13, 14, 16 })
+        {
+            Assert.Equal(size, Assert.IsType<double>(app.FindResource($"NfcFontSize{size}")));
         }
 
+        Assert.Equal(
+            new FontFamily("fonts:Inter#Inter, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC, Segoe UI"),
+            Assert.IsType<FontFamily>(app.FindResource("NfcUiFontFamily")));
+        Assert.Equal(new FontFamily("Cascadia Mono, Consolas"),
+            Assert.IsType<FontFamily>(app.FindResource("NfcTechnicalFontFamily")));
         foreach (string key in XamlControlStyleContractTests.ReadThemeFontFamilyTokenDefinitions()
                      .Select(static definition => definition.Groups["key"].Value))
         {

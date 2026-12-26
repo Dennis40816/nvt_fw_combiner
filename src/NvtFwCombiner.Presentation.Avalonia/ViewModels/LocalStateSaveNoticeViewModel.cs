@@ -28,7 +28,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     ];
     private readonly Func<ShellTextResources> _text;
     private readonly MessageCenterViewModel? _messageCenter;
-    private readonly Dictionary<LocalStateSaveTarget, Func<bool>> _retries = [];
+    private readonly Dictionary<LocalStateSaveTarget, (Func<bool> Retry, string? FileName)> _retries = [];
     private readonly Dictionary<LocalStateSaveTarget, (Exception? SaveFailure, string? ReadPath, string? ReadError)> _failures = [];
     private LocalStateSaveTarget _latestFailure;
     private bool _isDetached;
@@ -67,12 +67,12 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     public string RetryLabel => _text().RetryLabel;
 
     /// <summary>Connects one target to the persistence owner that re-queues its latest snapshot.</summary>
-    internal void Attach(LocalStateSaveTarget target, Func<bool> retry)
+    internal void Attach(LocalStateSaveTarget target, Func<bool> retry, string? savePath = null)
     {
         ArgumentNullException.ThrowIfNull(retry);
         if (!_isDetached)
         {
-            _retries[target] = retry;
+            _retries[target] = (retry, Path.GetFileName(savePath));
         }
     }
 
@@ -152,8 +152,6 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         {
             _ when LocalFileWriteFailure.IsRedirected(failure) => text.LocalStateSaveRedirectedReason,
             UnauthorizedAccessException => text.LocalStateSaveAccessDeniedReason,
-            ReportHistoryPersistenceException { Failure: ReportHistoryPersistenceFailure.EntryTooLargeToPersist } =>
-                text.LocalStateSaveTooLargeReason,
             _ when LocalFileWriteFailure.IsStorageFull(failure) => text.LocalStateSaveStorageFullReason,
             _ when LocalFileWriteFailure.IsFileInUse(failure) => text.LocalStateSaveFileInUseReason,
             _ => text.LocalStateSaveUnexpectedReason,
@@ -169,11 +167,22 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
                     ? Diagnostic(failure) : pair.Value.ReadPath + Environment.NewLine + pair.Value.ReadError) : string.Empty)));
     }
 
-    private static string DescribeFailure(ShellTextResources text, LocalStateSaveTarget target,
+    private string DescribeFailure(ShellTextResources text, LocalStateSaveTarget target,
         (Exception? SaveFailure, string? ReadPath, string? ReadError) failure)
     {
-        return failure.ReadPath is { } path ? text.GetLocalStateReadFailure(target, Path.GetFileName(path))
-            : string.Format(CultureInfo.CurrentCulture, DescribeReason(text, failure.SaveFailure!), TargetLabel(text, target));
+        if (failure.ReadPath is { } path)
+        {
+            return text.GetLocalStateReadFailure(target, Path.GetFileName(path));
+        }
+
+        Exception saveFailure = failure.SaveFailure!;
+        if (saveFailure is ReportHistoryPersistenceException { Failure: ReportHistoryPersistenceFailure.EntryTooLargeToPersist })
+        {
+            return text.Format("LocalStateSaveTooLargeReason", TargetLabel(text, target));
+        }
+        string subject = _retries.GetValueOrDefault(target).FileName is { } fileName
+            ? text.Format("MergeIssueFileFacts", text.FileLabel, fileName) : TargetLabel(text, target);
+        return string.Format(CultureInfo.CurrentCulture, DescribeReason(text, saveFailure), subject);
     }
 
     private static string TargetLabel(ShellTextResources text, LocalStateSaveTarget target)
@@ -199,10 +208,10 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         {
             if (_failures.TryGetValue(target, out (Exception? SaveFailure, string? ReadPath, string? ReadError) failure) && failure.SaveFailure is { } saveFailure &&
                 !LocalFileWriteFailure.IsRedirected(saveFailure) &&
-                _retries.TryGetValue(target, out Func<bool>? retry))
+                _retries.TryGetValue(target, out (Func<bool> Retry, string? FileName) owner))
             {
                 // The outcome returns through ObserveSave; the notice stays until a save succeeds.
-                _ = retry();
+                _ = owner.Retry();
             }
         }
     }

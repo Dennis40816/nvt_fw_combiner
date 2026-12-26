@@ -276,7 +276,7 @@ public sealed partial class CompositionRunExecutionMetricsTests
                     "reference.bin", CompiledInputArtifactClass.ReferenceImage),
                 new InputArtifactBinding(
                     "mapping-1", "mapping-1", "replacement-artifact.bin", "replacement.bin",
-                    CompiledInputArtifactClass.Auxiliary),
+                    CompiledInputArtifactClass.CtrlRamReplacement),
             ],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
     }

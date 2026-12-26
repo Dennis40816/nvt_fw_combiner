@@ -172,6 +172,8 @@ public sealed partial class VendorOptionsDialogTests
         VendorControls<ToggleSwitch>(host).Single().IsChecked = true;
         host.Render();
         ComboBox method = VendorControls<ComboBox>(host).Single();
+        Assert.Equal("checksum32", Assert.IsType<VendorOptionChoice>(method.SelectedItem).Value);
+        Assert.Empty(Vm(host).VendorOptions.Warning);
         method.SelectedItem = Methods[^1];
         host.Render();
         Assert.Equal(Methods[^1].Value, Method(session).Value);
@@ -180,6 +182,10 @@ public sealed partial class VendorOptionsDialogTests
         Assert.True(Icon(host).IsEffectivelyVisible);
         Assert.True(Confirm(host).IsEnabled);
         Assert.Contains("primary", Confirm(host).Classes);
+        session.SetOutputState(null, new UiPortMessage("vendor-options.future-reason", []));
+        host.Render();
+        Assert.Equal($"Vendor options were not applied.\n{Vendors[0].DisplayName}\nReopen Build settings.", Status(host).Text?.ReplaceLineEndings("\n"));
+        Assert.Equal("vendor-options.future-reason", ToolTip.GetTip(Status(host)));
         session.SetOutputState(null, new UiPortMessage("vendor-options.unavailable", []));
         host.Render();
         Assert.Equal(Vm(host).Text.Get("VendorUnavailable"), Status(host).Text);
@@ -332,6 +338,45 @@ public sealed partial class VendorOptionsDialogTests
         Assert.Equal(accepted, Method(session).Value);
         Assert.Equal(accepted, Assert.IsType<VendorOptionChoice>(method.SelectedItem).Value);
         Assert.False(method.IsEnabled);
+    }
+
+    /// <summary>The A FlashCode row follows footer changes and shows the length of the finished file.</summary>
+    [AvaloniaFact]
+    public async Task AdditionalFlashCodeSizeTracksTheFooter()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadAbAsync();
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        OutputDeliveryConfirmationViewModel vm = Vm(host);
+        vm.SetParentDirectory(workspace.Root);
+        vm.SetBundleEnabled(true);
+        vm.SetBundleFolderName("delivery");
+        vm.SetAdditionalDeliveryEnabled(true);
+        host.Render();
+        Assert.True(vm.AdditionalDeliveryEnabled);
+        string plain = string.Format(CultureInfo.CurrentCulture, "256 KiB ({0:N0} bytes)", 262144);
+        Assert.Equal(plain, vm.AdditionalOutputSize);
+        VendorCombo(host).SelectedItem = vm.VendorOptions.Vendors.Single(entry => entry.Vendor?.Id == "inx");
+        host.Render();
+        ToggleSwitch toggle = Assert.Single(VendorControls<ToggleSwitch>(host));
+        toggle.IsChecked = true;
+        host.Render();
+        string finished = string.Format(CultureInfo.CurrentCulture, "256 KiB + 16 B ({0:N0} bytes)", 262160);
+        Assert.Equal(finished, vm.AdditionalOutputSize);
+        TextBlock size = Assert.Single(Modal(host).GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && block.Text == finished);
+        toggle.IsChecked = false;
+        host.Render();
+        Assert.Equal(plain, size.Text);
+        toggle.IsChecked = true;
+        host.Render();
+        Assert.Equal(finished, size.Text);
+        string path = Path.Combine(workspace.Root, "delivery", vm.DeliveryAdditionalOutputFileName);
+        await vm.ConfirmBundleAsync();
+
+        Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
+        Assert.Equal(262160L, new FileInfo(path).Length);
     }
 
     private static async Task<MergeOutputLayoutTestHost> OpenAsync(TempWorkspace workspace, FakeVendorOptionsSession? session)

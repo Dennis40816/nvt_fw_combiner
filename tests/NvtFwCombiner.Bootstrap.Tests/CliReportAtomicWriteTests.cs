@@ -312,7 +312,7 @@ public sealed class CliReportAtomicWriteTests
         AssertEarlierReportKept(reportPath);
     }
 
-    /// <summary>A report write that fails after the commit keeps the earlier report, leaves no staging file and keeps exit code 0.</summary>
+    /// <summary>A failed report replacement leaves the committed image and earlier report intact and signals incomplete delivery.</summary>
     [Fact]
     public async Task CommittedBuildReportFailureKeepsTheEarlierReport()
     {
@@ -337,7 +337,9 @@ public sealed class CliReportAtomicWriteTests
             File.SetAttributes(reportPath, FileAttributes.Normal);
         }
 
-        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
+        Assert.Equal(1, result.ExitCode);
+        Assert.Equal([0xFF, 0x10, 0x11, 0xFF], await File.ReadAllBytesAsync(
+            workspace.PathFor("committed.bin"), TestContext.Current.CancellationToken));
         AssertCommittedReportFailed(result.Output, result.Error, reportPath);
         AssertEarlierReportKept(reportPath);
     }

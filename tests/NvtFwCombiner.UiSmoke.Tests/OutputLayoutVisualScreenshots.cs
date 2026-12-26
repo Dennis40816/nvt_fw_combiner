@@ -79,8 +79,8 @@ public sealed class OutputLayoutVisualScreenshots
                     break;
                 case "conflict":
                     await LoadOverlapAsync(host);
-                    Assert.Contains(host.Model.Segments,
-                        static segment => segment.DiagnosticSeverity == MemoryDiagnosticSeverity.Error);
+                    Assert.True(host.Model.ErrorCount > 0);
+                    Assert.Contains(host.Model.Nodes, static node => node.HasProblem);
                     Assert.False(host.Shell.Merge.PreviewMergeCommand.CanExecute(null));
                     break;
                 default:

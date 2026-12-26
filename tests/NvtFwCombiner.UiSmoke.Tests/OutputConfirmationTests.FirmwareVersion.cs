@@ -46,7 +46,7 @@ public sealed partial class OutputConfirmationTests
         Assert.True(detail.IsEffectivelyVisible);
         Assert.Equal(validVersion, modal.FindControl<ToggleButton>("CtrlRamVersionEditChoice")!.IsEnabled);
         Assert.Equal(validVersion ? host.Shell.Replace.Text.CtrlRamFirmwareVersionSourceDetail
-            : host.Shell.Replace.Text.CtrlRamFirmwareVersionEditUnavailableDetail, detail.Text);
+            : host.Shell.Replace.Text.Format("CtrlRamFirmwareVersionEditUnavailableDetail", "base-version-unavailable.bin"), detail.Text);
         if (!validVersion)
         {
             Assert.Equal("-- / --", value.Text);

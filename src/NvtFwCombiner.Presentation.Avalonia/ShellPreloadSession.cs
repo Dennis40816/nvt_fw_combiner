@@ -43,7 +43,6 @@ internal sealed record ShellPreloadStageSnapshot(
     internal bool HasProgress => CurrentAttempt?.Progress is not null;
     internal bool HasWork => CurrentAttempt?.CompletedWork is not null;
     internal bool IsIndeterminate => IsRunning && !HasProgress && !IsReducedMotionEnabled;
-    internal bool HasDiagnostic => !string.IsNullOrWhiteSpace(CurrentAttempt?.Diagnostic);
     internal double Progress => CurrentAttempt?.Progress ?? 0;
     internal string ProgressLabel => HasProgress ? $"{Progress * 100:0}%" : string.Empty;
     internal string WorkLabel => HasWork ? $"{CurrentAttempt!.CompletedWork} / {CurrentAttempt.TotalWork}" : string.Empty;
@@ -57,7 +56,6 @@ internal sealed record ShellPreloadStageSnapshot(
         Title,
         Detail,
         AccessibleProgressLabel,
-        CurrentAttempt?.Diagnostic ?? string.Empty,
     }.Where(static value => value.Length > 0));
 }
 

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -20,7 +21,7 @@ public sealed partial class FirmwareInspectionSlotTests
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         viewModel.WorkflowSession.SelectedIc = "NT51927";
         viewModel.WorkflowSession.SelectedNumber = "2";
-        MemoryMapRowViewModel retainedMemoryRow = viewModel.Replace.ReplaceMemoryRows.First();
+        MemoryLayoutPendingDisplay retained = Assert.IsType<MemoryLayoutPendingDisplay>(viewModel.Replace.OutputLayout.Current.Panel!.Context.Pending);
         string retainedOutputName = viewModel.Replace.ReplaceOutputFileName;
 
         viewModel.ShowMergeCommand.Execute(null);
@@ -32,14 +33,14 @@ public sealed partial class FirmwareInspectionSlotTests
 
         Assert.Equal(@"C:\hidden-replace.bin", viewModel.Replace.ReplaceBaseSlot.FilePath);
         Assert.Equal("Replace", Assert.Single(viewModel.Replace.ReplaceBaseSlot.FirmwareFacts).Value);
-        Assert.Contains(retainedMemoryRow, viewModel.Replace.ReplaceMemoryRows);
+        Assert.Same(retained, viewModel.Replace.OutputLayout.Current.Panel!.Context.Pending);
         Assert.Equal(retainedOutputName, viewModel.Replace.ReplaceOutputFileName);
 
         viewModel.ShowReplaceCommand.Execute(null);
 
         Assert.Equal("NT51927", viewModel.WorkflowSession.SelectedIc);
         Assert.Equal("2", viewModel.WorkflowSession.SelectedNumber);
-        Assert.Contains(retainedMemoryRow, viewModel.Replace.ReplaceMemoryRows);
+        Assert.Same(retained, viewModel.Replace.OutputLayout.Current.Panel!.Context.Pending);
     }
 
     /// <summary>Replace IC/count changes cannot clear or rebuild the hidden Merge page state.</summary>
@@ -51,7 +52,7 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         viewModel.WorkflowSession.SelectedNumber = IcNumberSelectionTokens.Cascade;
-        MemoryMapRowViewModel retainedMemoryRow = viewModel.Merge.OutputLayout.Current.Rows[0];
+        MemoryLayoutPendingDisplay retained = Assert.IsType<MemoryLayoutPendingDisplay>(viewModel.Merge.OutputLayout.Current.Panel!.Context.Pending);
         string retainedOutputName = viewModel.Merge.MergeOutputFileName;
 
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
@@ -62,14 +63,14 @@ public sealed partial class FirmwareInspectionSlotTests
 
         Assert.Equal(@"C:\hidden-merge.bin", viewModel.Merge.MergeDpSlot.FilePath);
         Assert.Equal("Merge", Assert.Single(viewModel.Merge.MergeDpSlot.FirmwareFacts).Value);
-        Assert.Contains(retainedMemoryRow, viewModel.Merge.OutputLayout.Current.Rows);
+        Assert.Same(retained, viewModel.Merge.OutputLayout.Current.Panel!.Context.Pending);
         Assert.Equal(retainedOutputName, viewModel.Merge.MergeOutputFileName);
 
         viewModel.ShowMergeCommand.Execute(null);
 
         Assert.Equal("NT51950", viewModel.WorkflowSession.SelectedIc);
         Assert.Equal(IcNumberSelectionTokens.Cascade, viewModel.WorkflowSession.SelectedNumber);
-        Assert.Contains(retainedMemoryRow, viewModel.Merge.OutputLayout.Current.Rows);
+        Assert.Same(retained, viewModel.Merge.OutputLayout.Current.Panel!.Context.Pending);
     }
 
     /// <summary>A hidden Replace mode change cannot cancel or invalidate the active Merge inspection.</summary>

@@ -447,6 +447,8 @@ public sealed partial class ShellPreloadSessionTests
         Assert.Equal(1, failed.CurrentAttempt?.CompletedWork);
         Assert.Equal(2, failed.CurrentAttempt?.TotalWork);
         Assert.Equal("manifest invalid", failed.CurrentAttempt?.Diagnostic);
+        Assert.DoesNotContain("manifest invalid", failed.AccessibleStatus, StringComparison.Ordinal);
+        Assert.Contains(failed.Detail, failed.AccessibleStatus, StringComparison.Ordinal);
 
         Assert.True(await session.TryRetryOptionalAsync(
             ShellPreloadSession.ExternalEnvironmentStageId,

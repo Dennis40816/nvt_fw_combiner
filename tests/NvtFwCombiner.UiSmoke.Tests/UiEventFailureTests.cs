@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using Nvt.Core.Launcher.Setup;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.VersionManagement;
@@ -39,8 +38,7 @@ public sealed class UiEventFailureTests
         shell.OpenSettingsCommand.Execute(null);
         host.Render();
 
-        Button open = Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
-            button => Equals(button.Content, shell.HexEditorWorkspace.Text.BrowseLabel));
+        Button open = HexEditorHeaderTests.EmptyFilePicker(panel);
         open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
 

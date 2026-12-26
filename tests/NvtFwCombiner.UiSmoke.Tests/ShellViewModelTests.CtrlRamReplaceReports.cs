@@ -47,9 +47,9 @@ public sealed partial class CtrlRamExternalGoldenTests
             fact.Value.Contains("nfc.nt51927.ctrlram-postbuild-v1", StringComparison.Ordinal));
         Assert.All(postbuild.RuntimeCommands, command =>
             Assert.Contains("Combiner.exe", command.ArgumentListEvidence, StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, segment => segment.IsChanged);
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.ChangeLabel == "Will replace");
+        OutputLayoutNodeViewModel normal = Assert.Single(viewModel.Replace.OutputLayout.Current.Panel!.Nodes);
+        Assert.Equal("Normal CtrlRAM (Master)", normal.DisplayName);
+        Assert.Contains(new MemoryRegionFact("Result", "Replaced"), normal.Facts);
     }
 
     /// <summary>Verifies one CtrlRAM Replace run can select and report multiple region replacements.</summary>
@@ -92,12 +92,15 @@ public sealed partial class CtrlRamExternalGoldenTests
             command.ArgumentListEvidence.Contains("Normal_Ctrlram_R.bin", StringComparison.Ordinal));
         Assert.Contains(postbuild.RuntimeCommands, command =>
             command.ArgumentListEvidence.Contains("Normal_Ctrlram_L.bin", StringComparison.Ordinal));
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.SourceLabel == "Normal CtrlRAM (Slave R)" &&
-            segment.RangeLabel == "0x207D0-0x237CF (len 0x3000)");
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.SourceLabel == "VN CtrlRAM (Slave L)" &&
-            segment.RangeLabel == "0x2EBD0-0x3022F (len 0x1660)");
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel);
+        OutputLayoutNodeViewModel normal = Assert.Single(panel.Nodes, node => node.Node.SourceSlotId == normalRight.SlotId);
+        Assert.Equal("Normal CtrlRAM (Slave R)", normal.DisplayName);
+        Assert.Equal("0x207D0–0x237CF", normal.AddressText);
+        OutputLayoutNodeViewModel shared = Assert.Single(panel.Nodes, node => node.Node.SourceSlotId == vn.SlotId);
+        Assert.Equal(["0x1CBD0–0x1E22F", "0x25BD0–0x2722F", "0x2EBD0–0x3022F"], shared.Ranges);
+        OutputLayoutNodeViewModel left = Assert.Single(shared.Children, node => node.AddressText == "0x2EBD0–0x3022F");
+        Assert.Equal("VN CtrlRAM · Slave L", left.DisplayName);
+        Assert.Contains(new MemoryRegionFact("From", "VN CtrlRAM (Shared)"), left.Facts);
     }
 
     /// <summary>Verifies CtrlRAM Replace can preview a golden-backed VN self replacement with traceable region naming.</summary>

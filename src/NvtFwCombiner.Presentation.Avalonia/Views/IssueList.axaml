@@ -46,7 +46,7 @@
     <ItemsPanelTemplate x:Key="IssueLines"><StackPanel Spacing="{DynamicResource NfcSpace4}" /></ItemsPanelTemplate>
     <DataTemplate x:Key="IssueRow" x:DataType="vm:IssueListItem">
       <Button Classes="command issueListRow" Cursor="{x:Null}" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}" Classes.message="{Binding HasMessage}"
-              CommandParameter="{Binding Key}" AutomationProperties.AutomationId="{Binding Key, StringFormat='IssueList.Row.{0}'}">
+              CommandParameter="{Binding Key}" ToolTip.Tip="{Binding DiagnosticTooltip}" AutomationProperties.AutomationId="{Binding Key, StringFormat='IssueList.Row.{0}'}">
         <Grid ColumnDefinitions="20,*,16" ColumnSpacing="{DynamicResource NfcSpace12}">
           <Path Classes="issueListSeverity" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}"
                 Data="{Binding IconPath}" Stretch="Uniform" VerticalAlignment="Top" AutomationProperties.AccessibilityView="Raw" />
@@ -57,25 +57,32 @@
               <ContentControl.ContentTemplate>
                 <DataTemplate x:DataType="vm:IssueMessage">
                   <StackPanel>
-                    <TextBlock IsVisible="{Binding ValueSentence, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap">
-                      <Run Text="{Binding ValuePrefix}" /><Run Text="{Binding EmphasizedValue}" Foreground="{DynamicResource NfcDangerTextBrush}" FontWeight="SemiBold" /><Run Text="{Binding ValueSuffix}" />
+                    <TextBlock IsVisible="{Binding HasLine}" TextWrapping="Wrap">
+                      <Run Text="{Binding LineStart}" /><Run Text="{Binding EmphasizedValue}" Foreground="{DynamicResource NfcDangerTextBrush}" FontWeight="SemiBold" /><Run Text="{Binding ValueSuffix}" />
                     </TextBlock>
                     <Border Margin="0,10,0,0" Padding="10,0,0,0" Background="{DynamicResource NfcSurfaceBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="2" CornerRadius="{DynamicResource NfcCompactCornerRadius}"
-                            IsVisible="{Binding LocationText, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
+                            IsVisible="{Binding BoxText, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
                       <Grid ColumnDefinitions="*,Auto" MinHeight="34">
-                        <TextBlock Classes="issueListTechnical" VerticalAlignment="Center" Text="{Binding LocationText}" />
+                        <TextBlock Classes="issueListTechnical" VerticalAlignment="Center" Text="{Binding BoxText}" />
                         <Button Grid.Column="1" Tag="{Binding ViewInHex}" IsVisible="{Binding ViewInHex, Converter={x:Static converters:ObjectConverters.IsNotNull}}" Classes="command issueHexButton" Width="32" Height="32" Padding="0"
                                 Click="OpenHex" AutomationProperties.AutomationId="IssueList.ViewInHex" AutomationProperties.Name="{Binding ViewInHex.AccessibleName}" ToolTip.Tip="{Binding ViewInHex.Tooltip}">
                           <Path Classes="issueHexEye" Data="{StaticResource NfcEyeIconGeometry}" Width="18" Height="18" Stretch="Uniform" />
                         </Button>
                       </Grid>
                     </Border>
-                    <TextBlock Margin="0,10,0,0" Text="{Binding Action}" Foreground="{DynamicResource NfcTextSecondaryBrush}" TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+                      <TextBlock Text="{Binding Action}" Foreground="{DynamicResource NfcTextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                      <Button Grid.Column="1" Classes="command issueHexButton" Width="32" Height="24" Padding="0"
+                              behaviors:ReportCopyAction.Text="{Binding Code}" AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}"
+                              ToolTip.Tip="{Binding Code}">
+                        <Path Data="{StaticResource NfcCopyIconGeometry}" Stroke="{DynamicResource NfcTextBrush}" StrokeThickness="1.5" Width="16" Height="16" />
+                      </Button>
+                    </Grid>
                   </StackPanel>
                 </DataTemplate>
               </ContentControl.ContentTemplate>
             </ContentControl>
-            <ItemsControl ItemsSource="{Binding LocationChips}" IsVisible="{Binding !!LocationChips.Count}">
+            <ItemsControl ItemsSource="{Binding LocationChips}" IsVisible="{Binding ShowsLocationChips}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
@@ -110,20 +117,6 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <ContentControl Content="{Binding Message}" IsVisible="{Binding HasMessage}">
-                  <ContentControl.ContentTemplate>
-                    <DataTemplate x:DataType="vm:IssueMessage">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Classes="issueListTechnical" Text="{Binding Code}" VerticalAlignment="Center" Foreground="{DynamicResource NfcTextSecondaryBrush}" />
-                        <Button Grid.Column="1" Classes="command issueHexButton" Width="32" Height="24" Padding="0"
-                                behaviors:ReportCopyAction.Text="{Binding Code}" AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}"
-                                ToolTip.Tip="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}">
-                          <Path Data="M5,3 L13,3 L13,11 L5,11 Z M3,5 L3,13 L11,13 L11,11" Stroke="{DynamicResource NfcTextBrush}" StrokeThickness="1.5" Width="16" Height="16" />
-                        </Button>
-                      </Grid>
-                    </DataTemplate>
-                  </ContentControl.ContentTemplate>
-                </ContentControl>
               </StackPanel>
             </Border>
           </StackPanel>

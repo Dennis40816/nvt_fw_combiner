@@ -9,6 +9,7 @@ assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
 Later changes remain assigned by the canonical roadmap.
 
+- A successful CLI Build now exits with code `1` instead of `0` if an I/O or access error prevents it from replacing an existing `--report` file. The firmware stays committed and the old report remains. A failed first write still exits with code `0`. In both cases, check stderr for `cli.report.failed` and the process exit code separately from `Status: Succeeded` on stdout.
 - Before → After: For NT51919, NT51929 and NT51932 AB Merge, the A code only file copied the customer region 0x6000–0x6FFF from the DP AB BIN. That region is now filled with 0xFF, or with the fill byte you choose. The rest of the file and the AB FlashCode are unchanged.
 
 ## [1.3.0] - Unreleased

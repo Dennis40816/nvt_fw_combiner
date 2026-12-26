@@ -12,9 +12,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
     public bool HasVendorWarning => CanConfirm && !HasValidationMessage && VendorOptions.Warning.Length > 0;
 
-    private string VendorOutputSize(long currentLength)
+    /// <summary>Shows the bytes that the vendor settings add to a file next to its own size.</summary>
+    private static string VendorOutputSize(long currentLength, long length)
     {
-        if (VendorOptions.OutputLength is not { } length || length == currentLength)
+        if (length == currentLength)
         {
             return FormatOutputBytes(currentLength);
         }
@@ -28,6 +29,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         OnPropertyChanged(nameof(DeliveryOutputFileName));
         OnPropertyChanged(nameof(DeliveryAdditionalOutputFileName));
         OnPropertyChanged(nameof(FlashOutputSize));
+        OnPropertyChanged(nameof(AdditionalOutputSize));
         OnPropertyChanged(nameof(BuildReadinessSummary));
         OnPropertyChanged(nameof(HasVendorWarning));
     }

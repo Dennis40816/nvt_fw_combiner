@@ -8,6 +8,7 @@ using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Tests.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.MemoryLayout;
 
@@ -33,8 +34,8 @@ public sealed partial class MemoryLayoutCompositeAccessTests
         Assert.Equal(32, snapshot.Capacity);
         Assert.Equal("flash", snapshot.AddressSpaceId);
         Assert.Equal([new ByteRange(0, 16), new ByteRange(16, 16)], snapshot.Banks.Select(static bank => bank.Range));
-        Assert.Equal(selectedCount, Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            fixture.Composition.V2Details.Provenance.Context).Banks.Count);
+        Assert.Equal(selectedCount, Assert.IsType<IcPhysicalMapCompilationContext>(
+            fixture.Composition.V2Details.Provenance.Context).BankReference!.Banks.Count);
         Assert.Equal([new ByteRange(0, 4), new ByteRange(4, 4), new ByteRange(8, 8),
             new ByteRange(16, 4), new ByteRange(20, 4), new ByteRange(24, 8)],
             snapshot.BeforeSegments.Select(static segment => segment.Range));
@@ -135,24 +136,22 @@ public sealed partial class MemoryLayoutCompositeAccessTests
             new V2CompiledCompositionDetails(localMap.V2Details.ProfileId, localDetails.ProfileVersion,
                 localDetails.ExperienceId, localDetails.CompositionKind, localDetails.Provenance,
                 localDetails.InputContract, localDetails.RegionAccessContract, localDetails.OutputNamingRequirement));
-        BankReferenceReplaceDefinition definition = new(layout, local);
         FirmwareArtifactPayload reference = new("reference-base", new byte[32]);
         int[] indices = selection == "Both" ? [0, 1] : selection == "A" ? [0] : [1];
         CompiledReferenceBank[] banks = [.. indices.Select(index => new CompiledReferenceBank(
             index == 0 ? "a-bank" : "b-bank", $"bank-{index}-work", new ByteRange(index * 16, 8),
             new FirmwareArtifactPayload($"ab-replace/bank-{index}/reference", new byte[8]).Identity, local))];
         CompositionPlan plan = IcCompilationContractTestFixture.BankPlan(reference.Identity, banks);
-        RuntimeReferenceBankReplaceV2CompilationContext context = new(layout, reference.Identity, definition, plan, banks);
+        (IcPhysicalMapCompilationContext context, _) = BankContext(layout, reference.Identity, plan, banks);
         V2CompiledCompositionDetails source = layout.V2Details;
-        V2CompilationProvenance provenance = new(source.Provenance.Bundle, source.Provenance.ProfileEntry,
-            context, IcCompilationContractTestFixture.Bank().V2Details.Provenance.Promotion,
-            ["synthetic-evidence"], [], []);
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(context,
+            IcCompilationContractTestFixture.Bank().V2Details.Provenance.Promotion, ["synthetic-evidence"]);
         CompiledInputContract referenceInputs = Inputs(32);
         CompiledInputContract inputs = new(
             [.. referenceInputs.Slots, localDetails.InputContract.Slots.Single(static slot => slot.SlotId == "source-slot")],
             [.. referenceInputs.SpaceBindings, .. localDetails.InputContract.SpaceBindings.Where(static binding => binding.AddressSpaceId == "source-a")]);
         CompiledComposition composition = CompiledComposition.CreateV2(plan, new V2CompiledCompositionDetails(
-            definition.DefinitionId, definition.Version, ExperienceIds.CtrlRamReplace, CompositionKind.Replace,
+            "synthetic-bank-profile", "1.0.0", ExperienceIds.CtrlRamReplace, CompositionKind.Replace,
             provenance, inputs, source.RegionAccessContract, source.OutputNamingRequirement));
         LegacyCombinerPostbuildCommandPlan postbuild = CreateSyntheticPostbuildPlan(new ByteRange(4, 2));
         RuntimeReferenceCompilationProof proof = RuntimeReferenceCompilationProof.CreateBankReplace(composition,
@@ -163,7 +162,7 @@ public sealed partial class MemoryLayoutCompositeAccessTests
         CapabilityRouteIdentity route = capability.Identity;
         FirmwareRegion ctrlRam = Assert.Single(local.V2Details.Provenance.ResolvedMap.ImageMap.Regions,
             static region => region.Kind == FirmwareRegionKind.CtrlRam);
-        return new(route, capability, capability.CompiledComposition, context.ResolvedMap,
+        return new(route, capability, capability.CompiledComposition, source.Provenance.ResolvedMap,
             layout.V2Details.Provenance.ResolvedMap.ImageMap.Regions[0], ctrlRam);
     }
 }

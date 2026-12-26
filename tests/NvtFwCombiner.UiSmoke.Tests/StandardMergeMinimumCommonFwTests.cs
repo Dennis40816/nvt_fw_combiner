@@ -53,14 +53,10 @@ public sealed class StandardMergeMinimumCommonFwTests
         // A raw compiler diagnostic does not satisfy the requested user-facing feedback.
         Assert.DoesNotContain(code, detail.Text, StringComparison.Ordinal);
         IssueCardViewModel issue = Assert.IsType<IssueCardViewModel>(slot.IssueCard);
-        if (chinese)
-        {
-            Assert.Matches(@"\p{IsCJKUnifiedIdeographs}", issue.Summary);
-        }
-        else
-        {
-            Assert.Equal(message, issue.Summary);
-        }
+        Assert.Equal(chinese ? "TP 的 Common FW 版本太舊。" : "The TP Common FW version is too old.", issue.Summary);
+        Assert.Equal(chinese
+            ? $"tp-common-fw-0.9.9.bin · 需要 1.0.0 以上版本。{Environment.NewLine}請改選其他 {slot.Title} 檔案。"
+            : $"tp-common-fw-0.9.9.bin · Version 1.0.0 or later is required.{Environment.NewLine}Select a different {slot.Title} file.", issue.Action);
         foreach (bool useChinese in new[] { chinese, !chinese, chinese })
         {
             host.Shell.SelectedLanguage = useChinese ? "Traditional Chinese" : "English";

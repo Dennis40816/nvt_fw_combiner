@@ -1,8 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
@@ -114,7 +112,7 @@ public sealed class HexEditorLoadOrderingTests
         Assert.Equal(status, view.EditorStatus);
     }
 
-    /// <summary>A late native picker result cannot replace a file loaded after Browse began.</summary>
+    /// <summary>A late native picker result cannot replace a file loaded after selection began.</summary>
     [AvaloniaFact]
     public async Task PendingBrowseDoesNotSupersedeNewerHexEditorLoad()
     {
@@ -146,10 +144,7 @@ public sealed class HexEditorLoadOrderingTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            Button browse = Assert.Single(
-                panel.GetVisualDescendants().OfType<Button>(),
-                button => button.Content?.ToString() == view.Text.BrowseLabel);
-            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            CustomizedMergeEmptyRowTests.Press(window, HexEditorHeaderTests.EmptyFilePicker(panel));
             await pickerStarted.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
             await view.LoadAsync("newer-drop.bin", TestContext.Current.CancellationToken);
@@ -204,10 +199,7 @@ public sealed class HexEditorLoadOrderingTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            Button browse = Assert.Single(
-                panel.GetVisualDescendants().OfType<Button>(),
-                button => button.Content?.ToString() == view.Text.BrowseLabel);
-            browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            CustomizedMergeEmptyRowTests.Press(window, HexEditorHeaderTests.EmptyFilePicker(panel));
             await pickerStarted.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
             panel.DataContext = otherView;

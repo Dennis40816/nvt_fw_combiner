@@ -134,7 +134,8 @@ public sealed partial class CtrlRamWorkflowTests
         FirmwareSlotViewModel baseSlot = viewModel.Replace.ReplaceBaseSlot;
         string diagnostic = $"Base firmware BIN length 0x{validBase.Length + 1:X} is unsupported for {ic} / single DP/CtrlRAM Replace; accepted exact reference lengths are {accepted}.";
         Assert.Equal(FirmwareInputInspectionSeverity.Blocking, baseSlot.InputInspectionSeverity);
-        Assert.Equal(diagnostic, baseSlot.InputInspectionStatus);
+        Assert.Equal(diagnostic, baseSlot.IssueCard!.DiagnosticCode);
+        Assert.Equal($"{baseSlot.Title} failed inspection.", baseSlot.InputInspectionStatus);
         Assert.True(baseSlot.BlocksBuild);
         Assert.True(baseSlot.HasSemanticState);
         Assert.Equal(FirmwareSlotSemanticState.Error, baseSlot.SemanticState);

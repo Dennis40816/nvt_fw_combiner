@@ -7,7 +7,7 @@ public static partial class CliApplication
     private const string InfoUsage = "nvt_fw_combiner [--version|version|doctor]";
     private const string SelfTestUsage = "nvt_fw_combiner version-self-test [--registry <https-uri-or-absolute-path>]";
     private const string ProfilesUsage = "nvt_fw_combiner profiles list";
-    private const string WorkflowsUsage = "nvt_fw_combiner workflows list [--workflow <id> [--profile <ic> [--ic-num <token>]]]";
+    private const string WorkflowsUsage = "nvt_fw_combiner workflows list [--workflow <id> [--profile <ic>] [--ic-num <token> | --ab-topology <token>]]";
     private const string StandardPreviewUsage = "nvt_fw_combiner standard-merge preview --profile <id|ic> --dp <path> --tp <path> [--ldc <path>] [--fill <0x00..0xFF>] [--output <path>] [--inx-footer <method|off>] [--report <path>]";
     private const string StandardBuildUsage = "nvt_fw_combiner standard-merge build --profile <id|ic> --dp <path> --tp <path> [--ldc <path>] [--fill <0x00..0xFF>] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--inx-footer <method|off>] [--report <path>]";
     private const string AbPreviewUsage = "nvt_fw_combiner ab-merge preview --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--fill <0x00..0xFF>] [--ab-topology <single|cascade>] [--output <path>] [--inx-footer <method|off>] [--report <path>]";
@@ -59,7 +59,7 @@ public static partial class CliApplication
 
         if (command is null or ExperienceIds.AbMerge)
         {
-            await output.WriteLineAsync("  AB --dp-mode defaults to normal. Dummy omits DP and requires --acknowledge-non-tp-ff: 0xFF replaces every non-TP output; both TP inputs remain required.").ConfigureAwait(false);
+            await output.WriteLineAsync($"  AB --dp-mode defaults to normal. Dummy omits DP and requires --acknowledge-non-tp-ff: unless --fill is specified, 0x{GeneralMergeOutputInitializer.DefaultFillByte:X2} replaces every non-TP output; both TP inputs remain required.").ConfigureAwait(false);
             await output.WriteLineAsync("  Normal AB builds default to a bundle in the current directory with the primary, required TPFW and sources. Use --bundle-parent to choose another directory.").ConfigureAwait(false);
             await output.WriteLineAsync("  Use --loose-files for the primary and required TPFW together. Normal AB --output requires --loose-files. Dummy defaults to one primary file.").ConfigureAwait(false);
             await output.WriteLineAsync("  --include-a-flashcode adds the optional A FlashCode on supported builds, in the bundle or beside the loose primary.").ConfigureAwait(false);

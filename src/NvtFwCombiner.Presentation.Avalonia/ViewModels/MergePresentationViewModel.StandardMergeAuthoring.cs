@@ -181,7 +181,7 @@ internal sealed partial class MergePresentationViewModel
             }
 
             string label = Text.GetDpInputSelectionReadinessLabel(member);
-            string detail = Text.GetStandardMergeInputSelectionReadinessDetail(member);
+            string detail = Text.GetStandardMergeInputSelectionReadinessDetail(member, slot.FileName);
             slot.SetSelectionReadiness(member.Readiness, label, detail,
                 Text.GetInputSelectionReadinessAutomationText(label, detail), member.CanSelect);
         }

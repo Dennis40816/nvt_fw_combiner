@@ -23,13 +23,15 @@ public sealed class IcSourceContractAdmissionTests
     [Fact]
     public void OverlappingSourceChecksIdentifyTheNonuniformRanges()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51950.yaml", "end: \"0x910\"", """
+        // The line after it picks the nonuniform range, not the region row with the same end.
+        const string next = "\n        length-issue-code";
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51950.yaml", "end: \"0x910\"" + next, """
             end: "0x910"
                       -
                         space: "ctrlram-source"
                         start: "0x900"
                         end: "0x1400"
-            """);
+            """ + next);
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
 

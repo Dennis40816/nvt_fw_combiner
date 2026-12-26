@@ -223,7 +223,7 @@ public sealed class BuildCompletionToastTests
         Assert.Same(build, host.Window.FocusManager?.GetFocusedElement());
     }
 
-    private sealed class RecordingRevealService : IFileRevealService
+    internal sealed class RecordingRevealService : IFileRevealService
     {
         internal List<string?> Paths { get; } = [];
 

@@ -31,8 +31,7 @@ internal sealed class VendorSettingViewModel(VendorOptionsViewModel owner, strin
 
     public VendorOptionChoice? SelectedChoice
     {
-        get => _setting is VendorChoiceSetting setting
-            ? setting.Choices.FirstOrDefault(choice => StringComparer.Ordinal.Equals(choice.Value, setting.Value)) : null;
+        get => _setting is VendorChoiceSetting setting ? setting.FindChoice(setting.Value) : null;
         set
         {
             if (CanChange && !StringComparer.Ordinal.Equals(value?.Value, SelectedChoice?.Value))
@@ -50,7 +49,7 @@ internal sealed class VendorSettingViewModel(VendorOptionsViewModel owner, strin
             : IsToggle ? text.Capability(capability.TitleKey) : Id;
         CanChange = capability.IsAvailable && setting.CanChange;
         Reason = (!capability.IsAvailable ? capability.Reason : setting.Reason) is { } reason
-            ? text.Message(reason) : null;
+            ? text.Message(reason, owner.SelectedVendor?.Vendor?.DisplayName, Label) : null;
         IsVisible = !footer || Id != VendorFooterOptionIds.Method ||
             (owner.ShowsBaseFooter && owner.RecalculateFooter) ||
             capability.Settings.OfType<VendorToggleSetting>().Any(static toggle =>

@@ -6,8 +6,8 @@ public sealed partial class CompiledCompositionTests
 {
     /// <summary>Inspection restriction preserves the checked shape and binding without mutating its source.</summary>
     [Theory]
-    [InlineData(null, "c944019eeaa7592c0801b22951d1353400c8a51b4dc8685f10e5a4a721bb1644")]
-    [InlineData("dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "29d191d3bef7e7502ab3776f84af49ef2707eaf5b2ea243cbf8a6ac96c17c163")]
+    [InlineData(null, "285fe4d8f8e149f09444a8d0156d562bf46c6a7c7eb356856299df612f18f5fc")]
+    [InlineData("dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "a6dcc364dc0a94cca1094d89115d55cd779afc0c0a161995d843ae368fece380")]
     public void InputInspectionRestrictionPreservesShapeAndSource(
         string? capabilityFingerprint, string expectedSourceFingerprint)
     {
@@ -33,33 +33,31 @@ public sealed partial class CompiledCompositionTests
         Assert.Equal(expectedSourceFingerprint, source.CompilationFingerprint);
         Assert.Null(unbound.CapabilityFingerprint);
         Assert.Equal(CompiledCompositionEligibility.V2PlanCompiled, unbound.Eligibility);
-        Assert.Equal("c944019eeaa7592c0801b22951d1353400c8a51b4dc8685f10e5a4a721bb1644",
+        Assert.Equal("285fe4d8f8e149f09444a8d0156d562bf46c6a7c7eb356856299df612f18f5fc",
             unbound.CompilationFingerprint);
     }
 
-    /// <summary>A capability-bound fingerprint references definition identity instead of serializing it again.</summary>
+    /// <summary>A capability-bound IC fingerprint still binds the IC identity it was compiled from.</summary>
     [Fact]
-    public void CapabilityBoundV2FingerprintAddsOnlyExactCompilationState()
+    public void CapabilityBoundIcFingerprintKeepsTheSourceIdentity()
     {
         const string capabilityFingerprint =
             "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
         CompiledComposition baseline = CreateV2()
             .BindCapabilityFingerprint(capabilityFingerprint);
-        CompiledComposition changedDefinitionProvenance = CreateV2(
-                bundleId: "other-bundle",
-                bundleVersion: "9.0.0",
-                bundleContentHash: new string('e', 64),
-                trustAnchorBindingId: "other-binding",
-                profileEntryId: "other-entry",
-                profileEntryHash: new string('f', 64),
-                profileEvidenceRefs: ["other-evidence"])
+        CompiledComposition otherReceipt = CreateV2(identity: ChangedIdentity(receipt: new string('e', 64)))
+            .BindCapabilityFingerprint(capabilityFingerprint);
+        CompiledComposition otherEvidence = CreateV2(profileEvidenceRefs: ["other-evidence"])
             .BindCapabilityFingerprint(capabilityFingerprint);
 
         Assert.Equal(
-            "29d191d3bef7e7502ab3776f84af49ef2707eaf5b2ea243cbf8a6ac96c17c163",
+            "a6dcc364dc0a94cca1094d89115d55cd779afc0c0a161995d843ae368fece380",
             baseline.CompilationFingerprint);
-        Assert.Equal(
+        Assert.NotEqual(
             baseline.CompilationFingerprint,
-            changedDefinitionProvenance.CompilationFingerprint);
+            otherReceipt.CompilationFingerprint);
+        Assert.NotEqual(
+            baseline.CompilationFingerprint,
+            otherEvidence.CompilationFingerprint);
     }
 }

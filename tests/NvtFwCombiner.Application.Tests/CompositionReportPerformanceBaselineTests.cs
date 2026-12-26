@@ -18,7 +18,7 @@ public sealed class CompositionReportPerformanceBaselineTests
     private const string BaselineOutputSha256 = "e7b39a736b02c1793f1c22ab4c21e29bc478bd94465614c27bd70c4ac42c25b4";
     // Item 44 moved this synthetic report from General Replace to CtrlRAM Replace. The workflow id and
     // CompilationFingerprint text change; output bytes and JSON length stay the same.
-    private const string BaselineReportJsonSha256 = "07c825acc0a94d1bf55d667f7c7dc87f98b3427fadba2926964de50d321b3d6e";
+    private const string BaselineReportJsonSha256 = "68d92b5ce1759f7ff8525b8f66f94af5e745690839b4c7ade74843cacc5e031f";
     private static readonly DateTimeOffset StartedAtUtc = new(2026, 7, 18, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset CompletedAtUtc = StartedAtUtc.AddSeconds(1);
     private static readonly JsonSerializerOptions ReportJsonOptions = new()

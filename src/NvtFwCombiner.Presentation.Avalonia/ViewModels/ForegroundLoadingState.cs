@@ -32,9 +32,9 @@ internal sealed class ForegroundLoadingState : ObservableObject
     public IRelayCommand ExpandCommand { get; }
     public string Title { get; private set; } = string.Empty;
     public string Detail { get; private set; } = string.Empty;
-    /// <summary>False when the failed inputs already show the reason; the card then keeps it as a tooltip.</summary>
+    /// <summary>False when the failed inputs already show the reason.</summary>
     public bool ShowsDetail { get; private set; } = true;
-    public string? HiddenDetail => ShowsDetail ? null : Detail;
+    public string? HiddenDetail { get; private set; }
     public string RetryLabel { get; private set; } = string.Empty;
     public string CancelLabel { get; private set; } = string.Empty;
     public string InspectionStatusCollapseLabel => ShellTextResources.For(_language).Get("InspectionStatusCollapseLabel");
@@ -61,6 +61,7 @@ internal sealed class ForegroundLoadingState : ObservableObject
         double? progress = null,
         string cancelLabel = "")
     {
+        HiddenDetail = null;
         Show(ForegroundLoadingPhase.Running, title, detail, progress, string.Empty, cancelLabel, showsDetail: true);
     }
 
@@ -83,8 +84,10 @@ internal sealed class ForegroundLoadingState : ObservableObject
         string detail,
         string retryLabel = "",
         string cancelLabel = "",
-        bool showsDetail = true)
+        bool showsDetail = true,
+        string? diagnostic = null)
     {
+        HiddenDetail = diagnostic;
         Show(ForegroundLoadingPhase.Failed, title, detail, null, retryLabel, cancelLabel, showsDetail);
     }
 
@@ -110,6 +113,7 @@ internal sealed class ForegroundLoadingState : ObservableObject
     {
         _phase = ForegroundLoadingPhase.Hidden;
         IsCollapsed = false;
+        HiddenDetail = null;
         ShowsDetail = true;
         RetryLabel = string.Empty;
         CancelLabel = string.Empty;

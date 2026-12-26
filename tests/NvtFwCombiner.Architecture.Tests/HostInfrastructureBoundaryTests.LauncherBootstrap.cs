@@ -120,6 +120,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "<PackageReference Include=\"Avalonia.Desktop\" />",
             "<PackageReference Include=\"Avalonia.Fonts.Inter\" />",
             "<PackageReference Include=\"Avalonia.Themes.Fluent\" />",
+            "<PackageReference Include=\"Nvt.Core.Avalonia\" />",
             "Link=\"Styles\\ThemeTokens.axaml\"",
             "Link=\"Assets\\AppIcon.ico\"",
             "NvtFwCombiner.DistributionLauncher.Payload.managed-setup-payload-admission.v1.json",
@@ -129,7 +130,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "NvtFwCombiner.VersionManagement.Infrastructure\\",
             "NvtFwCombiner.Presentation.Avalonia.csproj",
             "NvtFwCombiner.Desktop");
-        Assert.Equal(4, CountOccurrences(project, "<PackageReference Include="));
+        Assert.Equal(5, CountOccurrences(project, "<PackageReference Include="));
         AssertContainsAll(
             program,
             "ManagedDistributionLauncherHostServices.Create()",

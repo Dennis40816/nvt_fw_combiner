@@ -130,8 +130,15 @@ public sealed class OutputConfirmationLabelTests
         };
 
         string warning = text.FormatOutputInputWarning(input);
-        Assert.Equal(text.CreateInputIssueCard(status, "TP A").Summary + Environment.NewLine +
+        Assert.Equal(TrailingWarning(chinese) + Environment.NewLine +
             text.AbUnknownVersionWarning, warning);
+    }
+
+    private static string TrailingWarning(bool chinese)
+    {
+        return chinese
+            ? "輸入檔尾端的 bytes 將被忽略。\n輸入：4\u00a0位元組 · 使用：2\u00a0位元組（source [0x0, 0x2)）· 忽略：2\u00a0位元組（source [0x2, 0x4)）"
+            : "Trailing Input bytes will be ignored.\nInput: 4\u00a0bytes · Used: 2\u00a0bytes (source [0x0, 0x2)) · Ignored: 2\u00a0bytes (source [0x2, 0x4))";
     }
 
     /// <summary>A warning without its own wording shows plain text and keeps the code for the hover.</summary>
@@ -160,7 +167,7 @@ public sealed class OutputConfirmationLabelTests
         var member = new InputSelectionMemberReadiness(
             "tp-a-input", false, ResolvedChildReadiness.PendingInput, true, null, null);
 
-        Assert.Equal("請完成必要的輸入選擇。目前還無法判定此輸入。", text.GetDpInputSelectionReadinessDetail(member));
+        Assert.Equal("目前還無法判定此輸入。\n請先選擇 IC 並載入必要的輸入檔。", text.GetDpInputSelectionReadinessDetail(member));
     }
 
     /// <summary>A logical General Merge output does not claim a physical Flash map in either language.</summary>
@@ -203,7 +210,7 @@ public sealed class OutputConfirmationLabelTests
             status.InspectionLifecycle, status.InspectionIssueCode)
         { Inspection = status.Inspection };
         string warning = text.FormatOutputInputWarning(input);
-        Assert.Equal(trailing ? text.CreateInputIssueCard(status, "TP A").Summary : text.GetInputSlotInspectionStatus(status), warning);
+        Assert.Equal(trailing ? TrailingWarning(chinese) : text.GetInputSlotInspectionStatus(status), warning);
         Assert.DoesNotContain("ab.input.version-unknown", warning, StringComparison.Ordinal);
     }
 

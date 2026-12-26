@@ -594,7 +594,7 @@ public sealed partial class PresentationBoundaryTests
     public void PresentationOmitsUnboundCoverageAndHexCellState()
     {
         string coverage = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MemoryCoverageSegmentViewModel.cs");
+            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/OutputLayoutNodeViewModel.cs");
         string hexCell = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/HexViewport/HexViewportContracts.cs");
 

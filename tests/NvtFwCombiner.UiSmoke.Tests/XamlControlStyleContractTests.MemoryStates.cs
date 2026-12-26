@@ -6,9 +6,9 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Canonical DP Replace keeps planned intent distinct from observed byte changes.</summary>
+    /// <summary>The selected Normal CtrlRAM input keeps its color and reports a replacement.</summary>
     [Fact]
-    public void MemoryCoveragePatternUsesTypedWorkbenchRole()
+    public void NormalCtrlRamShowsItsReplacementResult()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-memory-pattern");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
@@ -22,42 +22,11 @@ public sealed partial class XamlControlStyleContractTests
             "replace-ctrlram-normal",
             workspace.Write("replacement.bin", ShellViewModelTestBase.ReadCtrlRamNormalSource()));
 
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.FillRole == MemoryCoverageFillRole.Kept && segment.UsesKeptPattern);
-        Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, segment => segment.IsChanged);
-        Assert.DoesNotContain(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Segments,
-            static segment => segment.IsChanged);
-        Assert.Contains(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            !segment.UsesKeptPattern && segment.ChangeLabel == "Will replace");
-        Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, segment =>
-            segment.SourceLabel.StartsWith("Changed ", StringComparison.Ordinal));
-
-        var plannedRange = new MemoryCoverageSegmentViewModel(
-            "0x100-0x10F",
-            "DP BIN",
-            "Planned replacement",
-            MemoryCoverageFillRole.Dp,
-            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-            sourceSlotId: "replace-dp",
-            rangeStart: 0x100,
-            rangeEndExclusive: 0x110,
-            addressSpaceId: "output");
-        var changedRange = new MemoryCoverageSegmentViewModel(
-            "0x110-0x11F",
-            "DP BIN",
-            "Observed replacement",
-            MemoryCoverageFillRole.Dp,
-            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-            observedChange: Application.MemoryLayout.MemoryObservedChange.Changed,
-            sourceSlotId: "replace-dp",
-            rangeStart: 0x110,
-            rangeEndExclusive: 0x120,
-            addressSpaceId: "output");
-        var panel = new OutputLayoutPanelModel([plannedRange, changedRange]);
-
-        Assert.Collection(
-            panel.Segments,
-            segment => Assert.False(segment.IsChanged),
-            segment => Assert.True(segment.IsChanged));
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel);
+        OutputLayoutNodeViewModel normal = Assert.Single(panel.Nodes);
+        Assert.Equal("Normal CtrlRAM", normal.DisplayName);
+        Assert.Equal("NfcMemoryCtrlRamNormalFillBrush", normal.FillBrushKey);
+        Assert.Contains(new MemoryRegionFact("Result", "Replaced"), normal.Facts);
+        Assert.StartsWith("Normal CtrlRAM, ", normal.AccessibleName, StringComparison.Ordinal);
     }
 }
