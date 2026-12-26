@@ -483,13 +483,10 @@ public static class AuthoringInputSlotInspectionService
         {
             CompiledInputSpaceBinding binding = contract.SpaceBindings.Single(candidate =>
                 StringComparer.Ordinal.Equals(candidate.AddressSpaceId, addressSpaceId));
-            InputSelectionMemberReadiness member = members.GetValueOrDefault(binding.SlotId) ??
-                new InputSelectionMemberReadiness(
-                    binding.SlotId, true, ResolvedChildReadiness.Ready, true, null, null);
-            if (binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding)
-            {
-                member = member with { SlotId = binding.AddressSpaceId };
-            }
+            string definitionId = AuthoringCapabilityCatalogSnapshot.GetDefinitionId(binding);
+            InputSelectionMemberReadiness member = members.GetValueOrDefault(binding.SlotId) is { } groupMember
+                ? groupMember with { SlotId = definitionId }
+                : new InputSelectionMemberReadiness(definitionId, true, ResolvedChildReadiness.Ready, true, null, null);
             statuses.Add(
                 addressSpaceId,
                 member.IsSelected && member.Readiness == ResolvedChildReadiness.Ready
@@ -631,9 +628,7 @@ public static class AuthoringInputSlotInspectionService
         CompiledInputSpaceBinding? binding = capability.CompiledComposition.V2Details
             .InputContract.SpaceBindings.SingleOrDefault(candidate =>
                 StringComparer.Ordinal.Equals(candidate.AddressSpaceId, addressSpaceId));
-        string? expectedSlotId = binding?.InstancePolicy == CompiledInputInstancePolicy.PerBinding
-            ? binding.AddressSpaceId
-            : binding?.SlotId;
+        string? expectedSlotId = binding is null ? null : AuthoringCapabilityCatalogSnapshot.GetDefinitionId(binding);
         if (!StringComparer.Ordinal.Equals(expectedSlotId, selectionReadiness.SlotId))
         {
             throw new ArgumentException(

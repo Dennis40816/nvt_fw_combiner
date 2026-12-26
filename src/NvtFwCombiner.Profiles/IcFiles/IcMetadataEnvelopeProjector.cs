@@ -44,9 +44,7 @@ internal static partial class IcMetadataEnvelopeProjector
         IcReadView[] views = [.. catalog.Ics.Values.SelectMany(static ic => ic.ReadViews.Values)];
         foreach (IcReadView view in views)
         {
-            if (!declarations.Any(owner => owner.MetadataProvider && view.Source is { } source &&
-                resolver.Normalize(owner).FamilyId == source.FamilyId && resolver.Normalize(owner).FamilyVersion == source.FamilyVersion &&
-                owner.SourceContentHash == source.ContentHash))
+            if (!declarations.Any(owner => owner.MetadataProvider && view.Source?.Matches(resolver.Normalize(owner), owner) == true))
             {
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact,
                     new SourceMark(1, 1), "metadata-views.provider-ownership", view.Id));
@@ -55,9 +53,7 @@ internal static partial class IcMetadataEnvelopeProjector
         foreach (IcMetadataFamilyEnvelope owner in declarations.Where(static declaration => declaration.MetadataProvider))
         {
             FirmwareFamilyResolutionDefinition family = resolver.Normalize(owner);
-            IcReadView[] selected = [.. views.Where(view => view.Source is { } source &&
-                source.FamilyId == family.FamilyId && source.FamilyVersion == family.FamilyVersion &&
-                source.ContentHash == owner.SourceContentHash)];
+            IcReadView[] selected = [.. views.Where(view => view.Source?.Matches(family, owner) == true)];
             foreach (FirmwareFullImageMetadataView view in family.FullImageMetadataViews ?? [])
             {
                 IcReadView[] matches = [.. selected.Where(candidate => candidate.Id == view.ViewId)];
@@ -71,7 +67,7 @@ internal static partial class IcMetadataEnvelopeProjector
                 }
             }
             if (selected.Any(view => !(family.FullImageMetadataViews ?? []).Any(candidate => candidate.ViewId == view.Id) &&
-                !SameDiscriminatorView(view, family, owner.SourceContentHash)))
+                !SameDiscriminatorView(view, family)))
             {
                 throw new IcBindingException(new IcFileError(IcFileErrorCode.DanglingReference,
                     owner.Mark, "metadata-views.canonical-view"));

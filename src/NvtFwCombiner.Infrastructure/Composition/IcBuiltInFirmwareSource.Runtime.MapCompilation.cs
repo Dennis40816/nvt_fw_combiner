@@ -326,8 +326,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             .SelectMany(static profile => profile.MetadataPlan).Select(static entry => entry.Source)
             .OfType<IcMetadataViewSource>().Distinct()];
         FirmwareFamilyResolutionDefinition[] owners = [.. families.Require().Where(item => sources.Any(source =>
-                item.Family.FamilyId == source.FamilyId && item.Family.FamilyVersion == source.FamilyVersion &&
-                item.Declaration.SourceContentHash == source.ContentHash))
+                source.Matches(item.Family, item.Declaration)))
             .Select(static item => item.Family)
             .Where(family => family.ImageMaps.Any(map => map.Applicability.MemberIds.Contains(icId, StringComparer.Ordinal) &&
                 map.Applicability.ModeIds.Contains(workflowId, StringComparer.Ordinal)))

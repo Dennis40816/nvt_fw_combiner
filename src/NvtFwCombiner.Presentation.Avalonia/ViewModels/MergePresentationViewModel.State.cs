@@ -194,11 +194,11 @@ internal sealed partial class MergePresentationViewModel
                 SelectedIc,
                 IsAbMergeSupported,
                 MergeSlots.Count(static slot => !slot.IsOptional && slot.HasFile),
-                MergeSlots.Count(static slot => !slot.IsOptional),
+                [.. MergeSlots.Where(static slot => !slot.IsOptional)
+                    .Select(static slot => slot.Title.Replace(" BIN", "", StringComparison.Ordinal))],
                 MergeIssuePresentationViewModel.CountInputErrors(
                     MergeSlots, Issues.Projection.Model).Errors,
-                MergeSlots.Count(static slot => slot.IsInputInspectionWarning),
-                _abMergeBindingsByAddressSpace.ContainsKey(CompositionAddressSpaceIds.DpAbInput))
+                MergeSlots.Count(static slot => slot.IsInputInspectionWarning))
             : !IsGeneralMergeModeSelected && Issues.Projection.Model is { ErrorCount: > 0 } issues
                 ? Text.FormatBlockedByInputIssues(issues.ErrorCount)
             : Text.GetMergeReadinessStatus(

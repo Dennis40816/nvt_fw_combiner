@@ -257,6 +257,11 @@ public sealed class AuthoringCapabilityCatalogSnapshot
     /// <summary>Distinct authoring IC choices in stable order.</summary>
     public IReadOnlyList<string> IcChoices { get; }
 
+    internal static string GetDefinitionId(CompiledInputSpaceBinding binding)
+    {
+        return binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding ? binding.AddressSpaceId : binding.SlotId;
+    }
+
     /// <summary>Projects one exact per-authoring compilation into a single-route session catalog.</summary>
     public static AuthoringCapabilityCatalogSnapshot FromResolvedCapability(
         ResolvedCapability capability,
@@ -271,10 +276,7 @@ public sealed class AuthoringCapabilityCatalogSnapshot
             capability.CapabilityFingerprint,
             capability.ExecutionAdmitted,
             inputContract.SpaceBindings.Select(static binding =>
-                new AuthoringSlotDefinitionReference(
-                    binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding
-                        ? binding.AddressSpaceId
-                        : binding.SlotId)).DistinctBy(static definition => definition.DefinitionId),
+                new AuthoringSlotDefinitionReference(GetDefinitionId(binding))).DistinctBy(static definition => definition.DefinitionId),
             capability.CompiledComposition.CompilationFingerprint,
             discoveryTransition,
             capability);

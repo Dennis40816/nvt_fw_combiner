@@ -61,12 +61,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         ResolvedCapabilityRoute[] routes = [.. _catalog.GetCurrentSnapshot().DynamicRoutes
             .Where(candidate => candidate.Identity.IcId == normalizedIcId &&
                 candidate.Identity.WorkflowId == ExperienceIds.AbMerge &&
-                (candidate.AbMergeTopologyChoice is { } choice
-                    ? requestedTopology is not null &&
-                        (choice.Selection.ChipCount == 1
-                            ? requestedTopology.ChipCount == 1
-                            : requestedTopology.ChipCount >= 2)
-                    : requestedTopology is null))];
+                AbMergeTopologyChoiceProjection.Matches(candidate.AbMergeTopologyChoice, requestedTopology))];
         if (routes.Length != 1)
         {
             issues = [new CompositionIssue(routes.Length == 0
@@ -123,6 +118,11 @@ public static class AbMergeTopologyChoiceProjection
         return new(selection.ChipCount == 1
             ? TopologyRequirement.RequireSingleChip().CanonicalId
             : TopologyRequirement.RequireCascade().CanonicalId, selection);
+    }
+
+    internal static bool Matches(CapabilityTopologyChoice? choice, TopologySelection? requested)
+    {
+        return choice?.Token == (requested is null ? null : FromSelection(requested).Token);
     }
 
     internal static void ValidateDefinition(CapabilityRouteIdentity identity, CapabilityTopologyChoice? choice)
@@ -191,13 +191,9 @@ public static class AbMergeTopologyChoiceProjection
                         StringComparer.Ordinal.Equals(route.Identity.IcId, normalizedIcId) &&
                         route.AbMergeTopologyChoice is not null)
                     .Select(static route => route.AbMergeTopologyChoice!.Selection))
-                .GroupBy(static topology => topology.ChipCount == 1
-                    ? TopologyRequirement.RequireSingleChip().CanonicalId
-                    : TopologyRequirement.RequireCascade().CanonicalId,
-                    StringComparer.Ordinal)
-                .Select(static group => new CapabilityTopologyChoice(
-                    group.Key,
-                    group.OrderBy(static topology => topology.ChipCount).First()))
+                .Select(FromSelection)
+                .GroupBy(static choice => choice.Token, StringComparer.Ordinal)
+                .Select(static group => group.OrderBy(static choice => choice.Selection.ChipCount).First())
                 .OrderBy(static choice => choice.Selection.ChipCount)
                 .ThenBy(static choice => choice.Token, StringComparer.Ordinal),
         ];
