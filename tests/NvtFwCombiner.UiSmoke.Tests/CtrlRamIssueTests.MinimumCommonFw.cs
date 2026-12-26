@@ -24,10 +24,27 @@ public sealed partial class CtrlRamIssueTests
         Assert.False(host.Shell.Replace.CanBuildReplace);
         Assert.Contains(slot.InputAuthoringIssues,
             issue => issue.Code == CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnsupported);
-        string detail = Assert.IsType<IssueCardViewModel>(slot.IssueCard).Summary;
-        Assert.Contains(sentence, detail, StringComparison.Ordinal);
-        Assert.DoesNotContain("below the minimum supported version", detail, StringComparison.Ordinal);
+        IssueCardViewModel card = Assert.IsType<IssueCardViewModel>(slot.IssueCard);
+        Assert.Equal(chinese ? "TP 的 Common FW 版本太舊。" : "The TP Common FW version is too old.", card.Summary);
+        Assert.Equal(chinese
+            ? $"base.bin · 需要 1.0.0 以上版本。{Environment.NewLine}請改選其他 {slot.Title} 檔案。"
+            : $"base.bin · Version 1.0.0 or later is required.{Environment.NewLine}Select a different {slot.Title} file.", card.Action);
+        Assert.DoesNotContain("below the minimum supported version", card.VisibleText, StringComparison.Ordinal);
         Assert.Contains(host.Shell.Replace.Issues.Projection.Model!.Issues, item => item.Sentence == sentence);
+    }
+
+    /// <summary>An unreadable Common FW version names the selected BIN without guessing the version.</summary>
+    [Theory]
+    [InlineData(false, "The TP Common FW version could not be read.", "Select a complete, compatible BIN.")]
+    [InlineData(true, "無法讀取 TP 的 Common FW 版本。", "請選擇完整且相容的 BIN。")]
+    public void UnreadableCommonFwNamesTheInput(bool chinese, string title, string action)
+    {
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        FirmwareSlotViewModel slot = new("merge-tp", "TP BIN", "Select BIN", FirmwareSlotKind.Tp) { FilePath = @"C:\data\tp.bin" };
+        slot.ApplyExperienceText(text);
+        FirmwareInspectionProjection.ApplyAuthoringIssues(slot, [new CompositionIssue(CommonFwVersionText.RequiredCode, "Raw")], text);
+
+        Assert.Equal($"{title}{Environment.NewLine}tp.bin{Environment.NewLine}{action}", slot.SemanticStateText);
     }
 
     /// <summary>A DP too short for the selected LDC data is named in both UI languages.</summary>

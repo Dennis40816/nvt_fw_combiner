@@ -79,14 +79,19 @@ public sealed class CustomizedMergeSourceCardTests
         Assert.True(host.Shell.Merge.CanBuildMerge);
         Assert.Equal(text.NoSourceIssues, issues.EmptyMessage);
         GeneralMergeMappingViewModel mapping = Assert.IsType<GeneralMergeMappingViewModel>(empty.DataContext);
-        mapping.SetFileSelectionAvailability(false, chinese ? "正在準備選取檔案。" : "Preparing file selection.");
-        mapping.ApplyAuthoringIssue(chinese ? "請選取來源檔案。" : "Choose a source file.");
+        mapping.UnavailableIc = "NT12345";
+        mapping.SlotName = "right";
+        mapping.HasAuthoringIssue = true;
+        Assert.Equal(chinese ? "此 IC 無法使用自訂 Merge。\nIC NT12345\n請改選其他 IC。"
+            : "Customized Merge is unavailable for this IC.\nIC NT12345\nSelect another IC.", mapping.FileSelectionAvailabilityMessage);
         host.Render();
         Assert.Contains(empty.GetVisualDescendants().OfType<TextBlock>(), item =>
             item.IsEffectivelyVisible && item.Text == mapping.FileSelectionAvailabilityMessage);
         Assert.Contains(empty.GetVisualDescendants().OfType<TextBlock>(), item =>
             item.IsEffectivelyVisible && item.Text == mapping.IssueMessage);
-        mapping.SetFileSelectionAvailability(true, string.Empty);
+        mapping.UnavailableIc = null;
+        mapping.SlotName = null;
+        mapping.HasAuthoringIssue = false;
         host.Render();
         Button browse = empty.FindControl<Button>("BrowseButton")!;
         Assert.True(browse.Focus());

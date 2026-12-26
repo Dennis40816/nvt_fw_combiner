@@ -502,6 +502,18 @@
   <data name="CommonFwVersionRequired" xml:space="preserve">
     <value>無法讀取 TP FWConfig 的 Common FW 版本。</value>
   </data>
+  <data name="InputCommonFwTooOld" xml:space="preserve">
+    <value>TP 的 Common FW 版本太舊。</value>
+  </data>
+  <data name="InputCommonFwMinimum" xml:space="preserve">
+    <value>需要 1.0.0 以上版本。</value>
+  </data>
+  <data name="InputCommonFwUnreadable" xml:space="preserve">
+    <value>無法讀取 TP 的 Common FW 版本。</value>
+  </data>
+  <data name="InputCommonFwAction" xml:space="preserve">
+    <value>請改選其他 {0} 檔案。</value>
+  </data>
   <data name="CompositionArtifactCommittedLabel" xml:space="preserve">
     <value>輸出已就緒，正在背景整理報告</value>
   </data>
@@ -1071,7 +1083,7 @@ Event Buffer Format 設定已儲存。
     <value>INX Footer 方法</value>
   </data>
   <data name="FirmwareFooterNotSupportedLabel" xml:space="preserve">
-    <value>不支援</value>
+    <value>不支援此 INX Footer 方法。</value>
   </data>
   <data name="FirmwareFooterTimeLabel" xml:space="preserve">
     <value>INX Footer 時間</value>
@@ -1125,13 +1137,15 @@ Event Buffer Format 設定已儲存。
     <value>詳細資訊</value>
   </data>
   <data name="FirmwareSlotPendingFactDetail" xml:space="preserve">
-    <value>請載入必要的前置輸入後重新檢查。</value>
+    <value>此 IC 無法使用自訂 Merge。
+IC {0}
+請改選其他 IC。</value>
   </data>
   <data name="FirmwareSlotUnknownFactDetail" xml:space="preserve">
-    <value>無法解碼 metadata；請檢查選定檔案與 report 詳細資料。</value>
+    <value>無法讀取此欄位。</value>
   </data>
   <data name="FirmwareSlotWarningFactDetail" xml:space="preserve">
-    <value>此 metadata 值需要確認；請檢查選定檔案與 report 詳細資料。</value>
+    <value>TP 版本與反碼不符。</value>
   </data>
   <data name="GeneralMergeMapped" xml:space="preserve">
     <value>{0}：自訂 Merge 會將 {1} 筆來源 BIN 檔案對應寫入空白輸出映像。</value>
@@ -1574,11 +1588,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>已封鎖</value>
   </data>
   <data name="InputBlockedReason" xml:space="preserve">
-    <value>所選輸入目前受阻擋。
-請先修正所選輸入，再執行 Build。</value>
+    <value>此輸入阻擋 Build。
+{0}請為此輸入改選其他 BIN。</value>
   </data>
   <data name="InputErrorAction" xml:space="preserve">
-    <value>請查看輸入狀態並選擇相容的 BIN。</value>
+    <value>請改選相容的 BIN。</value>
   </data>
   <data name="InputFilesTitle" xml:space="preserve">
     <value>輸入檔案</value>
@@ -1586,8 +1600,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="InputHasWarning" xml:space="preserve">
     <value>所選 BIN 有警告。</value>
   </data>
+  <data name="InputCardWarning" xml:space="preserve">
+    <value>{0} 有警告。</value>
+  </data>
   <data name="InputIncompatible" xml:space="preserve">
-    <value>所選 BIN 不符合輸入要求。</value>
+    <value>{0} 未通過檢查。</value>
   </data>
   <data name="InputIssueActualLength" xml:space="preserve">
     <value>實際：⁠{0}</value>
@@ -1637,6 +1654,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>第一個未通過的來源區段</value>
   </data>
+  <data name="InputRequiredRange" xml:space="preserve">
+    <value>需要範圍 {0}</value>
+  </data>
   <data name="InputIssueBytesUnit" xml:space="preserve">
     <value>位元組</value>
   </data>
@@ -1657,6 +1677,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="InputIssuePrerequisiteUnavailable" xml:space="preserve">
     <value>無法讀取必要的 BIN。</value>
+  </data>
+  <data name="InputIssuePrerequisiteInput" xml:space="preserve">
+    <value>需要此 BIN 的輸入為 {0}。</value>
   </data>
   <data name="InputIssuePrerequisiteUnavailableDetail" xml:space="preserve">
     <value>請選擇可讀取的本機 BIN。</value>
@@ -1706,6 +1729,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="InputIssueUniformValueFacts" xml:space="preserve">
     <value>byte 值：⁠0x{0:X2} · {1}</value>
   </data>
+  <data name="InputUniformRange" xml:space="preserve">
+    <value>{1} · 全為 0x{0:X2}</value>
+  </data>
   <data name="InputIssueUnreadable" xml:space="preserve">
     <value>無法讀取所選 BIN。</value>
   </data>
@@ -1716,10 +1742,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>輸入</value>
   </data>
   <data name="InputNotApplicableDetail" xml:space="preserve">
-    <value>此輸入不適用。{0}</value>
+    <value>此輸入不適用。
+請繼續選擇其他輸入檔。</value>
   </data>
   <data name="InputPendingDetail" xml:space="preserve">
-    <value>請完成必要的輸入選擇。{0}</value>
+    <value>請先選擇 IC 並載入必要的輸入檔。</value>
   </data>
   <data name="InputReadinessAccessible" xml:space="preserve">
     <value>{0}。{1}</value>
@@ -1818,7 +1845,8 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>載入已儲存的報告檔（JSON）</value>
   </data>
   <data name="LoadPrerequisiteFirst" xml:space="preserve">
-    <value>請先載入 {0}。{1}</value>
+    <value>請先載入 {0}。
+請選取 {0} 檔案。</value>
   </data>
   <data name="LoadRunReportLabel" xml:space="preserve">
     <value>載入報告</value>
@@ -1873,6 +1901,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MappingFileSizeExceededAction" xml:space="preserve">
     <value>請改選較小的檔案。</value>
+  </data>
+  <data name="MappingInvalidRange" xml:space="preserve">
+    <value>映射範圍無效。
+{0} · 來源起點 {1} · 輸出起點 {2} · 長度 {3}
+請檢查兩個起點，並輸入大於零的長度。</value>
   </data>
   <data name="MappingFileSizeFacts" xml:space="preserve">
     <value>輸入長度：{0:N0} 位元組。上限：{1:N0} 位元組</value>
@@ -3448,10 +3481,14 @@ IC：{0}。模式：{1}。
     <value>輸入檔已變更</value>
   </data>
   <data name="SelectedFileInspectionFailed" xml:space="preserve">
-    <value>無法檢查所選 BIN，請重新選取。</value>
+    <value>無法讀取此檔案。
+{0}
+請確認讀取權限後重新選取。</value>
   </data>
   <data name="SelectedFileSnapshotRequired" xml:space="preserve">
-    <value>所選 BIN 需要檢查，請重新選取後再 Build。</value>
+    <value>此檔案尚未檢查。
+{0}
+請重新選取檔案。</value>
   </data>
   <data name="SelectedFileUnavailable" xml:space="preserve">
     <value>無法再讀取輸入檔</value>
@@ -4059,7 +4096,7 @@ Runtime 選擇已儲存。
     <value>none</value>
   </data>
   <data name="TpSvnNotStampedWarning" xml:space="preserve">
-    <value>沒有 SVN stamp。InsertPID.py 可能沒有執行。</value>
+    <value>四個戳記位元組皆為 00。</value>
   </data>
   <data name="TpSvnRevisionLabel" xml:space="preserve">
     <value>Revision:</value>
@@ -4068,7 +4105,7 @@ Runtime 選擇已儲存。
     <value>not BCD</value>
   </data>
   <data name="TpSvnUndefinedFlagBitsWarning" xml:space="preserve">
-    <value>旗標位元組含未定義的位元 0x{0:X2}。InsertPID.py 疑似有問題。</value>
+    <value>未定義的位元 0x{0:X2}</value>
   </data>
   <data name="TraceLabel" xml:space="preserve">
     <value>trace</value>

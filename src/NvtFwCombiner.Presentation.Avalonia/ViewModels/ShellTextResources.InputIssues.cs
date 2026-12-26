@@ -19,83 +19,116 @@ internal sealed partial class ShellTextResources
     {
         bool error = status.InspectionLifecycle == AuthoringSlotLifecycle.Error;
         string code = status.InspectionIssueCode ?? string.Empty;
-        (string Title, string Detail)? help = GetInputIssueHelp(code, error ? "error" : "warning", status.Inspection?.DiagnosticEvidence, status.Inspection);
-        string? trailing = GetIgnoredTrailingInputDescription(status);
-        string summary = trailing ?? help?.Title ?? GetInputSlotInspectionStatus(status);
+        (string Title, string Detail)? help = GetInputIssueHelp(code, error ? "error" : "warning",
+            status.Inspection?.DiagnosticEvidence, status.Inspection, cardSubject: subject);
+        string? trailing = GetIgnoredTrailingInputDescription(status, fileName);
+        string summary = trailing ?? help?.Title ?? GetInputSlotInspectionStatus(status, subject);
         string detail = trailing is not null ? Get("InputIssueCheckBin")
             : !error && code == InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown ? string.Empty
             : error && code.StartsWith("composition.script.", StringComparison.Ordinal) ? Get("InputErrorAction")
             : !error && code is not ("DP_NONSTANDARD_SIZE_WARNING" or "DP_UNIFORM_CONTENT_WARNING" or
-                "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING") ? Format("ConfirmInput", subject)
+                "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING") ? Get("InputIssueCheckBin")
             : help?.Detail ?? (error ? Get(status.FileStamp is null ? "InputIssueUnreadableDetail" : "InputErrorAction")
-                : Format("ConfirmInput", subject));
+                : Get("InputIssueCheckBin"));
         if (error && code == "input.artifact.content-snapshot-mismatch" && status.FileStamp is { } stamp)
         {
             detail = Format("InputIssueInspectedHash", stamp.Sha256[..16] + "…") + Environment.NewLine + detail;
         }
-        bool hasLocation = code is "input.inspection.extension-not-accepted" or
+        bool hasLocation = code is InputArtifactInspectionIssueCodes.TpChipCountRequired or
+            InputArtifactInspectionIssueCodes.TpChipCountUnreadable or "input.inspection.extension-not-accepted" or
             "input.inspection.source-unreadable" or "input.artifact.read-failed" or
             "input.artifact.content-snapshot-mismatch" or CompositionIssueCodes.InputAddressSpaceLengthMismatch or
             "input.source-view.incomplete" or "DP_NONSTANDARD_SIZE_WARNING" or
             "DP_UNIFORM_CONTENT_WARNING" or "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING" ||
             (help is null && code != InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown);
-        if (!string.IsNullOrEmpty(fileName) && (hasLocation || trailing is not null))
+        if (trailing is null && hasLocation && !string.IsNullOrEmpty(fileName))
         {
-            if (trailing is not null)
-            {
-                summary = trailing.Replace("\n", "\n" + fileName + " · ", StringComparison.Ordinal);
-            }
-            else
-            {
-                detail = fileName + (detail.Contains('\n') ? " · " : Environment.NewLine) + detail;
-            }
+            detail = detail.Contains('\n') ? FileFacts(fileName, detail) : fileName + Environment.NewLine + detail;
         }
-        return CreateIssueCard(subject, summary, error) with
-        {
-            DiagnosticCode = code,
-            Action = detail,
-        };
+        return CreateIssueCard(subject, summary, error, detail, code);
     }
 
     private string InputTooShortStatus => Get(nameof(InputTooShortStatus));
 
-    private string? GetIgnoredTrailingInputDescription(AuthoringInputSlotStatus status)
+    private string? GetIgnoredTrailingInputDescription(AuthoringInputSlotStatus status, string? fileName)
     {
         return status.InspectionLifecycle == AuthoringSlotLifecycle.Warning &&
             status.InspectionNextAction == CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
-            ? GetIgnoredTrailingInputDescription(status.Inspection) : null;
+            ? GetIgnoredTrailingInputDescription(status.Inspection, fileName ?? string.Empty) : null;
     }
 
-    private string? GetIgnoredTrailingInputDescription(CompiledInputArtifactInspectionResult? result)
+    private string? GetIgnoredTrailingInputDescription(CompiledInputArtifactInspectionResult? result, string? cardFile = null)
     {
-        return result is
+        if (result is not
         {
             Severity: CompiledInputArtifactInspectionSeverity.Warning,
             NextAction: CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes,
             AcceptedSnapshotRange: { Length: > 0 } accepted,
             IgnoredTrailingRange: { Length: > 0 } ignored,
-        } inspection ? Format("IgnoredTrailingInputDescription",
-                FormatInputLength(inspection.ActualLength),
-                FormatInputLength(accepted.Length),
-                FormatInputLength(ignored.Length),
-                FormattableString.Invariant($"{inspection.AddressSpaceId} [0x{accepted.Start:X}, 0x{accepted.EndExclusive:X})"),
-                FormattableString.Invariant($"{inspection.AddressSpaceId} [0x{ignored.Start:X}, 0x{ignored.EndExclusive:X})")) : null;
+        } inspection)
+        {
+            return null;
+        }
+        string prefix = cardFile is null ? inspection.AddressSpaceId + " " : string.Empty;
+        string description = Format("IgnoredTrailingInputDescription", FormatInputLength(inspection.ActualLength),
+            FormatInputLength(accepted.Length), FormatInputLength(ignored.Length),
+            prefix + AuthoringByteRangeCodec.FormatHalfOpenRange(accepted),
+            prefix + AuthoringByteRangeCodec.FormatHalfOpenRange(ignored));
+        return string.IsNullOrEmpty(cardFile) ? description : description.Replace("\n", "\n" + cardFile + " · ", StringComparison.Ordinal);
     }
 
     internal string BlockedInputDetail => Get(nameof(BlockedInputDetail));
 
-    internal IssueCardViewModel CreateIssueCard(string subject, string summary, bool error)
+    // A linked card uses the same message for the compact marker and the expanded details.
+    internal IssueMessage? GetAuthoringMessage(FirmwareSlotViewModel slot)
     {
-        return new IssueCardViewModel(
-            Get("InputIssueCaption"),
-            subject,
-            summary,
-            error ? Get("InputIssueBuildBlocked")
-                : Get("InputIssueNonblocking"),
-            error && (summary == FirmwareInspectionStaleFileStatus || summary == EventBufferFormatInvalidLabel ||
-                summary == Get("InputBlockedReason")) ? string.Empty
-                : error ? BlockedInputDetail : Get("InputIssueCheckBin"),
-            error);
+        if (slot.InputAuthoringIssues is not [{ } issue, ..])
+        {
+            return null;
+        }
+
+        string reason = issue.Arguments is [CommonFwVersionText.RequiredCode or CommonFwVersionText.BelowMinimumCode, ..]
+            ? issue.Arguments[0] : issue.Code;
+        return reason switch
+        {
+            CommonFwVersionText.BelowMinimumCode => new(Get("InputCommonFwTooOld"),
+                FileFacts(slot.FileName, Get("InputCommonFwMinimum")), null, null, null, null,
+                Format("InputCommonFwAction", slot.Title), issue.Code),
+            CommonFwVersionText.RequiredCode => new(Get("InputCommonFwUnreadable"), slot.FileName,
+                null, null, null, null, Get("InputActionSelectCompatibleInput"), issue.Code),
+            InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable
+                when GetInputIssueHelp(reason, issue.Severity, cardSubject: slot.Title) is { } help =>
+                new(slot.SemanticStateDetail, slot.FileName, null, null, null, null, help.Detail, issue.Code),
+            _ => null,
+        };
+    }
+
+    internal IssueCardViewModel CreateIssueCard(FirmwareSlotViewModel slot)
+    {
+        bool error = slot.IsSemanticStateError;
+        string summary = slot.SemanticStateDetail;
+        if (slot.InputAuthoringIssues.Count == 0 && summary.Contains('\n'))
+        {
+            return CreateIssueCard(slot.Title, summary, error, string.Empty, string.Empty);
+        }
+
+        IssueMessage? message = GetAuthoringMessage(slot);
+        string action = message?.Action ?? Get(error ? "InputErrorAction" : "InputIssueCheckBin");
+        string? facts = message?.ValueSentence ?? slot.FileName;
+        return CreateIssueCard(slot.Title, message?.Headline ?? summary, error,
+            facts is null ? action : facts + Environment.NewLine + action,
+            message?.Code ?? string.Join(Environment.NewLine, slot.InputAuthoringIssues.Select(static item => item.Message)));
+    }
+
+    private IssueCardViewModel CreateIssueCard(string subject, string summary, bool error, string detail, string code)
+    {
+        return new(Get("InputIssueCaption"), subject, summary, Get(error ? "InputIssueBuildBlocked" : "InputIssueNonblocking"),
+            detail, error, code);
+    }
+
+    internal static string FileFacts(string? file, string facts)
+    {
+        return file is null ? facts : file + " · " + facts;
     }
 
     // The one code-to-text mapping of INX Footer refusals: a title key, then its Facts and Detail keys.
@@ -112,7 +145,7 @@ internal sealed partial class ShellTextResources
     // Display help for typed diagnostics only; this does not classify input bytes or severity.
     internal (string Title, string Detail)? GetInputIssueHelp(string code, string severity,
         InputDiagnosticEvidence? evidence = null, CompiledInputArtifactInspectionResult? inspection = null,
-        long? actualLength = null, IReadOnlyList<long>? expectedOuterLengths = null, string? rangeLabel = null)
+        long? actualLength = null, IReadOnlyList<long>? expectedOuterLengths = null, string? rangeLabel = null, string? cardSubject = null)
     {
         (string Title, string Detail)? help = severity.ToLowerInvariant() switch
         {
@@ -121,9 +154,9 @@ internal sealed partial class ShellTextResources
                 "DP_NONSTANDARD_SIZE_WARNING" => DpSizeWarningText.Get(Language,
                     inspection?.ActualLength ?? actualLength ?? evidence?.ActualLength,
                     inspection?.ExpectedOuterLengths ?? expectedOuterLengths),
-                "DP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("DP", evidence, rangeLabel),
-                "TP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("TP", evidence, rangeLabel),
-                "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC", evidence, rangeLabel),
+                "DP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("DP", evidence, rangeLabel, cardSubject is not null),
+                "TP_UNIFORM_CONTENT_WARNING" => UniformInputHelp("TP", evidence, rangeLabel, cardSubject is not null),
+                "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC", evidence, rangeLabel, cardSubject is not null),
                 _ => ExclusiveMergeWarningText.Find(Language, code),
             },
             "error" => code switch
@@ -134,15 +167,18 @@ internal sealed partial class ShellTextResources
                     "composition.script.sequence-refused" => (Get("ScriptRunRefused"), Get("ScriptRunRefusedDetail")),
                 InputArtifactInspectionIssueCodes.TpChipCountRequired => (
                     Get("InputIssueTpChipCountRequired"),
-                    Get("InputIssueTpChipCountRequiredFacts") + Environment.NewLine + Get("InputIssueTpChipCountRequiredDetail")),
+                    (cardSubject is null ? Get("InputIssueTpChipCountRequiredFacts") + Environment.NewLine : string.Empty) +
+                    Get("InputIssueTpChipCountRequiredDetail")),
                 InputArtifactInspectionIssueCodes.TpChipCountUnreadable => (
                     Get("InputIssueTpChipCountUnreadable"),
-                    Get("InputIssueTpChipCountUnreadableFacts") + Environment.NewLine + Get("InputIssueTpChipCountUnreadableDetail")),
+                    (cardSubject is null ? Get("InputIssueTpChipCountUnreadableFacts") + Environment.NewLine : string.Empty) +
+                    Get("InputIssueTpChipCountUnreadableDetail")),
                 "input.inspection.extension-not-accepted" => (
                     Get("InputIssueExtensionRejected"),
                     Get("InputIssueExtensionRejectedDetail")),
                 InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable => (
                     Get("InputIssuePrerequisiteUnavailable"),
+                    (cardSubject is null ? string.Empty : Format("InputIssuePrerequisiteInput", cardSubject) + Environment.NewLine) +
                     Get("InputIssuePrerequisiteUnavailableDetail")),
                 "input.inspection.source-unreadable" or "input.artifact.read-failed" => (
                     Get("InputIssueUnreadable"),
@@ -173,7 +209,8 @@ internal sealed partial class ShellTextResources
             (evidence?.RequiredEndExclusive ?? inspection?.RequiredEndExclusive) is { } required && actual < required
             ? (InputTooShortStatus, FormatLengthFacts(actual, required, hex: false) +
                 (evidence?.SourceRange is { Length: > 0 } sourceRange
-                    ? " · " + FormatDiagnosticRange(rangeLabel ?? evidence.AddressSpaceId, sourceRange)
+                    ? " · " + (cardSubject is null ? FormatDiagnosticRange(rangeLabel ?? evidence.AddressSpaceId, sourceRange)
+                        : Format("InputRequiredRange", AuthoringByteRangeCodec.FormatHalfOpenRange(sourceRange)))
                     : string.Empty) + Environment.NewLine + Get("InputIssueTooShortDetail"))
             : help;
     }
@@ -182,7 +219,6 @@ internal sealed partial class ShellTextResources
     private string FormatLengthFacts(long actual, long? required, bool hex,
         IReadOnlyList<long>? allowed = null)
     {
-        string unit = Get("InputIssueBytesUnit");
         string[] sizes = Array.ConvertAll<long, string>(
             [actual, required ?? 0, (required ?? 0) - actual, .. allowed ?? []],
             value => FormatInvariant("ReportOutputBytes", value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)) +
@@ -197,19 +233,23 @@ internal sealed partial class ShellTextResources
     private string FormatDiagnosticRange(string label, ByteRange range)
     {
         return Get("InputIssueFirstFailingRange") + ":\u00a0" + (label.Length == 0 ? "" : label + " ") +
-            FormattableString.Invariant($"[0x{range.Start:X}, 0x{range.EndExclusive:X}) ({range.Length:N0}\u00a0{Get("InputIssueBytesUnit")})");
+            FormattableString.Invariant($"{AuthoringByteRangeCodec.FormatHalfOpenRange(range)} ({range.Length:N0}\u00a0{Get("InputIssueBytesUnit")})");
     }
 
-    private (string Title, string Detail) UniformInputHelp(string input, InputDiagnosticEvidence? evidence, string? rangeLabel)
+    private (string Title, string Detail) UniformInputHelp(string input, InputDiagnosticEvidence? evidence, string? rangeLabel, bool card)
     {
         if (evidence?.SourceRange is not { Length: > 0 } range)
         {
             return (Format("InputIssueRepeatedData", input), Get("InputIssueRepeatedDataDetail"));
         }
-        string location = FormatDiagnosticRange(rangeLabel ?? evidence.AddressSpaceId, range);
-        return evidence.RepeatedByte is { } value
-            ? (Format("InputIssueUniformValue", input), Format("InputIssueUniformValueFacts", value, location) +
-                Environment.NewLine + Get("InputIssueUniformValueDetail"))
-            : (Format("InputIssueRepeatedData", input), location + Environment.NewLine + Get("InputIssueRepeatedDataDetail"));
+        if (evidence.RepeatedByte is not { } value)
+        {
+            return (Format("InputIssueRepeatedData", input), (card ? string.Empty
+                : FormatDiagnosticRange(rangeLabel ?? evidence.AddressSpaceId, range) + Environment.NewLine) +
+                Get("InputIssueRepeatedDataDetail"));
+        }
+        string facts = card ? Format("InputUniformRange", value, AuthoringByteRangeCodec.FormatHalfOpenRange(range))
+            : Format("InputIssueUniformValueFacts", value, FormatDiagnosticRange(rangeLabel ?? evidence.AddressSpaceId, range));
+        return (Format("InputIssueUniformValue", input), facts + Environment.NewLine + Get("InputIssueUniformValueDetail"));
     }
 }

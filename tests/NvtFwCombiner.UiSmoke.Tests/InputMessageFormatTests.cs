@@ -13,13 +13,13 @@ public sealed class InputMessageFormatTests
 {
     private static readonly long[] DpExpectedLengths = [4096];
 
-    /// <summary>Errors without displayable facts have just a headline and a next step.</summary>
+    /// <summary>Only the prerequisite failure names the dependent input.</summary>
     [Theory]
     [InlineData(false, InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable, "InputIssuePrerequisiteUnavailable", "InputIssuePrerequisiteUnavailableDetail")]
     [InlineData(true, InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable, "InputIssuePrerequisiteUnavailable", "InputIssuePrerequisiteUnavailableDetail")]
     [InlineData(false, "input.binding.missing", "InputIssueMissing", "InputIssueMissingDetail")]
     [InlineData(true, "input.binding.missing", "InputIssueMissing", "InputIssueMissingDetail")]
-    public void NoDataErrorsHaveTwoParts(bool chinese, string code, string headlineKey, string actionKey)
+    public void OnlyPrerequisiteErrorsNameTheDependentInput(bool chinese, string code, string headlineKey, string actionKey)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(
@@ -27,15 +27,16 @@ public sealed class InputMessageFormatTests
         IssueCardViewModel card = Assert.IsType<IssueCardViewModel>(slot.IssueCard);
         string[] lines = Lines(card.VisibleText);
 
-        Assert.Equal(2, lines.Length);
-        Assert.Equal(text.Get(headlineKey), lines[0]);
-        Assert.Equal(text.Get(actionKey), lines[1]);
+        string[] expected = code == InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable
+            ? [text.Get(headlineKey), chinese ? "需要此 BIN 的輸入為 TP BIN。" : "Required by TP BIN.", text.Get(actionKey)]
+            : [text.Get(headlineKey), text.Get(actionKey)];
+        Assert.Equal(expected, lines);
         Assert.Equal(code, card.DiagnosticCode);
         Assert.DoesNotContain(code, card.VisibleText, StringComparison.Ordinal);
         Assert.True(slot.BlocksBuild);
     }
 
-    /// <summary>The IC count errors keep their FWConfig fact between the headline and the next step.</summary>
+    /// <summary>The IC count errors keep the selected file name between the headline and the next step.</summary>
     [Theory]
     [InlineData(false, InputArtifactInspectionIssueCodes.TpChipCountRequired, "InputIssueTpChipCountRequired")]
     [InlineData(true, InputArtifactInspectionIssueCodes.TpChipCountRequired, "InputIssueTpChipCountRequired")]
@@ -50,7 +51,7 @@ public sealed class InputMessageFormatTests
 
         Assert.Equal(3, lines.Length);
         Assert.Equal(text.Get(headlineKey), lines[0]);
-        Assert.Equal(text.Get(headlineKey + "Facts"), lines[1]);
+        Assert.Equal(slot.DisplayName, lines[1]);
         Assert.Equal(text.Get(headlineKey + "Detail"), lines[2]);
     }
 
@@ -75,7 +76,7 @@ public sealed class InputMessageFormatTests
         string[] lines = Lines(card.VisibleText);
 
         Assert.Equal(3, lines.Length);
-        Assert.Equal(text.Get(headlineKey), lines[0]);
+        Assert.Equal(text.Format(headlineKey, slot.Title), lines[0]);
         Assert.Equal(slot.DisplayName, lines[1]);
         Assert.NotEmpty(lines[2]);
         Assert.DoesNotContain(slot.FilePath!, card.VisibleText, StringComparison.Ordinal);
@@ -121,7 +122,7 @@ public sealed class InputMessageFormatTests
         Assert.Equal(text.Format("InputIssueUniformValue", role), lines[0]);
         Assert.Contains(slot.DisplayName, lines[1], StringComparison.Ordinal);
         Assert.Contains($"0x{value:X2}", lines[1], StringComparison.Ordinal);
-        Assert.Contains("source [0x0, 0x2)", lines[1], StringComparison.Ordinal);
+        Assert.Equal($"{slot.DisplayName} · [0x0, 0x2) · " + (chinese ? $"全為 0x{value:X2}" : $"All bytes are 0x{value:X2}"), lines[1]);
         Assert.Equal(text.Get("InputIssueUniformValueDetail"), lines[2]);
         Assert.False(slot.BlocksBuild);
         Assert.Equal(code, slot.IssueCard!.DiagnosticCode);
@@ -149,7 +150,7 @@ public sealed class InputMessageFormatTests
         Assert.Contains(slot.DisplayName, lines[1], StringComparison.Ordinal);
         Assert.Contains("2\u00a0" + text.Get("InputIssueBytesUnit"), lines[1], StringComparison.Ordinal);
         Assert.Contains("3\u00a0" + text.Get("InputIssueBytesUnit"), lines[1], StringComparison.Ordinal);
-        Assert.Contains("source [0x0, 0x3)", lines[1], StringComparison.Ordinal);
+        Assert.EndsWith(chinese ? "需要範圍 [0x0, 0x3)" : "Required range [0x0, 0x3)", lines[1], StringComparison.Ordinal);
         Assert.Equal(text.Get("InputIssueTooShortDetail"), lines[2]);
         Assert.Equal("input.source-view.incomplete", build.DiagnosticCode);
         Assert.DoesNotContain(blocker.Message, build.VisibleText, StringComparison.Ordinal);
@@ -159,8 +160,8 @@ public sealed class InputMessageFormatTests
     [Theory]
     [InlineData(false, "TP_UNIFORM_CONTENT_WARNING", "InputIssueRepeatedData")]
     [InlineData(true, "TP_UNIFORM_CONTENT_WARNING", "InputIssueRepeatedData")]
-    [InlineData(false, "future-warning", "InputHasWarning")]
-    [InlineData(true, "future-warning", "InputHasWarning")]
+    [InlineData(false, "future-warning", "InputCardWarning")]
+    [InlineData(true, "future-warning", "InputCardWarning")]
     public void WarningFallbackDoesNotInventByteOrRange(bool chinese, string code, string headlineKey)
     {
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(
@@ -169,7 +170,7 @@ public sealed class InputMessageFormatTests
         string[] lines = Lines(slot.SemanticStateText);
 
         Assert.Equal(3, lines.Length);
-        Assert.Equal(headlineKey == "InputIssueRepeatedData" ? text.Format(headlineKey, "TP") : text.Get(headlineKey), lines[0]);
+        Assert.Equal(text.Format(headlineKey, headlineKey == "InputIssueRepeatedData" ? "TP" : slot.Title), lines[0]);
         Assert.Equal(slot.DisplayName, lines[1]);
         Assert.DoesNotContain("0x", slot.SemanticStateText, StringComparison.Ordinal);
         Assert.DoesNotContain(code, slot.SemanticStateText, StringComparison.Ordinal);
@@ -235,7 +236,10 @@ public sealed class InputMessageFormatTests
             true, "Opaque Application English", null);
         string message = text.GetDpInputSelectionReadinessDetail(member);
 
-        Assert.Equal(text.Get("InputBlockedReason"), message);
+        Assert.Equal(chinese ? "此輸入阻擋 Build。\n請為此輸入改選其他 BIN。"
+            : "This Input blocks Build.\nSelect another BIN for this Input.", message);
+        Assert.Equal(message.Replace("\n", "\nselected.bin\n", StringComparison.Ordinal),
+            text.GetDpInputSelectionReadinessDetail(member, "selected.bin"));
         Assert.Equal(2, Lines(message).Length);
         Assert.DoesNotContain(member.Reason!, message, StringComparison.Ordinal);
     }

@@ -42,9 +42,6 @@ internal sealed partial class ShellTextResources
     public string FirmwareSlotErrorLabel => Get("ErrorLabel");
     public string FirmwareSlotNotApplicableLabel => Get("NotApplicableLabel");
     public string FirmwareSlotUnknownValueLabel => Get("UnknownLabel");
-    public string FirmwareSlotUnknownFactDetail => Get(nameof(FirmwareSlotUnknownFactDetail));
-    public string FirmwareSlotPendingFactDetail => Get(nameof(FirmwareSlotPendingFactDetail));
-    public string FirmwareSlotWarningFactDetail => Get(nameof(FirmwareSlotWarningFactDetail));
     public string FirmwareSlotDetailsLabel => Get(nameof(FirmwareSlotDetailsLabel));
 
     // TP SVN value note (decisions 34 and 40). The owner's tooltip terms stay verbatim in both languages,
@@ -54,17 +51,11 @@ internal sealed partial class ShellTextResources
     public string TpSvnNoFlagsValue => Get(nameof(TpSvnNoFlagsValue));
     public string TpSvnRevisionNotBcdValue => Get(nameof(TpSvnRevisionNotBcdValue));
 
-    /// <summary>
-    /// Byte 0 has bits outside <c>0x80</c>, <c>0x40</c> and <c>0x20</c> (owner text; decision 93: a full stop
-    /// between the two sentences).
-    /// </summary>
-    public string FormatTpSvnUndefinedFlagBitsWarning(byte undefinedBits)
+    internal string FirmwareSlotFactDetail(string titleKey, string? facts, string actionKey = "InputIssueCheckBin")
     {
-        return FormatInvariant("TpSvnUndefinedFlagBitsWarning", undefinedBits);
+        return Get(titleKey) + "\n" + (facts is null ? string.Empty : facts + "\n") + Get(actionKey);
     }
 
-    /// <summary>All four TP SVN bytes are zero (owner text; decision 93: a full stop between the two sentences).</summary>
-    public string TpSvnNotStampedWarning => Get(nameof(TpSvnNotStampedWarning));
     public string ModeSettingsLabel => Get(nameof(ModeSettingsLabel));
 
     public string FormatCtrlRamBankView(bool bankB, bool selected)

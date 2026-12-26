@@ -94,12 +94,16 @@ public sealed partial class MergeIssueProjectionTests
     [InlineData("replace-base")]
     public void NonAbAuthoringIssuesRetainTheirExistingCard(string slotId)
     {
-        FirmwareSlotViewModel slot = new(slotId, "Input", "Select BIN", FirmwareSlotKind.Tp);
+        FirmwareSlotViewModel slot = new(slotId, "Input", "Select BIN", FirmwareSlotKind.Tp) { FilePath = @"C:\data\input.bin" };
         CompositionIssue issue = new("compilation.refused", "Original diagnostic.", slotId);
-        FirmwareInspectionProjection.ApplyAuthoringIssues(slot, [issue], ShellTextResources.For(ShellLanguage.English));
+        CompositionIssue second = new("compilation.rejected", "Another diagnostic.", slotId);
+        FirmwareInspectionProjection.ApplyAuthoringIssues(slot, [issue, second], ShellTextResources.For(ShellLanguage.English));
         Assert.True(slot.BlocksBuild);
-        Assert.Equal([issue], slot.InputAuthoringIssues);
+        Assert.Equal([issue, second], slot.InputAuthoringIssues);
         Assert.DoesNotContain(issue.Code, slot.InputInspectionStatus, StringComparison.Ordinal);
-        Assert.Contains(issue.Message, slot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.Equal("Input failed inspection.", slot.InputInspectionStatus);
+        Assert.DoesNotContain(issue.Message, slot.SemanticStateText, StringComparison.Ordinal);
+        Assert.Equal(issue.Message + Environment.NewLine + second.Message, slot.IssueCard!.DiagnosticCode);
+        Assert.Equal($"Input failed inspection.{Environment.NewLine}input.bin{Environment.NewLine}Select another compatible BIN.", slot.SemanticStateText);
     }
 }

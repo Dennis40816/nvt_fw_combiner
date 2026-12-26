@@ -66,8 +66,8 @@ public sealed class StandardMergeFeedbackTests
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         string detail = text.GetInputSlotInspectionStatus(Status("OTHER_WARNING", AuthoringSlotLifecycle.Warning));
         Assert.Equal(chinese
-            ? "所選 BIN 有警告。"
-            : "The selected BIN has a warning.", detail);
+            ? "輸入有警告。"
+            : "Input has a warning.", detail);
         Assert.Equal("OTHER_WARNING", Slot(Status("OTHER_WARNING", AuthoringSlotLifecycle.Warning), chinese).IssueCard!.DiagnosticCode);
     }
 

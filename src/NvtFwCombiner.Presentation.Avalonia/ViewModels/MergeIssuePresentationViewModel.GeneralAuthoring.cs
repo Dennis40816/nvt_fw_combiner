@@ -54,15 +54,6 @@ internal sealed partial class MergeIssuePresentationViewModel
     {
         NotifyRuleMessage();
         OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
-        foreach (GeneralMergeMappingViewModel mapping in _merge?.GeneralMergeMappings ?? [])
-        {
-            if (mapping.NeedsSlotFile) { ApplyMissingSlot(mapping); }
-        }
-    }
-
-    private void ApplyMissingSlot(GeneralMergeMappingViewModel mapping)
-    {
-        mapping.ApplyAuthoringIssue(Text.Format("RuleMissingBin", mapping.SlotName));
     }
 
     /// <summary>Keeps why a preparation refused this draft's fill byte, so Issues can say it.</summary>
@@ -87,13 +78,8 @@ internal sealed partial class MergeIssuePresentationViewModel
         SetRuleMessage(null, null);
         foreach (GeneralMergeMappingViewModel mapping in _merge?.GeneralMergeMappings ?? [])
         {
-            if (mapping.NeedsSlotFile)
-            {
-                ApplyMissingSlot(mapping);
-                continue;
-            }
-            mapping.ApplyAuthoringIssue(preparation?.DraftIssues.FirstOrDefault(issue =>
-                StringComparer.Ordinal.Equals(issue.OperationId, mapping.MappingId))?.Message);
+            mapping.HasAuthoringIssue = mapping.NeedsSlotFile || preparation?.DraftIssues.Any(issue =>
+                issue.Code == CompositionPlanningIssueCodes.GeneralMergeRangeInvalid && issue.OperationId == mapping.MappingId) == true;
         }
     }
 }

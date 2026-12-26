@@ -19,8 +19,8 @@ internal sealed partial class FirmwareSlotViewModel
 
     public IssueCardViewModel? IssueCard => !HasIssueCard ? null
         : !SelectionReadinessOwnsSemanticText && InputIssueStatus is { IsTerminal: true } status
-            ? _issueText.CreateInputIssueCard(status, Title, HasFile ? DisplayName : null).CompactWhenUnreadable(status, _issueText.Language)
-            : _issueText.CreateIssueCard(Title, SemanticStateDetail, IsSemanticStateError);
+            ? _issueText.CreateInputIssueCard(status, Title, FileName).CompactWhenUnreadable(status, _issueText.Language)
+            : _issueText.CreateIssueCard(this);
 
     public FirmwareSlotSemanticState SemanticState =>
         IsInputInspectionBlocking

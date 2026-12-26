@@ -502,6 +502,18 @@ Select Retry.</value>
   <data name="CommonFwVersionRequired" xml:space="preserve">
     <value>The TP FWConfig Common FW version could not be read.</value>
   </data>
+  <data name="InputCommonFwTooOld" xml:space="preserve">
+    <value>The TP Common FW version is too old.</value>
+  </data>
+  <data name="InputCommonFwMinimum" xml:space="preserve">
+    <value>Version 1.0.0 or later is required.</value>
+  </data>
+  <data name="InputCommonFwUnreadable" xml:space="preserve">
+    <value>The TP Common FW version could not be read.</value>
+  </data>
+  <data name="InputCommonFwAction" xml:space="preserve">
+    <value>Select a different {0} file.</value>
+  </data>
   <data name="CompositionArtifactCommittedLabel" xml:space="preserve">
     <value>Output ready; preparing report in background</value>
   </data>
@@ -1071,7 +1083,7 @@ Check whether the file was moved or deleted.</value>
     <value>INX Footer method</value>
   </data>
   <data name="FirmwareFooterNotSupportedLabel" xml:space="preserve">
-    <value>Not supported</value>
+    <value>This INX Footer method is not supported.</value>
   </data>
   <data name="FirmwareFooterTimeLabel" xml:space="preserve">
     <value>INX Footer time</value>
@@ -1125,13 +1137,15 @@ Select it again before Build.</value>
     <value>Details</value>
   </data>
   <data name="FirmwareSlotPendingFactDetail" xml:space="preserve">
-    <value>Load the prerequisite input, then inspect again.</value>
+    <value>Customized Merge is unavailable for this IC.
+IC {0}
+Select another IC.</value>
   </data>
   <data name="FirmwareSlotUnknownFactDetail" xml:space="preserve">
-    <value>Metadata could not be decoded; review the selected file and report details.</value>
+    <value>This field could not be read.</value>
   </data>
   <data name="FirmwareSlotWarningFactDetail" xml:space="preserve">
-    <value>This metadata value requires review; inspect the selected file and report details.</value>
+    <value>The TP version does not match its complement.</value>
   </data>
   <data name="GeneralMergeMapped" xml:space="preserve">
     <value>{0}: Customized Merge maps {1} source BIN file(s) into a blank output.</value>
@@ -1574,11 +1588,11 @@ Enter a valid fill byte.</value>
     <value>Blocked</value>
   </data>
   <data name="InputBlockedReason" xml:space="preserve">
-    <value>The selected Input is blocked.
-Correct the selected Input before Build.</value>
+    <value>This Input blocks Build.
+{0}Select another BIN for this Input.</value>
   </data>
   <data name="InputErrorAction" xml:space="preserve">
-    <value>Review the Input status and select a compatible BIN.</value>
+    <value>Select another compatible BIN.</value>
   </data>
   <data name="InputFilesTitle" xml:space="preserve">
     <value>Input files</value>
@@ -1586,8 +1600,11 @@ Correct the selected Input before Build.</value>
   <data name="InputHasWarning" xml:space="preserve">
     <value>The selected BIN has a warning.</value>
   </data>
+  <data name="InputCardWarning" xml:space="preserve">
+    <value>{0} has a warning.</value>
+  </data>
   <data name="InputIncompatible" xml:space="preserve">
-    <value>The selected BIN does not meet the Input requirements.</value>
+    <value>{0} failed inspection.</value>
   </data>
   <data name="InputIssueActualLength" xml:space="preserve">
     <value>Actual: {0}</value>
@@ -1637,6 +1654,9 @@ Correct the selected Input before Build.</value>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>First failing source range</value>
   </data>
+  <data name="InputRequiredRange" xml:space="preserve">
+    <value>Required range {0}</value>
+  </data>
   <data name="InputIssueBytesUnit" xml:space="preserve">
     <value>bytes</value>
   </data>
@@ -1657,6 +1677,9 @@ Correct the selected Input before Build.</value>
   </data>
   <data name="InputIssuePrerequisiteUnavailable" xml:space="preserve">
     <value>A required BIN cannot be read.</value>
+  </data>
+  <data name="InputIssuePrerequisiteInput" xml:space="preserve">
+    <value>Required by {0}.</value>
   </data>
   <data name="InputIssuePrerequisiteUnavailableDetail" xml:space="preserve">
     <value>Select a readable local BIN.</value>
@@ -1706,6 +1729,9 @@ Correct the selected Input before Build.</value>
   <data name="InputIssueUniformValueFacts" xml:space="preserve">
     <value>Byte value: 0x{0:X2} · {1}</value>
   </data>
+  <data name="InputUniformRange" xml:space="preserve">
+    <value>{1} · All bytes are 0x{0:X2}</value>
+  </data>
   <data name="InputIssueUnreadable" xml:space="preserve">
     <value>The selected BIN could not be read.</value>
   </data>
@@ -1716,10 +1742,11 @@ Correct the selected Input before Build.</value>
     <value>Input</value>
   </data>
   <data name="InputNotApplicableDetail" xml:space="preserve">
-    <value>{0}</value>
+    <value>This Input does not apply.
+Continue with the other Inputs.</value>
   </data>
   <data name="InputPendingDetail" xml:space="preserve">
-    <value>{0}</value>
+    <value>Select an IC and load the required Inputs.</value>
   </data>
   <data name="InputReadinessAccessible" xml:space="preserve">
     <value>{0}. {1}</value>
@@ -1737,7 +1764,7 @@ Correct the selected Input before Build.</value>
     <value>The selected BIN could not be read.</value>
   </data>
   <data name="InputUnresolved" xml:space="preserve">
-    <value>The current capability has not resolved this input</value>
+    <value>This Input cannot be determined yet.</value>
   </data>
   <data name="InspectionStatusCollapseLabel" xml:space="preserve">
     <value>Collapse inspection status</value>
@@ -1818,7 +1845,8 @@ Correct the selected Input before Build.</value>
     <value>Load a saved report file (JSON)</value>
   </data>
   <data name="LoadPrerequisiteFirst" xml:space="preserve">
-    <value>Load {0} first. {1}</value>
+    <value>Load {0} first.
+Select the {0} file.</value>
   </data>
   <data name="LoadRunReportLabel" xml:space="preserve">
     <value>Load report</value>
@@ -1873,6 +1901,11 @@ Select Retry.</value>
   </data>
   <data name="MappingFileSizeExceededAction" xml:space="preserve">
     <value>Select a smaller file.</value>
+  </data>
+  <data name="MappingInvalidRange" xml:space="preserve">
+    <value>The mapping range is invalid.
+{0} · Source start {1} · Output start {2} · Length {3}
+Check both start addresses and enter a positive length.</value>
   </data>
   <data name="MappingFileSizeFacts" xml:space="preserve">
     <value>Input length: {0:N0} bytes. Maximum: {1:N0} bytes</value>
@@ -3448,10 +3481,14 @@ Open Interpreters and choose an installed interpreter.</value>
     <value>An input file changed</value>
   </data>
   <data name="SelectedFileInspectionFailed" xml:space="preserve">
-    <value>The selected BIN could not be inspected; select it again.</value>
+    <value>This file could not be read.
+{0}
+Check read access and select the file again.</value>
   </data>
   <data name="SelectedFileSnapshotRequired" xml:space="preserve">
-    <value>The selected BIN needs inspection; select it again before Build.</value>
+    <value>This file has not been inspected.
+{0}
+Select the file again.</value>
   </data>
   <data name="SelectedFileUnavailable" xml:space="preserve">
     <value>An input file can no longer be read</value>
@@ -4059,7 +4096,7 @@ Select Refresh in System activity.</value>
     <value>none</value>
   </data>
   <data name="TpSvnNotStampedWarning" xml:space="preserve">
-    <value>No SVN stamp. InsertPID.py may not have run.</value>
+    <value>All four stamp bytes are 00.</value>
   </data>
   <data name="TpSvnRevisionLabel" xml:space="preserve">
     <value>Revision:</value>
@@ -4068,7 +4105,7 @@ Select Refresh in System activity.</value>
     <value>not BCD</value>
   </data>
   <data name="TpSvnUndefinedFlagBitsWarning" xml:space="preserve">
-    <value>Undefined flag bits 0x{0:X2}. InsertPID.py may be faulty.</value>
+    <value>Undefined bits 0x{0:X2}</value>
   </data>
   <data name="TraceLabel" xml:space="preserve">
     <value>trace</value>

@@ -218,7 +218,7 @@ internal sealed partial class ShellTextResources
 
     internal string AbUnknownVersionWarning => Get(nameof(AbUnknownVersionWarning));
 
-    public string GetInputSlotInspectionStatus(AuthoringInputSlotStatus status)
+    public string GetInputSlotInspectionStatus(AuthoringInputSlotStatus status, string? subject = null)
     {
         ArgumentNullException.ThrowIfNull(status);
         return status.InspectionLifecycle switch
@@ -227,14 +227,14 @@ internal sealed partial class ShellTextResources
                 GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
                 "error", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help => help.Title,
             AuthoringSlotLifecycle.Error when status.FileStamp is null => Get("InputUnreadable"),
-            AuthoringSlotLifecycle.Error => Get("InputIncompatible"),
+            AuthoringSlotLifecycle.Error => Format("InputIncompatible", subject ?? Get("InputWord")),
             AuthoringSlotLifecycle.Warning when StringComparer.Ordinal.Equals(
                 status.InspectionIssueCode,
                 InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown) => AbUnknownVersionWarning,
             AuthoringSlotLifecycle.Warning when GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
                 "warning", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help =>
                 help.Title,
-            AuthoringSlotLifecycle.Warning => Get("InputHasWarning"),
+            AuthoringSlotLifecycle.Warning => Format("InputCardWarning", subject ?? Get("InputWord")),
             AuthoringSlotLifecycle.Verified => Get("InputReady"),
             AuthoringSlotLifecycle.Empty or AuthoringSlotLifecycle.Selected or
             AuthoringSlotLifecycle.Checking or null => throw new ArgumentException(
@@ -361,12 +361,9 @@ internal sealed partial class ShellTextResources
     }
 
     public string GetDpInputSelectionReadinessDetail(
-        InputSelectionMemberReadiness member)
+        InputSelectionMemberReadiness member, string? fileName = null)
     {
         ArgumentNullException.ThrowIfNull(member);
-        string reason = EnsureSentence(
-            member.Reason,
-            Get("InputUnresolved"));
         return member.Readiness switch
         {
             ResolvedChildReadiness.Ready => Get("InputReferenceReady"),
@@ -374,10 +371,10 @@ internal sealed partial class ShellTextResources
                 when member.NextAction?.Kind ==
                     InputSelectionNextActionKind.LoadArtifactFirst =>
                 PrerequisiteReasonText.ForSelection(this, member.NextAction.PrerequisiteReason,
-                    GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? Format("LoadPrerequisiteFirst", GetInputArtifactRoleLabel(member.NextAction.SubjectId), reason),
-            ResolvedChildReadiness.PendingInput => Format("InputPendingDetail", reason),
-            ResolvedChildReadiness.NotApplicable => Format("InputNotApplicableDetail", reason),
-            ResolvedChildReadiness.Blocked => Get("InputBlockedReason"),
+                    GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? Format("LoadPrerequisiteFirst", GetInputArtifactRoleLabel(member.NextAction.SubjectId)),
+            ResolvedChildReadiness.PendingInput => Get("InputUnresolved") + "\n" + Get("InputPendingDetail"),
+            ResolvedChildReadiness.NotApplicable => Get("InputNotApplicableDetail"),
+            ResolvedChildReadiness.Blocked => Format("InputBlockedReason", fileName is null ? string.Empty : fileName + "\n"),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(member),
                 member.Readiness,
@@ -386,12 +383,12 @@ internal sealed partial class ShellTextResources
     }
 
     public string GetStandardMergeInputSelectionReadinessDetail(
-        InputSelectionMemberReadiness member)
+        InputSelectionMemberReadiness member, string? fileName)
     {
         ArgumentNullException.ThrowIfNull(member);
         return member.Readiness == ResolvedChildReadiness.Ready
             ? Get("StandardMergeInputReady")
-            : GetDpInputSelectionReadinessDetail(member);
+            : GetDpInputSelectionReadinessDetail(member, fileName);
     }
 
     private static string GetInputArtifactRoleLabel(string artifactId)
@@ -406,16 +403,6 @@ internal sealed partial class ShellTextResources
                 MemoryArtifactKind.DpAb or MemoryArtifactKind.TpA or MemoryArtifactKind.TpB or MemoryArtifactKind.TpBWork => artifactId,
             _ => throw new ArgumentOutOfRangeException(nameof(artifactId)),
         };
-    }
-
-    private static string EnsureSentence(string? value, string fallback)
-    {
-        string sentence = string.IsNullOrWhiteSpace(value)
-            ? fallback
-            : value.Trim();
-        return sentence[^1] is '.' or '!' or '?' or '。' or '！' or '？'
-            ? sentence
-            : $"{sentence}.";
     }
 
     public string GetInputSelectionReadinessAutomationText(

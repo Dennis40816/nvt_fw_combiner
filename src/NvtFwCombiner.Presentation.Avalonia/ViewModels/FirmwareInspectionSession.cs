@@ -110,14 +110,15 @@ internal static class FirmwareInspectionProjection
         FirmwareInspectionSnapshot inspection,
         ShellTextResources text)
     {
+        string? fileName = slot.FileName;
         return !SupportsFacts(slot, inspection) ? []
             : slot.SlotKind == FirmwareSlotKind.Base
-                ? UiCompositionRunner.GetFirmwareSlotFacts(inspection, includeBaseFacts: true, text: text)
-            : UiCompositionRunner.WithInputFooterFacts(GetMergeInputFacts(slot, inspection, text), inspection, text);
+                ? UiCompositionRunner.GetFirmwareSlotFacts(inspection, includeBaseFacts: true, text: text, fileName: fileName)
+            : UiCompositionRunner.WithInputFooterFacts(GetMergeInputFacts(slot, inspection, text, fileName), inspection, text, fileName);
     }
 
     private static IReadOnlyList<FirmwareSlotFactViewModel> GetMergeInputFacts(
-        FirmwareSlotViewModel slot, FirmwareInspectionSnapshot inspection, ShellTextResources text)
+        FirmwareSlotViewModel slot, FirmwareInspectionSnapshot inspection, ShellTextResources text, string? fileName)
     {
         return slot.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
                 ? inspection.LdcVersion is { } ldcVersion
@@ -125,16 +126,16 @@ internal static class FirmwareInspectionProjection
                         FormattableString.Invariant($"{ldcVersion:X2}"), priority: FirmwareSlotFactPriority.Primary)]
                     : []
             : inspection.AbMergeFacts is not null
-                ? GetAbInputFacts(slot.SlotKind, inspection, text)
+                ? GetAbInputFacts(slot.SlotKind, inspection, text, fileName)
             : slot.SlotKind == FirmwareSlotKind.Dp
-                ? UiCompositionRunner.GetDpFirmwareSlotFacts(inspection, text)
-            : UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text);
+                ? UiCompositionRunner.GetDpFirmwareSlotFacts(inspection, text, fileName: fileName)
+            : UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text, fileName: fileName);
     }
 
     private static List<FirmwareSlotFactViewModel> GetAbInputFacts(
         FirmwareSlotKind slotKind,
         FirmwareInspectionSnapshot inspection,
-        ShellTextResources text)
+        ShellTextResources text, string? fileName)
     {
         AbMergeInputFacts abInput = inspection.AbMergeFacts ??
             throw new ArgumentException("AB firmware facts require AB input facts.", nameof(inspection));
@@ -154,7 +155,7 @@ internal static class FirmwareInspectionProjection
                 value,
                 !version.IsKnown ? FirmwareSlotFactState.Unknown : FirmwareSlotFactState.Ordinary,
                 !version.IsKnown ? text.FirmwareSlotUnknownValueLabel : null,
-                !version.IsKnown ? text.FirmwareSlotUnknownFactDetail : null,
+                !version.IsKnown ? text.FirmwareSlotFactDetail("FirmwareSlotUnknownFactDetail", fileName) : null,
                 FirmwareSlotFactPriority.Primary));
             if (isDp && version.IsKnown)
             {
@@ -169,7 +170,7 @@ internal static class FirmwareInspectionProjection
         // existing typed projections, never from reading bytes or matching Config here.
         if (slotKind == FirmwareSlotKind.Tp)
         {
-            facts.AddRange(UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text, includeTpVersion: false));
+            facts.AddRange(UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text, includeTpVersion: false, fileName: fileName));
             if (inspection.AbEventBufferDisplay is { } format)
             {
                 facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, format.DisplayName, text, showName: inspection.ShowEventBufferNames));
@@ -178,7 +179,7 @@ internal static class FirmwareInspectionProjection
             {
                 // Decision 40: each AB TP input labels its own stamp with the input bank.
                 facts.Add(UiCompositionRunner.CreateTpSvnFact(tpSvn, text,
-                    $"TP SVN ({(abInput.AddressSpaceId == CompositionAddressSpaceIds.TpAInput ? "A" : "B")})"));
+                    $"TP SVN ({(abInput.AddressSpaceId == CompositionAddressSpaceIds.TpAInput ? "A" : "B")})", fileName));
             }
         }
         return facts;
@@ -195,7 +196,7 @@ internal static class FirmwareInspectionProjection
             return;
         }
         string readinessLabel = text.GetDpInputSelectionReadinessLabel(status.SelectionReadiness);
-        string readinessDetail = text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness);
+        string readinessDetail = text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness, slot.FileName);
         slot.SetSelectionReadiness(
             status.Readiness,
             readinessLabel,
@@ -224,7 +225,7 @@ internal static class FirmwareInspectionProjection
             : status.InspectionLifecycle == AuthoringSlotLifecycle.Warning
                 ? FirmwareInputInspectionSeverity.Warning
                 : FirmwareInputInspectionSeverity.Blocking;
-        slot.SetInputInspection(severity, text.GetInputSlotInspectionStatus(status), status);
+        slot.SetInputInspection(severity, text.GetInputSlotInspectionStatus(status, slot.Title), status);
     }
 
     internal static void ApplyAuthoringIssues(
@@ -242,7 +243,7 @@ internal static class FirmwareInspectionProjection
             !issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
         {
             slot.SetInputInspection(FirmwareInputInspectionSeverity.Blocking,
-                string.Join(Environment.NewLine, issues.Select(issue => IssueLine(issue, text.Language))),
+                string.Join(" · ", issues.Select(issue => IssueLine(issue, text, slot.Title)).Distinct(StringComparer.Ordinal)),
                 authoringIssues: issues);
             return;
         }
@@ -257,21 +258,22 @@ internal static class FirmwareInspectionProjection
         }
         slot.SetInputInspection(
             FirmwareInputInspectionSeverity.Blocking,
-            string.Join(Environment.NewLine, applicable.Select(issue => AbMergeIssueText.Sentence(issue.Code, text.Language))),
+            string.Join(" · ", applicable.Select(issue => AbMergeIssueText.Sentence(issue.Code, text.Language))),
             authoringIssues: applicable);
     }
 
-    private static string IssueLine(CompositionIssue issue, ShellLanguage language)
+    private static string IssueLine(CompositionIssue issue, ShellTextResources text, string title)
     {
-        return (AuthoringIssueText.FindPublished(language, issue) ?? AuthoringIssueText.Find(language, issue.Code)) is { } localized ? localized
-            : issue.Message;
+        return AuthoringIssueText.FindPublished(text.Language, issue) ?? AuthoringIssueText.Find(text.Language, issue.Code)
+            ?? text.Format("InputIncompatible", title);
     }
 
     private static void ApplyConfigurationPrerequisite(FirmwareSlotViewModel slot, AuthoringInputSlotStatus status, ShellTextResources text)
     {
         // The shared Build prerequisite owns the actionable message; a config failure is not a BIN verdict.
-        slot.SetSelectionReadiness(status.Readiness, text.EventBufferFormatTitle, text.EventBufferFormatInvalidLabel,
-            text.GetInputSelectionReadinessAutomationText(text.EventBufferFormatTitle, text.EventBufferFormatInvalidLabel), status.CanSelect);
+        string detail = text.Get("BuildBlockerInvalidEventBufferFormat");
+        slot.SetSelectionReadiness(status.Readiness, text.EventBufferFormatTitle, detail,
+            text.GetInputSelectionReadinessAutomationText(text.EventBufferFormatTitle, detail), status.CanSelect);
         slot.ClearInputInspection();
     }
 

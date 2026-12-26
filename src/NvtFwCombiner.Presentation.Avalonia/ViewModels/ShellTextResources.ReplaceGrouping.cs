@@ -145,14 +145,14 @@ internal sealed partial class ShellTextResources
             : Format("ReplaceSelectedCount", selected, total);
     }
 
-    public string GetGeneralSelectedFileInspectionIssue(GeneralSelectedFileInspectionIssue issue)
+    public string GetGeneralSelectedFileInspectionIssue(GeneralSelectedFileInspectionIssue issue, string fileName)
     {
         ArgumentNullException.ThrowIfNull(issue);
         return issue.Code switch
         {
-            GeneralSelectedFileInspectionIssueCodes.InspectionFailed => Get("SelectedFileInspectionFailed"),
-            GeneralSelectedFileInspectionIssueCodes.SnapshotRequired => Get("SelectedFileSnapshotRequired"),
-            GeneralAuthoringIssueCodes.FileSizeExceeded => Get("MappingFileSizeExceeded"),
+            GeneralSelectedFileInspectionIssueCodes.InspectionFailed => Format("SelectedFileInspectionFailed", fileName),
+            GeneralSelectedFileInspectionIssueCodes.SnapshotRequired => Format("SelectedFileSnapshotRequired", fileName),
+            GeneralAuthoringIssueCodes.FileSizeExceeded => $"{Get("MappingFileSizeExceeded")}\n{fileName}\n{Get("MappingFileSizeExceededAction")}",
             _ => issue.Message,
         };
     }
