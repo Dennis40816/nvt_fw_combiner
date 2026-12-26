@@ -77,10 +77,34 @@ public sealed partial class IcPhysicalMapCompilationContext
         return (!runtimeReference && (allowsConditionalProcessor || writeViews.Length != 0)) ||
             (runtimeReference && sourceEnvelope is not null &&
                 (sourceEnvelope.ActualOutputLength <= geometry.CapacityBytes ||
-                 RuntimeReferenceReplaceV2CompilationContext.GetTilingTemplateRootRegionId(geometry) != sourceEnvelope.RootRegionId))
+                 GetTilingTemplateRootRegionId(geometry) != sourceEnvelope.RootRegionId))
             ? throw new ArgumentException("Runtime reference facts require an exact tiled physical template and reference workflow.",
                 nameof(sourceEnvelope))
             : writeViews;
+    }
+
+    // The top-level region at offset zero, only when the top-level regions tile the complete template: a runtime
+    // envelope anchors on it because a CtrlRAM template need not declare one full-container root.
+    private static string? GetTilingTemplateRootRegionId(FirmwareMapGeometry geometry)
+    {
+        FirmwareRegion[] topLevel =
+        [
+            .. geometry.Regions
+                .Where(static region => region.ParentRegionId is null)
+                .OrderBy(static region => region.Range.Start),
+        ];
+        long cursor = 0;
+        foreach (FirmwareRegion region in topLevel)
+        {
+            if (region.Range.Start != cursor)
+            {
+                return null;
+            }
+
+            cursor = region.Range.EndExclusive;
+        }
+
+        return topLevel.Length != 0 && cursor == geometry.CapacityBytes ? topLevel[0].RegionId : null;
     }
 
     private static void ValidateDeclarations(FirmwareMapGeometry geometry, TopologyRequirement? topologyRequirement,

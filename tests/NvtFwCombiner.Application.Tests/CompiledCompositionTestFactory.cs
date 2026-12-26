@@ -38,20 +38,9 @@ internal static class CompiledCompositionTestFactory
         long capacity = plan.OutputInitialization.Capacity;
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap =
             resolvedMapOverride ?? CreateResolvedMap(identity, capacity, mapId, nvtEndFlagStart);
-        var provenance = new V2CompilationProvenance(
-            new ProfileBundleIdentity(
-                "application-test-bundle",
-                "1.0.0",
-                SyntheticSha256,
-                "application-test-trust"),
-            new ProfileBundleEntryIdentity(
-                "application-test-profile",
-                SyntheticSha256),
-            new ResolvedMapV2CompilationContext(resolvedMap),
-            new CompiledProfilePromotion(CompiledProfilePromotionStage.Supported, []),
-            ["application-test-evidence"],
-            validationRequirements ?? [],
-            []);
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(
+            IcPhysicalContextTestFactory.FromResolvedMap(resolvedMap),
+            new CompiledProfilePromotion(CompiledProfilePromotionStage.Supported, []), ["application-test-evidence"], validationRequirements ?? []);
         var details = new V2CompiledCompositionDetails(
             identity.ProfileId,
             identity.ProfileVersion,
@@ -59,7 +48,8 @@ internal static class CompiledCompositionTestFactory
             identity.CompositionKind,
             provenance,
             CreateInputContract(plan, identity, inputRolesByAddressSpace, inputLengthRequirement,
-                nonReferenceArtifactClass),
+                nonReferenceArtifactClass,
+                provenance.Context.ContractFacts.Kind == V2CompilationContextKind.RuntimeReferenceReplace),
             new CompiledRegionAccessContract([], []),
             new CompiledOutputNamingRequirement(
                 defaultOutputFileName,
@@ -75,7 +65,8 @@ internal static class CompiledCompositionTestFactory
         TestCompiledCompositionIdentity identity,
         IReadOnlyDictionary<string, string>? inputRolesByAddressSpace,
         CompiledInputLengthRequirement? inputLengthRequirement,
-        CompiledInputArtifactClass? nonReferenceArtifactClass)
+        CompiledInputArtifactClass? nonReferenceArtifactClass,
+        bool runtimeReference)
     {
         var slots = new List<CompiledInputSlotRequirement>();
         var bindings = new List<CompiledInputSpaceBinding>();
@@ -96,20 +87,23 @@ internal static class CompiledCompositionTestFactory
                     isReference,
                      inputLengthRequirement,
                      nonReferenceArtifactClass);
+            // A runtime-reference context takes one reference image; every other source is a per-binding
+            // CtrlRAM replacement, as the IC compiler declares it.
+            bool perBinding = runtimeReference && !isReference;
             slots.Add(CompiledInputSlotTestFactory.Create(
                 slotId,
                 inputRolesByAddressSpace?.GetValueOrDefault(space.AddressSpaceId) ??
                     space.AddressSpaceId,
-                artifactClass,
+                perBinding ? CompiledInputArtifactClass.CtrlRamReplacement : artifactClass,
                 required: true,
-                CompiledInputSlotCardinality.ExactlyOne,
+                perBinding ? CompiledInputSlotCardinality.OneOrMore : CompiledInputSlotCardinality.ExactlyOne,
                 [".bin"],
                 lengthRequirement,
                 normalization));
             bindings.Add(new CompiledInputSpaceBinding(
                 space.AddressSpaceId,
                 slotId,
-                CompiledInputInstancePolicy.Singleton));
+                perBinding ? CompiledInputInstancePolicy.PerBinding : CompiledInputInstancePolicy.Singleton));
         }
 
         return new CompiledInputContract(slots, bindings);
@@ -135,22 +129,18 @@ internal static class CompiledCompositionTestFactory
         if (inputLengthRequirement is not null)
         {
             return (
-                nonReferenceArtifactClass ?? (inputLengthRequirement is
-                    CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: not null }
-                    ? CompiledInputArtifactClass.TpFirmware
-                    : CompiledInputArtifactClass.Auxiliary),
+                nonReferenceArtifactClass ?? CompiledInputArtifactClass.Auxiliary,
                 inputLengthRequirement,
                 new CompiledNoInputNormalization());
         }
 
-        if (space.InputPaddingByte is byte fillByte)
+        if (space.InputPaddingByte is not null)
         {
+            // The address space owns padding; the slot only has to admit a shorter source.
             return (
-                CompiledInputArtifactClass.DpFirmware,
-                new CompiledExactResolvedMapCapacityInputLengthRequirement(space.Length),
-                new CompiledPadShorterInputNormalization(
-                    fillByte,
-                    "application-test-evidence"));
+                CompiledInputArtifactClass.Auxiliary,
+                new CompiledBoundedInputLengthRequirement(1, space.Length),
+                new CompiledNoInputNormalization());
         }
 
         if (space.InputOversizePolicy == InputOversizePolicy.TruncateWithWarning &&

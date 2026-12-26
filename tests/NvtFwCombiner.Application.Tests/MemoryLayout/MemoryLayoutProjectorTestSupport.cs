@@ -94,20 +94,9 @@ internal static class MemoryLayoutProjectorTestSupport
             (kind == CompositionKind.Merge
                 ? MergePlan()
                 : ReplacePlan());
-        var provenance = new V2CompilationProvenance(
-            new ProfileBundleIdentity(
-                $"bundle-{workflowId}",
-                "1.0.0",
-                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "test-binding"),
-            new ProfileBundleEntryIdentity(
-                $"profile-{workflowId}",
-                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
-            new ResolvedMapV2CompilationContext(resolvedMap),
-            new CompiledProfilePromotion(CompiledProfilePromotionStage.Supported, []),
-            ["test-evidence"],
-            [],
-            []);
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(
+            IcPhysicalContextTestFactory.FromResolvedMap(resolvedMap),
+            new CompiledProfilePromotion(CompiledProfilePromotionStage.Supported, []), ["test-evidence"]);
         var details = new V2CompiledCompositionDetails(
             $"profile-{workflowId}",
             "1.0.0",

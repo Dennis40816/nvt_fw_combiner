@@ -8,28 +8,6 @@ namespace NvtFwCombiner.Domain.Tests.Composition;
 /// <summary>Physical reference contracts retain exact source facts without family impersonation.</summary>
 public sealed partial class IcRuntimeReferenceContextTests
 {
-    /// <summary>V2 facts are projections of the original resolved map, including its exact geometry object.</summary>
-    [Fact]
-    public void V2PhysicalReadModelDelegatesToResolvedMap()
-    {
-        FirmwareMapGeometry geometry = Geometry();
-        FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect("map", "flash",
-            new FirmwareMapApplicability(["member"], [ExperienceIds.CtrlRamReplace], TopologyRequirement.NoTopologyConstraint(), 8),
-            FirmwareImageMapCoveragePolicy.CompleteWithExplicitGaps,
-            [new FirmwareRegionSet("regions", "flash", geometry.Regions, ["synthetic-evidence"])], [], ["synthetic-evidence"]);
-        FirmwareFamilyResolutionDefinition family = new("synthetic-family", "1.0.0", new string('a', 64), [map], []);
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = family.ResolveMap(
-            new FirmwareMapResolutionInputs("member", ExperienceIds.CtrlRamReplace, 8, null, [])).ResolvedMap!;
-        RuntimeReferenceReplaceV2CompilationContext context = new(resolved, true, ["write"]);
-
-        Assert.Same(resolved.ImageMap.Geometry, context.Geometry);
-        Assert.Equal(resolved.ImageMap.MapId, context.MapId);
-        Assert.Equal(resolved.MemberId, context.MemberId);
-        Assert.Equal(resolved.TopologySelection, context.TopologySelection);
-        Assert.True(context.AllowsConditionalProcessor);
-        Assert.Equal(["write"], context.ProcessorWriteViewIds);
-    }
-
     /// <summary>Every newly retained runtime fact contributes to the one IC compilation fingerprint.</summary>
     [Theory]
     [InlineData("conditional")]

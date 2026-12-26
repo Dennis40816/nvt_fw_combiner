@@ -87,6 +87,19 @@ public sealed class IcCompilationIdentityTests
         Assert.Equal(first.CompilationFingerprint, second.CompilationFingerprint);
     }
 
+    /// <summary>A capability-bound bundle fingerprint does not serialize the definition provenance again.</summary>
+    [Fact]
+    public void CapabilityBoundBundleFingerprintIgnoresDefinitionProvenance()
+    {
+        string capabilityFingerprint = new('c', 64);
+        CompiledComposition baseline = CreateIdentityBaseline();
+        CompiledComposition otherBundle = CreateIdentityBaseline("other-bundle");
+
+        Assert.NotEqual(baseline.CompilationFingerprint, otherBundle.CompilationFingerprint);
+        Assert.Equal(baseline.BindCapabilityFingerprint(capabilityFingerprint).CompilationFingerprint,
+            otherBundle.BindCapabilityFingerprint(capabilityFingerprint).CompilationFingerprint);
+    }
+
     private static CompiledComposition CreateIcIdentityComposition(IcCompilationIdentity identity,
         CompiledComposition? source = null)
     {
@@ -100,7 +113,7 @@ public sealed class IcCompilationIdentityTests
         return CompiledComposition.CreateV2(source.Plan, details);
     }
 
-    private static CompiledComposition CreateIdentityBaseline()
+    private static CompiledComposition CreateIdentityBaseline(string bundleId = "bundle")
     {
         string hash = new('d', 64);
         CompositionPlan plan = new(ImageInitialization.Blank("output-image", 4, 0),
@@ -108,7 +121,7 @@ public sealed class IcCompilationIdentityTests
                 new AddressSpace("output-image", 4, AddressSpaceMutability.Mutable)],
             [CompositionOperation.CopyRange("copy", 1, "input", new ByteRange(0, 4),
                 "output-image", new ByteRange(0, 4), OverlapPolicy.Reject, "Synthetic identity fixture")]);
-        V2CompilationProvenance provenance = new(new ProfileBundleIdentity("bundle", "1.0.0", hash, "release"),
+        V2CompilationProvenance provenance = new(new ProfileBundleIdentity(bundleId, "1.0.0", hash, "release"),
             new ProfileBundleEntryIdentity("entry", hash),
             new LogicalOutputV2CompilationContext("family", "1.0.0", hash, "member"),
             new CompiledProfilePromotion(CompiledProfilePromotionStage.Compilable, []), ["synthetic-identity-evidence"], [], []);

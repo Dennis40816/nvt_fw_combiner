@@ -125,22 +125,6 @@ public sealed partial class CompiledAuthoringWorkflowService
         CompiledAuthoringSelectedInput[] captured = SnapshotInputs(inputs);
         bool retainedSourceEnvelope = retainedCapability?.CompiledComposition.V2Details
             .Provenance.Context is IPhysicalCompilationContext { SourceEnvelope: not null };
-        bool retainedVersionSelection = retainedCapability?.CompiledComposition.V2Details
-            .Provenance.Context is ResolvedMapV2CompilationContext { ResolvedMap.CommonFirmwareVersion: not null };
-        if (!retainedSourceEnvelope && !retainedVersionSelection && retainedCapability is not null &&
-            retainedCapability.CompiledComposition.V2Details.Provenance.IcIdentity is null)
-        {
-            CompiledAuthoringSelectedInput[] retained = NormalizeSelectedInputs(captured,
-                [.. retainedCapability.CompiledComposition.V2Details.InputContract.SpaceBindings
-                    .Select(static binding => new CompiledAuthoringInputBinding(binding.SlotId, binding.AddressSpaceId))]);
-            string[] slots = [.. retained.Select(static input => input.SlotId)];
-            if (CanInspectRetainedExactCapability(retainedCapability, icId, slots, retained))
-            {
-                return InspectExactBatch(retainedCapability, authoringRevision,
-                    retained.ToDictionary(static input => input.SlotId, StringComparer.Ordinal));
-            }
-        }
-
         CompiledAuthoringWorkflowDiscovery discovery = _resolver.Discover(icId);
         ValidateDiscovery(discovery);
         CompiledAuthoringSelectedInput[] selected = NormalizeSelectedInputs(captured, ProjectInputBindings(discovery));
@@ -203,7 +187,7 @@ public sealed partial class CompiledAuthoringWorkflowService
             selected.ToDictionary(static input => input.SlotId, StringComparer.Ordinal),
             // IC still resolves captured inputs above. An equivalent retained fixed-map inspection (a static IC
             // context keeps no resolver map) publishes the same exact catalog as V2, without a discovery transition.
-            !retainedSourceEnvelope && !retainedVersionSelection &&
+            !retainedSourceEnvelope &&
                 ReferenceEquals(capability, retainedCapability) &&
                 CanInspectRetainedExactCapability(capability, icId, selectedSlotIds, selected) &&
                 capability.CompiledComposition.V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
