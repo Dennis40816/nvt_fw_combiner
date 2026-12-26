@@ -59,12 +59,8 @@ public sealed partial class CompositionRunService
             }
 
             evaluations.Add(new FinalOutputValidationEvaluation(
-                new ValidationRunSummary(
-                    requirement.RuleId,
-                    requirement.Stage,
-                    issue is null ? ValidationRunStatus.Passed : ValidationRunStatus.Failed,
-                    issue?.Code == FirmwareNvtEndFlag.FallbackWriteRefusalCode ? CompiledValidationSeverity.Error : requirement.Severity,
-                    issue?.Code ?? requirement.IssueCode),
+                ValidationRunSummary.Evaluated(requirement, issue,
+                    issue?.Code == FirmwareNvtEndFlag.FallbackWriteRefusalCode ? CompiledValidationSeverity.Error : null),
                 issue));
         }
 
@@ -78,12 +74,7 @@ public sealed partial class CompositionRunService
             .. compiledComposition.V2Details.Provenance.ValidationRequirements
                 .Where(static requirement => requirement.Stage == CompiledValidationStage.FinalOutput)
                 .Select(static requirement => new FinalOutputValidationEvaluation(
-                    new ValidationRunSummary(
-                        requirement.RuleId,
-                        requirement.Stage,
-                        ValidationRunStatus.Skipped,
-                        requirement.Severity,
-                        requirement.IssueCode),
+                    ValidationRunSummary.Skipped(requirement),
                     Issue: null)),
         ];
     }

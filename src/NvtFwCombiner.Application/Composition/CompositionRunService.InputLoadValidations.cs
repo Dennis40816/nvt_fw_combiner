@@ -31,14 +31,7 @@ public sealed partial class CompositionRunService
                     DiagnosticEvidence: null),
             };
             evaluations.Add(new InputLoadValidationEvaluation(
-                new ValidationRunSummary(
-                    requirement.RuleId,
-                    requirement.Stage,
-                    evaluation.Issue is null
-                        ? ValidationRunStatus.Passed
-                        : ValidationRunStatus.Failed,
-                    requirement.Severity,
-                    evaluation.Issue?.Code ?? requirement.IssueCode),
+                ValidationRunSummary.Evaluated(requirement, evaluation.Issue),
                 evaluation.Issue,
                 evaluation.DiagnosticEvidence));
         }
@@ -54,12 +47,7 @@ public sealed partial class CompositionRunService
             .. compiledComposition.V2Details.Provenance.ValidationRequirements
                 .Where(static requirement => requirement.Stage == CompiledValidationStage.InputLoad)
                 .Select(static requirement => new InputLoadValidationEvaluation(
-                    new ValidationRunSummary(
-                        requirement.RuleId,
-                        requirement.Stage,
-                        ValidationRunStatus.Skipped,
-                        requirement.Severity,
-                        requirement.IssueCode),
+                    ValidationRunSummary.Skipped(requirement),
                     Issue: null,
                     DiagnosticEvidence: null)),
         ];
