@@ -124,7 +124,6 @@
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/LauncherBootstrapLaunchOptions.cs": 2,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedDistributionLauncherRuntime.cs": 1,
         "src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.cs": 1
       }
     },

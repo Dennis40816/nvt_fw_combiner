@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
 using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
@@ -31,7 +32,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission),
             TestContext.Current.CancellationToken);
         Assert.True(result.IsSuccess, result.Issue.ToString());
-        return (result, FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root));
+        return (result, ManagedSetupPaths.GetTransactionMarkerPath(root));
     }
 
     internal static async Task<IManagedDistributionPayloadCapture> CapturePayloadAsync(string parent, string? bootstrapSource = null)

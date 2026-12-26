@@ -172,7 +172,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "Assembly.GetEntryAssembly()",
             "UpdateSourceRegistryLocator.ResolveAll(",
             "new JsonVersionManagerStateStore(",
-            "new FileSystemManagedInstallationRootProbe()",
+            "new Recovery.FileSystemManagedInstallationRootProbe()",
             "new EmbeddedManagedDistributionPayloadSource(",
             "CoreExperienceDependencies.CreateExperience(",
             "new FileSystemManagedFirstInstallationRootMaterializer()",

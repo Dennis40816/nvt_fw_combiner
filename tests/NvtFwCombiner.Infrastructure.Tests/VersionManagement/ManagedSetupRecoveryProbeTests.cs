@@ -160,18 +160,15 @@ public sealed partial class ManagedSetupRecoveryProbeTests
 
     /// <summary>The canonical writer and reader share one strict codec.</summary>
     [Fact]
-    public async Task CodecRoundTripsCanonicalMarkerAndRejectsMalformedOrOversizedBytes()
+    public void CodecRoundTripsCanonicalMarkerAndRejectsMalformedOrOversizedBytes()
     {
         ManagedSetupTransactionDocument expected = CreateMarker(@"C:\managed\NVT FW Combiner");
         byte[] bytes = ManagedSetupTransactionCodec.Serialize(expected);
 
-        await using var stream = new MemoryStream(bytes, writable: false);
-        ManagedSetupTransactionDocument? actual = await ManagedSetupTransactionCodec.ReadAsync(
-            stream,
-            TestContext.Current.CancellationToken);
+        ManagedSetupTransactionDocument? actual = ManagedSetupTransactionCodec.Parse(bytes);
 
         Assert.NotNull(actual);
-        Assert.True(ManagedSetupTransactionDocument.Equivalent(expected, actual));
+        AssertMarkerEqual(expected, actual);
         Assert.Null(ManagedSetupTransactionCodec.Parse(Encoding.UTF8.GetBytes("{}")));
         Assert.Null(ManagedSetupTransactionCodec.Parse(
             Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).Replace(
@@ -199,7 +196,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         ManagedSetupTransactionDocument? actual = ManagedSetupTransactionCodec.Parse(bytes);
 
         Assert.NotNull(actual);
-        Assert.True(ManagedSetupTransactionDocument.Equivalent(CreateMarker(root, state), actual));
+        AssertMarkerEqual(CreateMarker(root, state), actual);
     }
 
     /// <summary>An absent exact marker returns Absent without creating any path.</summary>
@@ -245,7 +242,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         string root = Path.Combine(temporary.Root, "managed");
         string state = Path.Combine(temporary.Root, "state.json");
         ManagedSetupTransactionDocument marker = CreateMarker(root, state);
-        string path = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
+        string path = ManagedSetupPaths.GetTransactionMarkerPath(root);
         await File.WriteAllBytesAsync(
             path,
             ManagedSetupTransactionCodec.Serialize(marker),
@@ -316,8 +313,8 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         Assert.Equal(canonicalBytes, coreCodec.Encode(CoreExperienceTranslation.ToCore(marker)).ToArray());
 
         await File.WriteAllBytesAsync(
-            FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root),
-            ManagedSetupTransactionCodec.Serialize(marker),
+            ManagedSetupPaths.GetTransactionMarkerPath(root),
+            canonicalBytes,
             TestContext.Current.CancellationToken);
 
         Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
@@ -344,15 +341,15 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             recordBootstrapLaunch: true);
 
         Assert.Equal(
-            ManagedSetupTransactionCodec.StagingPhase,
+            "staging",
             Assert.IsType<ManagedSetupTransactionDocument>(
                 ManagedSetupTransactionCodec.Parse(stagingBytes)).Phase);
         Assert.Equal(
-            ManagedSetupTransactionCodec.RootPromotedPhase,
+            "root-promoted",
             Assert.IsType<ManagedSetupTransactionDocument>(
                 ManagedSetupTransactionCodec.Parse(promotedBytes)).Phase);
         Assert.Equal(
-            ManagedSetupTransactionCodec.BootstrapLaunchRecordedPhase,
+            "bootstrap-launch-recorded",
             Assert.IsType<ManagedSetupTransactionDocument>(
                 ManagedSetupTransactionCodec.Parse(launchRecordedBytes)).Phase);
     }
@@ -369,7 +366,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             OwnedPaths = ["managed", "foreign.json"],
         };
         await File.WriteAllBytesAsync(
-            FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root),
+            ManagedSetupPaths.GetTransactionMarkerPath(root),
             ManagedSetupTransactionCodec.Serialize(marker),
             TestContext.Current.CancellationToken);
 
@@ -401,7 +398,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
                 : Path.Combine(temporary.Root, "foreign-state.json"),
         };
         await File.WriteAllBytesAsync(
-            FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root),
+            ManagedSetupPaths.GetTransactionMarkerPath(root),
             ManagedSetupTransactionCodec.Serialize(marker),
             TestContext.Current.CancellationToken);
 
@@ -421,7 +418,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
         string root = Path.Combine(temporary.Root, "managed");
         string state = Path.Combine(temporary.Root, "state.json");
-        string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
+        string marker = ManagedSetupPaths.GetTransactionMarkerPath(root);
         var probe = new FileSystemManagedSetupRecoveryProbe();
         await File.WriteAllTextAsync(marker, "{}", TestContext.Current.CancellationToken);
         SortedDictionary<string, string> invalidBefore = CaptureTree(temporary.Root);
@@ -462,7 +459,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             target,
             ManagedSetupTransactionCodec.Serialize(CreateMarker(root, state)),
             TestContext.Current.CancellationToken);
-        string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
+        string marker = ManagedSetupPaths.GetTransactionMarkerPath(root);
         _ = File.CreateSymbolicLink(marker, target);
 
         Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(

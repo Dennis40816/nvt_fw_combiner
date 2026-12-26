@@ -7,9 +7,6 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 internal static class ManagedSetupTransactionCodec
 {
     internal const int MaximumDocumentBytes = 64 * 1024;
-    internal const string StagingPhase = "staging";
-    internal const string RootPromotedPhase = "root-promoted";
-    internal const string BootstrapLaunchRecordedPhase = "bootstrap-launch-recorded";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -53,21 +50,5 @@ internal static class ManagedSetupTransactionCodec
         return bytes.Length <= MaximumDocumentBytes && Parse(bytes) is not null
             ? bytes
             : throw new InvalidDataException("Setup marker violated its canonical schema.");
-    }
-
-    internal static async ValueTask<ManagedSetupTransactionDocument?> ReadAsync(
-        Stream stream,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(stream);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!stream.CanRead || !stream.CanSeek || stream.Length is < 1 or > MaximumDocumentBytes)
-        {
-            return null;
-        }
-        byte[] bytes = new byte[checked((int)stream.Length)];
-        stream.Position = 0;
-        await stream.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
-        return stream.Position == stream.Length ? Parse(bytes) : null;
     }
 }

@@ -49,35 +49,3 @@ public sealed class EmbeddedManagedDistributionPayloadSource : IManagedDistribut
         return () => captured is null ? null : new MemoryStream(captured, writable: false);
     }
 }
-
-/// <summary>Performs one bounded, local-only observation of a managed installation root.</summary>
-public sealed class FileSystemManagedInstallationRootProbe : IManagedInstallationRootProbe
-{
-    internal const string TransactionMarkerSuffix = ".managed-setup-transaction.v1.json";
-    internal const string StagingContainerSuffix = ".managed-setup-staging";
-    private readonly Nvt.Core.Launcher.Recovery.FileSystemManagedInstallationRootProbe _probe = new();
-
-    /// <inheritdoc />
-    public ValueTask<ManagedInstallationRootObservation> ObserveAsync(
-        string managedRoot,
-        CancellationToken cancellationToken)
-    {
-        return _probe.ObserveAsync(managedRoot, cancellationToken);
-    }
-
-    internal static string GetTransactionMarkerPath(string managedRoot)
-    {
-        return NormalizeRoot(managedRoot) + TransactionMarkerSuffix;
-    }
-
-    internal static string GetStagingContainerPath(string managedRoot)
-    {
-        return NormalizeRoot(managedRoot) + StagingContainerSuffix;
-    }
-
-    private static string NormalizeRoot(string managedRoot)
-    {
-        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(managedRoot));
-    }
-
-}
