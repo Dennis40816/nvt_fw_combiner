@@ -105,6 +105,10 @@ public sealed partial class GeneralWorkflowTests
             text => text.IsEffectivelyVisible && text.Text == mapping.IssueMessage);
         Assert.False(host.Shell.Merge.CanBuildMerge);
         Assert.False(host.Shell.Merge.PreviewMergeCommand.CanExecute(null));
+
+        host.Shell.SelectedLanguage = "Traditional Chinese";
+        Assert.Equal($"映射範圍無效。\n{mapping.DisplayName} · 來源起始位址：{mapping.SourceStartAddress} · " +
+            $"輸出起始位址：{mapping.TargetStartAddress} · 長度：{mapping.Length}\n請檢查兩個起始位址，並輸入大於零的長度。", mapping.IssueMessage);
     }
 
     /// <summary>Refreshing an accepted file stamp does not publish a false missing-input admission.</summary>

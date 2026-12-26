@@ -28,7 +28,8 @@ public sealed partial class ReportReviewHistoryTests
             "reported-output", 32, ShellLanguage.English, "live.json", TestContext.Current.CancellationToken);
         JsonNode root = JsonNode.Parse(ReportJsonSamples.ReplaceWithAcceptedOutputDifferences())!;
         root["OutputDifferences"] = new JsonArray(JsonSerializer.SerializeToNode(difference));
-        ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-cause.json");
+        ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(
+            root.ToJsonString(), "legacy-cause.json", cancellationToken: TestContext.Current.CancellationToken);
         string expected = semantic ? fieldCause : legacyCause;
         foreach (ReportHexDiffRangeViewModel card in new[]
             { Assert.Single(live.HexDiffSource.NavigatorRows), Assert.Single(reopened.HexDiff.Ranges) })
@@ -38,7 +39,7 @@ public sealed partial class ReportReviewHistoryTests
             Assert.Equal(accepted ? "Expected" : "Review required", card.Status);
         }
         ReportReviewViewModel report = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-cause.json",
-            language: ShellLanguage.ChineseTraditional);
+            language: ShellLanguage.ChineseTraditional, cancellationToken: TestContext.Current.CancellationToken);
 
         ReportLineViewModel row = Assert.Single(report.OutputDifferences);
         ReportHexDiffRangeViewModel localized = Assert.Single(report.HexDiff.Ranges);
@@ -71,7 +72,8 @@ public sealed partial class ReportReviewHistoryTests
                 difference["Classification"] = classification;
                 difference["SectionLabel"] = section;
                 difference["IsAccepted"] = accepted;
-                var report = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-no-cause.json");
+                var report = ReportReviewViewModel.FromJson(
+                    root.ToJsonString(), "legacy-no-cause.json", cancellationToken: TestContext.Current.CancellationToken);
                 ReportLineViewModel row = Assert.Single(report.OutputDifferences);
                 ArgumentNullException.ThrowIfNull(expected);
                 ArgumentNullException.ThrowIfNull(chineseExpected);
@@ -82,12 +84,13 @@ public sealed partial class ReportReviewHistoryTests
                 Assert.Equal(englishReason, row.Reason);
                 Assert.Equal(accepted && classification != OutputDifferenceClassifications.Unexpected, row.IsAccepted);
                 var chinese = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-no-cause.json",
-                    language: ShellLanguage.ChineseTraditional);
+                    language: ShellLanguage.ChineseTraditional, cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Equal(chineseReason, Assert.Single(chinese.OutputDifferences).Reason);
                 if (unusableCause is null)
                 {
                     Assert.True(difference.AsObject().Remove("Explanation"));
-                    var missing = ReportReviewViewModel.FromJson(root.ToJsonString(), "missing-cause.json");
+                    var missing = ReportReviewViewModel.FromJson(
+                        root.ToJsonString(), "missing-cause.json", cancellationToken: TestContext.Current.CancellationToken);
                     Assert.Equal(englishReason, Assert.Single(missing.OutputDifferences).Reason);
                 }
             }

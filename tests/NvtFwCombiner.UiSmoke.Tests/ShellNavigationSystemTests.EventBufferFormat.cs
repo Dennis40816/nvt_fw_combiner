@@ -372,7 +372,7 @@ public sealed partial class ShellNavigationSystemTests
         }
         viewModel.SelectedLanguage = "Traditional Chinese";
         Assert.Contains("設定無效", viewModel.Text.FormatCapabilityActionBlocker(blocker), StringComparison.Ordinal);
-        Assert.Contains("Event Buffer Format", viewModel.Text.FormatCapabilityActionBlocker(blocker), StringComparison.Ordinal);
+        Assert.Contains("事件緩衝區格式", viewModel.Text.FormatCapabilityActionBlocker(blocker), StringComparison.Ordinal);
         Assert.All(viewModel.Merge.AbMergeSlots.Where(static slot => slot.HasFile), static slot => Assert.Null(slot.InputInspectionSeverity));
 
         if (mismatchedRepair)

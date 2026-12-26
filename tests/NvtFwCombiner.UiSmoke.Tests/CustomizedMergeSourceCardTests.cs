@@ -83,7 +83,7 @@ public sealed class CustomizedMergeSourceCardTests
         mapping.UnavailableIc = "NT12345";
         mapping.SlotName = "right";
         mapping.HasAuthoringIssue = true;
-        Assert.Equal(chinese ? "此 IC 無法使用自訂 Merge。\nIC：NT12345\n請改選其他 IC。"
+        Assert.Equal(chinese ? "此 IC 無法使用 Customized Merge。\nIC：NT12345\n請改選其他 IC。"
             : "Customized Merge is unavailable for this IC.\nIC: NT12345\nSelect another IC.", mapping.FileSelectionAvailabilityMessage);
         host.Render();
         Assert.Contains(empty.GetVisualDescendants().OfType<TextBlock>(), item =>
@@ -127,9 +127,10 @@ public sealed class CustomizedMergeSourceCardTests
         host.Render();
         Assert.Equal(chinese ? "Source 1" : "來源 1", loaded.FindControl<TextBlock>("SlotTitle")!.Text);
         Assert.Equal(chinese ? "+ Add source" : "+ 新增來源", AutomationProperties.GetName(add));
-        Assert.Equal(chinese ? "Output start" : "輸出起始", AutomationProperties.GetName(
-            Assert.Single(loaded.GetVisualDescendants().OfType<GeneralMergeSourceFields>())
-                .GetVisualDescendants().OfType<TextBox>().ElementAt(1)));
+        GeneralMergeSourceFields fields = Assert.Single(loaded.GetVisualDescendants().OfType<GeneralMergeSourceFields>());
+        TextBox[] localizedEditors = [.. fields.GetVisualDescendants().OfType<TextBox>()];
+        Assert.Equal(chinese ? "Source start" : "來源起始位址", AutomationProperties.GetName(localizedEditors[0]));
+        Assert.Equal(chinese ? "Output start" : "輸出起始位址", AutomationProperties.GetName(localizedEditors[1]));
     }
 
     /// <summary>Removing the only source clears its file and keeps the empty row with its typed ranges.</summary>

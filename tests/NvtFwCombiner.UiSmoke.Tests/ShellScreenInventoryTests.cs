@@ -245,7 +245,7 @@ public sealed class ShellScreenInventoryTests
             shell.ShowHomeCommand.Execute(null);
             Assert.True(shell.IsHomeVisible);
             Dispatcher.UIThread.RunJobs();
-            string subtitle = chinese ? "選擇取代流程。" : "Choose a replacement workflow.";
+            string subtitle = chinese ? "選擇替換流程。" : "Choose a replacement workflow.";
             Assert.Equal(subtitle, shell.Replace.ReplacePreview.Subtitle);
             TextBlock description = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
                 item => item.IsEffectivelyVisible && item.Text == subtitle);

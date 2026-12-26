@@ -126,6 +126,9 @@ public sealed class InputMessageFormatTests
         Assert.Equal(text.Get("InputIssueUniformValueDetail"), lines[2]);
         Assert.False(slot.BlocksBuild);
         Assert.Equal(code, slot.IssueCard!.DiagnosticCode);
+        string detail = text.GetInputIssueHelp(code, "warning", evidence)!.Value.Detail;
+        Assert.StartsWith(chinese ? $"位元組值：\u20600x{value:X2} · " : $"Byte\u00a0value:\u00a00x{value:X2} · ",
+            detail, StringComparison.Ordinal);
     }
 
     /// <summary>Short-file facts survive the exact slot-to-Build projection without another inspection.</summary>
@@ -199,7 +202,7 @@ public sealed class InputMessageFormatTests
     /// <summary>Saved settings guidance names the inactive draft and tells the user how to apply it.</summary>
     [Theory]
     [InlineData(false, "The saved Event Buffer Format configuration cannot be used.\nDisplayed draft: not active\nReview the draft and select Save and apply.")]
-    [InlineData(true, "已儲存的 Event Buffer Format 設定無法使用。\n畫面中的草稿：尚未生效\n請確認草稿後按「儲存並套用」。")]
+    [InlineData(true, "已儲存的事件緩衝區格式設定無法使用。\n畫面中的草稿：尚未生效\n請確認草稿後按「儲存並套用」。")]
     public void SavedConfigurationExplainsHowToApplyDraft(bool chinese, string expected)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
@@ -239,7 +242,7 @@ public sealed class InputMessageFormatTests
             true, "Opaque Application English", null);
         string message = text.GetDpInputSelectionReadinessDetail(member);
 
-        Assert.Equal(chinese ? "此輸入阻擋 Build。\n請為此輸入改選其他 BIN。"
+        Assert.Equal(chinese ? "此輸入阻擋建置。\n請為此輸入改選其他 BIN。"
             : "This Input blocks Build.\nSelect another BIN for this Input.", message);
         Assert.Equal(message.Replace("\n", "\nselected.bin\n", StringComparison.Ordinal),
             text.GetDpInputSelectionReadinessDetail(member, "selected.bin"));

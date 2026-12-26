@@ -74,7 +74,7 @@ public sealed class StandardMergeMinimumCommonFwTests
             Assert.Contains(list.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text == item.Sentence);
             Assert.Equal(1, host.Model.ErrorCount);
-            string blocked = useChinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue";
+            string blocked = useChinese ? "有 1 個輸入問題阻擋建置" : "Blocked by 1 input issue";
             Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
             Assert.Equal(blocked, host.Shell.Merge.MergeReadinessStatus);
             Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>

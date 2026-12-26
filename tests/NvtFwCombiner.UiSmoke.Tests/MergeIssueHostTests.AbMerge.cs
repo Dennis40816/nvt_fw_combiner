@@ -220,7 +220,7 @@ public sealed partial class MergeIssueHostTests
             ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts.",
             ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC 數量不符。",
             ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats",
-            ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同",
+            ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的事件緩衝區格式不同",
             _ => throw new ArgumentOutOfRangeException(nameof(code)),
         };
     }

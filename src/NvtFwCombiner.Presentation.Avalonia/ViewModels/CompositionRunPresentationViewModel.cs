@@ -386,7 +386,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
             cancellationToken);
         Task<ReportReviewViewModel> projectionTask = reports.ProjectReportAsync(
             result.Report,
-            suppressOutput: false,
             $"{action.ToLowerInvariant()} report",
             result.CommittedOutputId,
             cancellationToken,

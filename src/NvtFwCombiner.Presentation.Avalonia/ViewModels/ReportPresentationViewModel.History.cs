@@ -198,8 +198,8 @@ internal sealed partial class ReportPresentationViewModel
         }
         try
         {
-            return ReportReviewViewModel.FromJsonCancellable(snapshot.ReportJson, snapshot.ReviewSourceName,
-                snapshot.OutputArtifactPath, language, cancellationToken);
+            return ReportReviewViewModel.FromJson(snapshot.ReportJson, snapshot.ReviewSourceName,
+                snapshot.OutputArtifactPath, language, cancellationToken: cancellationToken);
         }
         catch (Exception exception) when (IsReportMaterializationException(exception))
         {

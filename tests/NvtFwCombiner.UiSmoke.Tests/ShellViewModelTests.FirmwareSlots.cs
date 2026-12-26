@@ -353,7 +353,7 @@ public sealed partial class FirmwareInspectionSlotTests
         pending = Assert.Single(dpSlot.FirmwareFacts);
         Assert.Equal("等待 TP BIN：IC Count", pending.Value);
         Assert.True(pending.IsPendingInput);
-        Assert.Contains("cascade", pending.StateDetail, StringComparison.Ordinal);
+        Assert.Equal("單顆 IC 與串接的 DP 版本位置不同。請先載入 TP BIN，程式會讀取其中 FWConfig 的 IC Count。", pending.StateDetail);
         Assert.Contains("等待 TP BIN：IC Count", pending.StateAutomationText, StringComparison.Ordinal);
 
         viewModel.SetSlotFile("merge-tp", tpPath);

@@ -40,7 +40,7 @@
         BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="1" CornerRadius="{DynamicResource NfcSurfaceCornerRadius}" ClipToBounds="True">
       <Grid RowDefinitions="48,Auto">
         <Border Background="{DynamicResource NfcSurfaceSubtleBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
-          <Grid x:Name="ReportColumnHeaders" Margin="20,0" ColumnDefinitions="200*,110*,210*,150*,90*,228*">
+          <Grid x:Name="ReportColumnHeaders" Margin="20,0" ColumnDefinitions="{x:Static views:RunReportsTable.ReportColumns}">
             <views:ReportTableText Classes="sectionLabel" Text="{Binding Text.RunDateColumn}" />
             <views:ReportTableText Grid.Column="1" Classes="sectionLabel" Text="IC" />
             <views:ReportTableText Grid.Column="2" Classes="sectionLabel" Text="{Binding Text.RunTypeColumn}" />

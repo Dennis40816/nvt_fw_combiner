@@ -353,7 +353,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.DoesNotContain("ProjectRunReport(", ReadViewModelPartials(), StringComparison.Ordinal);
         string reportPresentation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportPresentationViewModel.cs");
-        Assert.Contains("ReportReviewViewModel.FromJsonCancellable(", reportPresentation, StringComparison.Ordinal);
+        AssertContainsAll(reportPresentation, "return ReportReviewViewModel.FromJson(", "cancellationToken: cancellationToken");
         Assert.Contains("ReportReviewViewModel.FromReportCancellable(", reportPresentation, StringComparison.Ordinal);
         Assert.Contains("loadErrorReport(action, exception.Message);", lifecycle, StringComparison.Ordinal);
         Assert.Contains("CompleteRun(attempt);", lifecycle, StringComparison.Ordinal);
@@ -398,7 +398,7 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/Resources/MainWindowReportChangeTemplates.axaml");
 
         Assert.Contains("await Task.Run(", report, StringComparison.Ordinal);
-        Assert.Contains("FromJsonCancellable(", report, StringComparison.Ordinal);
+        Assert.Contains("FromJson(json, sourceName, outputArtifactPath, language, cancellationToken: cancellationToken)", report, StringComparison.Ordinal);
         Assert.Contains("cancellationToken.ThrowIfCancellationRequested();", factory, StringComparison.Ordinal);
         Assert.Contains("new UTF8Encoding(", factory, StringComparison.Ordinal);
         Assert.Contains("throwOnInvalidBytes: true", factory, StringComparison.Ordinal);

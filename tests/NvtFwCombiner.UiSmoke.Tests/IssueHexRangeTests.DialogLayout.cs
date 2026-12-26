@@ -58,7 +58,7 @@ public sealed partial class IssueHexRangeTests
             Assert.NotNull(chip.BorderBrush);
             Assert.Equal(new CornerRadius(4), chip.CornerRadius);
             Assert.Equal(chinese ? "來源 [0xFC0, 0x1040)" : "Source [0xFC0, 0x1040)", Assert.IsType<TextBlock>(chip.Child).Text);
-            Assert.Equal(chinese ? "唯讀 · 64 / 128 bytes" : "Read-only · 64 of 128 bytes", model.Summary);
+            Assert.Equal(chinese ? "唯讀 · 64 / 128 位元組" : "Read-only · 64 of 128 bytes", model.Summary);
             Border notice = modal.FindControl<Border>("MissingBytesNotice")!;
             Assert.True(notice.IsEffectivelyVisible);
             Assert.Contains("hexInspectorHint", notice.Classes);
