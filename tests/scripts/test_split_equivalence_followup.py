@@ -71,7 +71,8 @@ def test_named_split_classifies_only_verbatim_two_line_helper_moves(change):
     moved_helper = {"": helper, "body": helper.replace("return 1", "return 2"),
                     "signature": helper.replace("Read()", "Read(int value)"),
                     "layout": helper.replace("int\n        Read", "int Read")}[change]
-    report = split.e3(read_named_pair(helper=helper, moved_helper=moved_helper), "Support")
+    files, context = read_named_pair(helper=helper, moved_helper=moved_helper)
+    report = split.e3(files, "Support", context=context)
     assert report["passed"] == (not change)
     assert report["counts"]["helper_move"] == (0 if change else 10)
     if change:
@@ -88,7 +89,8 @@ def test_named_split_classifies_only_verbatim_two_line_helper_moves(change):
     "    private static int\n        Read\n        () => 1;\n",
 ])
 def test_named_split_keeps_other_folded_declarations_unclassified(helper):
-    report = split.e3(read_named_pair(helper=helper), "Support")
+    files, context = read_named_pair(helper=helper)
+    report = split.e3(files, "Support", context=context)
     assert not report["passed"]
     assert report["counts"]["helper_move"] == 0
     assert report["unclassified"]
@@ -122,13 +124,13 @@ def test_named_split_moves_only_verbatim_two_line_ca2000_helper_attributes(chang
         helper = moved = "    [Obsolete]\n" + helper
     elif change == "leave_attribute":
         moved = body
-    files = read_named_pair(helper=helper, moved_helper=moved)
+    files, context = read_named_pair(helper=helper, moved_helper=moved)
     if change == "leave_attribute":
         source = next(file for file in files if file.status == "R")
         after = "\n".join(source.after[:-1]) + "\n" + attribute + "}\n"
         files = tuple(replace(changed_file("\n".join(file.before) + "\n", after, file.old_path),
                               status="R", new_path=file.new_path) if file is source else file for file in files)
-    report = split.e3(files, "Support")
+    report = split.e3(files, "Support", context=context)
     assert report["passed"] == (not change)
     assert report["counts"]["helper_move"] == (0 if change else 18)
     if change:
@@ -142,11 +144,11 @@ def test_named_split_moves_only_verbatim_two_line_ca2000_helper_attributes(chang
 
 @pytest.mark.parametrize("mutation", [False, True])
 def test_named_split_pairs_below_git_similarity_still_require_identical_test_bodies(mutation):
-    files = read_named_pair(mutation=mutation)
+    files, context = read_named_pair(mutation=mutation)
     assert len(files) == 2
     pair = next(file for file in files if file.status == "R")
     assert (pair.old_path, pair.new_path) == ("Old.Topic.cs", "New.Topic.cs")
-    report = split.e3(files, "Support")
+    report = split.e3(files, "Support", context=context)
     assert report["passed"] == (not mutation)
     assert report["counts"]["rename"] == 1
     if mutation:
@@ -161,14 +163,15 @@ def test_named_split_pairs_below_git_similarity_still_require_identical_test_bod
     {"ambiguous": True},
 ])
 def test_named_split_pairing_rejects_directory_topic_declaration_and_ambiguity(options):
-    files = read_named_pair(**options)
+    files, context = read_named_pair(**options)
     assert all(file.status != "R" for file in files)
-    assert not split.e3(files, "Support")["passed"]
+    assert not split.e3(files, "Support", context=context)["passed"]
 
 
 @pytest.mark.parametrize("metadata", ["new file mode 100755\n", "\\ No newline at end of file\n"])
 def test_named_pairing_preserves_non_text_rejections(metadata):
-    assert not split.e3(read_named_pair(metadata=metadata), "Support")["passed"]
+    files, context = read_named_pair(metadata=metadata)
+    assert not split.e3(files, "Support", context=context)["passed"]
 
 
 @pytest.mark.parametrize("extra", ["", "    public void Extra() {}\n", "    // Extra context.\n"])
@@ -232,8 +235,8 @@ def test_real_scheduled_split_pins_path_line_and_kind_counts(monkeypatch, capsys
 def test_split_cannot_join_an_existing_unrelated_collection():
     topic, root = split_pair()
     unrelated = 'namespace N;\n[Collection("Shared")]\npublic sealed class Unrelated\n{\n}\n'
-    topic = replace(topic, head_sources=(("Unrelated.cs", split.source_lines(unrelated)),))
-    report = split.e3((topic, root))
+    context = split.ProjectContext(head_sources=(("Unrelated.cs", split.source_lines(unrelated)),))
+    report = split.e3((topic, root), context=context)
     assert not report["passed"]
     failure = report["collection_consistency"][0]
     assert set(failure["classes"]) == {"Old", "New"}
@@ -257,9 +260,9 @@ def test_split_can_join_a_collection_defined_by_this_diff():
 
 def test_a_different_namespaces_source_name_cannot_authorize_collection_membership():
     unrelated = 'namespace Other;\n[Collection("Shared")]\npublic sealed partial class Old\n{\n}\n'
-    topic = replace(split_pair()[0], head_sources=(("Unrelated.cs", split.source_lines(unrelated)),),
-                    base_sources=(("Unrelated.cs", split.source_lines(unrelated)),))
-    report = split.e3((topic,))
+    sources = (("Unrelated.cs", split.source_lines(unrelated)),)
+    context = split.ProjectContext(head_sources=sources, base_sources=sources)
+    report = split.e3(split_pair()[:1], context=context)
     assert not report["passed"]
     assert any(item.get("collection") == '[Collection("Shared")]' for item in report["collection_consistency"])
 
@@ -277,6 +280,7 @@ def test_moved_helper_with_a_same_named_head_member_is_unclassified(remaining, l
     body = "    private static int Read(int value) => 1;\n"
     old, support = member_move(body)
     files = [old, support]
+    context = split.ProjectContext()
     if location == "root":
         before = "\n".join(old.before[:-1]) + "\n" + remaining + "}\n"
         after = "\n".join(old.after[:-1]) + "\n" + remaining + "}\n"
@@ -287,10 +291,10 @@ def test_moved_helper_with_a_same_named_head_member_is_unclassified(remaining, l
         name = "Old" if location == "unchanged-partial" else "New" if location == "topic" else "Unrelated"
         source = "namespace N;\npublic sealed partial class " + name + "\n{\n" + remaining + "}\n"
         if location == "unchanged-partial":
-            files[0] = replace(old, head_sources=((path, split.source_lines(source)),))
+            context = split.ProjectContext(head_sources=((path, split.source_lines(source)),))
         else:
             files.append(changed_file(source, source + "\n", path))
-    report = split.e3(files, "Support")
+    report = split.e3(files, "Support", context=context)
     assert not report["passed"]
     assert any(item["name"] == "Read" and item["file"] == path
                for item in report["collisions"])
@@ -322,7 +326,8 @@ def test_moving_the_wider_overload_also_rejects_a_remaining_narrower_overload():
 
 def test_git_finds_remaining_members_in_a_partial_with_an_unrelated_filename():
     source = "namespace N;\npublic sealed partial class Old\n{\n    private static int Read(long value) => 2;\n}\n"
-    report = split.e3(read_named_pair(context={"OddName.cs": source}), "Support")
+    files, context = read_named_pair(context={"OddName.cs": source})
+    report = split.e3(files, "Support", context=context)
     assert not report["passed"]
     assert any("same-named member remains in OddName.cs" in item.get("reason", "")
                for item in report["collisions"])
@@ -331,9 +336,9 @@ def test_git_finds_remaining_members_in_a_partial_with_an_unrelated_filename():
 def test_extra_binding_context_does_not_relax_the_existing_collection_rejection():
     topic = split_pair()[0]
     root = 'namespace N;\n[Collection("Shared")]\npublic sealed partial class Old\n{\n}\n'
-    topic = replace(topic, binding_sources=(("OddName.cs", split.source_lines(root)),),
-                    base_sources=(("OddName.cs", split.source_lines(root)),))
-    report = split.e3((topic,))
+    sources = (("OddName.cs", split.source_lines(root)),)
+    context = split.ProjectContext(binding_sources=sources, base_sources=sources)
+    report = split.e3((topic,), context=context)
     assert not report["passed"]
     assert report["collection_consistency"]
 

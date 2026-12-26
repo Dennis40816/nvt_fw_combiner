@@ -175,14 +175,17 @@ class RouteReport:
 def build_route_report(
     disposition: validation.RouteDisposition, acquired: RouteExecution | None, runner: execution.ProcessRunner,
     routes: Mapping[str, Mapping[str, Any]], executions: Mapping[str, RouteExecution],
-) -> tuple[RouteReport, validation.V0916RouteEvidence | None, list[validation.Failure]]:
-    row = RouteReport(disposition.route_id, disposition.capability_fingerprint, disposition.proof_kind,
-                      "not-covered", None, None, None, None, None, None, [])
+) -> tuple[dict[str, Any], validation.V0916RouteEvidence | None, list[validation.Failure]]:
+    payload = {
+        "planRouteId": disposition.route_id, "planCapabilityFingerprint": disposition.capability_fingerprint,
+        "proofKind": disposition.proof_kind, "result": "not-covered", "dispositionRow": None,
+        "baseline": None, "candidate": None, "comparison": None, "transitive": None,
+        "failureCode": None, "informational": [],
+    }
     if acquired is None:
-        verdict = validation.v0916_route_verdict(asdict(row), disposition, None, routes)
-        return row, None, verdict.failures
+        verdict = validation.v0916_route_verdict(payload, disposition, None, routes)
+        return payload, None, verdict.failures
     left, right, inputs = acquired
-    payload = asdict(row)
     payload.update(baseline=None if left is None else left.result.side, candidate=right.result.side,
                    informational=[] if left is None else execution.informational_differences(left, right))
     if disposition.row_member in {"approvedSemanticCorrections", "baselineNotApplicable"}:
@@ -225,7 +228,7 @@ def build_route_report(
         payload["comparison"] = validation.range_projection(scopes.get("output"))
     verdict = validation.v0916_route_verdict(payload, disposition, evidence, routes, failures)
     payload.update(result=verdict.result, failureCode=verdict.failure_code)
-    return RouteReport(**payload), evidence, verdict.failures
+    return payload, evidence, verdict.failures
 
 
 @dataclass(frozen=True)
@@ -312,7 +315,7 @@ def run_v0916(
             for disposition in sorted(dispositions, key=lambda item: item.proof_kind == "tp-prefix-transitive"):
                 route, computed, checks = build_route_report(disposition, executions.get(disposition.route_id), runner,
                                                               routes_by_id, executions)
-                routes_by_id[disposition.route_id] = asdict(route)
+                routes_by_id[disposition.route_id] = route
                 if computed is not None:
                     evidence[disposition.route_id] = computed
                 failures.extend(checks)

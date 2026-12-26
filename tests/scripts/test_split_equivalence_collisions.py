@@ -70,13 +70,11 @@ def test_top_level_types_block_but_unrelated_nested_types_do_not(path, kind, nes
         declaration = "public class Other\n{\n" + "\n".join(
             "    " + line for line in declaration.splitlines()) + "\n}\n"
     source = split.source_lines("namespace N;\n" + declaration)
+    context = split.ProjectContext(binding_sources=(("Sibling.cs", source),))
     if path == "convert":
-        file = replace(converted_file(body), binding_sources=(("Sibling.cs", source),))
-        report = conversion_report(file)
+        report = conversion_report(converted_file(body), project=context)
     else:
-        old, support = member_move(body)
-        old = replace(old, binding_sources=(("Sibling.cs", source),))
-        report = split.e3((old, support), "Support")
+        report = split.e3(member_move(body), "Support", context=context)
     assert report["passed"] == nested
     assert bool(report["collisions"]) == (not nested)
     if not nested:
@@ -84,8 +82,8 @@ def test_top_level_types_block_but_unrelated_nested_types_do_not(path, kind, nes
 
 
 def test_git_context_collects_unrelated_top_level_types():
-    files = read_named_pair(context={"Sibling.cs": "namespace N;\npublic class Fake\n{\n}\n"})
-    assert any(path == "Sibling.cs" for file in files for path, _ in file.project_sources)
+    _, context = read_named_pair(context={"Sibling.cs": "namespace N;\npublic class Fake\n{\n}\n"})
+    assert any(path == "Sibling.cs" for path, _ in context.project_sources)
 
 
 @pytest.mark.parametrize("definition", ["class Data\n{\n}", "delegate int Data();"])
@@ -93,8 +91,8 @@ def test_git_head_dependency_type_evidence_proves_only_non_delegate_nested_stora
     source = ("using External;\nnamespace N;\npublic sealed partial class Old\n{\n"
               "    private sealed class Store : IStore\n    {\n        public Data Read;\n    }\n}\n")
     dependency = "namespace External;\npublic " + definition + "\npublic interface IStore\n{\n}\n"
-    files = read_named_pair(context={"OddName.cs": source}, dependencies={"src/Data.cs": dependency})
-    report = split.e3(files, "Support")
+    files, context = read_named_pair(context={"OddName.cs": source}, dependencies={"src/Data.cs": dependency})
+    report = split.e3(files, "Support", context=context)
     assert report["passed"] == definition.startswith("class")
     assert bool(report["collisions"]) == definition.startswith("delegate")
 
@@ -128,8 +126,8 @@ def test_only_proven_nested_non_invocable_collisions_are_relaxed(moved, remainin
 def test_custom_delegate_alias_or_unknown_nested_member_still_blocks(declaration):
     old, support = member_move("    private static int Read(int value) => 1;\n")
     extra = "namespace N;\npublic delegate int Reader(int value);\n"
-    old = replace(old, binding_sources=(("Delegate.cs", split.source_lines(extra)),))
-    report = split.e3((old, support, context_file(declaration, nested=True)), "Support")
+    context = split.ProjectContext(binding_sources=(("Delegate.cs", split.source_lines(extra)),))
+    report = split.e3((old, support, context_file(declaration, nested=True)), "Support", context=context)
     assert not report["passed"]
     assert report["collisions"][0]["declaring_type"] == "Old.Nested"
 
@@ -138,8 +136,8 @@ def test_a_global_alias_cannot_turn_delegate_storage_into_a_proven_non_invocable
     old, support = member_move("    private static int Read(int value) => 1;\n")
     sources = (("Aliases.cs", split.source_lines("global using Data = System.Func<int, int>;\n")),
                ("Data.cs", split.source_lines("namespace N;\npublic class Data\n{\n}\n")))
-    old = replace(old, project_sources=sources)
-    report = split.e3((old, support, context_file("    public Data Read;\n", nested=True)), "Support")
+    context = split.ProjectContext(project_sources=sources)
+    report = split.e3((old, support, context_file("    public Data Read;\n", nested=True)), "Support", context=context)
     assert not report["passed"]
     assert report["collisions"][0]["kind"] == "unknown"
 
@@ -150,11 +148,11 @@ def test_an_unrelated_namespace_class_cannot_prove_an_imported_type_non_delegate
     sources = [("Data.cs", split.source_lines("namespace Other;\npublic class Data\n{\n}\n"))]
     if imported_kind == "delegate":
         sources.append(("Delegate.cs", split.source_lines("namespace External;\npublic delegate int Data(int value);\n")))
-    old = replace(old, project_sources=tuple(sources))
+    context = split.ProjectContext(project_sources=tuple(sources))
     nested = context_file("    public Data Read;\n", nested=True)
     nested = replace(nested, before=("using External;", *nested.before), after=("using External;", *nested.after),
                      lines=tuple(replace(line, number=line.number + 1) for line in nested.lines))
-    report = split.e3((old, support, nested), "Support")
+    report = split.e3((old, support, nested), "Support", context=context)
     assert not report["passed"]
     assert report["collisions"][0]["kind"] in {"unknown", "delegate"}
 
@@ -163,20 +161,20 @@ def test_an_unrelated_namespace_class_cannot_prove_an_imported_type_non_delegate
 def test_only_a_visible_class_definition_proves_a_custom_nested_property_non_invocable(directive):
     old, support = member_move("    private static int Read(int value) => 1;\n")
     source = split.source_lines("namespace External;\npublic class Data\n{\n}\n")
-    old = replace(old, project_sources=(("Data.cs", source),))
+    context = split.ProjectContext(project_sources=(("Data.cs", source),))
     nested = context_file("    public Data Read;\n", nested=True)
     nested = replace(nested, before=(directive, *nested.before), after=(directive, *nested.after),
                      lines=tuple(replace(line, number=line.number + 1) for line in nested.lines))
-    assert split.e3((old, support, nested), "Support")["passed"]
+    assert split.e3((old, support, nested), "Support", context=context)["passed"]
 
 
 def test_unknown_base_type_lookup_cannot_prove_an_imported_property_non_delegate():
     old, support = member_move("    private static int Read(int value) => 1;\n")
-    old = replace(old, project_sources=(("Data.cs", split.source_lines("namespace N;\npublic class Data\n{\n}\n")),))
+    context = split.ProjectContext(project_sources=(("Data.cs", split.source_lines("namespace N;\npublic class Data\n{\n}\n")),))
     nested = context_file("    public Data Read;\n", nested=True)
     before = "\n".join(nested.before).replace("class Nested", "class Nested : ExternalBase") + "\n"
     nested = changed_file(before, before + "\n", "Old.Other.cs")
-    report = split.e3((old, support, nested), "Support")
+    report = split.e3((old, support, nested), "Support", context=context)
     assert not report["passed"]
     assert report["collisions"][0]["kind"] == "unknown"
 
@@ -185,10 +183,10 @@ def test_unknown_base_type_lookup_cannot_prove_an_imported_property_non_delegate
 def test_qualified_unknown_base_cannot_borrow_an_unrelated_interface_fact(base):
     old, support = member_move("    private static int Read(int value) => 1;\n")
     source = "namespace N;\npublic class Data\n{\n}\npublic interface IStore\n{\n}\n"
-    old = replace(old, project_sources=(("Data.cs", split.source_lines(source)),))
+    context = split.ProjectContext(project_sources=(("Data.cs", split.source_lines(source)),))
     nested = context_file("    public Data Read;\n", nested=True)
     before = "\n".join(nested.before).replace("class Nested", "class Nested : " + base) + "\n"
-    report = split.e3((old, support, changed_file(before, before + "\n", "Old.Other.cs")), "Support")
+    report = split.e3((old, support, changed_file(before, before + "\n", "Old.Other.cs")), "Support", context=context)
     assert not report["passed"]
     assert report["collisions"][0]["kind"] == "unknown"
 
@@ -197,11 +195,11 @@ def test_qualified_unknown_base_cannot_borrow_an_unrelated_interface_fact(base):
 def test_base_alias_cannot_borrow_an_unrelated_interface_fact(directive):
     old, support = member_move("    private static int Read(int value) => 1;\n")
     source = "namespace N;\npublic class Data\n{\n}\npublic interface IStore\n{\n}\n"
-    old = replace(old, project_sources=(("Data.cs", split.source_lines(source)),))
+    context = split.ProjectContext(project_sources=(("Data.cs", split.source_lines(source)),))
     nested = context_file("    public Data Read;\n", nested=True)
     before = directive + " IStore = External.BaseClass;\n" + "\n".join(nested.before).replace(
         "class Nested", "class Nested : IStore") + "\n"
-    report = split.e3((old, support, changed_file(before, before + "\n", "Old.Other.cs")), "Support")
+    report = split.e3((old, support, changed_file(before, before + "\n", "Old.Other.cs")), "Support", context=context)
     assert not report["passed"]
     assert report["collisions"][0]["kind"] == "unknown"
 
@@ -211,8 +209,8 @@ def test_generic_parameters_do_not_inherit_an_unrelated_non_delegate_type_fact()
     nested = context_file("    public Data Read;\n", nested=True)
     before = "\n".join(nested.before).replace("class Nested", "class Nested<Data>") + "\n"
     nested = changed_file(before, before + "\n", "Old.Generic.cs")
-    old = replace(old, project_sources=(("Data.cs", split.source_lines("namespace N;\npublic class Data\n{\n}\n")),))
-    report = split.e3((old, support, nested), "Support")
+    context = split.ProjectContext(project_sources=(("Data.cs", split.source_lines("namespace N;\npublic class Data\n{\n}\n")),))
+    report = split.e3((old, support, nested), "Support", context=context)
     assert not report["passed"]
     assert report["collisions"][0]["kind"] == "unknown"
 
@@ -220,8 +218,8 @@ def test_generic_parameters_do_not_inherit_an_unrelated_non_delegate_type_fact()
 def test_an_oddly_named_support_partial_keeps_the_old_member_collision_rejection():
     old, support = member_move("    private static int Read(int value) => 1;\n")
     source = "namespace N;\ninternal static partial class Support\n{\n    internal static int Read(long value) => 2;\n}\n"
-    old = replace(old, binding_sources=(("OddName.cs", split.source_lines(source)),))
-    report = split.e3((old, support), "Support")
+    context = split.ProjectContext(binding_sources=(("OddName.cs", split.source_lines(source)),))
+    report = split.e3((old, support), "Support", context=context)
     assert not report["passed"]
     assert report["collisions"][0]["file"] == "OddName.cs"
 
@@ -247,8 +245,8 @@ def test_collision_summary_deduplicates_lines_and_overloads_but_keeps_each_decla
 def test_new_collection_definition_cannot_capture_an_implicit_sibling_collection(attribute, declaration, comment):
     topic, root = split_pair()
     sibling = split.source_lines(f"namespace N;\n{attribute}{comment}\n{declaration} Unrelated\n{{\n}}\n")
-    topic = replace(topic, base_sources=(("Unrelated.cs", sibling),))
-    report = split.e3((topic, root, added_collection_definition()))
+    context = split.ProjectContext(base_sources=(("Unrelated.cs", sibling),))
+    report = split.e3((topic, root, added_collection_definition()), context=context)
     assert not report["passed"]
     assert report["counts"]["collection_definition"] == 0
     assert any(item.get("reason") == "new definition captures a base collection outside the split"
@@ -264,8 +262,8 @@ def test_new_collection_definition_cannot_capture_an_implicit_sibling_collection
 def test_grouped_qualified_and_record_class_memberships_also_block_new_definitions(attribute, declaration):
     topic, root = split_pair()
     sibling = split.source_lines(f"namespace N;\n{attribute}\n{declaration} Other\n{{\n}}\n")
-    topic = replace(topic, base_sources=(("Other.cs", sibling),))
-    report = split.e3((topic, root, added_collection_definition()))
+    context = split.ProjectContext(base_sources=(("Other.cs", sibling),))
+    report = split.e3((topic, root, added_collection_definition()), context=context)
     assert not report["passed"]
     assert report["counts"]["collection_definition"] == 0
 
@@ -278,7 +276,7 @@ def test_grouped_qualified_and_record_class_memberships_also_block_new_definitio
 def test_commented_or_unclassified_base_collection_arguments_cannot_bypass_capture(argument):
     topic, root = split_pair()
     sibling = split.source_lines(f"namespace N;\n[Collection({argument})]\npublic class Other\n{{\n}}\n")
-    topic = replace(topic, base_sources=(("Other.cs", sibling),))
-    report = split.e3((topic, root, added_collection_definition()))
+    context = split.ProjectContext(base_sources=(("Other.cs", sibling),))
+    report = split.e3((topic, root, added_collection_definition()), context=context)
     assert not report["passed"]
     assert report["counts"]["collection_definition"] == 0

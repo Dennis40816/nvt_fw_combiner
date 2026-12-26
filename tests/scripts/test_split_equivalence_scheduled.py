@@ -195,9 +195,8 @@ def test_directory_rename_requires_explicit_opt_in():
 
 def test_class_rename_into_an_existing_baseline_class_is_unclassified():
     topic, root = split_pair()
-    topic = split.FileDiff(topic.status, topic.old_path, topic.new_path, topic.before,
-                           topic.after, topic.lines, frozenset({"New"}))
-    report = split.e3((topic, root))
+    context = split.ProjectContext(existing_classes=frozenset({"New"}))
+    report = split.e3((topic, root), context=context)
     assert not report["passed"]
     assert report["counts"]["class_declaration"] == 0
 
@@ -417,7 +416,8 @@ def test_git_reads_unchanged_source_root_and_support_namespace_at_head(source_co
             sources = {"New.cs": before if revision == "base" else after, "Old.cs": root,
                        "Support.cs": support, "Usings.cs": using_source}
             return "a" * 40, sources[path].encode()
-    report = split.e3(split.read_diff(SourcesGit(ROOT), "base", "head", "project"), "Support")
+    files, context = split.read_diff(SourcesGit(ROOT), "base", "head", "project")
+    report = split.e3(files, "Support", context=context)
     assert report["passed"] == passed
     if source_collection.startswith('[Collection("Legacy")'):
         assert report["collection_consistency"]
@@ -440,7 +440,8 @@ def test_git_checks_all_baseline_class_names_even_without_a_summary():
         def blob(self, revision, path):
             return "a" * 40, ("namespace N;\npublic class New {}\n" if path == "Existing.cs" else
                               before if revision == "base" else after).encode()
-    report = split.e3(split.read_diff(CollisionGit(ROOT), "base", "head", "project"))
+    files, context = split.read_diff(CollisionGit(ROOT), "base", "head", "project")
+    report = split.e3(files, context=context)
     assert not report["passed"]
     assert report["counts"]["class_declaration"] == 0
 

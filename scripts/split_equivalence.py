@@ -162,6 +162,10 @@ class FileDiff:
     before: tuple[str, ...]
     after: tuple[str, ...]
     lines: tuple[Line, ...]
+
+
+@dataclass(frozen=True)
+class ProjectContext:
     existing_classes: frozenset[str] = frozenset()
     head_sources: tuple[tuple[str, tuple[str, ...]], ...] = ()
     base_sources: tuple[tuple[str, tuple[str, ...]], ...] = ()
@@ -232,7 +236,7 @@ def name_list(data: bytes) -> tuple[tuple[str, str, str], ...]:
     return tuple(result)
 
 
-def read_diff(git: Git, base: str, head: str, project: str) -> tuple[FileDiff, ...]:
+def read_diff(git: Git, base: str, head: str, project: str) -> tuple[tuple[FileDiff, ...], ProjectContext]:
     base, head = git.commit(base), git.commit(head)
     if git.merge_base(base, head) != base:
         raise ValueError("base must be an ancestor of head")
@@ -275,7 +279,6 @@ def read_diff(git: Git, base: str, head: str, project: str) -> tuple[FileDiff, .
         consumed.add(new_index)
     result = [file for index, file in enumerate(result) if index not in consumed]
     baseline, base_sources = base_context(git, base, path, source_lines)
-    result = [replace(file, existing_classes=baseline, base_sources=base_sources) for file in result]
     roots = {target[1] for file in result for line in code_lines(file.before)
              if (target := class_name(line))}
     roots.update(match[1].rsplit(".", 1)[-1] for file in result for line in file.lines
@@ -283,9 +286,8 @@ def read_diff(git: Git, base: str, head: str, project: str) -> tuple[FileDiff, .
     changed = {file.new_path for file in result}
     context, binding_context, project_sources, facts = head_context(git, head, path, changed, roots,
         ((file.new_path, file.after) for file in result if file.status != "D"))
-    result = [replace(file, head_sources=context, binding_sources=binding_context,
-                      project_sources=project_sources, type_facts=facts) for file in result]
-    return tuple(result)
+    return tuple(result), ProjectContext(existing_classes=baseline, base_sources=base_sources,
+        head_sources=context, binding_sources=binding_context, project_sources=project_sources, type_facts=facts)
 
 
 def using(line: str, support_class: str | None = None) -> bool:
@@ -332,7 +334,7 @@ def skeleton(lines: tuple[str, ...], names: set[str], source_partial: bool = Fal
 
 
 def e3(files: Sequence[FileDiff], support_class: str | None = None,
-       allow_directory_move: bool = False) -> dict[str, object]:
+       allow_directory_move: bool = False, *, context: ProjectContext = ProjectContext()) -> dict[str, object]:
     if not files:
         raise ValueError("no changed path in project")
     kinds = ("rename", "class_declaration", "summary", "using", "support_accessibility",
@@ -342,16 +344,16 @@ def e3(files: Sequence[FileDiff], support_class: str | None = None,
     counts = dict.fromkeys(kinds, 0)
     marked: dict[tuple[int, int], str] = {}
     old_classes = {value[1] for file in files for line in code_lines(file.before) if (value := class_name(line))}
-    old_classes.update(name for file in files for name in file.existing_classes)
+    old_classes.update(context.existing_classes)
     support_names = {value[1] for file in files for line in code_lines(file.after)
                      if (value := class_name(line)) and value[0].startswith("internal static")}
     if support_class is not None:
         support_names &= {support_class}
     if len(support_names) > 1:
         raise ValueError("multiple support classes; specify --support-class")
-    head_sources = dict(source for file in files for source in file.head_sources)
+    head_sources = dict(context.head_sources)
     head_sources.update((file.new_path, file.after) for file in files if file.status != "D")
-    base_sources = dict(source for file in files for source in file.base_sources)
+    base_sources = dict(context.base_sources)
     base_sources.update((file.old_path, file.before) for file in files if file.status != "A")
     support_names.update({support_class} if support_class and any(
         support_source(path, lines, {support_class}) for path, lines in head_sources.items()) else set())
@@ -514,13 +516,13 @@ def e3(files: Sequence[FileDiff], support_class: str | None = None,
             allowed_origins = origins
     removed: list[Candidate] = []
     added: list[Candidate] = []
-    conversion_sources = dict(source for file in files for source in file.binding_sources)
-    conversion_sources.update(head_sources)
+    binding_sources = dict(context.binding_sources)
+    binding_sources.update(head_sources)
     conversions = {}
     for index, file in enumerate(files):
         if index in blocked or not (file.old_path.endswith(".cs") and file.new_path.endswith(".cs")):
             continue
-        converted = partial_conversion(file, support_class, source_identities or allowed_origins, conversion_sources)
+        converted = partial_conversion(file, support_class, source_identities or allowed_origins, binding_sources)
         if converted:
             conversions[index] = converted
         marked.update(((index, offset), kind) for offset, kind in converted.items())
@@ -555,12 +557,9 @@ def e3(files: Sequence[FileDiff], support_class: str | None = None,
                    and namespace(files[old.file].before) == namespace(files[new.file].after)}
     moved_types.update(member.name for index in conversions for member in member_spans(
         files[index].before, code_lines(files[index].before), True) if member.kind == "support_type_move")
-    binding_sources = dict(source for file in files for source in file.binding_sources)
-    binding_sources.update(head_sources)
     destinations = {(files[new.file].new_path, new.member.start) for old, new in pairs}
-    guard = BindingGuard(binding_sources, support_names, moved_types, destinations,
-                         (fact for file in files for fact in file.type_facts),
-                         (source for file in files for source in file.project_sources),
+    guard = BindingGuard(binding_sources, base_sources, support_names, moved_types, destinations,
+                         context.type_facts, context.project_sources,
                          {files[index].new_path for index in conversions}, files=files,
                          roots=source_identities or allowed_origins)
     for index, converted in conversions.items():
@@ -665,7 +664,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             git = Git(Path(__file__).resolve().parents[1])
             base, head = git.commit(args.base), git.commit(args.head)
-            report = e3(read_diff(git, base, head, args.project), args.support_class, args.allow_directory_move)
+            files, context = read_diff(git, base, head, args.project)
+            report = e3(files, args.support_class, args.allow_directory_move, context=context)
             report.update(base=base, head=head, project=args.project, support_class=args.support_class)
         print(json.dumps(report, ensure_ascii=True, indent=2))
         return 0 if report["passed"] else 1

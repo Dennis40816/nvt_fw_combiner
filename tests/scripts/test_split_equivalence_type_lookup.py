@@ -1,7 +1,5 @@
 """Commander-approved lookup boundary for moved and converted type names."""
 
-from dataclasses import replace
-
 import pytest
 
 from split_equivalence_test_support import changed_file, member_move, split
@@ -13,18 +11,15 @@ BODY = "    private sealed class Fake\n    {\n    }\n"
 
 
 def report_with_context(path, source, *, changed=False, before=None):
-    context = (("Context.cs", split.source_lines(source)),)
+    project = split.ProjectContext(
+        project_sources=(("Context.cs", split.source_lines(source)),),
+        base_sources=(("Before.cs", split.source_lines(before)),) if before else (),
+    )
     extra = (changed_file(source, source + "\n", "Context.cs"),) if changed else ()
     if path == "convert":
-        file = replace(converted_file(BODY), project_sources=context)
-        if before:
-            file = replace(file, base_sources=(("Before.cs", split.source_lines(before)),))
-        return conversion_report(file, context=extra)
+        return conversion_report(converted_file(BODY), context=extra, project=project)
     old, support = member_move(BODY)
-    old = replace(old, project_sources=context)
-    if before:
-        old = replace(old, base_sources=(("Before.cs", split.source_lines(before)),))
-    return split.e3((old, support, *extra), "Support")
+    return split.e3((old, support, *extra), "Support", context=project)
 
 
 @pytest.mark.parametrize("path", ["move", "convert"])
