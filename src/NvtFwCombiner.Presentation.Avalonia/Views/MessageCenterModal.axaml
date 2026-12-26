@@ -135,7 +135,7 @@
                     <TextBlock x:Name="DebugActivitySwitchText" Classes="activitySwitchLabel" VerticalAlignment="Center"
                         Text="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
                         PointerReleased="DebugActivitySwitchText_OnPointerReleased" />
-                    <ToggleSwitch x:Name="DebugActivitySwitch" Width="42" MinHeight="24" VerticalAlignment="Center"
+                    <ToggleSwitch x:Name="DebugActivitySwitch" Classes="debugSwitch" Width="42" MinHeight="24" VerticalAlignment="Center"
                         OnContent="{x:Null}" OffContent="{x:Null}"
                         AutomationProperties.Name="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
                         IsChecked="{Binding IsDebugActivityExpanded, Mode=TwoWay}" />

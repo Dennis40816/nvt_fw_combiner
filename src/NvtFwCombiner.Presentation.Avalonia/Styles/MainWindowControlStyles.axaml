@@ -44,6 +44,15 @@
   <Style Selector="TextBox">
     <Setter Property="PlaceholderForeground" Value="{DynamicResource NfcTextMutedBrush}" />
   </Style>
+  <!-- Both Debug switches (Message Center and Support Matrix) use the app blue, not the system accent. -->
+  <Style Selector="ToggleSwitch.debugSwitch:checked /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
+  </Style>
+  <Style Selector="ToggleSwitch.debugSwitch:checked:pointerover /template/ Border#SwitchKnobBounds, ToggleSwitch.debugSwitch:checked:pressed /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
   <Style Selector="TextBox.buildSettingInput">
     <Setter Property="MinHeight" Value="34" /><Setter Property="Padding" Value="10,5" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />

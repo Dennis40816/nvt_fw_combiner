@@ -591,7 +591,7 @@
                 <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.SupportMatrixTitle}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
                   <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}" />
-                  <ToggleSwitch x:Name="SupportMatrixDeveloperToggle"
+                  <ToggleSwitch x:Name="SupportMatrixDeveloperToggle" Classes="debugSwitch"
                                 Width="42" MinHeight="24" OnContent="{x:Null}" OffContent="{x:Null}"
                                 IsVisible="{Binding Settings.IsSupportMatrixOpen}"
                                 AutomationProperties.Name="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}"

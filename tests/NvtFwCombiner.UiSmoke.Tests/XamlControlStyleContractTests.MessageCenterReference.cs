@@ -229,19 +229,14 @@ public sealed partial class XamlControlStyleContractTests
         viewModel.MessageCenter.OpenCommand.Execute(null);
         viewModel.MessageCenter.ShowSystemInformationCommand.Execute(null);
         var modal = new MessageCenterModal { DataContext = viewModel.MessageCenter };
-        viewModel.Settings.Refresh(viewModel.Text);
-        viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.Preferences);
-        viewModel.ExpandInputDetailsByDefault = true;
-        var settings = new SettingsModal { DataContext = viewModel, IsOpen = true };
         var window = new Window
         {
             Width = 1440,
             Height = 900,
             RequestedThemeVariant = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light,
-            DataContext = viewModel,
-            Content = new Panel { Children = { settings, modal } },
+            Content = modal,
         };
-        AddSettingsAcceptanceResources(window);
+        AddMessageCenterStyles(window);
         try
         {
             window.Show();
@@ -258,13 +253,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(offName, AutomationProperties.GetName(toggle));
             Border onTrack = Assert.Single(toggle.GetVisualDescendants().OfType<Border>(),
                 border => border.Name == "SwitchKnobBounds");
-            ToggleSwitch settingsSwitch = Assert.Single(settings.GetVisualDescendants().OfType<ToggleSwitch>(),
-                control => AutomationProperties.GetName(control) == viewModel.Text.ExpandInputDetailsLabel);
-            Assert.True(settingsSwitch.IsChecked);
-            Border settingsTrack = Assert.Single(settingsSwitch.GetVisualDescendants().OfType<Border>(),
-                border => border.Name == "SwitchKnobBounds");
+            Assert.True(window.TryFindResource("NfcAccentBrush", window.ActualThemeVariant, out object? accent));
             Assert.Equal(
-                Assert.IsType<ISolidColorBrush>(settingsTrack.Background, exactMatch: false).Color,
+                Assert.IsType<ISolidColorBrush>(accent, exactMatch: false).Color,
                 Assert.IsType<ISolidColorBrush>(onTrack.Background, exactMatch: false).Color);
 
             Click(text);

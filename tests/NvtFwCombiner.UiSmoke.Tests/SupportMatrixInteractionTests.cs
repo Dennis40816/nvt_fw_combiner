@@ -52,6 +52,13 @@ public sealed partial class SupportMatrixInteractionTests
             ToggleSwitch developerToggle = Assert.Single(surface.GetVisualDescendants().OfType<ToggleSwitch>(), control => control.Name == "SupportMatrixDeveloperToggle");
             ToggleDeveloperDetails(window, developerToggle);
             Assert.True(shell.Settings.SupportMatrix.ShowDeveloperDetails);
+            window.MouseMove(new Point(1, 1));
+            Render();
+            Border track = Assert.Single(developerToggle.GetVisualDescendants().OfType<Border>(), b => b.Name == "SwitchKnobBounds");
+            Assert.True(window.TryFindResource("NfcAccentBrush", window.ActualThemeVariant, out object? accent));
+            Assert.Equal(
+                Assert.IsType<global::Avalonia.Media.ISolidColorBrush>(accent, exactMatch: false).Color,
+                Assert.IsType<global::Avalonia.Media.ISolidColorBrush>(track.Background, exactMatch: false).Color);
             RadioButton[] navigationItems = [.. surface.GetVisualDescendants().OfType<RadioButton>().Where(b => b.Classes.Contains("settingsNavItem"))];
             // The catalog-less host has six declared parents but only five visible destinations.
             Assert.Equal(6, navigationItems.Length);
