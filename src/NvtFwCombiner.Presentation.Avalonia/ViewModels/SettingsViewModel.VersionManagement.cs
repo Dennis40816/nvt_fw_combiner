@@ -812,7 +812,7 @@ internal sealed partial class SettingsViewModel
             ProjectVersionRow(snapshot, text, version, catalog.GetValueOrDefault(version), installed.GetValueOrDefault(version))));
     }
 
-    private SettingsVersionRowViewModel ProjectVersionRow(
+    private static SettingsVersionRowViewModel ProjectVersionRow(
         VersionManagementSnapshot snapshot, ShellTextResources text, ManagedAppVersion version,
         UpdateCatalogVersionSnapshot? available, InstalledVersionSnapshot? local)
     {

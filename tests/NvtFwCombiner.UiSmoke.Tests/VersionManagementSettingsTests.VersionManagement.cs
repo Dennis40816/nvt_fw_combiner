@@ -207,6 +207,7 @@ public sealed partial class VersionManagementSettingsTests
         VersionManagementSnapshot invalid = Snapshot(false, @"\\server\share\releases\") with { SourceStatus = VersionSourceStatus.Invalid };
         MainWindowViewModel shell = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", new RecordingVersionExperience(invalid)), ShellPreferenceSnapshot.Default);
+        shell.OpenSettingsCommand.Execute(null);
         shell.Settings.ApplyVersionSnapshot(invalid);
         Assert.Equal("The update source could not be verified.\nSource: releases.\nSelect Edit to choose another source.", shell.Settings.SourceStatusText);
         shell.SelectedLanguage = "Traditional Chinese";
