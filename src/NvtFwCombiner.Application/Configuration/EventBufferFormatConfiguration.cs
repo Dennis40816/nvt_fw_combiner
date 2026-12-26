@@ -44,6 +44,12 @@ public sealed class EventBufferFormatConfiguration
     /// <summary>Immutable admitted entries; this alone does not authorize firmware execution.</summary>
     public IReadOnlyList<EventBufferFormatEntry> Entries { get; }
 
+    internal EventBufferFormatDraftEntry[] ToDraft()
+    {
+        return [.. Entries.Select(entry => new EventBufferFormatDraftEntry(
+            entry.UniqueId, entry.AliasName, [.. entry.RecognitionValues.Select(value => (int)value)]))];
+    }
+
     /// <summary>Returns a configured match only in this exact scope; a nonmatch never implies Common.</summary>
     internal EventBufferFormatEntry? Match(string scopeId, byte value)
     {
