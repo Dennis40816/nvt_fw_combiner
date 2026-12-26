@@ -4175,6 +4175,17 @@ Open Settings → Version before trying again.</value>
   <data name="VersionDeleted" xml:space="preserve">
     <value>Version {0} deleted.</value>
   </data>
+  <data name="VersionDeleting" xml:space="preserve">
+    <value>Deleting version {0}…</value>
+  </data>
+  <data name="VersionFailedActivation" xml:space="preserve">
+    <value>Failed to start</value>
+  </data>
+  <data name="VersionFailedActivationTip" xml:space="preserve">
+    <value>This version failed to start.
+Version: {0}
+Use a working version.</value>
+  </data>
   <data name="VersionInstall" xml:space="preserve">
     <value>Install</value>
   </data>
@@ -4186,11 +4197,17 @@ Open Settings → Version before trying again.</value>
 Version: {0} · Status unavailable
 Open Settings → Version before trying again.</value>
   </data>
+  <data name="VersionInstalled" xml:space="preserve">
+    <value>Version {0} installed.</value>
+  </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
     <value>Installed · Verified</value>
   </data>
+  <data name="VersionInstalling" xml:space="preserve">
+    <value>Installing version {0}…</value>
+  </data>
   <data name="VersionInventorySummary" xml:space="preserve">
-    <value>{0} healthy · {1} damaged</value>
+    <value>{0} healthy · {1} with problems</value>
   </data>
   <data name="VersionInventoryUnavailable" xml:space="preserve">
     <value>Inventory unavailable</value>
@@ -4217,6 +4234,11 @@ Review the rows marked for recovery.</value>
   <data name="VersionOpenOtherLauncher" xml:space="preserve">
     <value>Version settings belong to a copy in another folder. Run that copy, or its Launcher if it was installed.</value>
   </data>
+  <data name="VersionPackageUnavailable" xml:space="preserve">
+    <value>The update package is unavailable.
+Version: {0} · {1}
+Check the update source, then select Check now.</value>
+  </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>Check, install, and switch verified application versions.</value>
   </data>
@@ -4229,6 +4251,9 @@ Select Retry to start the launcher.</value>
     <value>The stable launcher could not be started.
 Pending switch: unconfirmed; an ongoing clear may still change it
 Close the application.</value>
+  </data>
+  <data name="VersionPreparingActivation" xml:space="preserve">
+    <value>Preparing to switch to version {0}…</value>
   </data>
   <data name="VersionRecoveryCleared" xml:space="preserve">
     <value>The stable launcher could not be started.
