@@ -79,11 +79,11 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Equal(chinese ? "重試" : "Retry", retry.Content);
         Assert.Equal(unknown
             ? chinese
-                ? "穩定啟動器無法啟動。\n無法確認已儲存的待切換狀態；進行中的清除仍可能改變狀態。\n請關閉應用程式。"
-                : "The stable launcher could not be started.\nThe saved pending switch could not be confirmed; an ongoing clear may still change it.\nClose the application."
+                ? "穩定啟動器無法啟動。\n待切換狀態：無法確認；進行中的清除仍可能改變它\n請關閉應用程式。"
+                : "The stable launcher could not be started.\nPending switch: unconfirmed; an ongoing clear may still change it\nClose the application."
             : chinese
-                ? "穩定啟動器無法啟動。\n版本切換仍已儲存，關閉應用程式後也會保留。\n請按「重試」啟動啟動器。"
-                : "The stable launcher could not be started.\nThe version switch remains saved, including after closing the app.\nSelect Retry to start the launcher.",
+                ? "穩定啟動器無法啟動。\n版本切換：已儲存，關閉應用程式後仍保留\n請按「重試」啟動啟動器。"
+                : "The stable launcher could not be started.\nVersion switch: saved, also after closing the app\nSelect Retry to start the launcher.",
             shell.Settings.PendingRecoveryMessage);
         Assert.Equal(shell.Settings.PendingRecoveryMessage, AutomationProperties.GetName(notice));
         Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(notice));
@@ -587,7 +587,7 @@ public sealed partial class VersionManagementSettingsTests
             Assert.Equal(PendingActivationRecoveryStatus.ConfirmedKept, shell.Settings.PendingRecoveryStatus);
             Assert.True(shell.Settings.CanRetryPendingActivation);
             Assert.Contains("could not be started", shell.Settings.VersionOperationStatus, StringComparison.Ordinal);
-            Assert.Contains("remains saved", shell.Settings.PendingRecoveryMessage, StringComparison.Ordinal);
+            Assert.Contains("Version switch: saved", shell.Settings.PendingRecoveryMessage, StringComparison.Ordinal);
         }
     }
 
@@ -1353,7 +1353,7 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Contains("unconfirmed", shell.Settings.VersionOperationStatus, StringComparison.Ordinal);
         shell.OpenSettingsCommand.Execute(null);
         shell.SelectedLanguage = "Traditional Chinese";
-        Assert.Contains("已儲存的待切換狀態尚未確認", shell.Settings.VersionOperationStatus,
+        Assert.Contains("待切換狀態：尚未確認", shell.Settings.VersionOperationStatus,
             StringComparison.Ordinal);
         SettingsVersionRowViewModel installed = Assert.Single(shell.Settings.VersionRows,
             row => row.Version == ManagedAppVersion.Parse("0.10.4"));
@@ -1424,10 +1424,10 @@ public sealed partial class VersionManagementSettingsTests
 
         Assert.Equal(PendingActivationRecoveryStatus.ConfirmedKept, status);
         Assert.NotNull(experience.Current.State!.PendingActivation);
-        Assert.Contains("remains saved", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
+        Assert.Contains("Pending switch: saved", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
         viewModel.OpenSettingsCommand.Execute(null);
         viewModel.SelectedLanguage = "Traditional Chinese";
-        Assert.Contains("待切換狀態仍已儲存", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
+        Assert.Contains("待切換狀態：已儲存", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
     }
 
     /// <summary>A failed handoff calls pending kept only after a fresh durable read confirms it.</summary>
@@ -1452,7 +1452,7 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Equal(1, handoff.Attempts);
         MainWindowViewModel viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
         Assert.Equal(PendingActivationRecoveryStatus.ConfirmedKept, viewModel.Settings.PendingRecoveryStatus);
-        Assert.Contains("remains saved", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
+        Assert.Contains("Pending switch: saved", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
         Assert.True(window.IsEnabled);
     }
 
@@ -1479,7 +1479,7 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Equal(1, handoff.Attempts);
         Assert.True(window.IsEnabled);
         MainWindowViewModel viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
-        Assert.Contains("remains open", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
+        Assert.Contains("Application: still open", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
     }
 
     /// <summary>The version page reports a changed or unavailable state in the selected language.</summary>

@@ -833,7 +833,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
     <value>辨識值指派給多個識別項。
-項目：{0}；值：0x{1:X2}。
+項目：{0}；值：0x{1:X2}
 請將此值只指派給一個識別項。</value>
   </data>
   <data name="EventBufferFormatDiscardChangesLabel" xml:space="preserve">
@@ -848,12 +848,12 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatDuplicateIdentityLabel" xml:space="preserve">
     <value>識別項重複指派。
-項目：{0}。
+項目：{0}
 請選擇不同的識別項。</value>
   </data>
   <data name="EventBufferFormatDuplicateValueLabel" xml:space="preserve">
     <value>項目含有重複的辨識值。
-項目：{0}；值：0x{1:X2}。
+項目：{0}；值：0x{1:X2}
 請移除重複的值。</value>
   </data>
   <data name="EventBufferFormatEntryRequiredLabel" xml:space="preserve">
@@ -869,7 +869,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatIdentityRequiredLabel" xml:space="preserve">
     <value>項目沒有支援的識別項。
-項目：{0}。
+項目：{0}
 請選擇清單中的識別項。</value>
   </data>
   <data name="EventBufferFormatInvalidDocumentLabel" xml:space="preserve">
@@ -879,12 +879,12 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatInvalidHexLabel" xml:space="preserve">
     <value>辨識值不是十六進位數字。
-讀取值：{0}；要求：十六進位位元組。
+讀取值：{0}；要求：十六進位位元組
 請輸入如 0x97 的值。</value>
   </data>
   <data name="EventBufferFormatInvalidLabel" xml:space="preserve">
     <value>已儲存的 Event Buffer Format 設定無法使用。
-畫面中的草稿尚未生效。
+畫面中的草稿：尚未生效
 請確認草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatKeepEditingLabel" xml:space="preserve">
@@ -892,7 +892,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatLoadFailedLabel" xml:space="preserve">
     <value>無法載入設定。
-事件緩衝區格式
+頁面：事件緩衝區格式
 請按「重新載入」。</value>
   </data>
   <data name="EventBufferFormatLoadingLabel" xml:space="preserve">
@@ -900,7 +900,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatMissingLabel" xml:space="preserve">
     <value>找不到已儲存的 Event Buffer Format 設定。
-畫面中的預設值是草稿。
+畫面中的預設值：僅為草稿
 請確認草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatNavigationLabel" xml:space="preserve">
@@ -920,12 +920,12 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatReadFailedLabel" xml:space="preserve">
     <value>Event Buffer Format 設定無法讀取。
-目前沒有生效的設定。
+生效中的設定：無
 請檢查設定檔的讀取權限。</value>
   </data>
   <data name="EventBufferFormatReapplyFailedLabel" xml:space="preserve">
     <value>AB 輸入無法重新整理。
-Event Buffer Format 設定已儲存。
+設定檔：已儲存
 請查看 AB 輸入問題。</value>
   </data>
   <data name="EventBufferFormatRecognitionValueLabel" xml:space="preserve">
@@ -954,7 +954,7 @@ Event Buffer Format 設定已儲存。
   </data>
   <data name="EventBufferFormatSaveFailedLabel" xml:space="preserve">
     <value>Event Buffer Format 設定無法儲存。
-草稿仍保留。
+草稿：仍保留
 請再按一次「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatSavedLabel" xml:space="preserve">
@@ -982,12 +982,12 @@ Event Buffer Format 設定已儲存。
   </data>
   <data name="EventBufferFormatValueOutOfRangeLabel" xml:space="preserve">
     <value>辨識值超出位元組範圍。
-項目：{0}；讀取值：{1}；要求：0–255。
+項目：{0}；讀取值：{1}；要求：0–255
 請輸入 0x00 到 0xFF 的值。</value>
   </data>
   <data name="EventBufferFormatValuesRequiredLabel" xml:space="preserve">
     <value>項目沒有辨識值。
-項目：{0}。
+項目：{0}
 請新增一個辨識值。</value>
   </data>
   <data name="EventBufferVersionLabel" xml:space="preserve">
@@ -3987,7 +3987,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ToolchainRefreshFailedLabel" xml:space="preserve">
     <value>Runtime 就緒狀態無法重新整理。
-Runtime 選擇已儲存。
+Runtime 選擇：已儲存
 請在「系統活動」按「重新整理」。</value>
   </data>
   <data name="ToolchainRuntimeLabel" xml:space="preserve">
@@ -4247,7 +4247,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionInventoryUnavailableTip" xml:space="preserve">
     <value>無法讀取版本清單。
-目前未顯示已安裝的版本。
+已安裝的版本：未顯示
 請重新開啟設定 → 版本。</value>
   </data>
   <data name="VersionLabel" xml:space="preserve">
@@ -4272,22 +4272,22 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-版本切換仍已儲存，關閉應用程式後也會保留。
+版本切換：已儲存，關閉應用程式後仍保留
 請按「重試」啟動啟動器。</value>
   </data>
   <data name="VersionPendingUnknown" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-無法確認已儲存的待切換狀態；進行中的清除仍可能改變狀態。
+待切換狀態：無法確認；進行中的清除仍可能改變它
 請關閉應用程式。</value>
   </data>
   <data name="VersionRecoveryCleared" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-應用程式仍保持開啟。
+應用程式：仍保持開啟
 請檢查受管理的應用程式資料夾。</value>
   </data>
   <data name="VersionRecoveryKept" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-待切換狀態仍已儲存；關閉應用程式不會啟動啟動器。
+待切換狀態：已儲存；關閉應用程式不會啟動啟動器
 請按「重試」啟動啟動器。</value>
   </data>
   <data name="VersionRecoveryPending" xml:space="preserve">
@@ -4308,7 +4308,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionRecoveryUnknown" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-已儲存的待切換狀態尚未確認；目前無法重試。
+待切換狀態：尚未確認；目前無法重試
 請關閉應用程式。</value>
   </data>
   <data name="VersionRestarting" xml:space="preserve">
@@ -4319,7 +4319,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionRetentionUnavailable" xml:space="preserve">
     <value>無法清除版本保留提醒。
-版本狀態無法使用。
+版本狀態：無法取得
 請重新開啟「設定」後重試。</value>
   </data>
   <data name="VersionRetrying" xml:space="preserve">
@@ -4727,7 +4727,7 @@ Runtime 選擇已儲存。
 報告：{0}。
 請選擇「載入報告」並選取其他檔案。</value>
   </data>
-  <data name="ReportSourceFacts" xml:space="preserve"><value>來源：{0}。</value></data>
+  <data name="ReportSourceFacts" xml:space="preserve"><value>來源：{0}</value></data>
   <data name="ReportDiagnosticRead" xml:space="preserve">
     <value>；讀取大小：{0} 位元組</value>
   </data>

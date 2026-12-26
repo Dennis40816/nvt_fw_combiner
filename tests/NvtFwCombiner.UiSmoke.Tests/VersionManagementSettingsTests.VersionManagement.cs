@@ -209,9 +209,9 @@ public sealed partial class VersionManagementSettingsTests
             PresentationTestHost.CreateServices("0.10.5", new RecordingVersionExperience(invalid)), ShellPreferenceSnapshot.Default);
         shell.OpenSettingsCommand.Execute(null);
         shell.Settings.ApplyVersionSnapshot(invalid);
-        Assert.Equal("The update source could not be verified.\nSource: releases.\nSelect Edit to choose another source.", shell.Settings.SourceStatusText);
+        Assert.Equal("The update source could not be verified.\nSource: releases\nSelect Edit to choose another source.", shell.Settings.SourceStatusText);
         shell.SelectedLanguage = "Traditional Chinese";
-        Assert.Equal("更新來源驗證失敗。\n來源：releases。\n請按「編輯」選擇其他來源。", shell.Settings.SourceStatusText);
+        Assert.Equal("更新來源驗證失敗。\n來源：releases\n請按「編輯」選擇其他來源。", shell.Settings.SourceStatusText);
     }
 
     /// <summary>An unknown version directory is shown as recovery state, never as installed or deletable.</summary>

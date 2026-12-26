@@ -28,6 +28,6 @@ internal sealed partial class ShellTextResources
     internal string FormatToolchainFailure(string key, string? path)
     {
         string? file = Path.GetFileName(path?.Replace('\\', '/'));
-        return Format(key, string.IsNullOrEmpty(file) ? string.Empty : file + "\n");
+        return Format(key, string.IsNullOrEmpty(file) ? string.Empty : Format("MergeIssueFileFacts", FileLabel, file) + "\n");
     }
 }

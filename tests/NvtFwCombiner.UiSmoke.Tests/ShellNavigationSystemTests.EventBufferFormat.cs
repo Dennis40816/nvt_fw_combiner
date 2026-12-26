@@ -776,7 +776,7 @@ public sealed partial class ShellNavigationSystemTests
         EventBufferFormatDraftRowViewModel row = Assert.Single(viewModel.Settings.EventBufferFormatRows);
         row.RecognitionValueDraft = "wrong";
         row.AddRecognitionValueCommand.Execute(null);
-        Assert.Equal("The recognition value is not hexadecimal.\nRead: wrong; required: a hexadecimal byte.\nEnter a value such as 0x97.", row.RecognitionValueValidationMessage);
+        Assert.Equal("The recognition value is not hexadecimal.\nRead: wrong; required: a hexadecimal byte\nEnter a value such as 0x97.", row.RecognitionValueValidationMessage);
 
         row.AliasName = "pending";
         Task save = viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);

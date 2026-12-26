@@ -30,9 +30,9 @@ public sealed class ToolchainSettingsTests
     [InlineData("runtime.trust.probe-failed", "Runtime verification could not complete.\nRestart the application, then try again.", "無法完成 Runtime 驗證。\n請重新啟動應用程式，然後再試一次。")]
     [InlineData("runtime.trust.timeout", "Runtime verification could not complete.\nRestart the application, then try again.", "無法完成 Runtime 驗證。\n請重新啟動應用程式，然後再試一次。")]
     [InlineData("runtime.trust.revocation-unavailable", "Windows could not check the runtime certificate revocation status.\nCheck the network connection, then try again.", "Windows 無法查詢 Runtime 憑證的撤銷狀態。\n請檢查網路連線，然後再試一次。")]
-    [InlineData("toolchain-runtime.candidate.identity-changed", "The selected runtime has changed.\ncustom.dll\nSelect Browse to choose it again.", "所選 Runtime 已變更。\ncustom.dll\n請按「瀏覽」重新選取。")]
-    [InlineData("runtime.candidate.inspect-failed", "The runtime could not be checked.\ncustom.dll\nSelect Browse to choose a readable file.", "無法檢查 Runtime。\ncustom.dll\n請按「瀏覽」選擇可讀取的檔案。")]
-    [InlineData("runtime.image.malformed", "The file is not a valid runtime.\ncustom.dll\nSelect Bundled runtime.", "這個檔案不是有效的 Runtime。\ncustom.dll\n請選擇「內附 Runtime」。")]
+    [InlineData("toolchain-runtime.candidate.identity-changed", "The selected runtime has changed.\nFile: custom.dll\nSelect Browse to choose it again.", "所選 Runtime 已變更。\n檔案：custom.dll\n請按「瀏覽」重新選取。")]
+    [InlineData("runtime.candidate.inspect-failed", "The runtime could not be checked.\nFile: custom.dll\nSelect Browse to choose a readable file.", "無法檢查 Runtime。\n檔案：custom.dll\n請按「瀏覽」選擇可讀取的檔案。")]
+    [InlineData("runtime.image.malformed", "The file is not a valid runtime.\nFile: custom.dll\nSelect Bundled runtime.", "這個檔案不是有效的 Runtime。\n檔案：custom.dll\n請選擇「內附 Runtime」。")]
     public void ToolchainFailuresDescribeRelevantRecovery(string code, string english, string chinese)
     {
         (ToolchainRuntimeConfigurationIssue Issue, string? Path)[] issues = [(new(code, "Producer diagnostic"), @"C:\runtime\custom.dll")];
@@ -46,8 +46,8 @@ public sealed class ToolchainSettingsTests
     public void InspectionFailuresKeepEachCandidateName()
     {
         ToolchainRuntimeConfigurationIssue issue = new("runtime.candidate.inspect-failed", "Producer diagnostic");
-        Assert.Equal("The runtime could not be checked.\nfirst.dll\nSelect Browse to choose a readable file.\n\n" +
-            "The runtime could not be checked.\nsecond.dll\nSelect Browse to choose a readable file.",
+        Assert.Equal("The runtime could not be checked.\nFile: first.dll\nSelect Browse to choose a readable file.\n\n" +
+            "The runtime could not be checked.\nFile: second.dll\nSelect Browse to choose a readable file.",
             ShellTextResources.Neutral.FormatToolchainIssues([(issue, "C:/one/first.dll"), (issue, "D:/two/second.dll")]));
     }
 
@@ -338,7 +338,7 @@ public sealed class ToolchainSettingsTests
         vm.Settings.SelectSectionCommand.Execute(SettingsSection.Toolchain);
         await vm.Settings.ToolchainLoadTask;
         await vm.Settings.InspectToolchainPathAsync("C:/runtime/bad.dll");
-        Assert.Equal("Runtime verification failed.\nbad.dll\nSelect Bundled runtime.",
+        Assert.Equal("Runtime verification failed.\nFile: bad.dll\nSelect Bundled runtime.",
             vm.Settings.ToolchainIssueTitle + "\n" + vm.Settings.ToolchainIssueText);
         Assert.Equal("C:/runtime/bad.dll\nuntrusted: Microsoft trust unavailable", vm.Settings.ToolchainIssueCodes);
         Assert.True(vm.Settings.IsUserToolchainSelected);

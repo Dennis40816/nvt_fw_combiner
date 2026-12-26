@@ -833,7 +833,7 @@ Select Export and choose another local folder.</value>
   </data>
   <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
     <value>A recognition value is assigned to multiple identities.
-Entry: {0}; value: 0x{1:X2}.
+Entry: {0}; value: 0x{1:X2}
 Assign this value to only one identity.</value>
   </data>
   <data name="EventBufferFormatDiscardChangesLabel" xml:space="preserve">
@@ -848,12 +848,12 @@ Select Discard changes to close Settings.</value>
   </data>
   <data name="EventBufferFormatDuplicateIdentityLabel" xml:space="preserve">
     <value>An identity is assigned more than once.
-Entry: {0}.
+Entry: {0}
 Select a distinct identity.</value>
   </data>
   <data name="EventBufferFormatDuplicateValueLabel" xml:space="preserve">
     <value>The entry repeats a recognition value.
-Entry: {0}; value: 0x{1:X2}.
+Entry: {0}; value: 0x{1:X2}
 Remove the duplicate value.</value>
   </data>
   <data name="EventBufferFormatEntryRequiredLabel" xml:space="preserve">
@@ -869,7 +869,7 @@ Select Restore defaults.</value>
   </data>
   <data name="EventBufferFormatIdentityRequiredLabel" xml:space="preserve">
     <value>The entry has no supported identity.
-Entry: {0}.
+Entry: {0}
 Select a listed identity.</value>
   </data>
   <data name="EventBufferFormatInvalidDocumentLabel" xml:space="preserve">
@@ -879,12 +879,12 @@ Review the draft and select Save and apply to replace the file.</value>
   </data>
   <data name="EventBufferFormatInvalidHexLabel" xml:space="preserve">
     <value>The recognition value is not hexadecimal.
-Read: {0}; required: a hexadecimal byte.
+Read: {0}; required: a hexadecimal byte
 Enter a value such as 0x97.</value>
   </data>
   <data name="EventBufferFormatInvalidLabel" xml:space="preserve">
     <value>The saved Event Buffer Format configuration cannot be used.
-The displayed draft is not active.
+Displayed draft: not active
 Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatKeepEditingLabel" xml:space="preserve">
@@ -892,7 +892,7 @@ Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatLoadFailedLabel" xml:space="preserve">
     <value>Settings could not be loaded.
-Event Buffer Format
+Page: Event Buffer Format
 Select Reload.</value>
   </data>
   <data name="EventBufferFormatLoadingLabel" xml:space="preserve">
@@ -900,7 +900,7 @@ Select Reload.</value>
   </data>
   <data name="EventBufferFormatMissingLabel" xml:space="preserve">
     <value>No saved Event Buffer Format configuration was found.
-The displayed defaults are a draft.
+Displayed defaults: draft only
 Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatNavigationLabel" xml:space="preserve">
@@ -920,12 +920,12 @@ Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatReadFailedLabel" xml:space="preserve">
     <value>Event Buffer Format configuration could not be read.
-No configuration is active.
+Active configuration: none
 Check read access to the configuration file.</value>
   </data>
   <data name="EventBufferFormatReapplyFailedLabel" xml:space="preserve">
     <value>AB inputs could not be refreshed.
-The Event Buffer Format configuration was saved.
+Configuration: saved
 Review the AB input issues.</value>
   </data>
   <data name="EventBufferFormatRecognitionValueLabel" xml:space="preserve">
@@ -954,7 +954,7 @@ Review the AB input issues.</value>
   </data>
   <data name="EventBufferFormatSaveFailedLabel" xml:space="preserve">
     <value>Event Buffer Format configuration could not be saved.
-Your draft is still available.
+Draft: kept
 Select Save and apply to try again.</value>
   </data>
   <data name="EventBufferFormatSavedLabel" xml:space="preserve">
@@ -982,12 +982,12 @@ Review the current draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatValueOutOfRangeLabel" xml:space="preserve">
     <value>The recognition value is outside the byte range.
-Entry: {0}; read: {1}; required: 0–255.
+Entry: {0}; read: {1}; required: 0–255
 Enter a value from 0x00 to 0xFF.</value>
   </data>
   <data name="EventBufferFormatValuesRequiredLabel" xml:space="preserve">
     <value>The entry has no recognition values.
-Entry: {0}.
+Entry: {0}
 Add a recognition value.</value>
   </data>
   <data name="EventBufferVersionLabel" xml:space="preserve">
@@ -3987,7 +3987,7 @@ Select Detect to try again.</value>
   </data>
   <data name="ToolchainRefreshFailedLabel" xml:space="preserve">
     <value>Runtime readiness could not be refreshed.
-The runtime selection was saved.
+Runtime selection: saved
 Select Refresh in System activity.</value>
   </data>
   <data name="ToolchainRuntimeLabel" xml:space="preserve">
@@ -4247,7 +4247,7 @@ Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionInventoryUnavailableTip" xml:space="preserve">
     <value>The version list is unavailable.
-Installed versions are not shown.
+Installed versions: not shown
 Reopen Settings → Version.</value>
   </data>
   <data name="VersionLabel" xml:space="preserve">
@@ -4272,22 +4272,22 @@ Review the rows marked for recovery.</value>
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>The stable launcher could not be started.
-The version switch remains saved, including after closing the app.
+Version switch: saved, also after closing the app
 Select Retry to start the launcher.</value>
   </data>
   <data name="VersionPendingUnknown" xml:space="preserve">
     <value>The stable launcher could not be started.
-The saved pending switch could not be confirmed; an ongoing clear may still change it.
+Pending switch: unconfirmed; an ongoing clear may still change it
 Close the application.</value>
   </data>
   <data name="VersionRecoveryCleared" xml:space="preserve">
     <value>The stable launcher could not be started.
-The application remains open.
+Application: still open
 Check the managed application folder.</value>
   </data>
   <data name="VersionRecoveryKept" xml:space="preserve">
     <value>The stable launcher could not be started.
-The pending switch remains saved; closing the app does not start the launcher.
+Pending switch: saved; closing the app does not start the launcher
 Select Retry to start the launcher.</value>
   </data>
   <data name="VersionRecoveryPending" xml:space="preserve">
@@ -4308,7 +4308,7 @@ Reopen Settings → Version to check the status.</value>
   </data>
   <data name="VersionRecoveryUnknown" xml:space="preserve">
     <value>The stable launcher could not be started.
-The saved pending switch is unconfirmed; Retry is unavailable.
+Pending switch: unconfirmed; Retry is unavailable
 Close the application.</value>
   </data>
   <data name="VersionRestarting" xml:space="preserve">
@@ -4319,7 +4319,7 @@ Close the application.</value>
   </data>
   <data name="VersionRetentionUnavailable" xml:space="preserve">
     <value>The retention reminder could not be cleared.
-Version state is unavailable.
+Version state: unavailable
 Reopen Settings to try again.</value>
   </data>
   <data name="VersionRetrying" xml:space="preserve">
@@ -4727,7 +4727,7 @@ Open the Raw tab to inspect the report.</value>
 Report: {0}.
 Select Load report to choose another file.</value>
   </data>
-  <data name="ReportSourceFacts" xml:space="preserve"><value>Source: {0}.</value></data>
+  <data name="ReportSourceFacts" xml:space="preserve"><value>Source: {0}</value></data>
   <data name="ReportDiagnosticRead" xml:space="preserve">
     <value>; read: {0} bytes</value>
   </data>
