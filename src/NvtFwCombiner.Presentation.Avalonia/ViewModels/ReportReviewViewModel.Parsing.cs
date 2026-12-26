@@ -192,7 +192,8 @@ internal sealed partial class ReportReviewViewModel
     {
         if (!root.TryGetProperty("SourceEnvelope", out JsonElement envelope) || envelope.ValueKind != JsonValueKind.Object ||
             !envelope.TryGetProperty("UnexpectedLengthIssueCode", out JsonElement code) || code.ValueKind != JsonValueKind.String ||
-            !envelope.TryGetProperty("ActualOutputLength", out JsonElement actual) || !actual.TryGetInt64(out long actualLength) ||
+            (DiagnosticLong(envelope, "ActualSourceLength") is not long actualLength &&
+                (!envelope.TryGetProperty("ActualOutputLength", out JsonElement output) || !output.TryGetInt64(out actualLength))) ||
             !envelope.TryGetProperty("ExpectedOuterLengths", out JsonElement expected) || expected.ValueKind != JsonValueKind.Array)
         {
             return null;

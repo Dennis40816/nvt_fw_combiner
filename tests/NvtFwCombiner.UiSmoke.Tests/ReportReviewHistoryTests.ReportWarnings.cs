@@ -54,6 +54,11 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Contains("524,288 / 1,048,576\u00a0" + (chinese ? "位元組" : "bytes"), issue.Detail, StringComparison.Ordinal);
         Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", report.SummaryIssueDescriptions, StringComparison.Ordinal);
 
+        root["SourceEnvelope"]!["ActualSourceLength"] = 0x40001;
+        root["SourceEnvelope"]!["ActualOutputLength"] = 0x80000;
+        ReportReviewViewModel extended = ReportReviewViewModel.FromJson(root.ToJsonString(), "longer-tp.json", language: language);
+        Assert.Contains("262,145\u00a0" + (chinese ? "位元組" : "bytes"), Assert.Single(extended.Issues).Detail, StringComparison.Ordinal);
+
         Assert.True(root.AsObject().Remove("SourceEnvelope"));
         ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(root.ToJsonString(), "old-dp-report.json", language: language);
         ReportLineViewModel legacyIssue = Assert.Single(legacy.Issues);

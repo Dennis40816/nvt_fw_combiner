@@ -63,7 +63,7 @@ internal sealed record ReportReadModel(
                     issue.Item.OperationId ?? "run",
                     issue.Item.Severity,
                     diagnostics.GetValueOrDefault(issue.Index),
-                    isLengthWarning ? envelope!.ActualOutputLength : null,
+                    isLengthWarning ? envelope!.ActualSourceLength : null,
                     isLengthWarning ? envelope!.ExpectedOuterLengths : null,
                     isLengthWarning ? envelope!.SourceSlotId : null,
                     issue.Item.ExclusiveMergeOverlap?.Ranges.FirstOrDefault() is { } first
