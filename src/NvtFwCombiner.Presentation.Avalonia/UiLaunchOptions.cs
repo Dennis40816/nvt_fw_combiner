@@ -7,6 +7,12 @@ namespace NvtFwCombiner.Presentation.Avalonia;
 /// <summary>Command-line options that put the UI shell into a reviewable startup state.</summary>
 internal sealed partial class UiLaunchOptions
 {
+    private static readonly string[] ContextKeys = ["--workflow", "--ic", "--ic-num"];
+    private static readonly string[] MergeKeys = [.. ContextKeys, "--dp"];
+    private static readonly string[] StandardMergeKeys = [.. MergeKeys, "--tp"];
+    private static readonly string[] AbMergeKeys = [.. MergeKeys, "--tp-a", "--tp-b"];
+    private static readonly string[] CtrlRamKeys = [.. ContextKeys, "--base", "--ctrlram"];
+
     private UiLaunchOptions(LaunchParseState parsed)
     {
         OpenSettings = parsed.OpenSettings;
@@ -32,8 +38,7 @@ internal sealed partial class UiLaunchOptions
                 CtrlRam = ParseCtrlRamRequest(parsed);
                 break;
         }
-        Page = AbMerge is not null || StandardMerge is not null
-            ? ShellPage.Merge : CtrlRam is not null ? ShellPage.Replace : parsed.Page;
+        Page = parsed.Page;
     }
 
     /// <summary>Gets empty launch options.</summary>
@@ -83,10 +88,6 @@ internal sealed partial class UiLaunchOptions
         for (int index = 0; index < args.Count; index++)
         {
             string argument = args[index];
-            if (TakeInputOption(args, ref index, parsed.InputOptions, parsed.CtrlRamInputs, issues))
-            {
-                continue;
-            }
             if (argument is "--open-report" or "--help" or "--overwrite-capture")
             {
                 if (!parsed.SingletonFlags.Add(argument) && parsed.Scripted)
@@ -97,6 +98,14 @@ internal sealed partial class UiLaunchOptions
             }
 
             (string option, string? inline) = SplitOption(argument);
+            if (StandardMergeKeys.Contains(option) || AbMergeKeys.Contains(option) || CtrlRamKeys.Contains(option))
+            {
+                string? input = TakeOptionValue(args, ref index, option, inline, issues);
+                bool first = parsed.InputOptions.TryAdd(option, input ?? string.Empty);
+                if (option == "--ctrlram") { AddCtrlRamInput(parsed, input); }
+                else if (!first) { issues.Add($"Duplicate option '{option}'."); }
+                continue;
+            }
             switch (option)
             {
                 case "--capture":
@@ -158,13 +167,21 @@ internal sealed partial class UiLaunchOptions
         return new(parsed);
     }
 
-    private static void RequireInputOptions(
-        LaunchParseState parsed, string workflow, params string[] names)
+    private static void RequireMergeInputs(LaunchParseState parsed, string workflow, string[] required, string conflicts)
     {
-        foreach (string name in names)
+        RequireInputOptions(parsed, workflow, required);
+        if (parsed.HasConflictingInputs(required))
         {
-            if (!parsed.InputOptions.TryGetValue(name, out string? value) ||
-                string.IsNullOrWhiteSpace(value))
+            parsed.Issues.Add($"{workflow} startup cannot be combined with {conflicts} inputs.");
+        }
+    }
+
+    private static void RequireInputOptions(LaunchParseState parsed, string workflow, string[] required)
+    {
+        foreach (string name in required)
+        {
+            // Repeated CtrlRAM assignments require at least one parsed slot.
+            if (name != "--ctrlram" && string.IsNullOrWhiteSpace(parsed.InputOptions.GetValueOrDefault(name)))
             {
                 parsed.Issues.Add($"{workflow} startup requires {name}.");
             }
@@ -187,7 +204,9 @@ internal sealed partial class UiLaunchOptions
         if (parsed.Issues.Count > 0) { return null; }
         try
         {
-            return create();
+            T request = create();
+            parsed.Page = page;
+            return request;
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
         {
@@ -214,6 +233,11 @@ internal sealed partial class UiLaunchOptions
         internal Dictionary<string, string> InputOptions { get; } = new(StringComparer.Ordinal);
         internal List<CtrlRamLaunchInput> CtrlRamInputs { get; } = [];
         internal List<string> UnknownArguments { get; } = [];
+
+        internal bool HasConflictingInputs(string[] required)
+        {
+            return InputOptions.Keys.Any(name => !required.Contains(name, StringComparer.Ordinal));
+        }
     }
 
     internal const string MissingReportMessage =
@@ -247,23 +271,6 @@ internal sealed partial class UiLaunchOptions
     {
         int separator = argument.IndexOf('=', StringComparison.Ordinal);
         return separator < 0 ? (argument, null) : (argument[..separator], argument[(separator + 1)..]);
-    }
-
-    private static bool TrySplitValue(string argument, string option, out string? value)
-    {
-        if (!argument.StartsWith(option, StringComparison.Ordinal))
-        {
-            value = null;
-            return false;
-        }
-        (string name, value) = SplitOption(argument);
-        if (name != option)
-        {
-            value = null;
-            return false;
-        }
-
-        return true;
     }
 
     private static string? TakeValue(IReadOnlyList<string> args, ref int index, string option, List<string> issues)

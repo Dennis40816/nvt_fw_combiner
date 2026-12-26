@@ -81,6 +81,20 @@ public sealed class CtrlRamLaunchTests
         Assert.Null(options.CtrlRam);
     }
 
+    /// <summary>A Merge input conflicts with a complete CtrlRAM request and leaves the startup page unset.</summary>
+    [Theory]
+    [InlineData("--dp")]
+    [InlineData("--tp")]
+    [InlineData("--tp-a")]
+    [InlineData("--tp-b")]
+    public void MergeInputRejectsCtrlRamWithoutSelectingReplace(string option)
+    {
+        UiLaunchOptions options = UiLaunchOptions.Parse([.. Arguments, option, "other.bin"]);
+        _ = Assert.Single(options.Issues);
+        Assert.False(options.HasStartupInputs);
+        Assert.Null(options.Page);
+    }
+
     /// <summary>Partial command lines cannot silently load into a default context.</summary>
     [Theory]
     [InlineData("--workflow")]
