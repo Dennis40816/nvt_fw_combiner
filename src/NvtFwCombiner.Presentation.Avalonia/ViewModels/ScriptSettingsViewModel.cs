@@ -17,6 +17,8 @@ internal sealed partial class ScriptSettingsViewModel(
     private bool _staleReloaded;
     // Set by a stale write: the drafts were typed against an older list, so the next adopted read drops them.
     private bool _discardDrafts;
+    // The last read that started. A request refused while busy must not replace it.
+    private Task<bool> _catalogRead = Task.FromResult(false);
 
     public ShellTextResources CommonText => textProvider();
     public ScriptTextResources Text => new(CommonText.Language);
@@ -94,7 +96,14 @@ internal sealed partial class ScriptSettingsViewModel(
 
     public Task<bool> ReloadCatalogAsync()
     {
-        return IsBusy ? Task.FromResult(false) : OperateAsync(ReloadAsync);
+        return IsBusy ? Task.FromResult(false) : _catalogRead = OperateAsync(ReloadAsync);
+    }
+
+    /// <summary>Lets the running section load finish, then reads the catalog again.</summary>
+    public async Task<bool> RefreshCatalogAsync()
+    {
+        _ = await _catalogRead;
+        return await ReloadCatalogAsync();
     }
 
     private async Task<bool> ReloadAsync()
