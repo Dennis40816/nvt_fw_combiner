@@ -7,6 +7,21 @@ namespace NvtFwCombiner.Application.Tests.VersionManagement;
 /// <summary>Tests owner-approved installed-version, prompt, and retention policy.</summary>
 public sealed class VersionManagementPolicyTests
 {
+    private static readonly ManagedVersionInventory BelowThreshold = ManagedVersionInventory.Create([
+        Row("1.0.0", ManagedVersionIntegrity.Healthy, isActive: true),
+        Row("0.10.6", ManagedVersionIntegrity.Healthy)]);
+
+    private static readonly ManagedVersionInventory AtThreshold = ManagedVersionInventory.Create([
+        .. BelowThreshold.Versions,
+        Row("0.10.5", ManagedVersionIntegrity.Healthy),
+        Row("0.10.4", ManagedVersionIntegrity.Damaged)]);
+
+    private static readonly ManagedVersionInventory AboveThreshold = ManagedVersionInventory.Create([
+        .. BelowThreshold.Versions,
+        Row("0.10.5", ManagedVersionIntegrity.Healthy),
+        Row("0.10.4", ManagedVersionIntegrity.Healthy),
+        Row("0.10.3", ManagedVersionIntegrity.Damaged)]);
+
     /// <summary>The active version cannot be deleted; last-known-good requires an explicit warning.</summary>
     [Fact]
     public void DeleteDecisionProtectsActiveAndWarnsForLastKnownGood()
@@ -37,22 +52,24 @@ public sealed class VersionManagementPolicyTests
     [Fact]
     public void RetentionReviewCountsOnlyHealthyVersionsAndNeverSelectsDeletion()
     {
-        ManagedVersionInventory atThreshold = ManagedVersionInventory.Create([
-            Row("1.0.0", ManagedVersionIntegrity.Healthy, isActive: true),
-            Row("0.10.6", ManagedVersionIntegrity.Healthy),
-            Row("0.10.5", ManagedVersionIntegrity.Healthy),
-            Row("0.10.4", ManagedVersionIntegrity.Damaged)]);
-        ManagedVersionInventory aboveThreshold = ManagedVersionInventory.Create([
-            Row("1.0.0", ManagedVersionIntegrity.Healthy, isActive: true),
-            Row("0.10.6", ManagedVersionIntegrity.Healthy),
-            Row("0.10.5", ManagedVersionIntegrity.Healthy),
-            Row("0.10.4", ManagedVersionIntegrity.Healthy),
-            Row("0.10.3", ManagedVersionIntegrity.Damaged)]);
+        Assert.False(VersionRetentionPolicy.ShouldOfferRetentionReview(AtThreshold, updateSucceeded: true));
+        Assert.False(VersionRetentionPolicy.ShouldOfferRetentionReview(AboveThreshold, updateSucceeded: false));
+        Assert.True(VersionRetentionPolicy.ShouldOfferRetentionReview(AboveThreshold, updateSucceeded: true));
+        Assert.Empty(VersionRetentionPolicy.SuggestAutomaticDeletions(AboveThreshold));
+    }
 
-        Assert.False(VersionRetentionPolicy.ShouldOfferRetentionReview(atThreshold, updateSucceeded: true));
-        Assert.False(VersionRetentionPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: false));
-        Assert.True(VersionRetentionPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: true));
-        Assert.Empty(VersionRetentionPolicy.SuggestAutomaticDeletions(aboveThreshold));
+    /// <summary>A failed update cannot offer a review or clear one still due above the healthy threshold.</summary>
+    [Fact]
+    public void RetentionAdapterSeparatesUpdateSuccessFromClearingAnExistingReminder()
+    {
+        var retention = new NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceDependencies.Retention();
+
+        Assert.True(retention.ShouldClearRetentionReview(BelowThreshold));
+        Assert.False(retention.ShouldOfferRetentionReview(AtThreshold, updateSucceeded: true));
+        Assert.True(retention.ShouldClearRetentionReview(AtThreshold));
+        Assert.False(retention.ShouldOfferRetentionReview(AboveThreshold, updateSucceeded: false));
+        Assert.False(retention.ShouldClearRetentionReview(AboveThreshold));
+        Assert.True(retention.ShouldOfferRetentionReview(AboveThreshold, updateSucceeded: true));
     }
 
     /// <summary>Launcher fences and exact owner admissions retain their deletion protection and rollback warning.</summary>

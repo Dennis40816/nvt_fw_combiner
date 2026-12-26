@@ -137,7 +137,7 @@ internal static partial class CoreExperienceDependencies
 
         public bool ShouldClearRetentionReview(M.ManagedVersionInventory inventory)
         {
-            return inventory.HealthyCount <= A.VersionRetentionPolicy.DefaultHealthyVersionReminderThreshold;
+            return A.VersionRetentionPolicy.ShouldClearRetentionReview(inventory);
         }
     }
 

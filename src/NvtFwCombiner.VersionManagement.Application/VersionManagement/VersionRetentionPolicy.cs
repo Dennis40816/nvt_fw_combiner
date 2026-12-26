@@ -13,12 +13,15 @@ public static class VersionRetentionPolicy
     /// <param name="inventory">Post-update inventory.</param>
     /// <param name="updateSucceeded">Whether the triggering update committed successfully.</param>
     /// <returns><see langword="true"/> when review should be offered.</returns>
-    public static bool ShouldOfferRetentionReview(
-        ManagedVersionInventory inventory,
-        bool updateSucceeded)
+    public static bool ShouldOfferRetentionReview(ManagedVersionInventory inventory, bool updateSucceeded)
     {
         ArgumentNullException.ThrowIfNull(inventory);
-        return updateSucceeded && inventory.HealthyCount > DefaultHealthyVersionReminderThreshold;
+        return updateSucceeded && !ShouldClearRetentionReview(inventory);
+    }
+
+    internal static bool ShouldClearRetentionReview(ManagedVersionInventory inventory)
+    {
+        return inventory.HealthyCount <= DefaultHealthyVersionReminderThreshold;
     }
 
     /// <summary>Returns no automatic deletions because retention is always user-selected.</summary>
