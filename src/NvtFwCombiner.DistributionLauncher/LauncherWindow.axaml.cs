@@ -48,7 +48,9 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         RecoveryPanel.IsVisible = _recovery is not null;
         PrimaryButton.Content = _recovery is null ? "Install" : "Check recovery";
         Opened += Window_Opened;
-        Closed += Window_Closed;
+        Closing += (_, e) => e.Cancel = DeferCloseForWrite();
+        Closed += (_, _) => Dispose();
+        Closed += CompleteOnClose;
     }
 
     private void Window_Opened(object? sender, EventArgs e)
@@ -87,9 +89,9 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
     }
 
-    private void Window_Closed(object? sender, EventArgs e)
+    private void CompleteOnClose(object? sender, EventArgs e)
     {
-        Dispose();
+        _complete((int)CloseExitCode);
     }
 
     private async Task PrepareSetupAsync()
@@ -128,6 +130,8 @@ internal sealed partial class LauncherWindow : Window, IDisposable
 
     private async Task DiagnoseRecoveryAsync()
     {
+        RecoveryRootText.IsVisible = false;
+        RecoveryRootText.Text = string.Empty;
         SetBusy(true, "Checking installation health…");
         ManagedSetupRecoveryDiagnosis diagnosis = await _recovery!
             .DiagnoseAsync(_lifetime.Token);
@@ -159,6 +163,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             case ManagedSetupRecoveryOutcome.NoRecoveryNeeded:
                 RecoveryRootText.Text = $"Folder: {Path.GetFileName(root)}";
                 ToolTip.SetTip(RecoveryRootText, root);
+                RecoveryRootText.IsVisible = true;
                 RecoveryStatusText.Text = diagnosis.Outcome == ManagedSetupRecoveryOutcome.Busy
                     ? BusyMessage
                     : "The installed files do not match this Launcher.\nFile: NvtFwCombiner.DistributionLauncher.exe\nOpen this file in the installed folder.";
@@ -219,6 +224,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
 
     private async Task PrimaryAsync()
     {
+        DistributionLauncherExitCode? exitCode = null;
         try
         {
             if (_installationPlan is { } installation)
@@ -231,10 +237,12 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                 if (result.Outcome == ManagedFirstInstallationOutcome.Completed &&
                     result.LaunchFailure is null)
                 {
-                    _complete((int)DistributionLauncherExitCode.LaunchInstalled);
-                    return;
+                    exitCode = DistributionLauncherExitCode.LaunchInstalled;
                 }
-                PresentInstallationResult(result);
+                else if (!_lifetime.IsCancellationRequested)
+                {
+                    PresentInstallationResult(result);
+                }
                 return;
             }
             if (_recoveryPlan is { } recovery)
@@ -247,6 +255,10 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                         recovery.Action,
                         TimeSpan.FromSeconds(5),
                         _lifetime.Token);
+                if (_lifetime.IsCancellationRequested)
+                {
+                    return;
+                }
                 if (result.Execution.Outcome == ManagedSetupRecoveryExecutionOutcome.Completed)
                 {
                     if (result.RefreshedHost?.Setup is { } refreshedSetup)
@@ -259,14 +271,14 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                         SetupPanel.IsVisible = true;
                         RecoveryPanel.IsVisible = false;
                         PrimaryButton.Content = "Install";
+                        SetOperationProgress(false);
                         await PrepareSetupAsync();
                         return;
                     }
-                    int exitCode = (int)Program.MapExitCode(
+                    exitCode = Program.MapExitCode(
                         result.RefreshedHost?.PayloadIssue ?? ManagedDistributionPayloadIssue.None,
                         result.RefreshedHost?.Entry?.Outcome,
                         result.RefreshedHost?.Setup is not null);
-                    _complete(exitCode);
                     return;
                 }
                 SetBusy(false, "Recovery stopped");
@@ -295,7 +307,16 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
         finally
         {
+            if (_operationProgressActive && _lifetime.IsCancellationRequested)
+            {
+                exitCode ??= CloseExitCode;
+            }
             SetOperationProgress(false);
+            if (exitCode is { } code)
+            {
+                Closed -= CompleteOnClose;
+                _complete((int)code);
+            }
         }
     }
 
@@ -320,6 +341,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
     private void SetOperationProgress(bool isRunning)
     {
         _operationProgressActive = isRunning;
+        SetupBenefitsArea.IsVisible = !isRunning;
         OperationProgressPanel.IsVisible = isRunning;
         OperationProgressText.IsVisible = isRunning;
         OperationProgressBar.IsVisible = isRunning;
@@ -334,7 +356,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
 
     private void PresentOperationProgress(ManagedFirstInstallationProgress progress)
     {
-        if (!_operationProgressActive)
+        if (!_operationProgressActive || _lifetime.IsCancellationRequested)
         {
             return;
         }
@@ -361,12 +383,27 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
     }
 
+    private DistributionLauncherExitCode CloseExitCode => _recovery is null
+        ? DistributionLauncherExitCode.SetupRequired
+        : DistributionLauncherExitCode.RecoveryRequired;
+
+    private bool DeferCloseForWrite()
+    {
+        if (!_operationProgressActive)
+        {
+            return false;
+        }
+        SetBusy(true, "Finishing the current step, then closing…");
+        IsEnabled = false;
+        OperationProgressText.IsVisible = false;
+        OperationProgressBar.IsIndeterminate = true;
+        _lifetime.Cancel();
+        return true;
+    }
+
     private void Close_Click(object? sender, RoutedEventArgs e)
     {
-        SetOperationProgress(false);
-        _complete((int)(_recovery is null
-            ? DistributionLauncherExitCode.SetupRequired
-            : DistributionLauncherExitCode.RecoveryRequired));
+        Close();
     }
 
     private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
@@ -454,8 +491,8 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         {
             _installationPlan = null;
             SetupBenefitsPanel.IsVisible = false;
-            SourceStatusText.Text = WithFolderTip(SourceStatusText,
-                "●  Recovery required", result.ManagedRoot, "Review the message below before closing Setup.");
+            SourceStatusText.Text = "●  Recovery required";
+            ToolTip.SetTip(SourceStatusText, result.ManagedRoot);
             PrimaryButton.Content = "Recovery required";
             PrimaryButton.IsEnabled = false;
             EditLocationButton.IsEnabled = false;

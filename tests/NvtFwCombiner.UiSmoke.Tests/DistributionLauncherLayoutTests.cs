@@ -119,11 +119,13 @@ public sealed partial class DistributionLauncherLayoutTests
         Button cancel = Assert.IsType<Button>(window.FindControl<Button>("CancelButton"));
         Button primary = Assert.IsType<Button>(window.FindControl<Button>("PrimaryButton"));
 
+        double setupLeft = Assert.IsType<Point>(setup.TranslatePoint(default, window)).X;
+        double actionsLeft = Assert.IsType<Point>(actions.TranslatePoint(default, window)).X;
         Assert.True(
-            Math.Abs(actions.Bounds.Left - setup.Bounds.Left) <= 0.5,
-            $"Expected aligned left edges, got setup {setup.Bounds} and actions {actions.Bounds}.");
+            Math.Abs(actionsLeft - setupLeft) <= 0.5,
+            $"Expected aligned left edges, got setup {setupLeft} and actions {actionsLeft}.");
         Assert.True(
-            Math.Abs(actions.Bounds.Right - setup.Bounds.Right) <= 0.5,
+            Math.Abs(actionsLeft + actions.Bounds.Width - setupLeft - setup.Bounds.Width) <= 0.5,
             $"Expected aligned right edges, got setup {setup.Bounds} and actions {actions.Bounds}.");
         Assert.InRange(Math.Abs(cancel.Bounds.Top - primary.Bounds.Top), 0, 0.5);
         Assert.InRange(Math.Abs(cancel.Bounds.Height - primary.Bounds.Height), 0, 0.5);
@@ -355,7 +357,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.False(install.IsEnabled);
         Assert.False(edit.IsEnabled);
         Assert.Equal("Recovery required", install.Content);
-        Assert.Equal("●  Recovery required.\nFolder: managed-root\nReview the message below before closing Setup.", status.Text);
+        Assert.Equal("●  Recovery required", status.Text);
         Assert.Equal(result.ManagedRoot, ToolTip.GetTip(status));
         Assert.Contains("\nReason: Startup information was incomplete\n", outcome.Text, StringComparison.Ordinal);
     }
