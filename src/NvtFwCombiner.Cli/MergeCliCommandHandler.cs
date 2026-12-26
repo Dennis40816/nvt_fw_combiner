@@ -98,6 +98,10 @@ internal static partial class MergeCliCommandHandler
                 scripts = new(confirmation.Preparation.Revision, confirmation.Confirmation.Confirmations.Select(static item => item.Sha256!),
                     allSkips);
             }
+            else if (preparation is UserScriptRunPreparationResult.Ready ready && !configuredGlobals.IsEmpty)
+            {
+                scripts = new(ready.Preparation.Revision, skippedScripts: allSkips);
+            }
         }
         CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(
             options.Values.GetValueOrDefault("--output"), GeneralMergeAuthoringUseCase.GetDefaultOutputFileName(icId));
