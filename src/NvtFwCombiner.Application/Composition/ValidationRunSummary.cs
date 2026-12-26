@@ -30,6 +30,19 @@ public sealed class ValidationRunSummary(
 
     /// <summary>Stable issue code declared by the requirement or emitted by its failure branch.</summary>
     public string IssueCode { get; } = CompositionSummaryValue.NotBlank(issueCode, nameof(issueCode));
+
+    internal static ValidationRunSummary Skipped(CompiledValidationRequirement requirement)
+    {
+        return new(requirement.RuleId, requirement.Stage, ValidationRunStatus.Skipped, requirement.Severity, requirement.IssueCode);
+    }
+
+    internal static ValidationRunSummary Evaluated(
+        CompiledValidationRequirement requirement, CompositionIssue? issue, CompiledValidationSeverity? severityOverride = null)
+    {
+        return new(requirement.RuleId, requirement.Stage,
+            issue is null ? ValidationRunStatus.Passed : ValidationRunStatus.Failed,
+            severityOverride ?? requirement.Severity, issue?.Code ?? requirement.IssueCode);
+    }
 }
 
 /// <summary>Closed outcome of one runtime validation requirement.</summary>
