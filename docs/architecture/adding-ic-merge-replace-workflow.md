@@ -4,14 +4,10 @@ Status: architecture runbook.
 
 This runbook lists the files and review flow for adding one IC to Merge and Replace. It is not a support claim by itself. An IC/mode is releasable only after profile validation, processor diff review, golden regression, and firmware-owner sign-off.
 
-For 1.3.0, canonical physical facts and workflow declarations enter the admitted
-`profiles/ic-files/` tree. `IcBuiltInFirmwareSource` supplies typed products and
-`IcRuleCompiler` lowers them to the shared execution model. The embedded receipt
-in [ADR 0088](../adr/0088-embedded-ic-file-receipt.md) replaces V2 bundles,
-registries and their materializer under [ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md).
-Support exposure remains a separately reviewed policy and must not be inferred
-from runtime admission. The embedded IC tree includes the CtrlRAM postbuild catalog
-and TP `flash-maps` declarations.
+The build embeds the `profiles/ic-files/` tree and its [receipt](../adr/0088-embedded-ic-file-receipt.md).
+`IcBuiltInFirmwareSource` passes the verified files to `IcFileTreeLoader`.
+`IcRuleCompiler` compiles the selected rule into the shared execution plan.
+The [capability policy](../contracts/canonical-capability-policy-v1.json) controls support separately.
 
 ## Non-negotiable model rules
 
@@ -56,7 +52,7 @@ When the owner supplies a mixed folder of IC evidence, run the intake script bef
 python scripts/intake_ic_reference.py --source <owner-drop-folder> --ic NT51950 --mode ctrlram-replace --case single --owner <owner-or-team> --source-ref <archive-or-ticket>
 ```
 
-Use `--mode standard-merge`, `--mode dp-replace`, `--mode ctrlram-replace`, or `--mode reference-only`. Use `--case` for branch-specific evidence such as `single`, `cascade`, `2chip`, `3chip`, or `dp-0x40000`.
+Use `--mode standard-merge`, `--mode ctrlram-replace`, or `--mode reference-only`. Use `--case` for branch-specific evidence such as `single`, `cascade`, `2chip`, `3chip`, or `dp-0x40000`.
 
 The script stages files under `testdata/golden/owner-handoff/<mode>/<ic>/.../intake/<run-id>/` and writes:
 
@@ -67,14 +63,6 @@ The script stages files under `testdata/golden/owner-handoff/<mode>/<ic>/.../int
 This intake step does not promote support, does not edit C# code, and does not copy private BIN/tool payloads into tracked golden or external-tool locations. Promotion still requires the normal reviewed changes listed below.
 
 ## Future Automated Intake Rule
-
-The planned 0.9.4 intake interface must use this declared-evidence model rather
-than scan a user's workstation or infer firmware rules from arbitrary BINs. It
-may generate only a candidate bundle, a materialized closed-root preview, a
-validation report, and a missing-evidence checklist. It must not determine
-ranges, CRC/header behavior, aliases, FW Config layouts, support exposure, or
-promotion. Only a human-reviewed commit may turn a candidate into a trusted
-runtime bundle.
 
 Use `python scripts/create_candidate_ic_intake.py --help` for the concrete
 manifest-directed candidate interface. It binds only owner-selected files below
@@ -103,8 +91,8 @@ Update only the rows that are relevant to the new IC/mode.
 | Area | File | What changes |
 | --- | --- | --- |
 | IC support / exposure policy | `docs/contracts/canonical-capability-policy-v1.{json,md,schema.json}` | IC source admission does not itself expose or promote support. Add or revise an exact route only in its separately approved policy ticket; every authoring/publication/evidence decision must pin the canonical route and capability fingerprint. |
-| IC family/map/rule facts | `profiles/ic-files/{ic,parts,definitions,rules}` | Declare reviewed capacities, named ranges, operations and access rules once. Runtime and display consume the admitted projection and compiled plan; do not add a companion C# fact catalog. For NT51919/29/32, change only `profiles/ic-targets/nt51929.target.yaml`: the build writes this family's IC file, rules, route catalogs, projection definitions and tool runs from it, and they have no copy under `profiles/ic-files`. `python scripts/check_ic_files.py` checks the built documents. An intended data change moves the tree digest pinned in `tests/scripts/test_ic_build_receipt.py`. |
-| Built-in publication and deployment | `profiles/ic-files/catalog/`, the IC lock and embedded receipt | Add exact route/selection declarations and regenerate the existing receipt. No V2 bundle, registry, trust index, prebuilt pack or materializer is admitted. Existing-vocabulary onboarding requires no IC-specific host routing branch. |
+| IC family/map/rule facts | `profiles/ic-files/{ic,parts,definitions,rules}` | Declare reviewed capacities, named ranges, operations and access rules once. Runtime and display share these facts. |
+| Built-in publication and deployment | `profiles/ic-files/catalog/` and `profiles/ic-files/ic-files.lock.yaml` | Declare the exact routes and selections. The build generates the receipt. Review any change to the tree digest pinned in `tests/scripts/test_ic_build_receipt.py`. |
 | Replace rule | The same IC declarations and exact `ctrlram-replace` publication | Bind reviewed processor and runtime-reference authority through the existing IC compiler. Synthetic fixtures stay test-only and cannot become a production fallback. |
 | Compiler rules | `src/NvtFwCombiner.Profiles/IcFiles/` and shared `Composition/` owners | Extend the existing semantic owner only for a general validation gap, without an IC-specific compiler branch. |
 | TP/DP/CtrlRAM compatibility catalog | `flash-maps` declarations in `profiles/ic-files/ic/` plus `BuiltInTpFlashMapCatalog` | Add reviewed TP/full-Flash shapes and TP Overview rows through member layouts and region references. Canonical CtrlRAM eligibility is physical `owner = tp` plus `kind = ctrlram`; do not add a parallel C# or tag authority. |
@@ -128,43 +116,45 @@ Do not add IC-specific byte behavior to:
 
 ## Standard Merge steps
 
+For families listed under `built-families` in `profiles/ic-targets/shared.compat.yaml`,
+edit the sources in `profiles/ic-targets/` and let the build generate the IC files below.
+
 1. Normalize source evidence into output capacity, fill byte, address spaces, and copy ranges.
-2. Author or update one manifest-pinned V2 source bundle: `profile-bundle.json`, family document, profile document, and evidence references. Source schema snapshots are forbidden; the materializer injects the exact manifest-pinned inventory bytes into the closed runtime root.
-3. After evidence review, add the bundle hash/materialization and exact `standard-merge` registration to the package trust index, then compile the deployed materialized bundle. Production V2 routes have no legacy runtime fallback.
-4. Confirm blank initialization plus ordered copy operations, then add invalid input-size tests for every declared input length rule.
-5. Add or update golden regression:
-   - owner-approved direct fixtures under `testdata/golden/canonical/`, or
-   - private golden manifest and documented owner sign-off when firmware cannot be committed.
-6. Update `supported-ic-matrix.md` and `ic-workflow-flowcharts.md`.
+2. Under `profiles/ic-files/`, reuse shared parts and metadata definitions from
+   `parts/` and `definitions/`. Add only missing facts.
+3. Reuse a plan in `rules/standard-merge.yaml` or add `rules/standard-merge.<ic>.yaml`
+   for a new rule. Declare the inputs, initialization, ordered steps and output naming.
+4. Add `ic/<ic>.yaml` with the IC ID, sizes, topology, layouts, metadata and disclosure.
+   Bind each layout to its rule, plan, naming and integrity settings.
+5. For an IC with no frozen V2 data, add its ID to `ICS_WITHOUT_V2` in
+   `scripts/ic_files_metadata_envelopes.py` and `IcsWithoutV2.Ids` in
+   `tests/NvtFwCombiner.Bootstrap.Tests/IcsWithoutV2.cs`.
+   The checker admits only Standard Merge for these ICs.
+6. Add each approved `standard-merge` route to `catalog/routes-<ic>-part1.yaml`.
+   Give each profile a `static-trace`. Record each selection's file, binding,
+   layout, rule, plan and facts. Use `CompiledComposition.FingerprintRulePlan`
+   to compute `v2-plan-fingerprint` from the compiled plan.
+   Update `catalog/customizations.yaml` and `catalog/vendor-options.yaml` when applicable.
+7. Refresh `ic-files.lock.yaml` with `python scripts/ic_files.py fmt --root profiles/ic-files`.
+   Check receipt generation with `python eng/ic-tree/build_receipt.py --root profiles/ic-files --check`.
+8. Add the matching route to `docs/contracts/canonical-capability-policy-v1.json`.
+   Match `routeId`, `icId`, `workflowId`, `icCountVariant` and `mapVariant`.
+   Pin the route's capability fingerprint in its decisions and the Golden manifest's
+   `routeEvidence` row. Refresh the reviewed policy pins with
+   `python scripts/sync_derived.py --only reviewed-source-pins --write`.
+9. Run `python scripts/check_ic_files.py` to check the declarations and routes.
+   Test blank initialization, copy order and invalid lengths for each input.
+10. Add approved Golden fixtures under `testdata/golden/canonical/`.
+    If the firmware must stay private, record the private Golden manifest and sign-off.
+11. Update `supported-ic-matrix.md` and `ic-workflow-flowcharts.md`.
 
 Minimum tests:
 
-- the focused trusted-V2 bundle/routing tests matching the changed profile family
-- direct V2 plan contract tests plus the deployed Standard Merge golden suite (currently named `tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs` on the pre-retirement baseline); no C# profile oracle remains after the retirement matrix closes the family
+- IC file loading, rule compilation and route selection tests for the changed layouts
+- `tests/scripts/test_ic_files_without_v2.py` for ICs without a V2 baseline
 - canonical capability policy schema/loader tests and exact-route projection tests when support exposure or family facts change
-- direct trusted-V2 map/plan contract tests for every shared family fact or declared capacity that changes
-- the deployed Standard Merge golden suite, which exercises the canonical V2 runtime against every approved Standard Merge fixture; the pre-retirement filename above is renamed when the last Workbench symbol is deleted
+- `tests/NvtFwCombiner.GoldenRegression.Tests/StandardMergeWorkbenchGoldenTests.cs` for complete output comparisons
 - CLI/UI smoke tests only when the new IC changes surfaced selector behavior or output naming.
-
-## DP Replace steps
-
-1. Confirm Initial Code/LDC partition boundaries and whether replacement is
-   whole-only or declared-parts.
-2. Confirm base/reference image length and whether shorter replacement inputs may be padded. Padding must be profile-declared.
-3. Add a Replace profile with `ImageInitialization.Reference`.
-4. Add deny-by-default access rules. DP Replace must expose only DP whole/declared partitions, not TP-persona categories.
-5. Preserve protected TP/customer-info/header ranges through profile operations, not UI logic.
-6. Add oversize, undersize, boundary, and protected-range tests.
-7. Add golden output evidence before claiming support.
-
-Minimum tests:
-
-- a direct V2 compilation/routing test for the changed Replace profile family
-- canonical capability policy schema/loader tests and exact-route projection tests when support exposure changes
-- direct trusted-V2 map/plan contract tests for every shared family fact or declared capacity that changes
-- `tests/NvtFwCombiner.Bootstrap.Tests/ReplaceCliCommandTests.cs` when CLI can build the profile
-- UI smoke tests when the IC changes selector, slot, memory coverage, or report behavior
-- Golden regression or private golden evidence before support promotion
 
 ## CtrlRAM Replace steps
 
