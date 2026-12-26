@@ -15,8 +15,8 @@ public static class SyntheticAbLdcImage
     public const int Length = 0x100000;
 
     /// <summary>
-    /// The three TP-B header words that the external Combiner may write, as declared in
-    /// <c>profiles/ic-files/ic/nt51951.yaml</c> (the <c>import-postbuild-b</c> slices).
+    /// The three TP-B header words that the external Combiner may write, as declared by
+    /// <c>ab-merge.combine.take-back-from-b</c> in <c>profiles/ic-targets/nt51951.target.yaml</c>.
     /// </summary>
     public static IReadOnlyList<ByteRange> CombinerHeaderWords { get; } =
         [new(0x8A100, 4), new(0x8A110, 4), new(0x8A130, 4)];

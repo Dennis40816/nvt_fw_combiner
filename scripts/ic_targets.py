@@ -2044,6 +2044,11 @@ class Family:
             if document.facts.get("generated", True)
         ]
 
+    def written_paths(self) -> set[str]:
+        """The documents kept by hand that this family embeds."""
+        paths = {document.facts.get("written") for document in self.metadata}
+        return (paths | {self.compat.get("disclosure-postbuild")}) - {None}
+
     def _written(self, path: str) -> str:
         """A document kept by hand beside the target files, embedded as it is."""
         return (self.loaded_from[0] / path).read_text(encoding="utf-8")
@@ -3909,6 +3914,7 @@ def built_documents(tree: Path, targets: Path = ROOT, shared: bool = True) -> di
     tool = documents[TOOL_FILE].root.plain()
     built = {TOOL_FILE: tool}
     siblings: dict[str, Family] = {}  # gone with this call: the next one reads the targets again
+    named: set[str] = set()  # the hand-kept documents the target files name
     for name in names:
         stated = read(targets / f"{name}.target.yaml")
         # a target with an NF file per chip gives one IC file for each of its ICs
@@ -3917,6 +3923,7 @@ def built_documents(tree: Path, targets: Path = ROOT, shared: bool = True) -> di
         for member in ["", *others]:
             family = load_family(name, targets, tree / "definitions", member=member)
             family.siblings = siblings
+            named |= family.written_paths()
             ic = (member or name).lower()
             tool["invocations"] = _with_family_runs(tool["invocations"], ic, *family.invocations())
             ics[f"ic/{ic}.yaml"] = family.ic_file()
@@ -3926,4 +3933,7 @@ def built_documents(tree: Path, targets: Path = ROOT, shared: bool = True) -> di
                 **family.definition_documents(),
             }
         built |= _share_layout_records(name.lower(), ics) if shared else ics
+    kept = {f"documents/{path.name}" for path in (targets / "documents").glob("*")}
+    if unused := sorted(kept - named):
+        raise ValueError(f"No target file names {', '.join(unused)}; remove it from {targets}")
     return built

@@ -13,10 +13,14 @@ import sys
 
 import pytest
 
+from scripts import ic_targets
+
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 SCRIPT = REPOSITORY / "scripts/check_ic_files.py"
 IC_FILES = REPOSITORY / "profiles/ic-files"
+# No IC file is authored by hand: the build writes them from the target files (N-70).
+BUILT_IC_FILES = sorted(name for name in ic_targets.built_documents(IC_FILES) if name.startswith("ic/"))
 
 
 @pytest.fixture(scope="module")
@@ -324,10 +328,14 @@ def test_nf_references_cannot_hide_slices(checker, tree, side, member) -> None:
         checker.cascade_command_checks(tree)
 
 
+def test_the_build_writes_ic_files() -> None:
+    assert BUILT_IC_FILES  # an empty parameter list skips the test below instead of failing it
+
+
 @pytest.mark.parametrize("fault", ["missing-size", "extra-size"])
-@pytest.mark.parametrize("file", sorted(p.name for p in (IC_FILES / "ic").glob("*.yaml")))
+@pytest.mark.parametrize("file", BUILT_IC_FILES)
 def test_every_ic_capacity_list_matches_fixed_layouts(checker, tree, file, fault) -> None:
-    document = tree.documents["ic/" + file]
+    document = tree.documents[file]
     if fault == "missing-size":
         document["sizes"].pop()
     else:

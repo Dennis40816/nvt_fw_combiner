@@ -33,6 +33,7 @@ This document is an index for the current Merge and Replace flows by IC. It is n
 Update this document in the same change when any of these sources change:
 
 - `profiles/ic-files/`; admitted declarations own physical facts, rule bindings and exact route selections for Standard Merge, AB Merge, Customized Merge and CtrlRAM Replace.
+- `profiles/ic-targets/`; the build writes the IC documents, their layouts, routes and flash maps from these files.
 - `src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs`; typed IC products enter the existing Application services without a V2 registry or bundle fallback.
 - `src/NvtFwCombiner.Profiles/IcFiles/IcRuleCompiler.cs`; one IC frontend lowers to the shared composition engine. Shared `Profiles/Composition` admission and lowering remain.
 - The embedded receipt and release inventory under [ADR 0088](../adr/0088-embedded-ic-file-receipt.md); the 1.3.0 retirement removes the displaced materializer, trust index and prebuilt pack under [ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md).

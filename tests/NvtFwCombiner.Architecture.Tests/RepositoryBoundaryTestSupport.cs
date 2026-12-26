@@ -238,11 +238,34 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static string ReadFlashMapCatalogPartials()
     {
-        // The build generates the flash maps from these files.
+        // The build generates the flash maps from these blocks. Other text in the target files does not count.
         string directory = Path.Combine(Root.FullName, "profiles", "ic-targets");
         return string.Join(Environment.NewLine, Directory.EnumerateFiles(directory, "*.yaml")
             .Order(StringComparer.Ordinal)
-            .Select(File.ReadAllText));
+            .SelectMany(static path => ReadYamlBlocks(path, "map:", "flash-maps:", "flash-map-proof:")));
+    }
+
+    /// <summary>The lines indented under each of the keys, without comments.</summary>
+    private static IEnumerable<string> ReadYamlBlocks(string path, params string[] keys)
+    {
+        int? blockIndent = null;
+        foreach (string line in File.ReadLines(path))
+        {
+            string text = line.Split('#')[0].TrimEnd();
+            if (text.Length == 0)
+            {
+                continue;
+            }
+
+            int indent = text.Length - text.TrimStart().Length;
+            if (indent > blockIndent)
+            {
+                yield return text;
+                continue;
+            }
+
+            blockIndent = keys.Contains(text.TrimStart()) ? indent : null;
+        }
     }
 
     internal static (int Line, string[] Cells) FindMarkdownTableRow(string relativePath, string firstCell)

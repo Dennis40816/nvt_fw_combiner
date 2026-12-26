@@ -132,8 +132,11 @@ The build generates every family listed under `built-families` in
    `tests/NvtFwCombiner.Bootstrap.Tests/IcsWithoutV2.cs`.
    The checker admits only Standard Merge for these ICs.
 6. Declare each approved `standard-merge` route in the target and compat files. The build writes
-   the route catalogs. Write the plan fingerprint into the pin file with
-   `python scripts/apply_ic_plan_fingerprints.py`. Update `catalog/customizations.yaml` and
+   the route catalogs. Each route needs its plan fingerprint in the pin file, and no script
+   produces it for a new IC. Compile the route's plan and take
+   `CompiledComposition.FingerprintRulePlan` of it, as
+   `tests/NvtFwCombiner.Bootstrap.Tests/IcFiles/IcPublishedPlanBindingTests.Overlay.cs` does. With
+   an empty value the capability catalog does not load. Update `catalog/customizations.yaml` and
    `catalog/vendor-options.yaml` when applicable.
 7. After a hand-written file under `profiles/ic-files` changes, refresh `ic-files.lock.yaml` with
    `python scripts/ic_files.py fmt --root profiles/ic-files`. Check receipt generation with
@@ -160,7 +163,7 @@ Minimum tests:
 
 ## CtrlRAM Replace steps
 
-1. Add or confirm TP/full-Flash shapes and TP flash-map CtrlRAM rows in the IC's `profiles/ic-targets/<ic>.target.yaml`; `flash-maps` is built from it.
+1. Add or confirm TP/full-Flash shapes and TP flash-map CtrlRAM rows in the target file whose `ics` list names the IC. `nt51927.target.yaml` also serves NT51917 and NT51928, and `nt51929.target.yaml` also serves NT51919 and NT51932. `flash-maps` is built from those `map` rows. For NT51950 and NT51951 it is written by hand, in `flash-maps` of `nt51950.compat.yaml`.
 2. Add or reference the canonical TP Header definition and declare exact behavior bindings for header copy, backup, CRC, processor, or report consumers. When the same-IC Standard profile declares report classification, every admitted CtrlRAM runtime registration names that exact map through `reportMetadataMapId`; when it declares none, the field is absent. Do not infer the map from capacity or input length, and do not add a parallel geometry or report authority.
 3. Use owner-approved postbuild/mmap evidence to update [`disclosure-postbuild.document-json`](../../profiles/ic-targets/documents/nt51950-diffdlm-policies.json) and refresh `source-content-hash.disclosure-postbuild` in `profiles/ic-targets/pins/nt51950.yaml` (SHA-256 of the UTF-8 JSON).
 4. Declare only owner-provided runtime postbuild revisions. One runtime profile covers Common FW

@@ -62,6 +62,11 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(1, lf["SchemaVersion"])
         self.assertEqual(build_receipt.loader_version(build_receipt.VERSION_CONFIG), lf["LoaderSemanticVersion"])
 
+    def test_a_document_no_target_names_stops_the_build(self):
+        (self.targets / "documents/unused.json").write_text("{}", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "No target file names documents/unused.json"):
+            self.generate()
+
     def test_the_built_tree_keeps_its_digest(self):
         # The one pin of the shipped IC data: it moves only with an intended data, expansion or spelling change.
         from scripts import ic_targets
