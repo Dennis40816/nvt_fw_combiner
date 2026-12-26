@@ -33,3 +33,13 @@ Local results with 0.9.18:
 
 Four clean rounds do not prove that the failure cannot recur. The record stays open for the timeouts and the
 test workspace cleanup failures.
+
+## 2026-12-26: Held output and workspace cleanup
+
+Cause: In `HeldOutputAfterNaturalExitIsBoundedAndReported` and `CancellationDuringHeldDrainEndsCanceledWithinDeadline`,
+`cmd` started a background `ping` that inherited the disposable workspace as its current directory. Windows can
+keep that directory in use after the direct child exits. Only the first test has the recorded deletion failure.
+
+Correction: Both tests now pass `Path.GetTempPath()` to `CmdScript` with the absolute script path. The background
+process still inherits the output pipe. The cleanup classification, cancellation and timing assertions are unchanged.
+The corrected tests passed locally on 2026-12-26. This change does not resolve the other timeouts or unconfirmed terminations.
