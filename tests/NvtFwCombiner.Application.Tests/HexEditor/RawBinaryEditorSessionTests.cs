@@ -517,6 +517,134 @@ public sealed class RawBinaryEditorSessionTests
         }
     }
 
+    /// <summary>Compares shifted edits and their history with a fresh structural rebuild at each position.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OverwritesPreserveStructuralCausesAndMatchFullRebuildThroughHistory(bool insertFirst)
+    {
+        byte[] source = [0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80];
+        Func<RawBinaryEditorSession, RawBinaryEditorOperationResult>[] edits =
+        [
+            editor => editor.OverwriteByte("0x0", "A5"),
+            editor => editor.OverwriteRange("0x4", "0x6", "AB CD EF"),
+            editor => insertFirst ? editor.InsertZeroBefore("0x3") : editor.DeleteByte("0x3"),
+            editor => editor.OverwriteByte("0x3", "FF"),
+            editor => editor.OverwriteByte("0x5", insertFirst ? "50" : "70"),
+            editor => editor.FillRange("0x1", "0x4", "DD"),
+            editor => editor.OverwriteRange("0x1", "0x2", "20 30"),
+            editor => insertFirst ? editor.DeleteByte("0x4") : editor.InsertZeroBefore("0x3"),
+            editor => editor.OverwriteByte("0x4", "99"),
+            editor => editor.OverwriteByte("0x3", "40"),
+            editor => editor.OverwriteByte("0x5", "60"),
+            editor => editor.DeleteByte("0x6"),
+            editor => editor.OverwriteByte("0x5", "AA"),
+        ];
+        var session = new RawBinaryEditorSession();
+        _ = session.Load(source);
+        for (int index = 0; index < edits.Length; index++)
+        {
+            RawBinaryEditorStructuralChange? cause = index == 3
+                ? Assert.Single(session.GetChangedRanges()[^1].StructuralChanges)
+                : null;
+            Assert.True(edits[index](session).Succeeded);
+            AssertMatchesRebuild(index + 1, 0);
+            if (cause is not null)
+            {
+                Assert.Same(cause, Assert.Single(session.GetChangedRanges()[^1].StructuralChanges));
+            }
+        }
+
+        for (int index = edits.Length - 1; index >= 0; index--)
+        {
+            Assert.True(session.Undo().Succeeded);
+            AssertMatchesRebuild(index, edits.Length - index);
+        }
+
+        for (int index = 0; index < edits.Length; index++)
+        {
+            Assert.True(session.Redo().Succeeded);
+            AssertMatchesRebuild(index + 1, edits.Length - index - 1);
+        }
+
+        void AssertMatchesRebuild(int count, int redoCount)
+        {
+            var rebuilt = new RawBinaryEditorSession();
+            _ = rebuilt.Load(source);
+            foreach (Func<RawBinaryEditorSession, RawBinaryEditorOperationResult> edit in edits.Take(count))
+            {
+                Assert.True(edit(rebuilt).Succeeded);
+            }
+
+            // Undoing a temporary insertion invalidates the entire mapping without changing any byte identity.
+            Assert.True(rebuilt.InsertZeroBefore("0x0").Succeeded);
+            Assert.True(rebuilt.Undo().Succeeded);
+            Assert.Equal(rebuilt.State with { RedoCount = redoCount }, session.State);
+            Assert.Equal(
+                Assert.Single(rebuilt.CreatePage(0, 1).Rows).Bytes,
+                Assert.Single(session.CreatePage(0, 1).Rows).Bytes);
+            AssertSameChanges(rebuilt.GetChangedRanges(), session.GetChangedRanges());
+        }
+    }
+
+    /// <summary>Keeps the shifted tail and earlier edits intact across one hundred single-byte writes.</summary>
+    [Fact]
+    public void RepeatedOverwritesInShiftedTailReuseUnchangedRuns()
+    {
+        const int middle = 0x80000;
+        var session = new RawBinaryEditorSession();
+        _ = session.Load(new byte[2 * middle]);
+        Assert.True(session.InsertZeroBefore("0x80000").Succeeded);
+        session.MarkSaved(session.SavePoint);
+        RawBinaryEditorStructuralChange insertion = Assert.Single(Assert.Single(session.GetChangedRanges()).StructuralChanges);
+        RawBinaryEditorValueChange? first = null;
+        for (int index = 1; index <= 100; index++)
+        {
+            Assert.True(session.OverwriteByte($"0x{middle + (2 * index):X}", "A5").Succeeded);
+            RawBinaryEditorChangedRange block = Assert.Single(session.GetChangedRanges());
+            Assert.Same(insertion, Assert.Single(block.StructuralChanges));
+            first ??= block.ValueChanges[0];
+            Assert.Same(first, block.ValueChanges[0]);
+        }
+
+        IReadOnlyList<RawBinaryEditorChangedRange> snapshot = session.GetChangedRanges();
+        Assert.Equal(100, snapshot[0].ValueChanges.Count);
+        for (int index = 0; index < 100; index++)
+        {
+            Assert.True(session.Undo().Succeeded);
+        }
+
+        Assert.False(session.State.HasUnsavedChanges);
+        Assert.Same(insertion, Assert.Single(Assert.Single(session.GetChangedRanges()).StructuralChanges));
+        for (int index = 0; index < 100; index++)
+        {
+            Assert.True(session.Redo().Succeeded);
+        }
+
+        Assert.True(session.State.HasUnsavedChanges);
+        AssertSameChanges(snapshot, session.GetChangedRanges());
+        Assert.True(session.InsertZeroBefore("0x0").Succeeded);
+        Assert.True(session.Undo().Succeeded);
+        AssertSameChanges(snapshot, session.GetChangedRanges());
+    }
+
+    private static void AssertSameChanges(
+        IReadOnlyList<RawBinaryEditorChangedRange> expected,
+        IReadOnlyList<RawBinaryEditorChangedRange> actual)
+    {
+        Assert.Equal(expected.Count, actual.Count);
+        for (int index = 0; index < expected.Count; index++)
+        {
+            RawBinaryEditorChangedRange before = expected[index];
+            RawBinaryEditorChangedRange after = actual[index];
+            Assert.Equal(
+                (before.Start, before.EndExclusive, before.ChangeKind),
+                (after.Start, after.EndExclusive, after.ChangeKind));
+            Assert.Equal(before.ValueChanges, after.ValueChanges);
+            Assert.Equal(before.StructuralChanges, after.StructuralChanges);
+        }
+    }
+
     /// <summary>Locks repeated large-document changed-range reads to one cached immutable snapshot.</summary>
     [Fact]
     public void SingleByteEditReusesChangedRangesAtTheMaximumDocumentLength()
@@ -594,6 +722,68 @@ public sealed class RawBinaryEditorSessionTests
         TestContext.Current.TestOutputHelper?.WriteLine(
             $"RAW_EDITOR_LOAD bytes={byteCount} allocated={allocated}");
         Assert.InRange(allocated, 0, (byteCount * 7L) + 32_768);
+    }
+
+    /// <summary>Opening and overwriting the largest document needs only the two byte buffers and small edit records.</summary>
+    [Fact]
+    public void MaximumDocumentOverwritesKeepIdentityAddressesWithoutAnOffsetTable()
+    {
+        byte[] source = new byte[RawBinaryEditorSession.MaximumDocumentLength];
+        var session = new RawBinaryEditorSession();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        _ = session.Load(source);
+        Assert.True(session.OverwriteByte("0x7FFFFF", "AB").Succeeded);
+        Assert.True(session.OverwriteByte("0x7FFFFF", "00").Succeeded);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.InRange(allocated, 0, (2L * source.Length) + (128 * 1024));
+        Assert.False(session.State.HasUnsavedChanges);
+        Assert.Empty(session.GetChangedRanges());
+        Assert.Equal(source.Length - 1, session.CreatePage(source.Length - 1, 1).Rows[0].Bytes[^1].OriginalAddress);
+    }
+
+    /// <summary>Only the previous contents scale with the fill length, including replay from history.</summary>
+    [Fact]
+    public void RepeatedFillsRetainOneByteBufferPerEditAndReplayEveryByte()
+    {
+        const int length = 1024 * 1024;
+        string[] values = ["A5", "5A", "A5", "5A"];
+        var session = new RawBinaryEditorSession();
+        _ = session.Load(new byte[length]);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        foreach (string value in values)
+        {
+            Assert.True(session.FillRange("0x0", "0xFFFFF", value).Succeeded);
+        }
+
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.InRange(allocated, 0, ((long)values.Length * length) + (128 * 1024));
+        long revision = session.WorkingRevision;
+        Assert.True(session.FillRange("0x0", "0xFFFFF", values[^1]).Succeeded);
+        Assert.Equal(revision, session.WorkingRevision);
+        Assert.Equal(values.Length, session.State.UndoCount);
+        for (int index = values.Length - 1; index >= 0; index--)
+        {
+            Assert.True(session.Undo().Succeeded);
+            AssertContents(index);
+        }
+
+        for (int index = 1; index <= values.Length; index++)
+        {
+            Assert.True(session.Redo().Succeeded);
+            AssertContents(index);
+        }
+
+        void AssertContents(int count)
+        {
+            Assert.Equal(count, session.State.UndoCount);
+            Assert.Equal(values.Length - count, session.State.RedoCount);
+            Assert.Equal(count != 0, session.State.HasUnsavedChanges);
+            Assert.True(session.TryCopyWorkingBytes(out byte[]? bytes));
+            byte expected = count == 0 ? (byte)0 : Convert.ToByte(values[count - 1], 16);
+            Assert.Equal(length, bytes!.Length);
+            Assert.Equal(-1, bytes.AsSpan().IndexOfAnyExcept(expected));
+        }
     }
 
     /// <summary>Records a non-gating large-document structural edit observation while locking dirty state.</summary>
