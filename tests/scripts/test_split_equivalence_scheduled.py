@@ -343,7 +343,7 @@ def test_nested_type_move_with_a_changed_member_fails():
 def test_directory_move_opt_in_does_not_waive_other_differences(monkeypatch, capsys):
     file = changed_file("public sealed partial class Old\n{\n}\n", "public sealed partial class Old\n{\n    int Value;\n}\n")
     file = replace(file, status="R", new_path="Sub/Tests.cs")
-    monkeypatch.setattr(split, "read_diff", lambda *args: (file,))
+    monkeypatch.setattr(split, "read_diff", lambda *args: ((file,), split.ProjectContext()))
     monkeypatch.setattr(Git, "commit", lambda self, value: "a" * 40)
     assert split.main(["e3", "--base", "base", "--head", "head", "--project", "tests",
                        "--allow-directory-move"]) == 1
