@@ -2983,7 +2983,7 @@ Load a report with valid output bounds and ranges.</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
     <value>Current bytes do not match the report
-Size: report {0} bytes, current {1} bytes
+Size: report {0} bytes, current {1} bytes
 Review the ranges saved in the report.</value>
   </data>
   <data name="ReportHexDiffSessionMismatchDiagnostic" xml:space="preserve"><value>Report {0}: {1} bytes, SHA-256 {2}. Session {3}: {4} bytes, SHA-256 {5}.</value></data>

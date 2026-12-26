@@ -16,8 +16,8 @@ internal enum RuleFileAction
 internal sealed partial class MergeIssuePresentationViewModel
 {
     public string? RuleIssueCode { get; private set; }
-    private string? _ruleLocation;
-    public string? RuleIssueTooltip => _ruleLocation is null ? RuleIssueCode : RuleIssueCode + Environment.NewLine + _ruleLocation;
+    private string? RuleLocation { get; set; }
+    public string? RuleIssueTooltip => RuleLocation is null ? RuleIssueCode : RuleIssueCode + Environment.NewLine + RuleLocation;
     private Func<ShellTextResources, string>? _ruleMessage;
     private string? InitializerCode { get; set; }
     public string RuleIssueMessage => _ruleMessage?.Invoke(Text) ?? string.Empty;
@@ -36,7 +36,7 @@ internal sealed partial class MergeIssuePresentationViewModel
     internal void SetRuleMessage(string? code, Func<ShellTextResources, string>? message, string? location = null)
     {
         RuleIssueCode = code;
-        _ruleLocation = location;
+        RuleLocation = location;
         _ruleMessage = message;
         NotifyRuleMessage();
     }

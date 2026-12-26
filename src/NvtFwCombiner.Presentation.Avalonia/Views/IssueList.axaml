@@ -57,13 +57,13 @@
               <ContentControl.ContentTemplate>
                 <DataTemplate x:DataType="vm:IssueMessage">
                   <StackPanel>
-                    <TextBlock IsVisible="{Binding ValueSentence, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" TextWrapping="Wrap">
-                      <Run Text="{Binding ValuePrefix}" /><Run Text="{Binding EmphasizedValue}" Foreground="{DynamicResource NfcDangerTextBrush}" FontWeight="SemiBold" /><Run Text="{Binding ValueSuffix}" />
+                    <TextBlock IsVisible="{Binding HasLine}" TextWrapping="Wrap">
+                      <Run Text="{Binding LineStart}" /><Run Text="{Binding EmphasizedValue}" Foreground="{DynamicResource NfcDangerTextBrush}" FontWeight="SemiBold" /><Run Text="{Binding ValueSuffix}" />
                     </TextBlock>
                     <Border Margin="0,10,0,0" Padding="10,0,0,0" Background="{DynamicResource NfcSurfaceBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="2" CornerRadius="{DynamicResource NfcCompactCornerRadius}"
-                            IsVisible="{Binding LocationText, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
+                            IsVisible="{Binding BoxText, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
                       <Grid ColumnDefinitions="*,Auto" MinHeight="34">
-                        <TextBlock Classes="issueListTechnical" VerticalAlignment="Center" Text="{Binding LocationText}" />
+                        <TextBlock Classes="issueListTechnical" VerticalAlignment="Center" Text="{Binding BoxText}" />
                         <Button Grid.Column="1" Tag="{Binding ViewInHex}" IsVisible="{Binding ViewInHex, Converter={x:Static converters:ObjectConverters.IsNotNull}}" Classes="command issueHexButton" Width="32" Height="32" Padding="0"
                                 Click="OpenHex" AutomationProperties.AutomationId="IssueList.ViewInHex" AutomationProperties.Name="{Binding ViewInHex.AccessibleName}" ToolTip.Tip="{Binding ViewInHex.Tooltip}">
                           <Path Classes="issueHexEye" Data="{StaticResource NfcEyeIconGeometry}" Width="18" Height="18" Stretch="Uniform" />

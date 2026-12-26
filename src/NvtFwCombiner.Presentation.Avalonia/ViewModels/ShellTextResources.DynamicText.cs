@@ -234,7 +234,7 @@ internal sealed partial class ShellTextResources
             AuthoringSlotLifecycle.Warning when GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
                 "warning", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help =>
                 help.Title,
-            AuthoringSlotLifecycle.Warning => Format("InputCardWarning", subject ?? Get("InputWord")),
+            AuthoringSlotLifecycle.Warning => subject is null ? Get("InputHasWarning") : Format("InputCardWarning", subject),
             AuthoringSlotLifecycle.Verified => Get("InputReady"),
             AuthoringSlotLifecycle.Empty or AuthoringSlotLifecycle.Selected or
             AuthoringSlotLifecycle.Checking or null => throw new ArgumentException(

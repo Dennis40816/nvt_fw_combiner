@@ -39,12 +39,9 @@ internal sealed partial class ShellTextResources
     /// <summary>Shows the selected output name without exposing its full path in the toast.</summary>
     internal string FormatFileRevealFailedDetail(string fileName)
     {
-        if (fileName.Length == 0)
-        {
-            return string.Join("\n", FileRevealFailedDetail.Split('\n').Skip(1));
-        }
-
-        return Format(nameof(FileRevealFailedDetail), fileName);
+        return fileName.Length == 0
+            ? string.Join("\n", FileRevealFailedDetail.Split('\n').Skip(1))
+            : Format(nameof(FileRevealFailedDetail), fileName);
     }
     public string CloseReportTooltip => Get(nameof(CloseReportTooltip));
     public string ReportHistoryTitle => Get("RunReportsLabel");

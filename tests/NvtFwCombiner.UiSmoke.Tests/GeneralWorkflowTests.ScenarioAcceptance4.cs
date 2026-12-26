@@ -35,7 +35,7 @@ public sealed partial class GeneralWorkflowTests
         Assert.True(mapping.HasIssue);
         Assert.False(string.IsNullOrWhiteSpace(mapping.IssueMessage));
         Assert.Equal($"The mapping range is invalid.\n{mapping.DisplayName} · Source start {mapping.SourceStartAddress} · " +
-            $"Output start {mapping.TargetStartAddress} · Length {length}\nCheck both start addresses and enter a positive length.", mapping.IssueMessage);
+            $"Output start {mapping.TargetStartAddress} · Length {mapping.Length}\nCheck both start addresses and enter a positive length.", mapping.IssueMessage);
         Assert.DoesNotContain(mapping.MappingId, mapping.IssueMessage, StringComparison.Ordinal);
         Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(),
             text => text.IsEffectivelyVisible && text.Text == mapping.IssueMessage);

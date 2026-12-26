@@ -239,7 +239,7 @@ public sealed class ReportChangesLayoutTests
                 .Where(item => item.IsEffectivelyVisible).Skip(1).First();
             Assert.DoesNotContain(second.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == shell.Text.HexDiffWhyLabel);
-            Assert.InRange(second.Bounds.Height, 76, 88);
+            Assert.InRange(second.Bounds.Height, 58, 66);
             TextBlock tabHeader = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == shell.Text.ReportTabChanges &&
                     text.GetVisualAncestors().OfType<TabItem>().Any(item => item.IsSelected));

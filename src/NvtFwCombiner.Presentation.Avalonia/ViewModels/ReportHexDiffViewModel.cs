@@ -11,7 +11,7 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
     private readonly ReportHexDiffSource _source;
     private readonly ShellTextResources _text;
     private readonly long _reportOutputSize;
-    private readonly string _reportSourceName;
+    private string ReportSourceName { get; }
     private OutputDifferenceReplaySegment? _replay;
 
     private (string Visible, string Diagnostic)? SnapshotMismatchMessages { get; }
@@ -49,7 +49,7 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
         _text = ShellTextResources.For(language);
         SnapshotMismatchMessages = mismatchMessages;
         _reportOutputSize = reportOutputSize;
-        _reportSourceName = reportSourceName;
+        ReportSourceName = reportSourceName;
         TotalByteCount = size;
         if (size > 0 && HasDifferenceWorkspace)
         {
@@ -97,7 +97,7 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
         not null => _text.Format("ReportHexDiffVerified", OutputSpaceId, ReferenceSpaceId),
         _ when IsReportedRangeMode && SnapshotMismatchMessages is { } mismatch => mismatch.Visible,
         _ when IsReportedRangeMode => _text.Get("ReportHexDiffCompleteRange"),
-        _ when TotalByteCount == 0 => _text.FormatInvariant("ReportHexDiffInvalidRange", _reportOutputSize, _reportSourceName),
+        _ when TotalByteCount == 0 => _text.FormatInvariant("ReportHexDiffInvalidRange", _reportOutputSize, ReportSourceName),
         _ => SelectedRange?.ReplayCoverage ?? _text.Get("ReportHexDiffSelectRange"),
     };
 

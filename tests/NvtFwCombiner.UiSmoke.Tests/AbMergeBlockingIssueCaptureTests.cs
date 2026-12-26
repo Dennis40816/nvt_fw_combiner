@@ -102,7 +102,7 @@ public sealed class AbMergeBlockingIssueCaptureTests
 
         void AssertCodeOnHover()
         {
-            Button issueRow = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => button.CommandParameter as string == issue.Key);
+            Button issueRow = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => (button.CommandParameter as string) == issue.Key);
             Assert.Equal("AB_FORMAT_PRIMARY_INVALID", ToolTip.GetTip(issueRow));
             Assert.DoesNotContain(issueRow.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text == "AB_FORMAT_PRIMARY_INVALID");

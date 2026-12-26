@@ -154,7 +154,7 @@ internal sealed partial class ShellTextResources
             return (label, FactsAndAction(file, Get("MergeIssueInputErrorAction")));
         }
         return pending.AvailabilityIssue == MemoryInputAvailabilityIssue.ContentChanged ? (label, FirmwareInspectionStaleFileStatus)
-            : pending.Inspection is { } status ? (label, status.IsTerminal ? GetInputSlotInspectionStatus(status) : GetDpInputSelectionReadinessDetail(status.SelectionReadiness))
+            : pending.Inspection is { } status ? (label, status.IsTerminal ? GetInputSlotInspectionStatus(status, input) : GetDpInputSelectionReadinessDetail(status.SelectionReadiness))
             : (Format("MemoryReviewInput", input), FactsAndAction(file, Get("MemoryReselectInput")));
     }
 

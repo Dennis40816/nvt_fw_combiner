@@ -2983,7 +2983,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
     <value>目前的位元組與報告不符
-大小：報告 {0}、本次 {1} 位元組
+大小：報告 {0} 位⁠元⁠組、本次 {1} 位⁠元⁠組
 請查看報告保留的範圍。</value>
   </data>
   <data name="ReportHexDiffSessionMismatchDiagnostic" xml:space="preserve"><value>報告 {0}：{1} 位元組，SHA-256 {2}。本次 {3}：{4} 位元組，SHA-256 {5}。</value></data>

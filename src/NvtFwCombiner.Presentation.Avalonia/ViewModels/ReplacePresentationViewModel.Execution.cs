@@ -21,15 +21,13 @@ internal sealed partial class ReplacePresentationViewModel
     private string BlockedReplaceStatus()
     {
         CapabilityActionBlocker? blocker = PrimaryBuildBlocker;
-        if (blocker?.Code == CapabilityActionReadinessIssueCodes.InputPending &&
-            ReplaceSelectionMissingRows.FirstOrDefault() is { } missing)
-        {
-            return string.Join("\n", missing.Title, missing.Detail, missing.Meta);
-        }
-        return blocker is null || blocker.Code == CapabilityActionReadinessIssueCodes.InputPending
-            ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, false, SelectedIc)
-            : Text.FormatCapabilityActionBlocker(blocker, ReplaceSlots,
-                $"{SelectedIc} · {WorkflowModeDisplayConverters.GetDisplayName(SelectedReplaceMode)}");
+        return blocker?.Code == CapabilityActionReadinessIssueCodes.InputPending &&
+            ReplaceSelectionMissingRows is [var missing, ..]
+            ? string.Join("\n", missing.Title, missing.Detail, missing.Meta)
+            : blocker is null || blocker.Code == CapabilityActionReadinessIssueCodes.InputPending
+                ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, false, SelectedIc)
+                : Text.FormatCapabilityActionBlocker(blocker, ReplaceSlots,
+                    $"{SelectedIc} · {WorkflowModeDisplayConverters.GetDisplayName(SelectedReplaceMode)}");
     }
 
     private async Task RequestBuildFromCommandAsync()

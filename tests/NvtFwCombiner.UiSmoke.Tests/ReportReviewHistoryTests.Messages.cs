@@ -155,7 +155,8 @@ public sealed partial class ReportReviewHistoryTests
                 JsonNode root = JsonNode.Parse(json)!;
                 root["Inputs"] = new JsonArray(new JsonObject
                 {
-                    ["AddressSpaceId"] = "ctrlram-input", ["OriginalFileName"] = "clock.bin",
+                    ["AddressSpaceId"] = "ctrlram-input",
+                    ["OriginalFileName"] = "clock.bin",
                 });
                 root["InputDiagnostics"] = new JsonArray(new JsonObject
                 {

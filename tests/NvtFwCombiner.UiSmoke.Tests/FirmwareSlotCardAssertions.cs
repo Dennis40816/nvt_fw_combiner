@@ -31,6 +31,10 @@ internal static class FirmwareSlotCardAssertions
             Assert.DoesNotContain(marker.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible);
             Assert.True(ToolTip.GetServiceEnabled(marker));
             ToolTip compact = Assert.IsType<ToolTip>(ToolTip.GetTip(marker));
+            // Only a focus change opens the tooltip, so leave the marker first when it already has focus.
+            Button other = card.GetVisualDescendants().OfType<Button>().First(button =>
+                !ReferenceEquals(button, marker) && button.IsEffectivelyVisible && button.IsEffectivelyEnabled);
+            Assert.True(other.Focus(NavigationMethod.Tab));
             Assert.True(marker.Focus(NavigationMethod.Tab));
             render();
             Assert.True(ToolTip.GetIsOpen(marker));

@@ -22,7 +22,7 @@ internal sealed record OutputLayoutProblemRow(OutputLayoutNodeViewModel Node, st
                 string detail = overlap.Length > 0 ? overlap + " · " + text.Format("OutputLayoutAnd", sides[0], sides[1])
                     : node.DisplayName + " · " + (node.Node.EndFlags.FirstOrDefault(static flag => flag.IsMismatch) is { } flag
                         ? text.FormatMemoryEndFlag(flag)
-                        : node.Problems.FirstOrDefault()?.Value ?? text.Get(node.HasProblem ? "MergeIssueInputError" : "MergeIssueInputWarning"));
+                        : (node.Problems is [var problem, ..] ? problem.Value : null) ?? text.Get(node.HasProblem ? "MergeIssueInputError" : "MergeIssueInputWarning"));
                 string action = text.Get(overlap.Length > 0 ? "MappingTargetIntersectionAction" : "InputIssueCheckBin");
                 string tooltip = string.Join(", ", node.Ranges) + Environment.NewLine + action;
                 rows.Add(new(node, detail, tooltip, root.Id == node.Id ? [root.Id] : [root.Id, node.Id]));

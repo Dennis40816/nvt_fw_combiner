@@ -66,7 +66,7 @@ internal sealed record ReportReadModel(
                     isLengthWarning ? envelope!.ActualSourceLength : null,
                     isLengthWarning ? envelope!.ExpectedOuterLengths : null,
                     isLengthWarning ? envelope!.SourceSlotId : null,
-                    issue.Item.ExclusiveMergeOverlap?.Ranges.FirstOrDefault() is { } first
+                    issue.Item.ExclusiveMergeOverlap?.Ranges is [var first, ..]
                         ? (first.Range.Start, first.Range.EndExclusive, first.SlotIds) : null);
             }, cancellationToken),
             report.Capability,

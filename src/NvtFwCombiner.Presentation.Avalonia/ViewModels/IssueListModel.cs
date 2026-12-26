@@ -92,6 +92,11 @@ internal sealed record IssueMessage(string Headline, string? ValuePrefix, string
 {
     public string? ValueSentence => ValuePrefix is null ? null : ValuePrefix + EmphasizedValue + ValueSuffix;
     internal string FactLine => string.Join(" · ", new[] { LocationText, ValueSentence }.OfType<string>());
+    // Only a location with a hex link has a box of its own, for the eye button. Otherwise it opens line two.
+    public string? BoxText => ViewInHex is null ? null : LocationText;
+    public string? LineStart => ViewInHex is not null || LocationText is null ? ValuePrefix
+        : ValuePrefix is null ? LocationText : LocationText + " · " + ValuePrefix;
+    public bool HasLine => LineStart is not null;
     public string Tooltip => string.Join(Environment.NewLine,
         new[] { Headline, ValueSentence, LocationText, Action }.Where(static part => !string.IsNullOrEmpty(part)));
 }

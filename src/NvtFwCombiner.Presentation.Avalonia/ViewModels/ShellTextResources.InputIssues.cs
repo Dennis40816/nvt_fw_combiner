@@ -60,12 +60,12 @@ internal sealed partial class ShellTextResources
     private string? GetIgnoredTrailingInputDescription(CompiledInputArtifactInspectionResult? result, string? cardFile = null)
     {
         if (result is not
-        {
-            Severity: CompiledInputArtifactInspectionSeverity.Warning,
-            NextAction: CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes,
-            AcceptedSnapshotRange: { Length: > 0 } accepted,
-            IgnoredTrailingRange: { Length: > 0 } ignored,
-        } inspection)
+            {
+                Severity: CompiledInputArtifactInspectionSeverity.Warning,
+                NextAction: CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes,
+                AcceptedSnapshotRange: { Length: > 0 } accepted,
+                IgnoredTrailingRange: { Length: > 0 } ignored,
+            } inspection)
         {
             return null;
         }
