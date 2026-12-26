@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed class OutputLayoutPresentationViewModel : ObservableObject
 {
     // Merge serializes preparation with its gate; Replace publishes on the UI thread.
-    private OutputLayoutPublication _current = new(string.Empty, [], [], null);
+    private OutputLayoutPublication _current = new(string.Empty, null);
     // One check per rejected source: true withdraws, null keeps it while another page is shown, false ends it.
     private readonly Dictionary<string, Func<bool?>> _rejections = new(StringComparer.Ordinal);
     private ShellTextResources? _withdrawalText;
@@ -38,9 +38,9 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                 currentText.MemoryLayoutUnavailableTitle, currentText.BlockedInputDetail);
             // Keep the Issues count only when Issues lists the block; otherwise the notice explains it as one error.
             OutputLayoutPanelModel? listed = publication.Panel is { BlockingInputIssueCount: > 0 } panel ? panel : null;
-            publication = new(string.Empty, [], [], null,
-                new([], errorCount: listed?.ErrorCount ?? 1, notice: listed is null ? notice : null,
-                    text: currentText, inputErrors: listed?.InputErrors,
+            publication = new(string.Empty, null,
+                new(new(), currentText, errorCount: listed?.ErrorCount ?? 1, notice: listed is null ? notice : null,
+                    inputErrors: listed?.InputErrors,
                     blockingInputIssueCount: listed?.BlockingInputIssueCount ?? 0));
         }
         _ = SetProperty(ref _current, publication, nameof(Current));
@@ -60,7 +60,6 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
     }
 
     internal void Publish(
-        PresentationCompositionServices services,
         ActiveSessionSnapshot? authoring,
         ShellTextResources text,
         IEnumerable<FirmwareSlotViewModel> slots,
@@ -72,37 +71,11 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IEnumerable<GeneralMergeMappingViewModel>? mappings = null, IssueListModel? issues = null)
     {
         FirmwareSlotViewModel[] currentSlots = [.. slots];
-        string rangeLabel;
-        IReadOnlyList<MemoryMapRowViewModel> rows;
-        IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments;
-        OutputLayoutDisplayContext context;
-        try
-        {
-            if (authoring?.ExactCapability is not null)
-            {
-                (rangeLabel, rows, coverageSegments) = UiCompositionRunner.GetMemoryDisplay(
-                    services, authoring, text, out MemoryLayoutSnapshot layout, admission);
-                context = new(Layout: layout, DeviceLabel: OutputLayoutPanelText.Device(authoring.SelectedIc, layout));
-            }
-            else
-            {
-                (rangeLabel, rows, coverageSegments) = UiCompositionRunner.GetPendingMemoryDisplay(
-                    text, currentSlots, fallbackPrerequisite, out MemoryLayoutPendingDisplay pending, authoring, requiredAddressSpaces);
-                context = new(Pending: pending);
-            }
-        }
-        catch (MemoryLayoutDisplayProjectionException)
-        {
-            // A display failure drops only derived preview state; Build keeps its existing admission owner.
-            rangeLabel = string.Empty;
-            rows = [];
-            coverageSegments = [];
-            context = new(IsUnavailable: true);
-        }
-
-        Publish(OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, coverageSegments,
-            currentSlots, admission, availability, issues, summaryText,
-            MemoryWorkflowDisposition.WillWrite, authoring?.AuthoringRevision,
+        OutputLayoutDisplayContext context = authoring?.ExactCapability is not null
+            ? UiCompositionRunner.GetMemoryDisplay(authoring, text)
+            : UiCompositionRunner.GetPendingMemoryDisplay(text, currentSlots, fallbackPrerequisite, authoring, requiredAddressSpaces);
+        Publish(OutputLayoutPanelModel.CreatePublication(context, text, currentSlots, issues, summaryText,
+            MemoryWorkflowDisposition.WillWrite, authoring?.AuthoringRevision, admission, availability,
             mappingNumbers: mappings?.ToDictionary(static mapping => mapping.MappingId, static mapping => mapping.Index,
                 StringComparer.Ordinal)), text);
     }
@@ -111,22 +84,9 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
 /// <summary>One prepared display, including pending or blocked details when geometry is unavailable.</summary>
 internal sealed record OutputLayoutPublication(
     string RangeLabel,
-    IReadOnlyList<MemoryMapRowViewModel> Rows,
-    IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments,
     AuthoringRevision? Revision,
     OutputLayoutPanelModel? Panel = null, MemoryLayoutSnapshot? Layout = null)
 {
-    public string StartAddress => OutputLayoutPublication.OuterAddresses(CoverageSegments).Start;
-
-    public string EndAddress => OutputLayoutPublication.OuterAddresses(CoverageSegments).End;
-    /// <summary>Outer start and end of the ranged slices of one address space; empty when there is none or several.</summary>
-    internal static (string Start, string End) OuterAddresses(IEnumerable<MemoryCoverageSegmentViewModel> slices)
-    {
-        MemoryCoverageSegmentViewModel[] ranged = [.. slices.Where(static slice => slice.RangeStart.HasValue && slice.RangeEndExclusive > slice.RangeStart)];
-        return ranged.Length == 0 || ranged.Select(static slice => slice.AddressSpaceId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any()
-            ? (string.Empty, string.Empty)
-            : (OutputLayoutPanelText.Address(ranged.Min(static slice => slice.RangeStart!.Value)),
-                OutputLayoutPanelText.Address(ranged.Max(static slice => slice.RangeEndExclusive!.Value) - 1));
-    }
-
+    public string StartAddress => Panel?.Layout is null ? string.Empty : OutputLayoutPanelText.Address(0);
+    public string EndAddress => Panel?.Layout is { } layout ? OutputLayoutPanelText.Address(layout.Capacity - 1) : string.Empty;
 }

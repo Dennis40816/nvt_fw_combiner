@@ -337,10 +337,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             return (false, false);
         }
-        bool standardMergeAccepted = !request.Context.IsStandardMerge ||
-            _merge.TryCompleteStandardMergeInputBatch(request.Items, result.InspectionsById);
-        bool abMergeAccepted = !request.Context.IsAbMerge ||
-            _merge.TryCompleteAbMergeInputBatch(request.Items, result.InspectionsById);
+        bool mergeAccepted = !(request.Context.IsStandardMerge || request.Context.IsAbMerge) ||
+            _merge.TryCompleteInputBatch(request.Context, request.Items, result.InspectionsById);
         bool replaceAccepted = !request.Context.IsCtrlRamReplace ||
             _replace.TryCompleteReplaceInputBatch(request.Items, result.InspectionsById);
         FirmwareInspectionItemRequest ctrlRamBase = request.Items.FirstOrDefault(static item =>
@@ -382,7 +380,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             else if (inspection.InputSlotStatus is { } inputSlotStatus)
             {
                 if (item.AddressSpaceId is not null &&
-                    (!standardMergeAccepted || !abMergeAccepted ||
+                    (!mergeAccepted ||
                         (!replaceAccepted && !inputSlotStatus.BlocksBuild)))
                 {
                     FirmwareInspectionProjection.ApplyStaleInputInspection(slot, Text);
@@ -432,7 +430,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         _stateBindings.RefreshCommandState();
-        return (standardMergeAccepted && abMergeAccepted && replaceAccepted, request.Context.IsMerge);
+        return (mergeAccepted && replaceAccepted, request.Context.IsMerge);
     }
 
     internal void ApplyCtrlRamDisplayFromInspection(FirmwareInspectionSnapshot inspection, bool prepareOnly = false)
@@ -500,9 +498,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         IReadOnlyDictionary<string, AuthoringSlotInspectionLease> leases =
-            context.IsStandardMerge
-                ? _merge.BeginStandardMergeSlotInspections(slots)
-                : _merge.BeginAbMergeSlotInspections(slots);
+            _merge.BeginInputInspections(context, slots);
         return
         [
             // Standard Merge leases are keyed by address space; AB leases by slot.

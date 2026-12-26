@@ -9,12 +9,15 @@ global scripts to change the output length: when final and mapping lengths diffe
 the same modal warns with both lengths and requires confirmation before publication.
 Cancel or missing confirmation publishes nothing and leaves no output file or bundle.
 Equal lengths add no step. Confirmation is per Build and never stored; scripts do
-not rerun when publication is confirmed. The Build Settings screen for Skip remains a subsequent slice.
+not rerun when publication is confirmed. In **Build settings**, expand **Detail**
+beside the script count. Clear the checkbox for each global script you want to
+skip for this build.
 
 For CLI `customized-merge build`, `--allow-global-scripts` grants consent for the
 configured globals for this invocation only. Scripts are not sandboxed: use it
 only after reviewing the exact names and SHA-256 values listed by a refused run.
-Without the flag, the command exits non-zero before running scripts or publishing.
+If any global script is selected and you omit the flag, the command exits
+non-zero before running scripts or publishing.
 If scripts change the length, the command reports the mapping and final lengths
 and publishes nothing unless `--allow-script-length-change` is also present.
 Both flags together permit resized output; neither flag is saved. With no global
@@ -35,8 +38,9 @@ describes what happens when the script has changed or is missing.
 
 `CompositionRunService` runs ordered globals for Customized Merge when
 script preparation and execution are configured. Built-in profiles and IC
-file presets cannot select user scripts. The [v1 step editor](../contracts/ui-ports-v1.md)
-can display saved script references without executing them.
+file presets cannot select user scripts. Desktop and `run` refuse Saved Rules
+that list their own scripts. Customized Merge uses only the `global` phase of
+the protocol below.
 
 ## Staging and invocation
 
@@ -199,16 +203,15 @@ Persistent approval storage and its schema/read/write APIs are removed. Existing
 presence only preserves the existing catalog revision-loss protection for older
 stores; it cannot grant consent or mark catalog entries approved.
 
-For a user rule, the sequence runs ordered **pre scripts → mapping steps → post
-scripts → global scripts**. Each script receives the actual preceding work bytes.
-With independent input slots, each pre step names one slot and replaces
-only its working copy for subsequent pre steps and mapping. The sequence
-checks every applicable source and grant before starting a script. The
-Composition integration supplies a mapping callback and ordered globals.
+Customized Merge applies the mappings first. It then runs the selected global
+scripts in the order shown in Settings. The first script receives the mapped bytes.
+Each later script receives the previous script's output.
+The sequence checks every applicable source and grant before starting a script.
+The Composition integration supplies a mapping callback and ordered globals.
 
-Global scripts are configured by the caller in their declared order. A rule's
-skip set contains exact imported name/hash identities. Skipped globals are not
-read or executed but remain in the audit as `SkippedByRule`. Changing a global's
+Each skip matches the exact imported name and SHA-256. Saving a skip in a
+Saved Rule never grants consent. NFC does not read or run skipped globals.
+The sequence audit lists them as `SkippedByRule`. Changing a global's
 hash makes it a new identity, requiring approval and a new explicit skip if
 desired. Global invocations use `step.phase: "global"` in request.json.
 For every built-in rule, including Standard, AB and Replace, globals are recorded

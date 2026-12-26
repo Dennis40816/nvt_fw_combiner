@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -13,6 +14,26 @@ ROOT = Path(__file__).resolve().parents[2]
 ENTRYPOINT = ROOT / "scripts" / "nfc.ps1"
 POWERSHELL_7 = shutil.which("pwsh")
 WINDOWS_POWERSHELL = shutil.which("powershell")
+
+
+def run_pwsh_task(entrypoint: Path, task: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            str(POWERSHELL_7),
+            "-NoLogo",
+            "-NoProfile",
+            "-File",
+            str(entrypoint),
+            "-Task",
+            task,
+        ],
+        cwd=entrypoint.parent.parent,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
 
 
 class ToolchainEntrypointTests(unittest.TestCase):
@@ -38,32 +59,37 @@ class ToolchainEntrypointTests(unittest.TestCase):
         self.assertIn("[string]$FailureClass = 'assertion'", script)
         self.assertIn("-FailureClass 'evidence'", script)
         self.assertIn("toolchain:$FailureClass", script)
-
-    def test_verify_fails_closed_when_explicit_bootstrap_is_missing(self) -> None:
-        script = ENTRYPOINT.read_text(encoding="utf-8")
-
         self.assertIn("Run scripts/nfc.ps1 -Task bootstrap, then retry verify.", script)
         self.assertNotIn("-Step 'verify-dependencies'", script)
 
     @unittest.skipUnless(POWERSHELL_7, "PowerShell 7 is required")
+    def test_verify_fails_closed_when_explicit_bootstrap_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            copied_entrypoint = scripts / ENTRYPOINT.name
+            shutil.copyfile(ENTRYPOINT, copied_entrypoint)
+            (scripts / "install-dotnet.ps1").write_text("param($Scope)", encoding="utf-8")
+            (root / ".dotnet").mkdir()
+            (root / ".dotnet/dotnet.exe").touch()
+            # The entry point runs python -c from this directory, ahead of installed packages.
+            (root / "coverage.py").write_text("raise ImportError", encoding="utf-8")
+            (scripts / "verify.py").write_text("print('verifier started')", encoding="utf-8")
+
+            result = run_pwsh_task(copied_entrypoint, "verify")
+
+        self.assertNotEqual(0, result.returncode)
+        # PowerShell wraps the error to the console width and colors it, so join the lines before matching.
+        uncolored = re.sub(r"\x1b\[[0-9;]*m", "", result.stderr)
+        message = " ".join(re.sub(r"(?m)^\s*\|", "", uncolored).split())
+        self.assertIn("[toolchain:dependency]", message)
+        self.assertIn("-Task bootstrap", message)
+        self.assertNotIn("verifier started", result.stdout)
+
+    @unittest.skipUnless(POWERSHELL_7, "PowerShell 7 is required")
     def test_invalid_task_is_classified_without_running_the_toolchain(self) -> None:
-        result = subprocess.run(
-            [
-                str(POWERSHELL_7),
-                "-NoLogo",
-                "-NoProfile",
-                "-File",
-                str(ENTRYPOINT),
-                "-Task",
-                "definitely-invalid",
-            ],
-            cwd=ROOT,
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        result = run_pwsh_task(ENTRYPOINT, "definitely-invalid")
 
         self.assertNotEqual(0, result.returncode)
         self.assertIn("[toolchain:invocation]", result.stdout + result.stderr)

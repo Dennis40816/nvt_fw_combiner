@@ -42,7 +42,7 @@ internal static partial class MergeCliCommandHandler
             return UsageError;
         }
 
-        return !TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft)
+        return !TryCreateGeneralMergeDraft(services.GeneralAuthoring, options, error, out GeneralMergeDraftState? draft)
             ? UsageError
             : await ExecuteDraftAsync(services, scriptPreparation, icId, draft, options, args[0] == "build", rulePath: null,
                 ruleSkips: [], output, error, cancellationToken).ConfigureAwait(false);
@@ -97,6 +97,10 @@ internal static partial class MergeCliCommandHandler
                 }
                 scripts = new(confirmation.Preparation.Revision, confirmation.Confirmation.Confirmations.Select(static item => item.Sha256!),
                     allSkips);
+            }
+            else if (preparation is UserScriptRunPreparationResult.Ready ready && !configuredGlobals.IsEmpty)
+            {
+                scripts = new(ready.Preparation.Revision, skippedScripts: allSkips);
             }
         }
         CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(

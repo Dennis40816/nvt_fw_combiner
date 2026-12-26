@@ -37,6 +37,9 @@ public sealed class FakeVendorOptionsSession : IVendorOptionsSession
     public VendorFooterIntent? BaseFooter => _session.BaseFooter;
 
     /// <inheritdoc />
+    public VendorFooterDefinition? ResolvedFooter => _session.ResolvedFooter;
+
+    /// <inheritdoc />
     public void SetBaseFooter(VendorFooterIntent? footer)
     {
         _session.SetBaseFooter(footer);

@@ -32,8 +32,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     public string FlashMapSummary => Confirmation?.FlashMap is { } map
         ? map.DisplayName ?? map.MapId : Text.FirmwareSlotNotApplicableLabel;
     public string? FlashMapHint => Confirmation?.FlashMap is { } map ? Text.FormatOutputConfirmationFlashMapHint(map.MapId) : null;
-    public string FlashOutputSize => Confirmation is { } summary ? VendorOutputSize(summary.OutputLengthBytes) : string.Empty;
-    public string AdditionalOutputSize => _request?.AdditionalDelivery is { } delivery ? FormatOutputBytes(delivery.SourceRange.Length) : string.Empty;
+    public string FlashOutputSize => Confirmation is { } summary ? VendorOutputSize(summary.OutputLengthBytes,
+        VendorOptions.OutputLength ?? summary.OutputLengthBytes) : string.Empty;
+    public string AdditionalOutputSize => _request?.AdditionalDelivery is { } delivery ? VendorOutputSize(delivery.SourceRange.Length,
+        VendorOptions.GetOutputLength(delivery.SourceRange.Length)) : string.Empty;
     public string? TpFirmwareFileName => _request?.Proposal.TpFirmwareFileName;
     public bool HasTpFirmware => TpFirmwareFileName is not null;
     // Bundle-only delivery names TPFW in DeliveryDescription; the 760-high frame has no room for this row there.

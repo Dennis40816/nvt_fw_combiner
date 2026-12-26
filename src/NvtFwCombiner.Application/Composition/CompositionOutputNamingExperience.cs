@@ -120,9 +120,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         ArgumentNullException.ThrowIfNull(outputPreparation);
         ArgumentNullException.ThrowIfNull(issues);
         cancellationToken.ThrowIfCancellationRequested();
-        CompositionIssueSnapshotIdentity expected = new(acceptedSession.WorkflowId,
-            acceptedSession.SelectedRouteId, acceptedSession.AuthoringRevision,
-            acceptedSession.ResolutionToken, CompositionIssueStage.Authoring);
+        CompositionIssueSnapshotIdentity expected = acceptedSession.GetAuthoringIssueIdentity();
         if (issues.Identity != expected)
         {
             throw new ArgumentException("Confirmation issues must match the accepted authoring scope.", nameof(issues));

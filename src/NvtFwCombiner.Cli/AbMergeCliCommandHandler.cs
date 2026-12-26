@@ -68,6 +68,14 @@ internal static partial class AbMergeCliCommandHandler
         {
             return UsageError;
         }
+        if (dpMode == AbMergeDpMode.Dummy && !options.Flags.Contains(DummyAcknowledgementOption))
+        {
+            await error.WriteLineAsync(
+                $"error: {DummyAcknowledgementOption} is required to confirm that 0x{outputFillByte:X2} replaces every non-TP output")
+                .ConfigureAwait(false);
+            return UsageError;
+        }
+
         if (!options.RequireOption("--profile", error, out string? selector))
         {
             return UsageError;
@@ -143,6 +151,22 @@ internal static partial class AbMergeCliCommandHandler
             return SoftwareError;
         }
 
+        IReadOnlyList<string> choices = services.Capabilities.GetSelectorPublication().AbMergeIcIds;
+        foreach (CompiledAuthoringSelectedInput input in inputs.DistinctBy(
+            static selected => selected.SelectedPathHint, StringComparer.Ordinal))
+        {
+            (string? hintedIc, FirmwareIcHintSource source) = FirmwareInspectionSnapshot.DetectIcHint(
+                input.SelectedPathHint, input.Bytes.GetValueOrDefault().Span);
+            if (FirmwareInspectionSnapshot.IsIcMismatch(hintedIc, source, icId, choices, services.Capabilities))
+            {
+                string origin = source == FirmwareIcHintSource.PrintableHeader ? "BIN header" : "File name";
+                await error.WriteLineAsync(
+                    $"{origin} suggests {hintedIc}.{error.NewLine}" +
+                    $"{Path.GetFileName(input.SelectedPathHint)} was selected for {icId}.{error.NewLine}" +
+                    "Check the input and --profile before using the output.").ConfigureAwait(false);
+            }
+        }
+
         CompiledAuthoringSessionPreparation prepared = await services.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge) { OutputFillByte = outputFillByte }, icId, topology, inputs, dpMode, cancellationToken).ConfigureAwait(false);
         if (!prepared.Succeeded)
@@ -201,6 +225,13 @@ internal static partial class AbMergeCliCommandHandler
         }
         InputArtifactBinding[] bindings = CliCompositionRunSupport.CheckFixedPaths(
             accepted, slotPaths, target, build && !bundleBuild, options.Values.GetValueOrDefault("--report"));
+        if (dpMode == AbMergeDpMode.Dummy && outputFillByte != GeneralMergeOutputInitializer.DefaultFillByte)
+        {
+            await error.WriteLineAsync(
+                $"Dummy DP uses a custom fill outside the TP regions.{error.NewLine}" +
+                $"--fill 0x{outputFillByte:X2}{error.NewLine}" +
+                "Check the fill before using the output.").ConfigureAwait(false);
+        }
         CapabilityActionReadinessSnapshot? readiness = await services.AbMergeAuthoring
             .GetActionReadinessAsync(accepted, cancellationToken).ConfigureAwait(false);
         if (CliCompositionRunSupport.ActionBlocker(readiness, build, ExperienceIds.AbMerge,

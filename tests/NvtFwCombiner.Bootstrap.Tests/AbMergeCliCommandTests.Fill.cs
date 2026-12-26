@@ -5,6 +5,22 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>AB Merge CLI coverage for session fill overrides.</summary>
 public sealed partial class AbMergeCliCommandTests
 {
+    /// <summary>The required acknowledgement describes the same byte as the accepted Dummy build.</summary>
+    [Theory]
+    [InlineData("0", "0x00")]
+    [InlineData("90", "0x5A")]
+    public async Task DummyAcknowledgementNamesEffectiveFill(string fill, string expected)
+    {
+        CliRunResult result = await CliTestHarness.RunAsync(
+            ["ab-merge", "build", "--profile", "NT51929", "--dp-mode", "dummy", "--fill", fill],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Contains("--acknowledge-non-tp-ff", result.Error, StringComparison.Ordinal);
+        Assert.Contains($"{expected} replaces every non-TP output", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("0xFF", result.Error, StringComparison.Ordinal);
+    }
+
     /// <summary>Dummy AB fills only unmapped bytes while retaining all mapped and relocated TP bytes.</summary>
     [Theory]
     [InlineData(null, 0xFF)]
@@ -26,6 +42,13 @@ public sealed partial class AbMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.True(result.ExitCode == 0, result.Error);
+        if (fill is not null)
+        {
+            Assert.Contains(
+                "Dummy DP uses a custom fill outside the TP regions." + Environment.NewLine +
+                $"--fill 0x{expectedFill:X2}" + Environment.NewLine +
+                "Check the fill before using the output.", result.Error, StringComparison.Ordinal);
+        }
         byte[] expected = new byte[0x80000];
         expected.AsSpan().Fill(expectedFill);
         tpA.AsSpan(0x7000, 0x39000).CopyTo(expected.AsSpan(0x7000));

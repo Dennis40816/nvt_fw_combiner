@@ -245,10 +245,12 @@ public sealed partial class CompositionOutputNameResolverTests
         Assert.Equal(
             "NT51929_FlashCode_D8205T8004_20260728.bin",
             resolved.FileName);
-        Assert.All(
-            resolved.Summary!.Tokens.Where(static token =>
-                token.TokenId is "dp-version" or "tp-version"),
-            token => Assert.Equal(acceptedSha256, token.AcceptedSnapshotSha256));
+        string[] versionIds = ["dp-version", "tp-version"];
+        foreach (string id in versionIds)
+        {
+            OutputNamingTokenSummary token = Assert.Single(resolved.Summary!.Tokens, candidate => candidate.TokenId == id);
+            Assert.Equal(acceptedSha256, token.AcceptedSnapshotSha256);
+        }
     }
 
     /// <summary>A publication token mismatch cannot be wrapped as an accepted naming snapshot.</summary>

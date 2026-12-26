@@ -13,6 +13,7 @@ internal sealed record SettingsVersionRowViewModel(
     ManagedAppVersion Version,
     string VersionLabel,
     string StatusLabel,
+    string? StatusTip,
     string PublishedLabel,
     string ReleaseNotes,
     SettingsVersionPrimaryAction PrimaryAction,

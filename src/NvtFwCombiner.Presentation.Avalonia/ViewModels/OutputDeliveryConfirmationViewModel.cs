@@ -484,7 +484,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         try
         {
             CompositionOutputBundleIntent intent = CreateBundleIntent(
-                BundleFolderName, DeliveryOutputFileName, DeliveryAdditionalOutputFileName);
+                BundleFolderName, OutputFileName, AdditionalOutputFileName);
             ApplyValidation(_outputNaming.ValidateBundleDestination(intent));
             return intent;
         }

@@ -31,8 +31,7 @@ internal sealed class VendorSettingViewModel(VendorOptionsViewModel owner, strin
 
     public VendorOptionChoice? SelectedChoice
     {
-        get => _setting is VendorChoiceSetting setting
-            ? setting.Choices.FirstOrDefault(choice => StringComparer.Ordinal.Equals(choice.Value, setting.Value)) : null;
+        get => _setting is VendorChoiceSetting setting ? setting.FindChoice(setting.Value) : null;
         set
         {
             if (CanChange && !StringComparer.Ordinal.Equals(value?.Value, SelectedChoice?.Value))

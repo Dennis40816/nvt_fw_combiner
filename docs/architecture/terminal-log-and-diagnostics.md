@@ -72,6 +72,19 @@ CLI Preview/Build commands may write the current application run report with `--
 
 A run the Application refuses before it starts (the typed pre-run refusal, for example after a catalog or tool-configuration reload; [ADR 0072, 2026-09-26 amendment](../adr/0072-event-buffer-format-configuration.md#2026-09-26-amendment-execution-admission-refusal-decision-68), which owns this rule) writes no report and no output. The CLI prints the refusal's issues on stderr and exits 1 on every Preview/Build route; the AB route prints `error: <code>: <message>`, and its issue code can come from the AB format admission (for example `AB_FORMAT_SESSION_STALE`). Other failures keep their existing exit codes (for example 70 for Standard Merge input, compilation and preparation failures). A non-refusal `InvalidOperationException` from the execution call is not turned into exit 1 by the refusal handling; the existing outer exception mappings are unchanged.
 
+### CLI report failures after a successful Build
+
+The CLI prints the firmware status and receipt to stdout before writing `--report`. If the write fails, the committed firmware remains available and the CLI prints `cli.report.failed` to stderr.
+
+| Report operation | Exit code | Report at the requested path |
+| --- | --- | --- |
+| An I/O or access error prevents replacement of an existing report | `1` | The previous report remains |
+| The first write fails with no existing report | `0` | No report |
+
+Scripts that require a fresh report should check both the process exit code and stderr for `cli.report.failed` before reading the file. Stdout can still say `Status: Succeeded` in both cases.
+
+### Report contents
+
 A build/preview report must include:
 
 - product/app version;

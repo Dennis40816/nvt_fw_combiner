@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Text.Json;
 using Avalonia.Headless.XUnit;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -139,8 +140,9 @@ public sealed class StaleOutputLayoutTests
         {
             await shell.WorkflowSession.ClearSlotFileAsync("replace-ctrlram-nf", TestContext.Current.CancellationToken);
             await SettleAsync(shell.Replace.Inspection);
-            Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
-            Assert.NotEmpty(shell.Replace.OutputLayout.Current.CoverageSegments);
+            OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(shell.Replace.OutputLayout.Current.Panel);
+            Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, panel.Notice?.Kind);
+            Assert.True(panel.Context.Pending is not null || panel.Layout?.AfterSegments.Count > 0);
         }
         await shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", replacement, TestContext.Current.CancellationToken);
         await SettleAsync(shell.Replace.Inspection);
@@ -269,13 +271,13 @@ public sealed class StaleOutputLayoutTests
     {
         TestContext.Current.TestOutputHelper!.WriteLine("Successful: " + Describe(publication));
         _ = Assert.NotNull(publication.Revision);
-        Assert.NotEmpty(publication.Rows);
-        Assert.NotEmpty(publication.CoverageSegments);
         Assert.NotEmpty(publication.StartAddress);
         Assert.NotEmpty(publication.EndAddress);
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(publication.Panel);
         Assert.Null(panel.Notice);
-        Assert.NotEmpty(panel.Segments);
+        Assert.NotEmpty(panel.Layout!.AfterSegments);
+        Assert.Contains(panel.Layout.AfterSegments, static segment => segment.IsPrimaryContent);
+        Assert.NotEmpty(panel.NodeRoots);
         Assert.NotEmpty(panel.Nodes);
         Assert.Contains(panel.Nodes, static node => node.Node.Coverage.Any(segment => segment.IsPlannedWrite));
     }
@@ -296,22 +298,21 @@ public sealed class StaleOutputLayoutTests
         }
         string observed = Describe(current);
         TestContext.Current.TestOutputHelper!.WriteLine("After failure: " + observed);
-        bool retainsRows = current.Rows.Any(row => successful.Rows.Any(previous => previous.RangeLabel == row.RangeLabel));
-        bool cleared = current.CoverageSegments.Count == 0 &&
+        bool retainsRows = panel.Nodes.Any(row => successful.Panel!.Nodes.Any(previous => previous.Id == row.Id));
+        bool cleared = panel.Layout is null && panel.Context.Pending is null && current.Layout is null &&
             current.StartAddress.Length == 0 && current.EndAddress.Length == 0 && !retainsRows &&
-            (current.Panel is null || (current.Panel.Segments.Count == 0 && current.Panel.Nodes.Count == 0 &&
-                current.Panel.StartAddress.Length == 0 && current.Panel.EndAddress.Length == 0));
+            panel.NodeRoots.Count == 0 && panel.Nodes.Count == 0 && panel.BankNodes.Count == 0 &&
+            panel.StartAddress.Length == 0 && panel.EndAddress.Length == 0;
         Assert.True(cleared, "Expected previous successful regions, ranges and write segments to be withdrawn. " + observed);
     }
 
     private static string Describe(OutputLayoutPublication publication)
     {
         OutputLayoutPanelModel? panel = publication.Panel;
-        MemoryCoverageSegmentViewModel? example = panel?.Segments.FirstOrDefault(static segment => segment.IsSelectedForWrite)
-            ?? (publication.CoverageSegments.Count > 0 ? publication.CoverageSegments[0] : null);
-        return FormattableString.Invariant($"rows={publication.Rows.Count}; coverageSegments={publication.CoverageSegments.Count}; ") +
-            FormattableString.Invariant($"panelSegments={panel?.Segments.Count ?? 0}; panelRows={panel?.Nodes.Count ?? 0}; ") +
+        IReadOnlyList<MemoryLayoutSegment> segments = panel?.Layout?.AfterSegments ?? [];
+        MemoryLayoutSegment? example = segments.FirstOrDefault(static segment => segment.IsPlannedWrite) ?? (segments.Count > 0 ? segments[0] : null);
+        return FormattableString.Invariant($"coverageSegments={segments.Count}; panelRows={panel?.Nodes.Count ?? 0}; ") +
             FormattableString.Invariant($"panelWriteSegments={panel?.Nodes.Count(static node => node.Node.Coverage.Any(segment => segment.IsPlannedWrite)) ?? 0}; panelErrors={panel?.ErrorCount ?? 0}; ") +
-            FormattableString.Invariant($"extent={publication.StartAddress}..{publication.EndAddress}; example={example?.AddressSpaceId} [0x{example?.RangeStart:X}, 0x{example?.RangeEndExclusive:X}); notice={panel?.Notice?.Kind.ToString() ?? "none"}");
+            FormattableString.Invariant($"extent={publication.StartAddress}..{publication.EndAddress}; example={example?.AddressSpaceId} [0x{example?.Range.Start:X}, 0x{example?.Range.EndExclusive:X}); notice={panel?.Notice?.Kind.ToString() ?? "none"}");
     }
 }

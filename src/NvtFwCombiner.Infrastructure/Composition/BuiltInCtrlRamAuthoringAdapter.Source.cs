@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter
 {
     private static bool TryResolveCtrlRamCapability(
-        ICanonicalCapabilityQuery catalog, CtrlRamReplaceRunContext context,
+        ICanonicalCapabilityQuery catalog, CtrlRamReplaceRunContext context, string requestedNumber,
         out ResolvedCapability? capability, out IReadOnlyList<CompositionIssue> issues,
         CtrlRamCompilationPurpose purpose = CtrlRamCompilationPurpose.Execution)
     {
@@ -43,7 +43,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         {
             capability = resolution.Route!.BindCompilation(composition, route.ReportMetadataPlan,
                 RuntimeReferenceCompilationProof.CreateLegacyPostbuild(composition, context.CommandPlan))
-                .BindCtrlRamExecutionPlan(new AcceptedCtrlRamExecutionPlan(context.Selection,
+                .BindCtrlRamExecutionPlan(new AcceptedCtrlRamExecutionPlan(requestedNumber, context.Selection,
                     context.FirmwareVersionWritePlan is null ? null : context.FirmwareVersionDraft, context.AdvisoryIssues));
         }
         catch (CompilationContextRefusalException exception)

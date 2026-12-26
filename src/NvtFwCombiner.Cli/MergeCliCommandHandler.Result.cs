@@ -16,17 +16,7 @@ internal static partial class MergeCliCommandHandler
             return;
         }
 
-        if (reportWritten)
-        {
-            if (result.Report.Issues.FirstOrDefault(static issue => issue.Code == "composition.script.output-length-changed") is { } lengthChange)
-            {
-                await PrintReportIssuesAsync([lengthChange], error).ConfigureAwait(false);
-            }
-            await error.WriteLineAsync("Customized Merge failed; inspect the JSON report for issues.").ConfigureAwait(false);
-            return;
-        }
-
-        await PrintFailureAsync(result.Report.Issues, error).ConfigureAwait(false);
+        await PrintFailureAsync(result.Report.Issues, error, reportWritten).ConfigureAwait(false);
     }
 
     private static async Task PrintReportIssuesAsync(
@@ -52,10 +42,12 @@ internal static partial class MergeCliCommandHandler
 
     private static async Task PrintFailureAsync(
         IReadOnlyList<CompositionIssue> issues,
-        TextWriter error)
+        TextWriter error,
+        bool reportWritten = false)
     {
-        await error.WriteLineAsync(
-            "Customized Merge failed; no JSON report was written. Issues:")
+        await error.WriteLineAsync(reportWritten
+            ? "Customized Merge failed; inspect the JSON report for issues."
+            : "Customized Merge failed; no JSON report was written. Issues:")
             .ConfigureAwait(false);
         await PrintReportIssuesAsync(issues, error).ConfigureAwait(false);
     }

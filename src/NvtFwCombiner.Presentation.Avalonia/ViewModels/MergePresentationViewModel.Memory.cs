@@ -20,7 +20,7 @@ internal sealed partial class MergePresentationViewModel
                 ? GetAuthoringSession(SelectedMergeMode)?.CurrentSnapshot : null;
             Issues.Refresh();
             OutputLayout.Publish(
-                _compositionServices, acceptedSession, Text,
+                acceptedSession, Text,
                 IsGeneralMergeModeSelected || !HasSelectedIc ? [] : MergeSlots,
                 IsGeneralMergeModeSelected
                     ? MemoryPendingPrerequisite.GeneralMergeSourceMapping

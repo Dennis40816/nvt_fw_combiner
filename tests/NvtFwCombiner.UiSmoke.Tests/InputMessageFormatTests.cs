@@ -194,8 +194,8 @@ public sealed class InputMessageFormatTests
 
     /// <summary>Saved settings guidance names the inactive draft and tells the user how to apply it.</summary>
     [Theory]
-    [InlineData(false, "The saved Event Buffer Format configuration cannot be used.\nThe displayed draft is not active.\nReview the draft and select Save and apply.")]
-    [InlineData(true, "已儲存的 Event Buffer Format 設定無法使用。\n畫面中的草稿尚未生效。\n請確認草稿後按「儲存並套用」。")]
+    [InlineData(false, "The saved Event Buffer Format configuration cannot be used.\nDisplayed draft: not active\nReview the draft and select Save and apply.")]
+    [InlineData(true, "已儲存的 Event Buffer Format 設定無法使用。\n畫面中的草稿：尚未生效\n請確認草稿後按「儲存並套用」。")]
     public void SavedConfigurationExplainsHowToApplyDraft(bool chinese, string expected)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);

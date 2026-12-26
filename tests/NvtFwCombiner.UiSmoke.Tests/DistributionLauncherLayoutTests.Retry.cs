@@ -107,7 +107,7 @@ public sealed partial class DistributionLauncherLayoutTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(attempt, setup.InstallCount);
             Assert.Equal("●  Installation stopped", window.FindControl<TextBlock>("SourceStatusText")!.Text);
-            Assert.Equal("Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
+            Assert.Equal("Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy and try again.",
                 window.FindControl<TextBlock>("OutcomeText")!.Text);
             Assert.False(window.FindControl<Grid>("OperationProgressPanel")!.IsVisible);
             Assert.Equal("Install", primary.Content);
@@ -116,6 +116,28 @@ public sealed partial class DistributionLauncherLayoutTests
         }
 
         Assert.Equal(2, setup.PrepareCount);
+        window.Close();
+    }
+
+    /// <summary>Setup names the selected folder and keeps its full location on hover.</summary>
+    [AvaloniaTheory]
+    [InlineData(ManagedFirstInstallationOutcome.InvalidDestination, "Setup cannot use this folder.\nFolder: Selected\nChoose an empty folder on a local drive.")]
+    [InlineData(ManagedFirstInstallationOutcome.PermissionDenied, "Setup cannot write to this folder.\nFolder: Selected\nChoose a folder you can write to.")]
+    public void SetupShowsTheFolderThatNeedsChanging(ManagedFirstInstallationOutcome failure, string expected)
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        string root = workspace.PathFor("Selected");
+        RetrySetup setup = new(null, failure);
+        using LauncherWindow window = new(
+            new ManagedDistributionLauncherHostResult(null, setup, null, ManagedDistributionPayloadIssue.None),
+            root, static _ => { });
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
+        Assert.Equal(expected, outcome.Text);
+        Assert.Equal(root, ToolTip.GetTip(outcome));
         window.Close();
     }
 
@@ -144,7 +166,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.Equal(chosenRoot, window.FindControl<TextBlock>("InstallLocationText")!.Text);
         TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
         Assert.Equal(
-            "This location is in use. Choose another location. To finish an earlier setup here, copy this Launcher next to the NvtFwCombiner folder and open it there.",
+            "This location is in use.\nFolder: NvtFwCombiner\nChoose another location, or copy this Launcher next to the NvtFwCombiner folder and open it there to finish the earlier setup.",
             outcome.Text);
         Assert.Equal(new Size(window.MinWidth, window.MinHeight), window.ClientSize);
         Assert.True(outcome.IsEffectivelyVisible);

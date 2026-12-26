@@ -1,5 +1,4 @@
 using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -17,225 +16,96 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         OpenReplace(viewModel, Domain.Composition.ExperienceIds.CtrlRamReplace);
 
-        MemoryCoverageSegmentViewModel segment = Assert.Single(viewModel.Replace.ReplaceCoverageSegments);
-        Assert.Equal("Waiting for Base BIN", viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.Equal("Not available", segment.RangeLabel);
-        Assert.Equal("Waiting for Base BIN", segment.SourceLabel);
-        Assert.Contains("Base BIN", segment.Detail, StringComparison.Ordinal);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel);
+        Assert.Null(panel.Layout);
+        Assert.Empty(panel.Nodes);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.RangeLabel);
+        Assert.Equal("Waiting for Base BIN", panel.Notice!.Title);
+        Assert.Contains("Base BIN", panel.Notice.Reason, StringComparison.Ordinal);
 
         viewModel.SelectedLanguage = "Traditional Chinese";
 
-        segment = Assert.Single(viewModel.Replace.ReplaceCoverageSegments);
-        MemoryMapRowViewModel row = Assert.Single(viewModel.Replace.ReplaceMemoryRows);
-        Assert.Equal("無法取得", segment.RangeLabel);
-        Assert.Equal("等待 Base BIN", segment.SourceLabel);
-        Assert.Equal("無法取得", row.RangeLabel);
-        Assert.Equal("瀏覽", row.ActionLabel);
-        Assert.Equal("無輸出 -> 等待 Base BIN", row.FlowLabel);
-        Assert.Contains("載入並檢查 Base BIN", segment.Detail, StringComparison.Ordinal);
+        panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel);
+        Assert.Null(panel.Layout);
+        Assert.Empty(panel.Nodes);
+        Assert.Equal("等待 Base BIN", panel.Notice!.Title);
+        Assert.Contains("載入並檢查 Base BIN", panel.Notice.Reason, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies Merge coverage rows expose final ownership without report-level operation text.</summary>
+    /// <summary>The DP notice explains the missing input before the output size is known.</summary>
     [Theory]
     [InlineData("NT51950")]
     [InlineData("NT51951")]
     public void DpPerspectiveMergeCoverageWaitsForSelectedDpLength(string icId)
     {
+        ArgumentNullException.ThrowIfNull(icId);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
 
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = icId;
 
-        MemoryMapRowViewModel initialRow = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows);
-        Assert.Equal("Not available", initialRow.RangeLabel);
-        Assert.Equal("Browse", initialRow.ActionLabel);
-        Assert.Equal("No output -> Waiting for DP BIN", initialRow.FlowLabel);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+        Assert.Null(panel.Layout);
+        Assert.Empty(panel.Nodes);
         Assert.Equal("Waiting for DP BIN", viewModel.Merge.OutputLayout.Current.RangeLabel);
-        MemoryCoverageSegmentViewModel pendingSegment = Assert.Single(viewModel.Merge.OutputLayout.Current.CoverageSegments);
-        Assert.Equal("Not available", pendingSegment.RangeLabel);
-        Assert.Equal("Waiting for DP BIN", pendingSegment.SourceLabel);
-        Assert.Contains("DP BIN", pendingSegment.Detail, StringComparison.Ordinal);
-        Assert.All(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment =>
-        {
-            Assert.NotEqual("Preserved", segment.ChangeLabel);
-            Assert.DoesNotContain("CopyRange", segment.CompactDetail, StringComparison.Ordinal);
-            Assert.DoesNotContain("Copies source", segment.CompactDetail, StringComparison.Ordinal);
-        });
+        Assert.Equal("Waiting for DP BIN", panel.Notice!.Title);
+        Assert.Contains("DP BIN", panel.Notice.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("Preserved", panel.Notice.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("CopyRange", panel.Notice.Reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("Copies source", panel.Notice.Reason, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies DP Perspective coverage uses final writers while protected customer information stays neutral.</summary>
+    /// <summary>DP owns the customer information beyond the unfilled TP window.</summary>
     [Theory]
     [InlineData("NT51950", 0x40000)]
     [InlineData("NT51951", 0x80000)]
-    public void DpPerspectiveCoverageUsesWriterColorsAndProtectedCustomerInformation(
-        string icId,
-        int capacity)
+    public void DpPerspectiveCoverageUsesWriterColorsAndProtectedCustomerInformation(string icId, int capacity)
     {
+        ArgumentNullException.ThrowIfNull(icId);
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-initial");
-        string dpPath = workspace.Write($"dp-{capacity:X}.bin", new byte[capacity]);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-
         viewModel.WorkflowSession.SelectedIc = icId;
-        viewModel.SetSlotFile("merge-dp", dpPath);
+        viewModel.SetSlotFile("merge-dp", workspace.Write("dp.bin", new byte[capacity]));
 
-        Assert.Equal(
-            $"0x00000-0x{capacity - 1:X5} (len 0x{capacity:X})",
-            viewModel.Merge.OutputLayout.Current.RangeLabel);
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "DP BIN");
-        Assert.All(viewModel.Merge.OutputLayout.Current.Rows, row => Assert.Equal(
-            row.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)" ? "TP BIN" : "DP BIN", row.AfterSource));
-        Assert.Collection(
-            viewModel.Merge.OutputLayout.Current.CoverageSegments.Take(3),
-            segment => AssertCoverageSegment(
-                segment,
-                "DP BIN",
-                "0x00000-0x09FFF (len 0xA000)",
-                MemoryCoverageFillRole.Dp,
-                "Output range will be copied from DP BIN."),
-            segment => AssertCoverageSegment(
-                segment,
-                "TP BIN",
-                "0x0A000-0x36FFF (len 0x2D000)",
-                MemoryCoverageFillRole.Tp,
-                "Output range will be overlaid from TP BIN."),
-            segment => AssertCoverageSegment(
-                segment,
-                "DP BIN",
-                "0x37000-0x37FFF (len 0x1000)",
-                MemoryCoverageFillRole.Neutral,
-                "Supplied by DP BIN. TP overlay does not write here."));
-        string[] dpTailRanges = icId == "NT51951"
-            ? ["0x38000-0x40FFF (len 0x9000)", "0x41000-0x41FFF (len 0x1000)",
-                "0x42000-0x42FFF (len 0x1000)", "0x43000-0x5DFFF (len 0x1B000)",
-                "0x5E000-0x7FFFF (len 0x22000)"]
-            : ["0x38000-0x3FFFF (len 0x8000)"];
-        Assert.Equal(dpTailRanges, viewModel.Merge.OutputLayout.Current.CoverageSegments.Skip(3)
-            .Select(static segment => segment.RangeLabel));
-        Assert.All(viewModel.Merge.OutputLayout.Current.CoverageSegments.Skip(3), segment => AssertCoverageSegment(
-            segment, "DP BIN", segment.RangeLabel, MemoryCoverageFillRole.Dp,
-            "Output range will be copied from DP BIN."));
-        Assert.DoesNotContain(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment => segment.IsChanged);
-        MemoryMapRowViewModel protectedPlan = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows, row => row.RangeLabel.StartsWith("0x37000-0x37FFF", StringComparison.Ordinal));
-        Assert.Equal("Initialization: 0xFF", protectedPlan.BeforeSource);
-        Assert.Equal("DP BIN", protectedPlan.AfterSource);
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment =>
-            segment.ChangeLabel == "Will write");
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+        Assert.Equal($"0x00000-0x{capacity - 1:X5} (len 0x{capacity:X})", panel.RangeLabel);
+        OutputLayoutNodeViewModel dp = Assert.Single(panel.Nodes, node => node.Node.File == MemoryArtifactKind.Dp);
+        Assert.Equal("DP BIN", dp.DisplayName);
+        Assert.Equal("NfcMemoryDpFillBrush", dp.FillBrushKey);
+        Assert.Equal(["0x00000–0x09FFF", $"0x37000–0x{capacity - 1:X5}"], dp.Ranges);
+        OutputLayoutNodeViewModel customer = Assert.Single(dp.Children, node => node.AddressText == "0x37000–0x37FFF");
+        Assert.Contains(new MemoryRegionFact("From", "DP BIN"), customer.Facts);
+        Assert.Equal("NfcMemoryDpFillBrush", customer.FillBrushKey);
+        OutputLayoutNodeViewModel gap = Assert.Single(panel.Nodes, node => node.IsHatched);
+        Assert.Equal("0x0A000–0x36FFF", gap.AddressText);
+        Assert.Equal("Unassigned", gap.DisplayName);
+        Assert.Equal("NfcMemoryNeutralFillBrush", gap.FillBrushKey);
+        Assert.Contains(new MemoryRegionFact("Initialization", "0xFF"), gap.Facts);
     }
 
-    /// <summary>Language changes reproject visible and assistive Memory information without semantic drift.</summary>
-    [Fact]
-    public void DpPerspectiveCoverageRelocalizesVisibleAndAccessibleDetails()
+    /// <summary>Switching languages updates gap names and facts while retaining the same ranges and colors.</summary>
+    [Theory]
+    [InlineData("NT51950", 0x40000)]
+    [InlineData("NT51951", 0x80000)]
+    public void DpPerspectiveCoverageRelocalizesVisibleAndAccessibleDetails(string icId, int capacity)
     {
+        ArgumentNullException.ThrowIfNull(icId);
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-memory-language");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.WorkflowSession.SelectedIc = "NT51950";
-        viewModel.SetSlotFile(
-            "merge-dp",
-            workspace.Write("dp-40000.bin", new byte[0x40000]));
-        string[] ranges = [.. viewModel.Merge.OutputLayout.Current.CoverageSegments.Select(static segment => segment.RangeLabel)];
-        MemoryCoverageFillRole[] fillRoles =
-            [.. viewModel.Merge.OutputLayout.Current.CoverageSegments.Select(static segment => segment.FillRole)];
+        viewModel.WorkflowSession.SelectedIc = icId;
+        viewModel.SetSlotFile("merge-dp", workspace.Write("dp.bin", new byte[capacity]));
+        OutputLayoutPanelModel original = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+        Assert.StartsWith("Unassigned, 0x0A000–0x36FFF, 180 KiB",
+            Assert.Single(original.Nodes, node => node.IsHatched).AccessibleName, StringComparison.Ordinal);
 
         viewModel.SelectedLanguage = "Traditional Chinese";
 
-        Assert.Equal(ranges, viewModel.Merge.OutputLayout.Current.CoverageSegments.Select(static segment => segment.RangeLabel));
-        Assert.Equal(fillRoles, viewModel.Merge.OutputLayout.Current.CoverageSegments.Select(static segment => segment.FillRole));
-        Assert.Collection(
-            viewModel.Merge.OutputLayout.Current.CoverageSegments,
-            segment => AssertCoverageSegment(
-                segment,
-                "DP BIN",
-                "0x00000-0x09FFF (len 0xA000)",
-                MemoryCoverageFillRole.Dp,
-                "輸出範圍將由 DP BIN 複製。"),
-            segment => AssertCoverageSegment(
-                segment,
-                "TP BIN",
-                "0x0A000-0x36FFF (len 0x2D000)",
-                MemoryCoverageFillRole.Tp,
-                "輸出範圍將由 TP BIN 覆寫。"),
-            segment => AssertCoverageSegment(
-                segment,
-                "DP BIN",
-                "0x37000-0x37FFF (len 0x1000)",
-                MemoryCoverageFillRole.Neutral,
-                "由 DP BIN 提供。TP 覆寫不會寫入此範圍。"),
-            segment => AssertCoverageSegment(
-                segment,
-                "DP BIN",
-                "0x38000-0x3FFFF (len 0x8000)",
-                MemoryCoverageFillRole.Dp,
-                "輸出範圍將由 DP BIN 複製。"));
-        Assert.All(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment =>
-        {
-            Assert.DoesNotContain("Compiled operation", segment.Detail, StringComparison.Ordinal);
-            Assert.DoesNotContain("Sequence", segment.Detail, StringComparison.Ordinal);
-            Assert.DoesNotContain("Reason:", segment.Detail, StringComparison.Ordinal);
-        });
-        Assert.Contains(
-            viewModel.Merge.OutputLayout.Current.CoverageSegments,
-            segment => segment.Detail.Contains("編譯操作", StringComparison.Ordinal) &&
-                segment.Detail.Contains("順序", StringComparison.Ordinal) &&
-                !segment.Detail.Contains("Reason:", StringComparison.Ordinal));
-        Assert.DoesNotContain(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment => segment.IsChanged);
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment =>
-            segment.ChangeLabel == "將寫入");
-
-        var chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
-        var unmapped = new MemoryMapRowViewModel(
-            "0x00004-0x00007 (len 0x4)",
-            new MemoryPlanSource(MemoryPlanSourceKind.NoOutput),
-            MemoryPlanActionKind.Project,
-            new MemoryPlanSource(MemoryPlanSourceKind.Unmapped),
-            chinese.GetMemoryPlanDetail(MemoryPlanDetailKind.Unmapped),
-            chinese);
-        Assert.Equal("未對應", unmapped.AfterSource);
-        Assert.Equal("投影", unmapped.ActionLabel);
-        Assert.Equal("此實體範圍未指定來源。", unmapped.Detail);
-        Assert.NotEqual(
-            chinese.GetMemoryPlanSourceLabel(new MemoryPlanSource(MemoryPlanSourceKind.Reserved)),
-            unmapped.AfterSource);
-
-        string conflictDetail = chinese.FormatMemoryLayoutConflictDetail(
-            "output", new ByteRange(2, 2), ["mapping-1", "mapping-2"]);
-        var conflict = new MemoryMapRowViewModel(
-            "0x00002-0x00003 (len 0x2)",
-            new MemoryPlanSource(MemoryPlanSourceKind.Output),
-            MemoryPlanActionKind.Blocked,
-            new MemoryPlanSource(MemoryPlanSourceKind.OverlapError),
-            conflictDetail,
-            chinese);
-        Assert.Equal("輸出", conflict.BeforeSource);
-        Assert.Equal("已阻擋", conflict.ActionLabel);
-        Assert.Equal("範圍重疊錯誤", conflict.AfterSource);
-        Assert.Equal(chinese.Format("MemoryMappingConflict", "output", 2, 4, "mapping-1, mapping-2"), conflict.Detail);
-        Assert.Contains("mapping-1", conflict.Detail, StringComparison.Ordinal);
-        Assert.Contains("mapping-2", conflict.Detail, StringComparison.Ordinal);
-        Assert.DoesNotContain("Mappings:", conflict.Detail, StringComparison.Ordinal);
-    }
-
-    /// <summary>Disjoint nonempty DP and TP bytes retain the loaded TP contributor and color.</summary>
-    [Fact]
-    public async Task DpPerspectiveCoverageRetainsLoadedTpContributorWithoutOverlap()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create("ui-disjoint-dp-tp-coverage");
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.ShowMergeCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51950";
-        byte[] dp = new byte[0x40000];
-        dp.AsSpan(0xA000, 0x2D000).Fill(0xFF);
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            "merge-dp", workspace.Write("dp.bin", dp),
-            TestContext.Current.CancellationToken);
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            "merge-tp", workspace.Write("tp.bin", CreateUiAbTpImage(0x81, 0, 1, 4, 1, 0x5102)),
-            TestContext.Current.CancellationToken);
-
-        MemoryCoverageSegmentViewModel tp = Assert.Single(
-            viewModel.Merge.OutputLayout.Current.CoverageSegments,
-            static segment => segment.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)");
-        Assert.Equal("TP BIN", tp.SourceLabel);
-        Assert.Equal(MemoryCoverageFillRole.Tp, tp.FillRole);
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+        Assert.Equal(original.Nodes.SelectMany(node => node.Ranges), panel.Nodes.SelectMany(node => node.Ranges));
+        Assert.Equal(original.Nodes.Select(node => node.FillBrushKey), panel.Nodes.Select(node => node.FillBrushKey));
+        OutputLayoutNodeViewModel gap = Assert.Single(panel.Nodes, node => node.IsHatched);
+        Assert.StartsWith("未指派, 0x0A000–0x36FFF, 180 KiB", gap.AccessibleName, StringComparison.Ordinal);
+        Assert.Contains(new MemoryRegionFact("初始化", "0xFF"), gap.Facts);
     }
 
     /// <summary>DP inputs do not display an undeclared IC-specific container hint.</summary>
@@ -326,19 +196,5 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.NotEqual(englishLabel, baseSlot.SemanticStateLabel);
         Assert.False(viewModel.Replace.CanBuildReplace);
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
-    }
-
-    private static void AssertCoverageSegment(
-        MemoryCoverageSegmentViewModel segment,
-        string sourceLabel,
-        string rangeLabel,
-        MemoryCoverageFillRole fillRole,
-        string compactDetail)
-    {
-        Assert.Equal(sourceLabel, segment.SourceLabel);
-        Assert.Equal(rangeLabel, segment.RangeLabel);
-        Assert.Equal(fillRole, segment.FillRole);
-        Assert.Equal(compactDetail, segment.CompactDetail);
-        Assert.Contains(compactDetail, segment.AccessibleDetail, StringComparison.Ordinal);
     }
 }

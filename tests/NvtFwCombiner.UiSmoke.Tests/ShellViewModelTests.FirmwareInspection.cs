@@ -360,17 +360,13 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.WorkflowSession.SelectedNumber = IcNumberSelectionTokens.Cascade;
         await viewModel.WorkflowSession.SetSlotFileAsync("replace-base", basePath, TestContext.Current.CancellationToken);
-        string replaceRange = viewModel.Replace.ReplaceMemoryRangeLabel;
-        string[] replaceRows = [.. viewModel.Replace.ReplaceMemoryRows.Select(static row => row.RangeLabel)];
-        string[] replaceCoverage = [.. viewModel.Replace.ReplaceCoverageSegments.Select(static segment => segment.RangeLabel)];
+        OutputLayoutPublication before = viewModel.Replace.OutputLayout.Current;
 
         await viewModel.WorkflowSession.SetSlotFileAsync("merge-dp", mergeDpPath, TestContext.Current.CancellationToken);
         viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
         viewModel.Merge.GeneralMergeOutputLength = "0x80000";
 
-        Assert.Equal(replaceRange, viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.Equal(replaceRows, viewModel.Replace.ReplaceMemoryRows.Select(static row => row.RangeLabel));
-        Assert.Equal(replaceCoverage, viewModel.Replace.ReplaceCoverageSegments.Select(static segment => segment.RangeLabel));
+        OutputLayoutTreeTestHost.AssertSameCoverage(before, viewModel.Replace.OutputLayout.Current);
     }
 
     /// <summary>A hidden Standard Merge TP transition cannot replace profile-selected CtrlRAM context.</summary>

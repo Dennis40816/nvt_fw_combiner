@@ -9,9 +9,36 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
-    internal string FormatToolchainIssues(IEnumerable<ToolchainRuntimeConfigurationIssue> issues)
+    internal string? FormatVersionStatusTip(string status, string version)
     {
-        return string.Join("\n\n", issues.Select(issue => Get(issue.Code switch
+        return Find(status + "Tip") is { } tip ? string.Format(System.Globalization.CultureInfo.CurrentCulture, tip, version) : null;
+    }
+
+    internal string FormatEventBufferFormatIssues(IReadOnlyList<EventBufferFormatConfigurationIssue> issues)
+    {
+        return issues.Count == 0 ? EventBufferFormatInvalidLabel : string.Join("\n\n", issues.Select(issue =>
+        {
+            string key = issue.Code switch
+            {
+                EventBufferFormatConfigurationIssueCode.MissingEntries or EventBufferFormatConfigurationIssueCode.MissingEntry =>
+                    "EventBufferFormatEntryRequiredLabel",
+                EventBufferFormatConfigurationIssueCode.UnknownIdentity => "EventBufferFormatIdentityRequiredLabel",
+                EventBufferFormatConfigurationIssueCode.ValueOutOfRange => "EventBufferFormatValueOutOfRangeLabel",
+                EventBufferFormatConfigurationIssueCode.MissingValues => "EventBufferFormatValuesRequiredLabel",
+                EventBufferFormatConfigurationIssueCode.DuplicateValue => "EventBufferFormatDuplicateValueLabel",
+                EventBufferFormatConfigurationIssueCode.ConflictingValue => "EventBufferFormatConflictingValueLabel",
+                EventBufferFormatConfigurationIssueCode.DuplicateIdentity => "EventBufferFormatDuplicateIdentityLabel",
+                _ => throw new ArgumentOutOfRangeException(nameof(issues)),
+            };
+            object entry = issue.Code == EventBufferFormatConfigurationIssueCode.MissingEntries
+                ? Get("EventBufferFormatAllEntries") : issue.EntryIndex + 1;
+            return Format(key, entry, issue.RecognitionValue);
+        }));
+    }
+
+    internal string FormatToolchainIssues(IEnumerable<(ToolchainRuntimeConfigurationIssue Issue, string? Path)> issues)
+    {
+        return string.Join("\n\n", issues.Select(item => FormatToolchainFailure(item.Issue.Code switch
         {
             "toolchain-runtime.configuration.save-failed" => "ToolchainSaveFailed",
             "toolchain-runtime.configuration.read-failed" => "ToolchainReadFailed",
@@ -25,7 +52,7 @@ internal sealed partial class ShellTextResources
             "runtime.candidate.inspect-failed" or "toolchain-runtime.candidate.inspect-failed" => "ToolchainInspectFailed",
             "runtime.image.malformed" => "ToolchainImageInvalid",
             _ => "ToolchainInvalidHint",
-        })).Distinct(StringComparer.Ordinal));
+        }, item.Path)).Distinct(StringComparer.Ordinal));
     }
 
     public string SettingsAppGroupLabel => Get(nameof(SettingsAppGroupLabel));
@@ -62,13 +89,6 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatNoUnsavedChangesLabel => Get(nameof(EventBufferFormatNoUnsavedChangesLabel));
     public string EventBufferFormatUnsavedChangesLabel => Get(nameof(EventBufferFormatUnsavedChangesLabel));
     public string EventBufferFormatSavingLabel => Get(nameof(EventBufferFormatSavingLabel));
-    public string EventBufferFormatValuesRequiredLabel => Get(nameof(EventBufferFormatValuesRequiredLabel));
-    public string EventBufferFormatIdentityRequiredLabel => Get(nameof(EventBufferFormatIdentityRequiredLabel));
-    public string EventBufferFormatEntryRequiredLabel => Get(nameof(EventBufferFormatEntryRequiredLabel));
-    public string EventBufferFormatDuplicateIdentityLabel => Get(nameof(EventBufferFormatDuplicateIdentityLabel));
-    public string EventBufferFormatValueOutOfRangeLabel => Get(nameof(EventBufferFormatValueOutOfRangeLabel));
-    public string EventBufferFormatDuplicateValueLabel => Get(nameof(EventBufferFormatDuplicateValueLabel));
-    public string EventBufferFormatConflictingValueLabel => Get(nameof(EventBufferFormatConflictingValueLabel));
     public string EventBufferFormatOutputStartLabel => Get(nameof(EventBufferFormatOutputStartLabel));
     public string EventBufferFormatOutputAppliesToLabel => Get(nameof(EventBufferFormatOutputAppliesToLabel));
     public string EventBufferFormatLoadingLabel => Get(nameof(EventBufferFormatLoadingLabel));

@@ -28,26 +28,6 @@ public sealed partial class AuthoringSessionState
             started.Issue);
     }
 
-    internal AuthoringSlotInspectionBatchStartResult BeginCtrlRamInspections(
-        AuthoringCapabilityCatalogSnapshot catalog,
-        CtrlRamAuthoringDraftState? draft,
-        IReadOnlyDictionary<string, string> paths)
-    {
-        lock (_transitionLock)
-        {
-            AuthoringSessionTransitionResult activated = Activate(catalog);
-            if (!activated.Succeeded)
-            {
-                return new(activated.Snapshot, [], activated.Issue);
-            }
-
-            AuthoringSessionTransitionResult drafted = SetDraft(draft);
-            return drafted.Succeeded
-                ? BeginSlotFileInspections(paths)
-                : new(null, [], drafted.Issue);
-        }
-    }
-
     /// <summary>
     /// Begins an atomic selected-file inspection batch. Every slot enters Checking
     /// at one revision so one compiled batch can return mutually current results.

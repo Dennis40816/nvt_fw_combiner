@@ -31,13 +31,16 @@ public sealed class CliVersionSelfTestTests
         const string privateRoot = @"G:\private\packages";
         VersionEnvironmentSelfTestResult selfTest = await VersionSelfTestCases.VerifiedAsync(privateRoot, "1.0.1");
         using var output = new StringWriter();
+        using var error = new StringWriter();
 
         int exitCode = await CliApplication.RunVersionEnvironmentSelfTestAsync(
             _ => ValueTask.FromResult(selfTest),
-            output,
+            output, error,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, exitCode);
+        Assert.Empty(error.ToString());
+        Assert.Contains("Self-test passed: 1/1 automatic sources verified.", output.ToString(), StringComparison.Ordinal);
         Assert.Contains("Registry: None", output.ToString(), StringComparison.Ordinal);
         Assert.Contains("Accepted Registry revision: 8", output.ToString(), StringComparison.Ordinal);
         Assert.Contains(
@@ -76,11 +79,32 @@ public sealed class CliVersionSelfTestTests
             "Candidate 2: Status=Available; Catalog=None; Package=None; Newest=0.10.6; Verified=True");
     }
 
+    /// <summary>One usable fallback keeps success and reports incomplete verification in English across UI cultures.</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("zh-TW")]
+    public async Task FallbackWarnsWithVerifiedSourceCount(string language)
+    {
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(language);
+        VersionEnvironmentSelfTestResult result = await VersionSelfTestCases.Partial;
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int exit = await CliApplication.RunVersionEnvironmentSelfTestAsync(
+            _ => ValueTask.FromResult(result), output, error, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, exit);
+        Assert.Equal(
+            "Self-test needs attention." + Environment.NewLine +
+            "Verified automatic sources: 1/2; Latest, Available." + Environment.NewLine +
+            "Check the update source." + Environment.NewLine, error.ToString());
+    }
+
     private static async Task AssertOutputAsync(VersionEnvironmentSelfTestResult result, int expectedExit, params string[] lines)
     {
         using var output = new StringWriter();
+        using var error = new StringWriter();
         int exit = await CliApplication.RunVersionEnvironmentSelfTestAsync(
-            _ => ValueTask.FromResult(result), output, TestContext.Current.CancellationToken);
+            _ => ValueTask.FromResult(result), output, error, TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedExit, exit);
         Assert.Equal(string.Join(Environment.NewLine, lines) + Environment.NewLine, output.ToString());

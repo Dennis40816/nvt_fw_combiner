@@ -100,6 +100,54 @@ public sealed partial class AbMergeCliCommandTests
         Assert.False(File.Exists(logicalOutputPath));
     }
 
+    /// <summary>Only a different selectable family prompts a warning. The explicit IC remains authoritative.</summary>
+    [Theory]
+    [InlineData("51950", true)]
+    [InlineData("NT51932", false)]
+    [InlineData("NT51917", false)]
+    public async Task AbFilenameIcHintIsAdvisory(string hint, bool warn)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string fileName = $"{hint}_dp-ab.bin";
+        string reportPath = workspace.PathFor("report.json");
+        CliRunResult run = await CliTestHarness.RunAbAsync(BootstrapTestHost.Services,
+            ["preview", "--profile", "NT51929", "--dp-ab", workspace.Write(fileName, new byte[0x80000]),
+                "--tp-a", workspace.Write("a.bin", CreateTp(0x80, 0)), "--tp-b", workspace.Write("b.bin", CreateTp(0x80, 0)),
+                "--report", reportPath], TestContext.Current.CancellationToken);
+
+        Assert.True(run.ExitCode == 0, run.Error);
+        Assert.Equal(warn, run.Error.Contains(fileName, StringComparison.Ordinal));
+        if (warn)
+        {
+            Assert.Contains(
+                "File name suggests NT51950." + Environment.NewLine +
+                $"{fileName} was selected for NT51929." + Environment.NewLine +
+                "Check the input and --profile before using the output.", run.Error, StringComparison.Ordinal);
+        }
+        using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
+        Assert.Equal("NT51929", report.RootElement.GetProperty("IcId").GetString());
+        Assert.DoesNotContain(fileName, report.RootElement.GetProperty("Issues").GetRawText(), StringComparison.Ordinal);
+    }
+
+    /// <summary>A shared TP path prompts one IC warning and still supplies both logical inputs.</summary>
+    [Fact]
+    public async Task SharedTpPathWarnsOnceForBothSlots()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string tp = workspace.Write("51950_tp.bin", CreateTp(0x80, 0));
+        string reportPath = workspace.PathFor("report.json");
+        CliRunResult run = await CliTestHarness.RunAbAsync(BootstrapTestHost.Services,
+            ["preview", "--profile", "NT51929", "--dp-ab", workspace.Write("dp-ab.bin", new byte[0x80000]),
+                "--tp-a", tp, "--tp-b", tp, "--report", reportPath], TestContext.Current.CancellationToken);
+
+        Assert.True(run.ExitCode == 0, run.Error);
+        _ = Assert.Single(run.Error.Split(Environment.NewLine), static line => line == "File name suggests NT51950.");
+        using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
+        Assert.Equal(
+            [CompositionAddressSpaceIds.DpAbInput, CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput],
+            report.RootElement.GetProperty("Inputs").EnumerateArray().Select(static input => input.GetProperty("AddressSpaceId").GetString()));
+    }
+
     /// <summary>AB preview renders the automatic filename from accepted CMI and FWConfig snapshots, not UI text.</summary>
     [Fact]
     public async Task PreviewRendersAutomaticAbCodeOutputNameFromExecutionSnapshotsAsync()
