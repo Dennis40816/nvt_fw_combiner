@@ -17,13 +17,14 @@ internal sealed partial class ReportReviewViewModel
                 static input => new ReportInputRead(
                     GetString(input, "AddressSpaceId"),
                     GetString(input, "ArtifactId"),
-                    GetLong(input, "Size")),
+                    GetLong(input, "Size"),
+                    Path.GetFileName(GetStringOrNull(input, "OriginalFileName"))),
                 cancellationToken);
     }
 
     private static ReportLineViewModel CreateInputLine(ReportInputRead input)
     {
-        (string addressSpaceId, string artifactId, long size) = input;
+        (string addressSpaceId, string artifactId, long size, _) = input;
         return new ReportLineViewModel(
             FormatInputTitle(addressSpaceId, artifactId),
             string.IsNullOrWhiteSpace(artifactId) ? addressSpaceId : artifactId,
@@ -70,7 +71,7 @@ internal sealed partial class ReportReviewViewModel
             return [];
         }
         Dictionary<int, InputDiagnosticEvidence?> diagnostics = ParseInputDiagnostics(root, issues.GetArrayLength(), cancellationToken);
-        (string Code, long Actual, long[] Expected)? dpWarning = ParseDpWarningFacts(root);
+        (string Code, long Actual, long[] Expected, string? Slot)? dpWarning = ParseDpWarningFacts(root);
         var result = new List<ReportIssueRead>();
         foreach (JsonElement issue in issues.EnumerateArray())
         {
@@ -86,52 +87,117 @@ internal sealed partial class ReportReviewViewModel
                 severity,
                 diagnostics.GetValueOrDefault(result.Count),
                 dpWarning is { } facts && code == facts.Code ? facts.Actual : null,
-                dpWarning is { } matching && code == matching.Code ? matching.Expected : null));
+                dpWarning is { } matching && code == matching.Code ? matching.Expected : null,
+                dpWarning is { } source && code == source.Code ? source.Slot : null,
+                ParseOverlap(issue)));
         }
         return result;
     }
 
-    private static ReportLineViewModel CreateIssueLine(ReportIssueRead issue, ShellLanguage language)
+    private static ReportLineViewModel CreateIssueLine(ReportIssueRead issue, ShellLanguage language,
+        ReportReadModel? report = null, string sourceName = "")
     {
-        (string code, string message, string operationId, string severity, InputDiagnosticEvidence? evidence,
-            long? actualLength, IReadOnlyList<long>? expectedOuterLengths) = issue;
-        var text = ShellTextResources.For(language);
+        string code = issue.Code;
+        string severity = issue.Severity.ToLowerInvariant();
+        InputDiagnosticEvidence? evidence = issue.Evidence;
+        ShellTextResources text = ShellTextResources.For(language);
+        IReadOnlyList<ReportInputRead> inputs = report?.Inputs ?? [];
+        string? space = evidence?.AddressSpaceId ?? (code.StartsWith("input.", StringComparison.Ordinal) ? issue.OperationId : null);
+        string? fileName = inputs.FirstOrDefault(input => input.AddressSpaceId == space ||
+            input.ArtifactId == issue.SourceSlotId || input.AddressSpaceId == issue.SourceSlotId)?.FileName;
         (string Title, string Detail)? help = text.GetInputIssueHelp(
-            code, severity, evidence, actualLength: actualLength, expectedOuterLengths: expectedOuterLengths);
-        string badge = severity.ToLowerInvariant() switch
+            code, severity, evidence, actualLength: issue.ActualLength, expectedOuterLengths: issue.ExpectedOuterLengths,
+            rangeLabel: string.Empty);
+        string badge = severity switch
         {
             "error" => text.Get("ErrorLabel"),
             "warning" => text.Get("WarningLabel"),
             "info" => text.Get("InfoLabel"),
             _ => severity,
         };
-        List<ReportLineFactViewModel> facts = [];
-        if (evidence is not null)
+        string? title = help?.Title ?? CreateNextStepTitle(code, text);
+        string summary = title ?? text.Get(severity switch
         {
-            facts.Add(new(text.Get("InputWord"), evidence.AddressSpaceId, isTechnical: true));
-        }
-        facts.Add(new(text.Get("ReportStep"), operationId, isTechnical: true));
-        string summary = help?.Title ?? CreateNextStepTitle(new ReportLineViewModel(code, string.Empty, operationId), language);
-        if (summary == text.Get("ReportStartWithIssue"))
+            "warning" => "ReportUnknownWarning",
+            "info" => "ReportUnknownInfo",
+            _ => "ReportUnknownIssue",
+        });
+        string detail = help?.Detail ?? (title is null ? text.Get("ReportUnknownIssueHint") : CreateIssueAction(code, severity, text));
+        string? location = fileName;
+        if (code == AFlashCodeDeliveryFailed)
         {
-            summary = text.Get(severity == "warning" ? "ReportUnknownWarning" : "ReportUnknownIssue");
+            location = text.Get("ReportPartialDeliveryFacts");
         }
-        return new ReportLineViewModel(code, code == CompositionIssueCodes.InputAddressSpaceLengthMismatch
-            // The input help ends with the card's next step; the report keeps the facts and names its own.
-            ? string.Join(Environment.NewLine,
-                [.. help?.Detail.Split(Environment.NewLine).SkipLast(1) ?? [], text.Get("ReportFixInputSizeHint")])
-            : help?.Detail ?? text.Format("ReportUnknownIssueHint", operationId), operationId,
-            codeBlock: $"{text.Get("ReportCode")}{(language == ShellLanguage.ChineseTraditional ? "：" : ": ")}{code}\n{message}",
-            codeBlockLabel: text.Get("ReportOriginalDiagnostic"), severity: severity,
-            issueSummary: summary, badges: [new(badge)], facts: facts,
-            diagnosticEvidence: evidence);
+        else if (code == CompositionIssueCodes.InputAddressSpaceLengthMismatch)
+        {
+            detail = string.Join(Environment.NewLine, detail.Split(Environment.NewLine).SkipLast(1)
+                .Append(text.Get("ReportFixInputSizeHint")));
+        }
+        else if (code == CompositionIssueCodes.InputAddressSpaceTruncated)
+        {
+            location = text.FormatReportInputFacts(evidence, fileName, truncated: true);
+        }
+        else if (code == CompositionIssueCodes.ExecutionExclusiveMergeEqualValues && issue.Overlap is { } overlap)
+        {
+            string names = string.Join(", ", inputs.Where(input => overlap.Slots.Contains(input.ArtifactId))
+                .Select(input => input.FileName).OfType<string>());
+            string range = $"[0x{overlap.Start:X}, 0x{overlap.End:X})";
+            location = names.Length > 0 ? text.Format("ReportInputSizeFacts", names, range) : range;
+        }
+        else if (code == "composition.script.sequence-refused")
+        {
+            location = report?.Scripts.FirstOrDefault(step => step.Disposition == "Failed").Name;
+        }
+        else if (code == "composition.script.output-length-changed" && report is not null &&
+            report.Scripts.FirstOrDefault(step => step.Disposition == "Ran").Before is { } before &&
+            report.Scripts.LastOrDefault(step => step.Disposition == "Ran").After is { } after)
+        {
+            location = text.FormatInvariant("ReportScriptLengths", before, after);
+        }
+        else if (title is null)
+        {
+            location = severity == "warning" ? sourceName : string.Join(", ", inputs.Select(input => input.FileName).OfType<string>());
+        }
+        if (!string.IsNullOrEmpty(location))
+        {
+            detail = location + (detail.Contains('\n') ? " · " : Environment.NewLine) + detail;
+        }
+        string context = string.Join(" · ", new[] { issue.OperationId, evidence?.AddressSpaceId, report?.ProfileId, report?.ModeId }.OfType<string>());
+        return new ReportLineViewModel(code, detail, issue.OperationId,
+            codeBlock: $"{text.Get("ReportCode")}{(language == ShellLanguage.ChineseTraditional ? "：" : ": ")}{code} · {context}\n{issue.Message}",
+            severity: issue.Severity, issueSummary: summary, badges: [new(badge)],
+            diagnosticEvidence: evidence, inputFileName: fileName);
     }
 
-    private static (string Code, long Actual, long[] Expected)? ParseDpWarningFacts(JsonElement root)
+    private static List<(string Disposition, string? Name, long? Before, long? After)> ParseScripts(
+        JsonElement root, CancellationToken cancellationToken)
+    {
+        return GetValueOrNull(root, "UserScripts") is { ValueKind: JsonValueKind.Object } scripts &&
+            GetValueOrNull(scripts, "Audit") is { ValueKind: JsonValueKind.Array } audit
+            ? ReportReadModel.Map(audit.EnumerateArray(), static step => (
+                GetString(step, "Disposition"),
+                GetValueOrNull(step, "Script") is { ValueKind: JsonValueKind.Object } script
+                    ? Path.GetFileName(GetStringOrNull(script, "Name")) : null,
+                DiagnosticLong(step, "OriginalLength"), DiagnosticLong(step, "ResultLength")), cancellationToken)
+            : [];
+    }
+
+    private static (long Start, long End, IReadOnlyList<string> Slots)? ParseOverlap(JsonElement issue)
+    {
+        return GetValueOrNull(issue, "ExclusiveMergeOverlap") is { ValueKind: JsonValueKind.Object } overlap &&
+            GetValueOrNull(overlap, "Ranges") is { ValueKind: JsonValueKind.Array } ranges && ranges.GetArrayLength() > 0 &&
+            TryGetRange(ranges[0], "Range") is { } range &&
+            DiagnosticLong(range, "Start") is { } start && DiagnosticLong(range, "EndExclusive") is { } end &&
+            GetValueOrNull(ranges[0], "SlotIds") is { ValueKind: JsonValueKind.Array } slots
+            ? (start, end, [.. slots.EnumerateArray().Select(static slot => slot.ToString())]) : null;
+    }
+
+    private static (string Code, long Actual, long[] Expected, string? Slot)? ParseDpWarningFacts(JsonElement root)
     {
         if (!root.TryGetProperty("SourceEnvelope", out JsonElement envelope) || envelope.ValueKind != JsonValueKind.Object ||
             !envelope.TryGetProperty("UnexpectedLengthIssueCode", out JsonElement code) || code.ValueKind != JsonValueKind.String ||
-            !envelope.TryGetProperty("ActualOutputLength", out JsonElement actual) || !actual.TryGetInt64(out long actualLength) ||
+            (DiagnosticLong(envelope, "ActualSourceLength") is not long actualLength &&
+                (!envelope.TryGetProperty("ActualOutputLength", out JsonElement output) || !output.TryGetInt64(out actualLength))) ||
             !envelope.TryGetProperty("ExpectedOuterLengths", out JsonElement expected) || expected.ValueKind != JsonValueKind.Array)
         {
             return null;
@@ -145,7 +211,7 @@ internal sealed partial class ReportReviewViewModel
         {
             return null;
         }
-        return (code.GetString() ?? string.Empty, actualLength, lengths);
+        return (code.GetString() ?? string.Empty, actualLength, lengths, GetStringOrNull(envelope, "SourceSlotId"));
     }
 
     private static string LegacySeverityForIssueCode(string code)

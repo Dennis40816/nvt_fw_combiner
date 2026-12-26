@@ -42,7 +42,8 @@ public sealed partial class ShellNavigationSystemTests
                 navigation!.UpdateState();
             },
             static page => page.ToString(),
-            static () => { }));
+            static () => { },
+            static _ => "selected.bin"));
 
         navigation.NavigateToPage(ShellPage.Merge);
         if (isBack)
@@ -111,7 +112,8 @@ public sealed partial class ShellNavigationSystemTests
                 navigation!.UpdateState();
             },
             static page => page.ToString(),
-            static () => { }));
+            static () => { },
+            static _ => "selected.bin"));
         navigation.NavigateToPage(ShellPage.Merge);
         hasSelectedInputs = true;
 

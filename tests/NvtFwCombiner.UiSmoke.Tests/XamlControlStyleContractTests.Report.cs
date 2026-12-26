@@ -28,7 +28,7 @@ public sealed partial class XamlControlStyleContractTests
                     .Split(' ', StringSplitOptions.RemoveEmptyEntries)));
     }
 
-    /// <summary>Blocking reports expose the exact reason, failed step, output impact, and next action without another click.</summary>
+    /// <summary>Blocking reports expose the outcome and next action while keeping technical steps on hover.</summary>
     [Fact]
     public void ReportBlockingIssueSummaryIsExpandedAndConcrete()
     {
@@ -37,12 +37,13 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("IsExpanded=\"{Binding LoadedReport.HasPrimaryIssue}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LoadedReport.OutcomeTitle}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LoadedReport.NextStepTitle}\"", panels, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding LoadedReport.PrimaryIssue.Meta}\"", panels, StringComparison.Ordinal);
+        Assert.Contains("ToolTip.Tip=\"{Binding LoadedReport.PrimaryIssue.CodeBlock}\"", panels, StringComparison.Ordinal);
+        Assert.DoesNotContain("Text=\"{Binding LoadedReport.PrimaryIssue.Meta}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LoadedReport.OutcomeDetail}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LoadedReport.NextStepDetail}\"", panels, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding LoadedReport.IsOutputNotGenerated}\"", panels, StringComparison.Ordinal);
         Assert.Contains("NfcDangerTextBrush", panels, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Text.FailedStepLabel}\"", panels, StringComparison.Ordinal);
+        Assert.DoesNotContain("Text=\"{Binding Text.FailedStepLabel}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Text.OutputImpactLabel}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Text.NextActionLabel}\"", panels, StringComparison.Ordinal);
     }
@@ -177,10 +178,11 @@ public sealed partial class XamlControlStyleContractTests
             audit,
             StringComparison.Ordinal);
         Assert.DoesNotContain("HexDiffSelectedRangeLabel", changes, StringComparison.Ordinal);
-        Assert.Contains("Path=\"OutputSpaceId\"", changes, StringComparison.Ordinal);
+        Assert.DoesNotContain("Path=\"OutputSpaceId\"", changes, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding DisplayRange}\"", changes, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding ChangedSummary}\"", changes, StringComparison.Ordinal);
-        Assert.Contains("Path=\"TraceId\"", changes, StringComparison.Ordinal);
+        Assert.DoesNotContain("Path=\"TraceId\"", changes, StringComparison.Ordinal);
+        Assert.Contains("ToolTip.Tip=\"{Binding Tooltip}\"", changes, StringComparison.Ordinal);
         Assert.Contains("Text.HexDiffWhyLabel", changes, StringComparison.Ordinal);
         Assert.Contains("Text.ResultLabel", changes, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Result}\"", changes, StringComparison.Ordinal);
@@ -217,8 +219,9 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("HexDiffSelectedRangeLabel", rangeRow, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding Status}\"", rangeRow, StringComparison.Ordinal);
         Assert.Equal(1, Regex.Count(rangeRow, Regex.Escape("Content=\"{Binding Status}\"")));
-        Assert.Contains("Path=\"OutputSpaceId\"", rangeRow, StringComparison.Ordinal);
-        Assert.Contains("Path=\"TraceId\"", rangeRow, StringComparison.Ordinal);
+        Assert.DoesNotContain("Path=\"OutputSpaceId\"", rangeRow, StringComparison.Ordinal);
+        Assert.DoesNotContain("Path=\"TraceId\"", rangeRow, StringComparison.Ordinal);
+        Assert.Contains("ToolTip.Tip=\"{Binding Tooltip}\"", rangeRow, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding DisplayRange}\"", rangeRow, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding AccessibleRange}\"", rangeRow, StringComparison.Ordinal);
         Assert.Contains("Text.HexDiffWhyLabel", rangeRow, StringComparison.Ordinal);

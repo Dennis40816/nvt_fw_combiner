@@ -22,6 +22,7 @@ internal sealed record ReportReadModel(
     ReportDifferencesRead Differences,
     IReadOnlyList<ReportIssueRead> Issues,
     CapabilityRunSummary? Capability,
+    IReadOnlyList<(string Disposition, string? Name, long? Before, long? After)> Scripts,
     bool IsOutcomeUnknown = false)
 {
     /// <summary>Reads a typed report without traversing its durable JSON representation.</summary>
@@ -42,7 +43,7 @@ internal sealed record ReportReadModel(
             report.RunId,
             report.StartedAtUtc.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture),
             output is null ? null : new(output.FileName, output.Size, output.Committed, output.Sha256),
-            Map(report.Inputs, input => new ReportInputRead(input.AddressSpaceId, input.ArtifactId, input.Size),
+            Map(report.Inputs, input => new ReportInputRead(input.AddressSpaceId, input.ArtifactId, input.Size, input.OriginalFileName),
                 cancellationToken),
             Map(report.Operations, ReadOperation, cancellationToken),
             Map(report.Mutations, mutation => new ReportMutationRead(
@@ -62,10 +63,15 @@ internal sealed record ReportReadModel(
                     issue.Item.OperationId ?? "run",
                     issue.Item.Severity,
                     diagnostics.GetValueOrDefault(issue.Index),
-                    isLengthWarning ? envelope!.ActualOutputLength : null,
-                    isLengthWarning ? envelope!.ExpectedOuterLengths : null);
+                    isLengthWarning ? envelope!.ActualSourceLength : null,
+                    isLengthWarning ? envelope!.ExpectedOuterLengths : null,
+                    isLengthWarning ? envelope!.SourceSlotId : null,
+                    issue.Item.ExclusiveMergeOverlap?.Ranges is [var first, ..]
+                        ? (first.Range.Start, first.Range.EndExclusive, first.SlotIds) : null);
             }, cancellationToken),
-            report.Capability);
+            report.Capability,
+            [.. (report.UserScripts?.Audit ?? []).Select(step =>
+                (step.Disposition.ToString(), step.Script.Name, step.OriginalLength, step.ResultLength))]);
     }
 
     internal static List<TResult> Map<TSource, TResult>(
@@ -115,7 +121,7 @@ internal sealed record ReportReadModel(
 
 internal sealed record ReportOutputRead(string FileName, long Size, bool? Committed, string Sha256);
 
-internal sealed record ReportInputRead(string AddressSpaceId, string ArtifactId, long Size);
+internal sealed record ReportInputRead(string AddressSpaceId, string ArtifactId, long Size, string? FileName);
 
 /// <summary>Ranges are already formatted; a null provenance means the report recorded none.</summary>
 internal sealed record ReportOperationRead(
@@ -230,4 +236,6 @@ internal sealed record ReportIssueRead(
     string Severity,
     InputDiagnosticEvidence? Evidence,
     long? ActualLength,
-    IReadOnlyList<long>? ExpectedOuterLengths);
+    IReadOnlyList<long>? ExpectedOuterLengths,
+    string? SourceSlotId,
+    (long Start, long End, IReadOnlyList<string> Slots)? Overlap);

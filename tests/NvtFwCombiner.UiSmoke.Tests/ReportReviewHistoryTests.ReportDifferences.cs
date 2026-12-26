@@ -18,14 +18,14 @@ public sealed partial class ReportReviewHistoryTests
     {
         const string legacyCause = "Postbuild refreshed the TP header CRC fields.";
         const string fieldCause = "Expected: postbuild recalculated DLM CRC 0.";
-        var difference = new OutputDifferenceSummary(
+        OutputDifferenceSummary difference = new(
             "diff-001", new ByteRange(28, 4), 4, OutputDifferenceClassifications.PostbuildCrcHeader,
             accepted, "recorded processor evidence", legacyCause, "Header", "before-hash", "after-hash",
             semantic: semantic ? new OutputDifferenceSemantic(
                 "tp-flash-header", "TP Flash Header", "header-0-dlm-crc", "DLM CRC 0", fieldCause) : null);
         ReportReviewViewModel.OutputDifferenceProjection live = ReportReviewViewModel.CreateOutputDifferenceProjection(
             ReportDifferencesRead.FromReport([difference], TestContext.Current.CancellationToken),
-            "reported-output", 32, ShellLanguage.English, TestContext.Current.CancellationToken);
+            "reported-output", 32, ShellLanguage.English, "live.json", TestContext.Current.CancellationToken);
         JsonNode root = JsonNode.Parse(ReportJsonSamples.ReplaceWithAcceptedOutputDifferences())!;
         root["OutputDifferences"] = new JsonArray(JsonSerializer.SerializeToNode(difference));
         ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-cause.json");
@@ -37,6 +37,15 @@ public sealed partial class ReportReviewHistoryTests
             Assert.Equal(accepted, card.IsAccepted);
             Assert.Equal(accepted ? "Expected" : "Review required", card.Status);
         }
+        ReportReviewViewModel report = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-cause.json",
+            language: ShellLanguage.ChineseTraditional);
+
+        ReportLineViewModel row = Assert.Single(report.OutputDifferences);
+        ReportHexDiffRangeViewModel localized = Assert.Single(report.HexDiff.Ranges);
+        Assert.Equal(ShellTextResources.For(ShellLanguage.ChineseTraditional).Format(
+            "ReportDifferencePostbuildReason", row.SectionLabel), row.Reason);
+        Assert.Equal($"建置後處理已更新 {row.SectionLabel}。", localized.Reason);
+        Assert.Contains(expected, localized.Tooltip, StringComparison.Ordinal);
     }
 
     /// <summary>Legacy reports without a usable cause describe only their recorded classification.</summary>

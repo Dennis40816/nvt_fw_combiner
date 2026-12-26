@@ -421,8 +421,8 @@ public sealed partial class ShellNavigationSystemTests
 
         await viewModel.MessageCenter.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Contains("Build 所需條件尚未就緒。\n請確認工作流程選擇及必要輸入。", viewModel.MergeBuildBlockerText,
-            StringComparison.Ordinal);
+        string missingInput = viewModel.MergeBuildBlockerText;
+        Assert.Matches("缺少必要輸入。\\n(?:[^\\n]+\\n)?請選擇所需的 BIN。", missingInput);
         Assert.False(viewModel.Merge.CanBuildMerge);
 
         var changed = new List<string?>();
@@ -432,8 +432,7 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.Contains(nameof(MainWindowViewModel.MergeBuildBlockerText), changed);
         Assert.Contains(nameof(MainWindowViewModel.ReplaceBuildBlockerText), changed);
-        Assert.Contains("Build 所需條件尚未就緒。\n請確認工作流程選擇及必要輸入。", viewModel.MergeBuildBlockerText,
-            StringComparison.Ordinal);
+        Assert.Equal(missingInput, viewModel.MergeBuildBlockerText);
     }
 
     /// <summary>Only a changed publication token requests structured-session rebinding.</summary>

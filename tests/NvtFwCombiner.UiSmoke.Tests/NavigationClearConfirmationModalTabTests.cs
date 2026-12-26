@@ -47,7 +47,8 @@ public sealed class NavigationClearConfirmationModalTabTests
             },
             page => selectedPage = page,
             static page => page.ToString(),
-            static () => { }));
+            static () => { },
+            static _ => "selected.bin"));
         var trigger = new Button
         {
             Content = "Open confirmation",
@@ -104,8 +105,7 @@ public sealed class NavigationClearConfirmationModalTabTests
             Assert.Equal(exit, navigation.IsExitConfirmationOpen);
             if (exit)
             {
-                // Without an unsaved IC draft the exit text stays as before.
-                Assert.StartsWith("Files are selected.", navigation.ConfirmationDetail, StringComparison.Ordinal);
+                Assert.Equal("selected.bin\nChoose Cancel or Exit. Your source files will be kept.", navigation.ConfirmationDetail);
             }
             Assert.Same(cancel, window.FocusManager!.GetFocusedElement());
             Assert.DoesNotContain(":focus-visible", cancel.Classes);

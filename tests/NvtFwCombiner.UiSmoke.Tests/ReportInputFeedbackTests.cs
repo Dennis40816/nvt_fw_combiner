@@ -91,7 +91,9 @@ public sealed class ReportInputFeedbackTests
         var review = ReportReviewViewModel.FromJson(Json(Report(issues)), "fallback.json");
         Assert.All(review.Issues, row =>
         {
-            Assert.Equal(ShellTextResources.Neutral.Format("ReportUnknownIssueHint", "step"), row.Detail);
+            Assert.Equal((row.IsWarning ? "fallback.json" + Environment.NewLine : string.Empty) +
+                ShellTextResources.Neutral.Get("ReportUnknownIssueHint"), row.Detail);
+            Assert.Contains("step", row.CodeBlock, StringComparison.Ordinal);
             Assert.True(row.HasCodeBlock);
         });
         Assert.All(issues, issue => Assert.Contains(review.Issues, row => row.CodeBlock.Contains(issue.Message, StringComparison.Ordinal)));
@@ -126,7 +128,7 @@ public sealed class ReportInputFeedbackTests
         CompositionRunReport source = Report([new("TP_UNIFORM_CONTENT_WARNING", "Informational raw finding", severity: "info")]);
         var live = ReportReviewViewModel.FromReportCancellable(source, false, "live", null, null, language, TestContext.Current.CancellationToken);
         var loaded = ReportReviewViewModel.FromJson(Json(source), "info.json", language: language);
-        Assert.Equal((chinese ? "資訊：" : "Info: ") + ShellTextResources.For(language).Get("ReportUnknownIssue"), loaded.SummaryIssueDescriptions);
+        Assert.Equal((chinese ? "資訊：" : "Info: ") + ShellTextResources.For(language).Get("ReportUnknownInfo"), loaded.SummaryIssueDescriptions);
         Assert.Equal(loaded.SummaryIssueDescriptions, live.SummaryIssueDescriptions);
         Assert.Equal(0, loaded.BlockingIssueCount);
         Assert.Equal(0, loaded.WarningCount);
@@ -138,12 +140,12 @@ public sealed class ReportInputFeedbackTests
 
     internal static CompositionRunReport Report(IReadOnlyList<CompositionIssue> issues,
         IReadOnlyList<InputDiagnosticSummary>? inputDiagnostics = null,
-        CapabilityRunSummary? capability = null)
+        CapabilityRunSummary? capability = null, IReadOnlyList<InputArtifactSummary>? inputs = null)
     {
         DateTimeOffset timestamp = new(2026, 9, 6, 0, 0, 0, TimeSpan.Zero);
         return new CompositionRunReport("feedback-test", "test-profile", "1.0.0", "NT51929",
             "standard-merge", "standard-merge", CompositionKind.Merge, timestamp, timestamp,
-            [], [], [], issues, new OutputArtifactSummary("preview.bin", 0, new string('a', 64), committed: false),
+            inputs ?? [], [], [], issues, new OutputArtifactSummary("preview.bin", 0, new string('a', 64), committed: false),
             inputDiagnostics: inputDiagnostics, capability: capability);
     }
 

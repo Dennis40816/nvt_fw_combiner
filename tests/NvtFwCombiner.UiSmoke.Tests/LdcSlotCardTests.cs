@@ -41,11 +41,11 @@ public sealed class LdcSlotCardTests
 
         tpB.FilePath = "tp-b.bin";
         ldc.SetInputInspection(FirmwareInputInspectionSeverity.Warning, "LDC warning");
-        Assert.Equal(text.Get("AbInputWarnings") + Environment.NewLine +
-            text.Format("WarningCount", 1), shell.Merge.MergeReadinessStatus);
+        Assert.Equal(text.Format("AbInputWarnings", text.Format("WarningCount", 1) + " · ldc.bin"),
+            shell.Merge.MergeReadinessStatus);
         ldc.SetInputInspection(FirmwareInputInspectionSeverity.Blocking, "LDC error");
-        Assert.Equal(text.Get("AbInputBlocked") + Environment.NewLine +
-            text.Format("AbErrorCount", 1) + text.Format("AbSelectionCount", 3, 3), shell.Merge.MergeReadinessStatus);
+        Assert.Equal(text.Format("AbInputBlocked",
+            text.Format("AbErrorCount", 1) + text.Format("AbSelectionCount", 3, 3) + " · ldc.bin"), shell.Merge.MergeReadinessStatus);
     }
 
     /// <summary>Dummy readiness lists only the two required TP cards in display order.</summary>

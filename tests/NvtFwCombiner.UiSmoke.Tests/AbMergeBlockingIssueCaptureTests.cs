@@ -40,17 +40,17 @@ public sealed class AbMergeBlockingIssueCaptureTests
             .Single(control => control.Name == "MergeIssues" && control.IsEffectivelyVisible);
         IssueListItem issue = Assert.Single(list.Model!.Issues);
         IssueMessage message = Assert.IsType<IssueMessage>(issue.Message);
-        Assert.Equal("TPA 的 FW 版本與反碼對不上", message.Headline);
+        Assert.Equal("TPA 的 FW 版本與反碼對不上。", message.Headline);
         Assert.Equal("版本是 02，反碼應為 FD，讀到 FC", message.ValueSentence);
         Assert.Equal("tp-a.bin · 0x22200–0x22201", message.LocationText);
         Assert.Equal("請確認選對 TP BIN，或重新產生這個檔案。", message.Action);
         Assert.Empty(issue.LocationChips);
         Assert.False(host.Shell.Merge.CanBuildMerge);
-        AssertCodeVisible(false);
+        AssertCodeOnHover();
         host.Capture("abprimary-collapsed");
         list.SelectedKey = issue.Key;
         host.Render();
-        AssertCodeVisible(true);
+        AssertCodeOnHover();
         host.Capture("abprimary-expanded");
         Button eye = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible &&
             AutomationProperties.GetAutomationId(button) == "IssueList.ViewInHex");
@@ -84,7 +84,7 @@ public sealed class AbMergeBlockingIssueCaptureTests
         await host.Shell.WorkflowSession.SetSlotFileAsync("tp-a-input", workspace.Write("tp-a.bin", bytes[..0x22200]), TestContext.Current.CancellationToken);
         await host.SettleAsync();
         IssueMessage unresolved = Assert.Single(list.Model!.Issues).Message!;
-        Assert.Equal("無法讀取 TPA 的 FWConfig", unresolved.Headline);
+        Assert.Equal("無法讀取 TPA 的 FWConfig。", unresolved.Headline);
         Assert.Null(unresolved.ValueSentence);
         Assert.Null(unresolved.EmphasizedValue);
         Assert.Equal("tp-a.bin", unresolved.LocationText);
@@ -95,15 +95,17 @@ public sealed class AbMergeBlockingIssueCaptureTests
         host.Shell.SelectedLanguage = "English";
         host.Render();
         IssueMessage english = Assert.Single(list.Model!.Issues).Message!;
-        Assert.Equal("Cannot read FWConfig from TPA", english.Headline);
+        Assert.Equal("Cannot read FWConfig from TPA.", english.Headline);
         Assert.Null(english.ValueSentence);
         Assert.Null(english.ViewInHex);
         Assert.Equal("Check that you selected the right TP BIN, or generate this file again.", english.Action);
 
-        void AssertCodeVisible(bool visible)
+        void AssertCodeOnHover()
         {
-            Assert.Equal(visible, list.GetVisualDescendants().OfType<TextBlock>().Any(text =>
-                text.IsEffectivelyVisible && text.Text == "AB_FORMAT_PRIMARY_INVALID"));
+            Button issueRow = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => (button.CommandParameter as string) == issue.Key);
+            Assert.Equal("AB_FORMAT_PRIMARY_INVALID", ToolTip.GetTip(issueRow));
+            Assert.DoesNotContain(issueRow.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text == "AB_FORMAT_PRIMARY_INVALID");
         }
     }
 

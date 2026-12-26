@@ -136,12 +136,17 @@ public sealed partial class MergeIssueProjectionTests
         Assert.Equal(snapshot.WarningOccurrenceCount, rows.Count);
         Assert.Equal(projection.Model.WarningCount, rows.Count);
         Assert.Equal(2, rows.Count);
-        Assert.Equal(warning.LocationChips, rows.Select(static row => row.Role));
-        Assert.Contains(chinese ? "輸入 A" : "Input A", rows[0].Role, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "輸入 B" : "Input B", rows[1].Role, StringComparison.Ordinal);
-        Assert.All(rows, row => Assert.Equal(warning.Sentence, row.Detail));
-        Assert.DoesNotContain(rows, static row => row.Role.Contains("error", StringComparison.Ordinal));
-        Assert.DoesNotContain(rows, row => row.Detail == info.Message);
+        Assert.Equal(warning.LocationChips, rows.Select(static row => row.Detail.Split(Environment.NewLine)[0]));
+        Assert.Contains(chinese ? "輸入 A" : "Input A", rows[0].Detail, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "輸入 B" : "Input B", rows[1].Detail, StringComparison.Ordinal);
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(warning.Sentence, row.Role);
+            Assert.Equal(warning.Message!.Action, row.Detail.Split(Environment.NewLine)[1]);
+            Assert.Equal("TP_UNIFORM_CONTENT_WARNING", row.Code);
+        });
+        Assert.DoesNotContain(rows, static row => row.Detail.Contains("error", StringComparison.Ordinal));
+        Assert.DoesNotContain(rows, row => row.Role == info.Message || row.Detail == info.Message);
 
         string? LocationName(string id)
         {

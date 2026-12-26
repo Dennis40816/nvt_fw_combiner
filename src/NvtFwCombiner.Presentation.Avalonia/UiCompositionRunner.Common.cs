@@ -37,7 +37,7 @@ internal static partial class UiCompositionRunner
                 slot.InputAvailabilityIssue, slot.InputAuthoringIssues)), fallbackPrerequisite, requiredAddressSpaces);
         FirmwareSlotViewModel? input = slots.FirstOrDefault(slot => slot.SlotId == pending.SlotId);
         bool blocked = pending.Readiness == MemoryLayoutReadiness.Blocked;
-        (string title, string detail) = blocked ? text.GetBlockingInputText(pending, input!.Title)
+        (string title, string detail) = blocked ? text.GetBlockingInputText(pending, input!)
             : input is null ? text.GetPendingInputText(pending.FallbackPrerequisite)
             : text.GetPendingInputText(pending.ArtifactKind, input.Title);
         return new(Pending: pending, Notice: new(

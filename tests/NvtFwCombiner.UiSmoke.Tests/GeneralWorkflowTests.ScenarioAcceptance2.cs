@@ -32,7 +32,7 @@ public sealed partial class GeneralWorkflowTests
         Assert.Equal(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, mapping.InspectionIssue!.Code);
         Assert.Equal(mapping.MappingId, mapping.InspectionIssue.DefinitionId);
         Assert.True(mapping.HasIssue);
-        Assert.Equal("The selected BIN could not be inspected; select it again.", mapping.IssueMessage);
+        Assert.Equal($"This file could not be read.\nFile: {mapping.DisplayName}\nCheck read access and select the file again.", mapping.IssueMessage);
         FirmwareSlotCard card = Assert.Single(host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
             card => card.IsEffectivelyVisible && ReferenceEquals(card.DataContext, mapping));
         Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(),
@@ -66,7 +66,7 @@ public sealed partial class GeneralWorkflowTests
             Assert.Null(mapping.AcceptedFileStamp);
             Assert.Equal(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, mapping.InspectionIssue!.Code);
             Assert.Equal(mapping.MappingId, mapping.InspectionIssue.DefinitionId);
-            Assert.Equal("The selected BIN could not be inspected; select it again.", mapping.IssueMessage);
+            Assert.Equal($"This file could not be read.\nFile: {mapping.DisplayName}\nCheck read access and select the file again.", mapping.IssueMessage);
             FirmwareSlotCard card = Assert.Single(host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
                 card => card.IsEffectivelyVisible && ReferenceEquals(card.DataContext, mapping));
             Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(),

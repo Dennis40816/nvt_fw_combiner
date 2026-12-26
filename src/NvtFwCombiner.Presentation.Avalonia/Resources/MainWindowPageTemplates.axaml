@@ -591,6 +591,7 @@
             <ContentControl
                 Content="{Binding Settings.SupportMatrix.StatusNotice}"
                 ContentTemplate="{StaticResource DisclosureStatusTemplate}"
+                ToolTip.Tip="{Binding Settings.SupportMatrix.StatusTechnicalDetail}"
                 IsVisible="{Binding Settings.SupportMatrix.HasStatusNotice}" />
             <Border Classes="panelSurface" BorderThickness="1" ClipToBounds="True" IsVisible="{Binding Settings.SupportMatrix.HasRows}">
               <Grid ColumnDefinitions="Auto,*">

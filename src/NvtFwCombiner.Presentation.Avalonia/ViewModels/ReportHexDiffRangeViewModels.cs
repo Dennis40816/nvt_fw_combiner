@@ -12,9 +12,10 @@ internal readonly record struct ReportHexDiffRangeDescriptor(
 internal sealed partial class ReportHexDiffRangeViewModel : ObservableObject
 {
     internal ReportHexDiffRangeViewModel(ReportHexDiffRangeDescriptor descriptor, ReportLineViewModel detail,
-        string outputSpaceId, ShellLanguage language, OutputDifferenceReplaySegment? replay = null)
+        string outputSpaceId, ShellLanguage language, string sourceName,
+        OutputDifferenceReplaySegment? replay = null)
     {
-        var text = ShellTextResources.For(language);
+        ShellTextResources text = ShellTextResources.For(language);
         Descriptor = descriptor;
         OutputSpaceId = outputSpaceId;
         TraceId = detail.Meta;
@@ -25,19 +26,26 @@ internal sealed partial class ReportHexDiffRangeViewModel : ObservableObject
             : text.Get("ReportHexDiffRangeReview");
         Result = IsAccepted
             ? text.Get("ReportHexDiffRangeAccepted")
-            : text.Format("ReportHexDiffReviewRange", DisplayRange, OutputSpaceId);
+            : text.Format("ReportHexDiffReviewRange", DisplayRange);
         string addresses = FormattableString.Invariant($"{OutputSpaceId} 0x{Start:X}-0x{EndExclusive:X}");
         AccessibleRange = text.Format("ReportHexDiffAccessibleRange", addresses);
         AccessibleLabel = string.Join("; ", Status, detail.Title, AccessibleRange, ChangedSummary);
         Replay = replay;
         ReplayCoverage = HasReplay
             ? text.Get("ReportHexDiffReplayCoverage")
-            : text.Format("ReportHexDiffMissingReplay", DisplayRange, OutputSpaceId);
+            : text.Format("ReportHexDiffMissingReplay", DisplayRange, sourceName);
+        Tooltip = string.Join(Environment.NewLine, Reason, DisplayRange + " · " + ChangedSummary, Result,
+            OutputSpaceId + " · " + TraceId);
+        if (!string.IsNullOrWhiteSpace(detail.CodeBlock) && detail.CodeBlock != Reason)
+        {
+            Tooltip += Environment.NewLine + detail.CodeBlock;
+        }
     }
 
     internal ReportHexDiffRangeDescriptor Descriptor { get; }
     internal OutputDifferenceReplaySegment? Replay { get; }
-    public string Tooltip => string.Join(Environment.NewLine, Reason, DisplayRange + " · " + ChangedSummary, Result);
+    /// <summary>Hover detail retaining original explanation and technical identifiers.</summary>
+    public string Tooltip { get; }
     public string TraceId { get; }
     public string Reason { get; }
     public string Status { get; }

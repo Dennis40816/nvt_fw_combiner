@@ -1,6 +1,8 @@
 // Copyright (c) 2026. All rights reserved.
 
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -60,11 +62,14 @@ public sealed partial class GeneralWorkflowTests
             Assert.Equal(GeneralAuthoringIssueCodes.TargetOutOfBounds, issue.Code);
             Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
             Assert.Equal(
-                host.Shell.Merge.Text.Get("MappingTargetOutOfBounds") + Environment.NewLine + string.Join(" · ", issue.MappingIds),
+                string.Join(Environment.NewLine, host.Shell.Text.Get("MappingTargetOutOfBounds"),
+                    $"Source 1 · source.bin · {host.Shell.Text.Get("OutputLabel")} [0x10, 0x12)", host.Shell.Text.Get("MappingTargetOutOfBoundsAction")),
                 host.Model.Notice.Reason);
+            Assert.Equal(host.Shell.Text.Format("GeneralMergeBlocked", 1), host.Shell.Merge.MergeReadinessStatus);
         }
         else if (preparedBefore)
         {
+            Assert.Equal(host.Shell.Text.Format("RuleRangesIncomplete", "Source 1"), host.Shell.Merge.RuleSaveHint);
             Assert.Null(host.Model.Notice);
         }
         else
@@ -73,6 +78,64 @@ public sealed partial class GeneralWorkflowTests
             Assert.Equal("Waiting for source mapping", coverage.Panel!.Context.Notice!.Title);
             Assert.False(string.IsNullOrWhiteSpace(host.Model.Notice.Reason));
         }
+        if (!rejectedAdmission)
+        {
+            Assert.True(mapping.HasFile);
+            Assert.True(host.Shell.HasMergeBuildBlocker);
+            Assert.Equal(["The mapping is incomplete.", "Source 1 · source.bin", "Enter the start addresses and length."],
+                host.Shell.MergeBuildBlockerCard.VisibleText.ReplaceLineEndings("\n").Split('\n'));
+            host.Shell.SelectedLanguage = "Traditional Chinese";
+            Assert.Equal(["映射尚未完成。", "來源 1 · source.bin", "請填妥起始位址與長度。"],
+                host.Shell.MergeBuildBlockerCard.VisibleText.ReplaceLineEndings("\n").Split('\n'));
+        }
+    }
+
+    /// <summary>Both blockers keep the first message visible and disclose each remaining mapping failure.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RejectedMappingsKeepAdditionalReasonsInBothTooltips(bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("general-multiple-errors");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
+        await host.LoadGeneralAsync(workspace);
+        MergePresentationViewModel merge = host.Shell.Merge;
+        merge.AddGeneralMergeMapping();
+        GeneralMergeMappingViewModel second = merge.GeneralMergeMappings[1];
+        second.TargetStartAddress = "0x40000";
+        second.Length = "0x4";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
+            workspace.Write("second.bin", [1, 2]), TestContext.Current.CancellationToken);
+        merge.GeneralMergeMappings[0].SourceStartAddress = "0x2";
+        await host.SettleAsync();
+
+        Assert.False(merge.CanBuildMerge);
+        Assert.Equal([GeneralAuthoringIssueCodes.SourceOutOfBounds, GeneralAuthoringIssueCodes.SourceOutOfBounds,
+            GeneralAuthoringIssueCodes.TargetOutOfBounds], merge.GeneralMergeAdmission!.Issues.Select(issue => issue.Code));
+        ShellTextResources text = host.Shell.Text;
+        IssueCardViewModel card = host.Shell.MergeBuildBlockerCard;
+        string first = text.Format("SourceCardNumber", 1) + " · source.bin";
+        string secondFile = text.Format("SourceCardNumber", 2) + " · second.bin";
+        Assert.Equal(string.Join(Environment.NewLine, text.Get("MappingSourceOutOfBounds"),
+            text.Format("MergeIssueFileFacts", first, text.FormatInvariant("MappingSourceFacts", "[0x2, 0x6)", 4)),
+            text.Get("MappingSourceOutOfBoundsAction")), card.VisibleText);
+        Assert.Equal(card.VisibleText, host.Model.Notice!.Reason);
+        TextBlock reason = Assert.Single(host.Panel.FindControl<StackPanel>("LayoutNotice")!.GetVisualDescendants()
+            .OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == card.VisibleText);
+        string detail = Assert.IsType<string>(ToolTip.GetTip(reason));
+        Assert.Equal(card.DiagnosticCode + Environment.NewLine + detail, card.DiagnosticTooltip);
+        Assert.Collection(detail.Split(Environment.NewLine),
+            source => Assert.Contains(text.Get("MappingSourceOutOfBounds") + " " + secondFile, source, StringComparison.Ordinal),
+            target => Assert.Contains(text.Get("MappingTargetOutOfBounds") + " " + secondFile, target, StringComparison.Ordinal));
+
+        // An in-bounds overlap keeps the map and replaces the notice with a problem button.
+        second.TargetStartAddress = "0x7000";
+        await host.SettleAsync();
+        Button problem = Assert.Single(host.Panel.FindControl<StackPanel>("LayoutProblems")!.Children.OfType<Button>());
+        string tooltip = Assert.IsType<string>(ToolTip.GetTip(problem));
+        Assert.Contains(first, tooltip, StringComparison.Ordinal);
+        Assert.Contains(text.Get("MappingSourceOutOfBounds") + " " + secondFile, tooltip, StringComparison.Ordinal);
+        Assert.Contains(text.Get("MappingTargetIntersectionAction"), tooltip, StringComparison.Ordinal);
     }
 
     /// <summary>A genuinely incomplete hex edit or rejected admission cannot deliver an earlier preparation.</summary>

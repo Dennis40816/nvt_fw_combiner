@@ -32,7 +32,7 @@ internal sealed partial class ReportReviewViewModel
         Capability = report?.Capability;
         (VerificationStatusLabel, VerificationSummary) = VerificationText.ForReport(language, Capability);
         IsEmpty = isEmpty;
-        SourceName = sourceName;
+        SourceName = failure?.Code is "report-startup" or "input-startup" ? text.Get("ReportStartupArguments") : Path.GetFileName(sourceName);
         ReportJsonUtf8ByteCount = reportJsonUtf8ByteCount;
         ProfileId = report?.ProfileId ?? string.Empty;
         IcId = report?.IcId ?? string.Empty;
@@ -52,20 +52,26 @@ internal sealed partial class ReportReviewViewModel
         }
         else if (failure is { } error)
         {
-            bool loadFailed = error.Code == "report-load";
-            Title = text.Get(loadFailed ? "ReportLoadFailedStatus" : "ReportLoadError");
-            Subtitle = sourceName;
-            RawStatus = loadFailed ? "Load failed" : "report-json";
+            (string title, string hint) = error.Code switch
+            {
+                "report-startup" => ("ReportStartupFailed", "ReportStartupHint"),
+                "input-startup" => ("ReportStartupInputFailed", "ReportStartupInputHint"),
+                "report-load" => ("ReportLoadFailedStatus", "ReportLoadHint"),
+                _ => ("ReportLoadError", "ReportReadHint"),
+            };
+            Title = text.Get(title);
+            Subtitle = SourceName;
+            RawStatus = error.Code == "report-json" ? "report-json" : "Load failed";
+            string facts = error.Code == "report-startup" ? text.Get("ReportStartupSource") : text.Format("ReportSourceFacts", SourceName);
             Issues = [new ReportLineViewModel(
-                error.Code, text.Format(loadFailed ? "ReportLoadHint" : "ReportReadHint", sourceName),
-                error.Code, codeBlock: error.Message, codeBlockLabel: text.Get("ReportOriginalDiagnostic"),
+                error.Code, facts + "\n" + text.Get(hint), error.Code, codeBlock: $"{error.Code}\n{error.Message}",
                 issueSummary: Title)];
         }
         else
         {
             // Unreadable nested rows leave only the original JSON and its source.
             IsOutcomeUnknown = report?.IsOutcomeUnknown ?? true;
-            Issues = ReportReadModel.Map(report?.Issues ?? [], issue => CreateIssueLine(issue, language), cancellationToken);
+            Issues = ReportReadModel.Map(report?.Issues ?? [], issue => CreateIssueLine(issue, language, report, SourceName), cancellationToken);
             Title = IsOutcomeUnknown ? text.Get("ReportIncomplete") : $"{ProfileId} ({IcId})";
             Subtitle = IsOutcomeUnknown ? sourceName
                 : $"{CompositionKind} / {ExperienceId} / {Shorten(RunId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(StartedAtUtc)}";
@@ -74,11 +80,11 @@ internal sealed partial class ReportReviewViewModel
 
         Status = text.GetReportActionStatus(hasLoadedReport: true, RawStatus);
         ReportOutputRead? output = report?.Output;
-        Output = report is null ? string.Empty : FormatOutput(output);
-        OutputFileName = output?.FileName ?? string.Empty;
         OutputSize = output?.Size ?? 0;
         outputCommitted = IsOutcomeUnknown ? null : output?.Committed;
         IsOutputNotGenerated = outputCommitted == false && OutputSize <= 0 && Issues.Any(IsBlocking);
+        Output = IsOutputNotGenerated ? text.Get("ReportNoOutput") : report is null ? string.Empty : FormatOutput(output);
+        OutputFileName = IsOutputNotGenerated ? text.NoOutputLabel : output?.FileName ?? string.Empty;
         OutputSizeLabel = CreateOutputSizeLabel(OutputSize, IsOutputNotGenerated, language);
         OutputCommitmentLabel = CreateOutputCommitmentLabel(outputCommitted, IsOutputNotGenerated, language);
         OutputSha256 = output?.Sha256 ?? string.Empty;
@@ -89,22 +95,23 @@ internal sealed partial class ReportReviewViewModel
         InspectionSnapshot = inspectionSnapshot;
         (Operations, StepOperations, OperationFlow, PostbuildInvocations) =
             CreateOperationRows(report?.Operations ?? [], text, cancellationToken);
+        string reportName = string.IsNullOrWhiteSpace(SourceName) ? text.Get("ReportSourceUnknown") : SourceName;
         OutputDifferenceProjection outputDifferences = CreateOutputDifferenceProjection(
             report?.Differences ?? ReportDifferencesRead.Empty,
-            inspectionSnapshot?.OutputSpaceId ?? "reported-output", OutputSize, language, cancellationToken);
+            inspectionSnapshot?.OutputSpaceId ?? "reported-output", OutputSize, language, reportName, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         _outputDifferenceProjection = outputDifferences;
         HexDiff = ReportHexDiffViewModel.Create(
-            inspectionSnapshot, outputDifferences.HexDiffSource, RunId, OutputSize, OutputSha256, language);
+            inspectionSnapshot, outputDifferences.HexDiffSource, RunId, OutputSize, OutputSha256, language, reportName);
         OutputDifferences = outputDifferences.Rows;
         OutputDifferenceGroups = outputDifferences.Groups;
         SummaryIssueDescriptions = CreateIssueSummary(Issues, language);
         PrimaryIssue = Issues.FirstOrDefault(IsBlocking) ?? ReportLineViewModel.Empty;
         InputGroups = CreateInputGroups(Inputs, language);
         OutcomeTitle = HasPrimaryIssue ? PrimaryIssue.IssueDescription
-            : HasWarnings ? Issues.First(IsWarning).IssueDescription : CreateOutcomeTitle(RawStatus, Issues, language);
-        OutcomeDetail = CreateOutcomeDetail(IsOutputNotGenerated ? string.Empty : Output, Issues, CompositionKind, outputDifferences, language);
-        OutcomeMeta = CreateOutcomeMeta(Issues, language);
+            : HasWarnings ? Issues.First(IsWarning).IssueDescription : Status;
+        OutcomeDetail = CreateOutcomeDetail(outputDifferences, text);
+        OutcomeMeta = HasPrimaryIssue ? text.Get("ErrorLabel") : FormatWarningMeta(WarningCount, language);
         OutcomeIcon = HasPrimaryIssue || HasWarnings ? "!" : "✓";
         OutcomeAccessibilityLabel = HasPrimaryIssue
             ? text.Get("ReportHasIssues")
@@ -112,16 +119,16 @@ internal sealed partial class ReportReviewViewModel
                 ? text.Get("ReportSucceededWithWarnings")
                 : text.Get("ReportSucceeded");
         NextStepTitle = HasPrimaryIssue
-            ? CreateNextStepTitle(PrimaryIssue, language)
+            ? failure is not null ? Title : CreateNextStepTitle(PrimaryIssue.Title, text) ?? text.Get("ReportStartWithIssue")
             : HasWarnings
                 ? Issues.First(IsWarning).Title == CompositionIssueCodes.InputAddressSpaceTruncated
                     ? text.Get("ReportTruncatedTitle") : text.Get("ReportReviewWarning")
                 : CreateCleanNextStepTitle(outputDifferences, language);
         NextStepDetail = HasPrimaryIssue
-            ? CreateIssueAction(PrimaryIssue, language)
+            ? failure is null ? CreateIssueAction(PrimaryIssue.Title, PrimaryIssue.Severity, text) : PrimaryIssue.Detail.Split('\n')[^1]
             : HasWarnings
             ? Issues.First(IsWarning).Title == CompositionIssueCodes.InputAddressSpaceTruncated
-                ? CreateIssueAction(Issues.First(IsWarning), language) : text.Get("ReportFirstWarningAction")
+                ? text.Get("ReportTruncatedHint") : text.Get("ReportFirstWarningAction")
             : CreateCleanNextStepDetail(outputDifferences, Operations, language);
         ByteDifferenceTitle = CreateByteDifferenceTitle(CompositionKind, outputDifferences, language);
         ByteDifferenceDetail = CreateByteDifferenceDetail(CompositionKind, outputDifferences, language);

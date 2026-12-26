@@ -38,7 +38,7 @@
     <value>{0} input error(s) · </value>
   </data>
   <data name="AbFormatConfigurationInvalid" xml:space="preserve">
-    <value>The Event Buffer Format configuration is invalid</value>
+    <value>The Event Buffer Format configuration is invalid.</value>
   </data>
   <data name="AbFormatConfigurationInvalidAction" xml:space="preserve">
     <value>Save a valid Event Buffer Format configuration before continuing.</value>
@@ -47,19 +47,22 @@
     <value>Event Buffer Format is {0:X2}</value>
   </data>
   <data name="AbFormatFeatureDisabled" xml:space="preserve">
-    <value>Event Buffer Format is off for this IC, so AB Merge is not available.</value>
+    <value>Event Buffer Format is off for this IC, so AB Merge is unavailable.</value>
   </data>
   <data name="AbFormatFeatureDisabledAction" xml:space="preserve">
-    <value>The IC profile turns this feature off. It cannot be changed here.</value>
+    <value>Choose another IC.</value>
   </data>
   <data name="AbFormatInputInvalid" xml:space="preserve">
-    <value>The selected inputs do not match the AB input mode. Select the required inputs again.</value>
+    <value>The inputs do not match the AB mode.</value>
+  </data>
+  <data name="AbFormatInputInvalidAction" xml:space="preserve">
+    <value>Select the required inputs again.</value>
   </data>
   <data name="AbFormatMapUnavailable" xml:space="preserve">
-    <value>No unique AB layout matches the format and topology</value>
+    <value>No single AB layout matches this format and IC Count</value>
   </data>
   <data name="AbFormatMapUnavailableAction" xml:space="preserve">
-    <value>Review the IC profile.</value>
+    <value>Choose different TP BINs or another IC.</value>
   </data>
   <data name="AbFormatMismatch" xml:space="preserve">
     <value>TPA and TPB use different Event Buffer Formats</value>
@@ -68,10 +71,10 @@
     <value>Select TP inputs with matching formats.</value>
   </data>
   <data name="AbFormatNotDeclared" xml:space="preserve">
-    <value>AB format rules are unavailable for this IC</value>
+    <value>This IC has no AB format rules.</value>
   </data>
   <data name="AbFormatNotDeclaredAction" xml:space="preserve">
-    <value>Review the IC profile.</value>
+    <value>Choose another IC.</value>
   </data>
   <data name="AbFormatPrimaryInvalid" xml:space="preserve">
     <value>The TP primary FWConfig is invalid. Select TP BINs with valid primary FWConfig data.</value>
@@ -83,34 +86,38 @@
     <value>Inspect the inputs again.</value>
   </data>
   <data name="AbFormatRouteMismatch" xml:space="preserve">
-    <value>The compiled AB layout differs from the admitted format</value>
+    <value>The inspection result is out of date.</value>
   </data>
   <data name="AbFormatRouteMismatchAction" xml:space="preserve">
-    <value>Inspect the inputs again.</value>
+    <value>Select the TP BINs again.</value>
   </data>
   <data name="AbFormatRouteUnavailable" xml:space="preserve">
-    <value>The detected AB format has no unique output route</value>
+    <value>Cannot build this AB format.</value>
   </data>
   <data name="AbFormatRouteUnavailableAction" xml:space="preserve">
-    <value>Review the IC profile.</value>
+    <value>Choose different TP BINs.</value>
   </data>
   <data name="AbFormatTopologyRequired" xml:space="preserve">
-    <value>The AB topology has not been selected</value>
+    <value>The AB topology has not been selected.</value>
   </data>
   <data name="AbFormatTopologyRequiredAction" xml:space="preserve">
     <value>Select the AB topology before continuing.</value>
   </data>
   <data name="AbFormatTopologyUnexpected" xml:space="preserve">
-    <value>This IC does not accept a topology selection</value>
+    <value>This IC does not accept a topology selection.</value>
   </data>
   <data name="AbFormatTopologyUnexpectedAction" xml:space="preserve">
     <value>Review the IC selection.</value>
   </data>
   <data name="AbInputBlocked" xml:space="preserve">
-    <value>An input is blocking Build; review Issues and select compatible BINs.</value>
+    <value>An input is blocking Build.
+Status: {0}
+Select compatible BINs for the flagged inputs.</value>
   </data>
   <data name="AbInputWarnings" xml:space="preserve">
-    <value>Inputs have warnings; review the highlighted files before Build.</value>
+    <value>Inputs have warnings.
+Status: {0}
+Check the flagged files before Build.</value>
   </data>
   <data name="AbInputsMissing" xml:space="preserve">
     <value>Required inputs are missing; select the BINs for the empty input cards.</value>
@@ -125,7 +132,7 @@
     <value>IC Count is {0}</value>
   </data>
   <data name="AbPrimaryUnreadableNoInput" xml:space="preserve">
-    <value>The TP FWConfig cannot be read</value>
+    <value>The TP FWConfig cannot be read.</value>
   </data>
   <data name="AbReady" xml:space="preserve">
     <value>Ready: Build will validate the current AB inputs and produce one report.</value>
@@ -170,16 +177,19 @@
     <value>Touch payload for bank B; relocation uses the compiled plan. Required prefix: {0}.</value>
   </data>
   <data name="AbTpSourceGeometryInvalid" xml:space="preserve">
-    <value>The TP inputs do not share a compatible source layout. Select complete, compatible BINs.</value>
+    <value>The two TP BINs have incompatible layouts.</value>
+  </data>
+  <data name="AbTpSourceGeometryInvalidAction" xml:space="preserve">
+    <value>Select complete, compatible BINs.</value>
   </data>
   <data name="AbTpTopologyMismatch" xml:space="preserve">
-    <value>TPA and TPB have different IC Counts</value>
+    <value>TPA and TPB have different IC Counts.</value>
   </data>
   <data name="AbTpTopologyMismatchAction" xml:space="preserve">
     <value>Select TP inputs with matching counts.</value>
   </data>
   <data name="AbTpTopologySelectionMismatch" xml:space="preserve">
-    <value>The selected topology does not match the TP IC Counts</value>
+    <value>The selected topology does not match the TP IC Counts.</value>
   </data>
   <data name="AbTpTopologySelectionMismatchAction" xml:space="preserve">
     <value>Review the topology or TP inputs.</value>
@@ -314,7 +324,7 @@ Open Run reports for details.</value>
     <value>Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="BuildActionReviewCompilation" xml:space="preserve">
-    <value>Review the Build status.</value>
+    <value>Check the Input cards.</value>
   </data>
   <data name="BuildActionReviewConfiguration" xml:space="preserve">
     <value>Review and save the Event Buffer Format settings in Settings.</value>
@@ -337,16 +347,18 @@ Choose another workflow.</value>
   </data>
   <data name="BuildBlockerExecutionNotAdmitted" xml:space="preserve">
     <value>The selected workflow cannot run.
-Review the Build status or choose another workflow.</value>
+Choose another workflow.</value>
   </data>
   <data name="BuildBlockerInputBlocked" xml:space="preserve">
-    <value>An Input is blocking Build.
-Review the Input cards and their next steps.</value>
+    <value>An input is blocking Build.
+Select a compatible BIN.</value>
   </data>
   <data name="BuildBlockerInputPending" xml:space="preserve">
-    <value>Build prerequisites are not ready.
-Check the workflow selection and required Inputs.</value>
+    <value>A required Input is missing.
+Select the required BIN.</value>
   </data>
+  <data name="BuildBlockerChecking" xml:space="preserve"><value>Input inspection is in progress.
+Wait for inspection to finish.</value></data>
   <data name="BuildBlockerInvalidEventBufferFormat" xml:space="preserve">
     <value>Event Buffer Format settings are invalid or unreadable.
 Review and save them in Settings.</value>
@@ -364,7 +376,7 @@ Select Refresh under System activity in Message Center.</value>
 Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="BuildBlockerUnknown" xml:space="preserve">
-    <value>Build cannot continue.</value>
+    <value>Cannot Build with the current Inputs.</value>
   </data>
   <data name="BuildCompletedTitle" xml:space="preserve">
     <value>Build complete</value>
@@ -427,10 +439,11 @@ Select Refresh under System activity in Message Center.</value>
     <value>Loading the canonical catalog used by Merge and Replace.</value>
   </data>
   <data name="CatalogLoadingFailedDetail" xml:space="preserve">
-    <value>The canonical catalog could not be loaded. Retry to restore Merge and Replace.</value>
+    <value>Merge and Replace are unavailable.
+Select Retry.</value>
   </data>
   <data name="CatalogLoadingFailedTitle" xml:space="preserve">
-    <value>Capabilities unavailable</value>
+    <value>The catalog could not be loaded.</value>
   </data>
   <data name="CatalogLoadingTitle" xml:space="preserve">
     <value>Preparing capabilities</value>
@@ -494,6 +507,18 @@ Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="CommonFwVersionRequired" xml:space="preserve">
     <value>The TP FWConfig Common FW version could not be read.</value>
+  </data>
+  <data name="InputCommonFwTooOld" xml:space="preserve">
+    <value>The TP Common FW version is too old.</value>
+  </data>
+  <data name="InputCommonFwMinimum" xml:space="preserve">
+    <value>Version 1.0.0 or later is required.</value>
+  </data>
+  <data name="InputCommonFwUnreadable" xml:space="preserve">
+    <value>The TP Common FW version could not be read.</value>
+  </data>
+  <data name="InputCommonFwAction" xml:space="preserve">
+    <value>Select a different {0} file.</value>
   </data>
   <data name="CompositionArtifactCommittedLabel" xml:space="preserve">
     <value>Output ready; preparing report in background</value>
@@ -604,8 +629,8 @@ Select Refresh under System activity in Message Center.</value>
     <value>Set new</value>
   </data>
   <data name="CtrlRamFirmwareVersionEditUnavailableDetail" xml:space="preserve">
-    <value>The firmware version cannot be edited.
-The NVT Backup version metadata is unavailable or invalid.
+    <value>Cannot edit the firmware version.
+File: {0} · Version: cannot be read
 Keep the original version.</value>
   </data>
   <data name="CtrlRamFirmwareVersionInvalidByteDetail" xml:space="preserve">
@@ -636,8 +661,8 @@ Correct the version fields.</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
     <value>DP/CtrlRAM Replace is not ready.
-IC: {0}. Mode: {1}.
-Review Build status.</value>
+IC: {0} · Mode: {1}
+Check the Base and CtrlRAM BINs.</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
     <value>Ready: Build will replace selected CtrlRAM regions and run postbuild.</value>
@@ -720,9 +745,6 @@ Select Refresh in System activity.</value>
     <value>The capability catalog is unavailable.
 No valid catalog snapshot is active; Build requires one.
 Select Refresh in System activity.</value>
-  </data>
-  <data name="DiagnosticCodeLabel" xml:space="preserve">
-    <value>Diagnostic code</value>
   </data>
   <data name="DiagnosticExternalProcessorEnvironmentLastKnownGood" xml:space="preserve">
     <value>External tools could not be refreshed.
@@ -976,19 +998,21 @@ Add a recognition value.</value>
     <value>Audit details</value>
   </data>
   <data name="ExclusiveMergeDetail" xml:space="preserve">
-    <value>The overlapping source slots contain the same value. This warning does not block Build. Addresses and source slots are listed in the original diagnostic below.</value>
+    <value>Build can continue. Check that the overlap is intentional.</value>
   </data>
   <data name="ExclusiveMergeTitle" xml:space="preserve">
-    <value>Source slots overlap with the same value</value>
+    <value>Overlapping sources wrote the same value</value>
   </data>
   <data name="ExitConfirmLabel" xml:space="preserve">
     <value>Exit</value>
   </data>
   <data name="ExitDetail" xml:space="preserve">
-    <value>Files are selected. Exiting closes this session and stops any active work. Unsaved Hex Editor changes will be lost. Source files will not be deleted.</value>
+    <value>{0}
+Choose Cancel or Exit. Your source files will be kept.</value>
   </data>
+  <data name="ExitUnsavedHexFact" xml:space="preserve"><value>Hex Editor changes: not saved</value></data>
   <data name="ExitTitle" xml:space="preserve">
-    <value>Exit NVT FW Combiner?</value>
+    <value>Exiting stops active work</value>
   </data>
   <data name="ExpandInputDetailsDescription" xml:space="preserve">
     <value>Open secondary firmware information when a new input is inspected.</value>
@@ -1018,19 +1042,23 @@ Add a recognition value.</value>
     <value>Failed step</value>
   </data>
   <data name="FileDropRejectedDetail" xml:space="preserve">
-    <value>Drop one local file at a time.</value>
+    <value>Drop a single local file again.</value>
   </data>
   <data name="FileDropRejectedTitle" xml:space="preserve">
-    <value>File not selected</value>
+    <value>Only one local file can be dropped at a time.</value>
+  </data>
+  <data name="FilesLabel" xml:space="preserve">
+    <value>Files</value>
   </data>
   <data name="FileLabel" xml:space="preserve">
     <value>File</value>
   </data>
   <data name="FileRevealFailedDetail" xml:space="preserve">
-    <value>Explorer could not select this BIN. Check whether it was moved or deleted.</value>
+    <value>File: {0}
+Check whether the file was moved or deleted.</value>
   </data>
   <data name="FileRevealFailedTitle" xml:space="preserve">
-    <value>File unavailable</value>
+    <value>Cannot show the BIN in File Explorer.</value>
   </data>
   <data name="FirmwareBinFileType" xml:space="preserve">
     <value>Firmware BIN</value>
@@ -1048,7 +1076,7 @@ Add a recognition value.</value>
     <value>INX Footer method</value>
   </data>
   <data name="FirmwareFooterNotSupportedLabel" xml:space="preserve">
-    <value>Not supported</value>
+    <value>This INX Footer method is not supported.</value>
   </data>
   <data name="FirmwareFooterTimeLabel" xml:space="preserve">
     <value>INX Footer time</value>
@@ -1060,12 +1088,10 @@ Add a recognition value.</value>
     <value>Cancel inspection</value>
   </data>
   <data name="FirmwareInspectionFailedTitle" xml:space="preserve">
-    <value>Inspection unavailable</value>
+    <value>Inspection did not finish.</value>
   </data>
   <data name="FirmwareInspectionFailureDetail" xml:space="preserve">
-    <value>Inspection did not complete.
-Failure type: {0}
-Retry the current selection.</value>
+    <value>Select Retry.</value>
   </data>
   <data name="FirmwareInspectionLoadingStatus" xml:space="preserve">
     <value>Inspecting the selected BIN… Build will be ready when the latest file snapshot is verified.</value>
@@ -1081,19 +1107,20 @@ Retry the current selection.</value>
 Select it again before Build.</value>
   </data>
   <data name="FirmwareNumberMismatchCurrentLabel" xml:space="preserve">
-    <value>Selected Number</value>
+    <value>Selected</value>
   </data>
   <data name="FirmwareNumberMismatchDetail" xml:space="preserve">
-    <value>FWConfig reports a chip count that does not match the selected Number. Switch to the matching plan and review the CtrlRAM inputs before Build; Cancel keeps the current selection but does not bypass validation.</value>
+    <value>{0} · Detected {1} IC · Selected {2}
+After switching, check the CtrlRAM inputs again. Cancelling keeps the current selection and leaves Build blocked.</value>
   </data>
   <data name="FirmwareNumberMismatchDetectedLabel" xml:space="preserve">
-    <value>FWConfig detected</value>
+    <value>Detected</value>
   </data>
   <data name="FirmwareNumberMismatchSwitchLabel" xml:space="preserve">
     <value>Switch Number</value>
   </data>
   <data name="FirmwareNumberMismatchTitle" xml:space="preserve">
-    <value>Firmware IC Number differs</value>
+    <value>Firmware IC count differs from the selection.</value>
   </data>
   <data name="FirmwareSelectionNotRetainedToast" xml:space="preserve">
     <value>The previous BIN was not kept for this IC. Select a compatible BIN.</value>
@@ -1102,17 +1129,22 @@ Select it again before Build.</value>
     <value>Details</value>
   </data>
   <data name="FirmwareSlotPendingFactDetail" xml:space="preserve">
-    <value>Load the prerequisite input, then inspect again.</value>
+    <value>Customized Merge is unavailable for this IC.
+IC: {0}
+Select another IC.</value>
   </data>
   <data name="FirmwareSlotUnknownFactDetail" xml:space="preserve">
-    <value>Metadata could not be decoded; review the selected file and report details.</value>
+    <value>This field could not be read.</value>
   </data>
   <data name="FirmwareSlotWarningFactDetail" xml:space="preserve">
-    <value>This metadata value requires review; inspect the selected file and report details.</value>
+    <value>The TP version does not match its complement.</value>
   </data>
   <data name="GeneralMergeMapped" xml:space="preserve">
     <value>{0}: Customized Merge maps {1} source BIN file(s) into a blank output.</value>
   </data>
+  <data name="GeneralMergeBlocked" xml:space="preserve"><value>Mapping problems are blocking Build.
+Problems: {0}
+Check the affected mappings.</value></data>
   <data name="GeneralMergeMappingDetail" xml:space="preserve">
     <value>Blank output image. Unmapped bytes use the fill byte.</value>
   </data>
@@ -1174,7 +1206,7 @@ Select it again before Build.</value>
     <value>Find ASCII</value>
   </data>
   <data name="HexEditorAsciiSearchNotFoundDetail" xml:space="preserve">
-    <value>The ASCII text was not found
+    <value>The ASCII text was not found.
 Search: {0}; in-memory BIN: {1:N0} bytes.
 Enter different ASCII text.</value>
   </data>
@@ -1257,7 +1289,7 @@ Enter different ASCII text.</value>
     <value>Edit byte</value>
   </data>
   <data name="HexEditorFileOperationFailedDetail" xml:space="preserve">
-    <value>The Hex operation could not be completed
+    <value>The Hex operation could not be completed.
 Retry the edit.</value>
   </data>
   <data name="HexEditorFillGuidance" xml:space="preserve">
@@ -1279,7 +1311,7 @@ Retry the edit.</value>
     <value>A5 5A or FF</value>
   </data>
   <data name="HexEditorInputExceedsRangeDetail" xml:space="preserve">
-    <value>The bytes do not fit the selected range
+    <value>The bytes do not fit the selected range.
 Selection: {0} through {1}, inclusive.
 Enter fewer bytes.</value>
   </data>
@@ -1302,37 +1334,37 @@ Enter fewer bytes.</value>
     <value>Allowed range: 1 to {0:N0} bytes</value>
   </data>
   <data name="HexEditorInvalidAddressDetail" xml:space="preserve">
-    <value>The address format is invalid
+    <value>The address format is invalid.
 Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
 Enter a hexadecimal address with the 0x prefix, such as 0x10.</value>
   </data>
   <data name="HexEditorInvalidAsciiSearchDetail" xml:space="preserve">
-    <value>The search text contains unsupported characters
+    <value>The search text contains unsupported characters.
 Expected: printable ASCII text.
 Enter printable ASCII text in Find ASCII.</value>
   </data>
   <data name="HexEditorDocumentFullDetail" xml:space="preserve">
-    <value>The BIN is already at its size limit
+    <value>The BIN is already at its size limit.
 Requested: {0:#,0.############################}; room left: {1:N0} bytes; in-memory BIN: {2:N0} bytes.
 Undo an insert, or open a smaller BIN.</value>
   </data>
   <data name="HexEditorInsertExceedsRoomDetail" xml:space="preserve">
-    <value>The BIN has no room for that many bytes
+    <value>The BIN has no room for that many bytes.
 Requested: {0:#,0.############################}; room left: {1:N0} bytes; in-memory BIN: {2:N0} bytes.
 Enter a whole number from 1 to {1:N0}.</value>
   </data>
   <data name="HexEditorInvalidByteCountDetail" xml:space="preserve">
-    <value>The requested byte count cannot be inserted
+    <value>The requested byte count cannot be inserted.
 Requested: {0:#,0.############################}; per-insert limit: {1:N0}; in-memory BIN: {2:N0} bytes.
 Enter a whole number from 1 to {1:N0}.</value>
   </data>
   <data name="HexEditorInvalidByteDetail" xml:space="preserve">
-    <value>The byte value is invalid
+    <value>The byte value is invalid.
 Submitted: {0}.
 Enter one hexadecimal byte, such as A5.</value>
   </data>
   <data name="HexEditorInvalidRangeDetail" xml:space="preserve">
-    <value>The selected range is invalid
+    <value>The selected range is invalid.
 Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
 Set End at or after Start within the in-memory BIN.</value>
   </data>
@@ -1340,12 +1372,12 @@ Set End at or after Start within the in-memory BIN.</value>
     <value>Applied changes will appear here for quick navigation.</value>
   </data>
   <data name="HexEditorNothingToRedoDetail" xml:space="preserve">
-    <value>There is no change to redo
+    <value>There is no change to redo.
 Redo history: {0} changes.
 Select Undo before using Redo.</value>
   </data>
   <data name="HexEditorNothingToUndoDetail" xml:space="preserve">
-    <value>There is no change to undo
+    <value>There is no change to undo.
 Undo history: {0} changes.
 Make an edit before using Undo.</value>
   </data>
@@ -1521,17 +1553,17 @@ Input: {0} · Used: {1} ({3}) · Ignored: {2} ({4})</value>
     <value>No run yet</value>
   </data>
   <data name="InitializerCapacityInvalid" xml:space="preserve">
-    <value>The output length is invalid
+    <value>The output length is invalid.
 Entered output length: “{0}”. A positive byte count is required.
 Enter a positive output length.</value>
   </data>
   <data name="InitializerCapacityUnsupported" xml:space="preserve">
-    <value>The output length is too large
+    <value>The output length is too large.
 Entered output length: “{0}”. Maximum: {1} bytes (0x{1:X}).
 Enter a smaller output length.</value>
   </data>
   <data name="InitializerFillByteInvalid" xml:space="preserve">
-    <value>The fill byte is invalid
+    <value>The fill byte is invalid.
 Entered fill byte: “{0}”. Expected: one byte from 0x00 to 0xFF.
 Enter a valid fill byte.</value>
   </data>
@@ -1554,11 +1586,11 @@ Enter a valid fill byte.</value>
     <value>Blocked</value>
   </data>
   <data name="InputBlockedReason" xml:space="preserve">
-    <value>The selected Input is blocked.
-Correct the selected Input before Build.</value>
+    <value>This Input blocks Build.
+{0}Select another BIN for this Input.</value>
   </data>
   <data name="InputErrorAction" xml:space="preserve">
-    <value>Review the Input status and select a compatible BIN.</value>
+    <value>Select another compatible BIN.</value>
   </data>
   <data name="InputFilesTitle" xml:space="preserve">
     <value>Input files</value>
@@ -1566,8 +1598,11 @@ Correct the selected Input before Build.</value>
   <data name="InputHasWarning" xml:space="preserve">
     <value>The selected BIN has a warning.</value>
   </data>
+  <data name="InputCardWarning" xml:space="preserve">
+    <value>{0} has a warning.</value>
+  </data>
   <data name="InputIncompatible" xml:space="preserve">
-    <value>The selected BIN does not meet the Input requirements.</value>
+    <value>{0} failed inspection.</value>
   </data>
   <data name="InputIssueActualLength" xml:space="preserve">
     <value>Actual: {0}</value>
@@ -1603,7 +1638,7 @@ Correct the selected Input before Build.</value>
     <value>Select a BIN without an INX Footer, or check that the IC profile is up to date.</value>
   </data>
   <data name="InputIssueFooterNotCheckedFacts" xml:space="preserve">
-    <value>The value of the INX Footer in this file could not be calculated.</value>
+    <value>INX Footer: expected value not calculated</value>
   </data>
   <data name="InputIssueFooterValueMismatch" xml:space="preserve">
     <value>The INX Footer value does not match the file.</value>
@@ -1612,10 +1647,13 @@ Correct the selected Input before Build.</value>
     <value>Select a BIN with a correct INX Footer, or one without an INX Footer.</value>
   </data>
   <data name="InputIssueFooterValueMismatchFacts" xml:space="preserve">
-    <value>The value in the INX Footer (the last 16 bytes) differs from the value calculated from the data before it.</value>
+    <value>INX Footer (last 16 bytes): differs from the calculated value</value>
   </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>First failing source range</value>
+  </data>
+  <data name="InputRequiredRange" xml:space="preserve">
+    <value>Required range {0}</value>
   </data>
   <data name="InputIssueBytesUnit" xml:space="preserve">
     <value>bytes</value>
@@ -1637,6 +1675,9 @@ Correct the selected Input before Build.</value>
   </data>
   <data name="InputIssuePrerequisiteUnavailable" xml:space="preserve">
     <value>A required BIN cannot be read.</value>
+  </data>
+  <data name="InputIssuePrerequisiteInput" xml:space="preserve">
+    <value>Required by {0}.</value>
   </data>
   <data name="InputIssuePrerequisiteUnavailableDetail" xml:space="preserve">
     <value>Select a readable local BIN.</value>
@@ -1666,7 +1707,7 @@ Correct the selected Input before Build.</value>
     <value>Select a BIN with a valid IC count.</value>
   </data>
   <data name="InputIssueTpChipCountRequiredFacts" xml:space="preserve">
-    <value>FWConfig Chip_Num (offset 0x17): 0.</value>
+    <value>FWConfig Chip_Num (offset 0x17): 0</value>
   </data>
   <data name="InputIssueTpChipCountUnreadable" xml:space="preserve">
     <value>The TP firmware IC count could not be read.</value>
@@ -1675,7 +1716,7 @@ Correct the selected Input before Build.</value>
     <value>Select a BIN with valid firmware configuration.</value>
   </data>
   <data name="InputIssueTpChipCountUnreadableFacts" xml:space="preserve">
-    <value>Check the canonical NVT FWConfig Backup and its validity.</value>
+    <value>NVT FWConfig Backup: cannot be validated</value>
   </data>
   <data name="InputIssueUniformValue" xml:space="preserve">
     <value>The {0} range contains only one byte value.</value>
@@ -1685,6 +1726,9 @@ Correct the selected Input before Build.</value>
   </data>
   <data name="InputIssueUniformValueFacts" xml:space="preserve">
     <value>Byte value: 0x{0:X2} · {1}</value>
+  </data>
+  <data name="InputUniformRange" xml:space="preserve">
+    <value>{1} · All bytes are 0x{0:X2}</value>
   </data>
   <data name="InputIssueUnreadable" xml:space="preserve">
     <value>The selected BIN could not be read.</value>
@@ -1696,10 +1740,11 @@ Correct the selected Input before Build.</value>
     <value>Input</value>
   </data>
   <data name="InputNotApplicableDetail" xml:space="preserve">
-    <value>{0}</value>
+    <value>This Input does not apply.
+Continue with the other Inputs.</value>
   </data>
   <data name="InputPendingDetail" xml:space="preserve">
-    <value>{0}</value>
+    <value>Select an IC and load the required Inputs.</value>
   </data>
   <data name="InputReadinessAccessible" xml:space="preserve">
     <value>{0}. {1}</value>
@@ -1717,7 +1762,7 @@ Correct the selected Input before Build.</value>
     <value>The selected BIN could not be read.</value>
   </data>
   <data name="InputUnresolved" xml:space="preserve">
-    <value>The current capability has not resolved this input</value>
+    <value>This Input cannot be determined yet.</value>
   </data>
   <data name="InspectionStatusCollapseLabel" xml:space="preserve">
     <value>Collapse inspection status</value>
@@ -1798,7 +1843,8 @@ Correct the selected Input before Build.</value>
     <value>Load a saved report file (JSON)</value>
   </data>
   <data name="LoadPrerequisiteFirst" xml:space="preserve">
-    <value>Load {0} first. {1}</value>
+    <value>Load {0} first.
+Select the {0} file.</value>
   </data>
   <data name="LoadRunReportLabel" xml:space="preserve">
     <value>Load report</value>
@@ -1810,37 +1856,37 @@ Correct the selected Input before Build.</value>
     <value>Loading</value>
   </data>
   <data name="LocalStateSaveAccessDeniedReason" xml:space="preserve">
-    <value>Local state save denied
-{0}: access denied.
+    <value>Write access denied.
+{0}
 Allow write access to the local state folder.</value>
   </data>
   <data name="LocalStateSaveFileInUseReason" xml:space="preserve">
-    <value>Local state file in use
-{0}: the file is in use.
-Close the program using the state file.</value>
+    <value>The file is in use.
+{0}
+Close the program using this file.</value>
   </data>
   <data name="LocalStateSaveRedirectedReason" xml:space="preserve">
-    <value>Local state folder redirected
+    <value>Local state folder redirected.
 Windows redirected NFC's local state folder.
 Launch NFC directly.</value>
   </data>
   <data name="LocalStateSaveStorageFullReason" xml:space="preserve">
-    <value>Local state disk full
-{0}: the disk is full.
+    <value>The disk is full.
+{0}
 Free space on the disk.</value>
   </data>
   <data name="LocalStateSaveTooLargeReason" xml:space="preserve">
-    <value>Report exceeds history limit
+    <value>Report exceeds history limit.
 {0}: the newest report exceeds the history size limit.
 Save the report to a separate file.</value>
   </data>
   <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
-    <value>Local state save failed
-{0}: the save failed for an unknown reason.
-Select “Retry”.</value>
+    <value>Local state could not be saved.
+{0}
+Select Retry.</value>
   </data>
   <data name="MappingCountExceeded" xml:space="preserve">
-    <value>There are more mappings than this IC allows</value>
+    <value>There are more mappings than this IC allows.</value>
   </data>
   <data name="MappingCountExceededAction" xml:space="preserve">
     <value>Remove a mapping.</value>
@@ -1849,22 +1895,29 @@ Select “Retry”.</value>
     <value>Mappings: {0:N0}. Maximum: {1:N0}</value>
   </data>
   <data name="MappingFileSizeExceeded" xml:space="preserve">
-    <value>A selected file is larger than allowed</value>
+    <value>A selected file is larger than allowed.</value>
   </data>
   <data name="MappingFileSizeExceededAction" xml:space="preserve">
     <value>Select a smaller file.</value>
+  </data>
+  <data name="MappingIncomplete" xml:space="preserve"><value>The mapping is incomplete.</value></data>
+  <data name="MappingIncompleteAction" xml:space="preserve"><value>Enter the start addresses and length.</value></data>
+  <data name="MappingInvalidRange" xml:space="preserve">
+    <value>The mapping range is invalid.
+{0} · Source start: {1} · Output start: {2} · Length: {3}
+Check both start addresses and enter a positive length.</value>
   </data>
   <data name="MappingFileSizeFacts" xml:space="preserve">
     <value>Input length: {0:N0} bytes. Maximum: {1:N0} bytes</value>
   </data>
   <data name="MappingInputDuplicate" xml:space="preserve">
-    <value>The same input is used twice</value>
+    <value>The same input is used twice.</value>
   </data>
   <data name="MappingInputDuplicateAction" xml:space="preserve">
     <value>Remove the duplicate.</value>
   </data>
   <data name="MappingInputResourceMissing" xml:space="preserve">
-    <value>A mapping requires an inspected input</value>
+    <value>A mapping requires an inspected input.</value>
   </data>
   <data name="MappingInputResourceMissingAction" xml:space="preserve">
     <value>Select the BIN for this mapping and inspect it again.</value>
@@ -1873,10 +1926,10 @@ Select “Retry”.</value>
     <value>{0}: overlapping output range {1}</value>
   </data>
   <data name="MappingLimitsEmpty" xml:space="preserve">
-    <value>No size limit fits every active rule</value>
+    <value>No file size limit is available for this IC.</value>
   </data>
   <data name="MappingLimitsEmptyAction" xml:space="preserve">
-    <value>Review the IC and mode.</value>
+    <value>Choose another IC.</value>
   </data>
   <data name="MappingNoSlots" xml:space="preserve">
     <value>none</value>
@@ -1891,13 +1944,13 @@ Select “Retry”.</value>
     <value>Input length: {0:N0} bytes. Accepted: {1}</value>
   </data>
   <data name="MappingSlotLengthRejected" xml:space="preserve">
-    <value>A selected file has a length this slot does not accept</value>
+    <value>A selected file has a length this slot does not accept.</value>
   </data>
   <data name="MappingSlotLengthRejectedAction" xml:space="preserve">
     <value>Select another file.</value>
   </data>
   <data name="MappingSlotMissing" xml:space="preserve">
-    <value>This IC has no slot for one of the selected files</value>
+    <value>This IC has no slot for one of the selected files.</value>
   </data>
   <data name="MappingSlotMissingAction" xml:space="preserve">
     <value>Remove that file or choose another IC.</value>
@@ -1909,22 +1962,25 @@ Select “Retry”.</value>
     <value>Source range: {0}. Input length: {1:N0} bytes</value>
   </data>
   <data name="MappingSourceOutOfBounds" xml:space="preserve">
-    <value>A mapping reads past the input end</value>
+    <value>A mapping reads past the input end.</value>
   </data>
   <data name="MappingSourceOutOfBoundsAction" xml:space="preserve">
     <value>Shorten the source range or select a complete BIN.</value>
   </data>
   <data name="MappingTargetIntersection" xml:space="preserve">
-    <value>Mappings write to overlapping output ranges</value>
+    <value>Mappings write to overlapping output ranges.</value>
   </data>
   <data name="MappingTargetIntersectionAction" xml:space="preserve">
     <value>Change the target ranges so they do not overlap.</value>
   </data>
   <data name="MappingTargetOutOfBounds" xml:space="preserve">
-    <value>A mapping writes past the output end</value>
+    <value>A mapping writes past the output end.</value>
+  </data>
+  <data name="MappingTargetOutOfBoundsAction" xml:space="preserve">
+    <value>Shorten the mapping or move its start earlier in the output.</value>
   </data>
   <data name="MappingTotalWriteExceeded" xml:space="preserve">
-    <value>The mappings write more bytes in total than allowed</value>
+    <value>The mappings write more bytes in total than allowed.</value>
   </data>
   <data name="MappingTotalWriteExceededAction" xml:space="preserve">
     <value>Shorten a mapping.</value>
@@ -1941,6 +1997,7 @@ Select “Retry”.</value>
   <data name="MemoryBlockedByInputIssuesSingle" xml:space="preserve">
     <value>Blocked by {0} input issue</value>
   </data>
+  <data name="MemoryReviewIssues" xml:space="preserve"><value>Review Issues.</value></data>
   <data name="MemoryContext" xml:space="preserve">
     <value>Context</value>
   </data>
@@ -1966,17 +2023,20 @@ Select “Retry”.</value>
     <value>{0} needs attention</value>
   </data>
   <data name="MemoryLayoutUnavailableDetail" xml:space="preserve">
-    <value>Preview display error. This does not block Build; input validation still applies.</value>
+    <value>This preview error does not block Build.
+Reselect the Inputs to refresh the preview.</value>
   </data>
   <data name="MemoryLayoutUnavailableTitle" xml:space="preserve">
-    <value>Memory layout unavailable</value>
+    <value>Cannot display the output layout.</value>
   </data>
+  <data name="MemoryLayoutInputBlocked" xml:space="preserve"><value>The layout is hidden because an Input failed inspection.</value></data>
   <data name="MemoryNoPlannedWritesDetail" xml:space="preserve">
     <value>No writes planned for this range.</value>
   </data>
   <data name="MemoryReviewInput" xml:space="preserve">
-    <value>Review and inspect {0} to resolve the input issue.</value>
+    <value>{0} did not pass inspection.</value>
   </data>
+  <data name="MemoryReselectInput" xml:space="preserve"><value>Select the BIN again.</value></data>
   <data name="MemorySectionContextDetail" xml:space="preserve">
     <value>Location context only; replacement targets are shown below.</value>
   </data>
@@ -2038,13 +2098,13 @@ Select “Retry”.</value>
     <value>Select a compatible BIN.</value>
   </data>
   <data name="MergeIssueInputWarningAction" xml:space="preserve">
-    <value>Review the selected BIN and inspect it again.</value>
+    <value>Check that this is the intended BIN.</value>
   </data>
   <data name="MergeIssueMappingRefusedAction" xml:space="preserve">
-    <value>Check the mapping rows and try again.</value>
+    <value>Check the start and length of this mapping.</value>
   </data>
   <data name="MergeIssueOutputNameAction" xml:space="preserve">
-    <value>Review the selected BINs and the output file name.</value>
+    <value>Check the selected BIN or edit the output file name.</value>
   </data>
   <data name="MergeIssueSystemDiagnosticAction" xml:space="preserve">
     <value>Open Message Center and review System activity.</value>
@@ -2056,7 +2116,7 @@ Select “Retry”.</value>
     <value>Flag byte: {0:X2}; undefined bits {1:X2} must be zero</value>
   </data>
   <data name="MergeIssueTpSvnNotStamped" xml:space="preserve">
-    <value>The TP SVN stamp is missing</value>
+    <value>The TP SVN stamp is missing.</value>
   </data>
   <data name="MergeIssueTpSvnNotStampedFacts" xml:space="preserve">
     <value>All four stamp bytes are 00. A valid SVN stamp is expected</value>
@@ -2065,75 +2125,78 @@ Select “Retry”.</value>
     <value>The TP SVN stamp contains undefined flag bits</value>
   </data>
   <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
-    <value>The output destination is invalid
-Parent folder: {0}. Bundle folder: {1}.
+    <value>The output destination is invalid.
+Folder: {1}
 Choose another destination.</value>
   </data>
   <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
-    <value>The bundle folder name is invalid
+    <value>The bundle folder name is invalid.
 Entered folder name: “{1}”.
 Enter one folder name without / or \.</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
-    <value>A file or folder name is invalid
+    <value>A file or folder name is invalid.
 Entered: {2}.
 Enter a plain name without folders or special characters.</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
-    <value>A file or folder name is reserved by Windows
+    <value>A file or folder name is reserved by Windows.
 Entered: {2}.
 Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
-    <value>The destination folder cannot be used
-Parent folder: {0}.
+    <value>The destination folder cannot be used.
+Parent folder: {0}
 Choose another parent folder.</value>
   </data>
   <data name="OutputDeliveryPathTooLong" xml:space="preserve">
-    <value>A destination name or path is too long
-Parent folder: {0}. Bundle folder: {1}.
-Shorten a destination name.</value>
+    <value>A destination name or path is too long.
+Folder: {0} · {1}
+Shorten a folder name.</value>
   </data>
   <data name="OutputDeliveryProtectedAlias" xml:space="preserve">
-    <value>The destination conflicts with an input file
-Parent folder: {0}. Bundle folder: {1}.
+    <value>The destination conflicts with an input file.
+Bundle folder: {1}
 Choose another parent folder.</value>
   </data>
   <data name="StandardLdcDpFacts" xml:space="preserve">
     <value>IC: {0}. LDC data ends at {1}. DP length: {2:N0} bytes (0x{2:X})</value>
   </data>
   <data name="StandardLdcDpTooShort" xml:space="preserve">
-    <value>The DP file is too short to hold the LDC data</value>
+    <value>The DP file is too short to hold the LDC data.</value>
   </data>
   <data name="MergeCompilationRefused" xml:space="preserve">
-    <value>Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.</value>
+    <value>These inputs cannot be merged.</value>
   </data>
   <data name="MergeDpSlotDescription" xml:space="preserve">
     <value>Display payload for Standard Merge</value>
   </data>
   <data name="MergeIssueInputError" xml:space="preserve">
-    <value>The selected input does not meet the requirements</value>
+    <value>{0} failed inspection</value>
   </data>
   <data name="MergeIssueInputFacts" xml:space="preserve">
     <value>Input length: {0:N0} bytes (0x{0:X}). Required: at least {1:N0} bytes (0x{1:X})</value>
   </data>
   <data name="MergeIssueInputWarning" xml:space="preserve">
-    <value>The selected input needs attention</value>
+    <value>Check {0}</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
-    <value>The mapping cannot be accepted</value>
+    <value>The mapping cannot be accepted.</value>
   </data>
   <data name="MergeIssueOperation" xml:space="preserve">
     <value>Operation: </value>
   </data>
   <data name="MergeIssueOutputName" xml:space="preserve">
-    <value>The output file name contains unknown metadata</value>
+    <value>A value is missing from the output file name.</value>
+  </data>
+  <data name="MergeIssueOutputNameFacts" xml:space="preserve">
+    <value>Field: {0}</value>
   </data>
   <data name="MergeIssuePlannedOutput" xml:space="preserve">
     <value>Planned output range: </value>
   </data>
   <data name="MergeIssueSystemDiagnostic" xml:space="preserve">
-    <value>A system problem needs attention</value>
+    <value>A system check failed</value>
   </data>
   <data name="MergeIssueTpSvn" xml:space="preserve">
     <value>The TP SVN metadata needs attention</value>
@@ -2181,14 +2244,16 @@ Choose another parent folder.</value>
     <value>Clear and continue</value>
   </data>
   <data name="NavigationClearDetail" xml:space="preserve">
-    <value>Continuing clears the BIN and mapping-file selections on this page. IC, Number, Mode, mapping addresses, and Settings preferences are kept.</value>
+    <value>Files: {0}
+Choose “Stay on this page” or “Clear and continue”.</value>
   </data>
   <data name="NavigationClearTitle" xml:space="preserve">
-    <value>Clear selected files and leave this page?</value>
+    <value>Leaving will clear the selected files.</value>
   </data>
   <data name="NeedsAttentionLabel" xml:space="preserve">
     <value>Needs attention</value>
   </data>
+  <data name="PreloadRetryHint" xml:space="preserve"><value>Select Retry.</value></data>
   <data name="NextActionLabel" xml:space="preserve">
     <value>Next action</value>
   </data>
@@ -2279,7 +2344,7 @@ Map ID: {0}</value>
     <value>TP firmware (TPFW)</value>
   </data>
   <data name="OutputDeliveryAdditionalUnavailable" xml:space="preserve">
-    <value>A code cannot be exported by itself
+    <value>A code cannot be exported by itself.
 IC: {0}.
 Export the main output without a separate A code file.</value>
   </data>
@@ -2293,7 +2358,7 @@ Export the main output without a separate A code file.</value>
     <value>Choose parent folder</value>
   </data>
   <data name="OutputDeliveryDestinationRequired" xml:space="preserve">
-    <value>The bundle destination is incomplete
+    <value>The bundle destination is incomplete.
 The parent folder or the bundle folder name is empty.
 Complete the bundle destination.</value>
   </data>
@@ -2319,7 +2384,7 @@ Complete the bundle destination.</value>
     <value>Bundle folder name</value>
   </data>
   <data name="OutputDeliveryNameRestored" xml:space="preserve">
-    <value>The edited name was not applied
+    <value>The edited name was not applied.
 {0}: entered “{1}”; restored “{2}”.
 Enter a different name.</value>
   </data>
@@ -2342,7 +2407,7 @@ Enter a different name.</value>
     <value>{0} input sources</value>
   </data>
   <data name="OutputDeliveryStaleAcceptedSession" xml:space="preserve">
-    <value>The accepted inputs have changed
+    <value>Inputs changed after Build settings opened.
 Close Build settings and build again.</value>
   </data>
   <data name="OutputDeliverySummary" xml:space="preserve">
@@ -2364,12 +2429,12 @@ Close Build settings and build again.</value>
     <value>Finish editing fill byte</value>
   </data>
   <data name="OutputFillByteValidation" xml:space="preserve">
-    <value>The fill byte is incomplete or invalid
+    <value>The fill byte is incomplete or invalid.
 Entered hex digits: “{0}”. Expected: two digits from 00 to FF.
 Enter two valid hex digits.</value>
   </data>
   <data name="OutputFillByteFix" xml:space="preserve">
-    <value>The fill byte is invalid
+    <value>The fill byte is invalid.
 Entered hex digits: “{0}”. Expected: two digits from 00 to FF.
 Correct the fill byte.</value>
   </data>
@@ -2536,13 +2601,13 @@ Select another IC.</value>
     <value>Base flash image</value>
   </data>
   <data name="ReportCheckBase" xml:space="preserve">
-    <value>The Base firmware's postbuild category is unavailable</value>
+    <value>The Base firmware type could not be identified.</value>
   </data>
   <data name="ReportCheckBaseHint" xml:space="preserve">
-    <value>Select a compatible complete FlashCode or TP FW as Base firmware.</value>
+    <value>Select a complete, compatible FlashCode or TP FW as Base.</value>
   </data>
   <data name="ReportCheckIcAndRoles" xml:space="preserve">
-    <value>The selected Replace workflow is not supported</value>
+    <value>The selected Replace workflow is not supported.</value>
   </data>
   <data name="ReportCheckIcAndRolesHint" xml:space="preserve">
     <value>Select a supported Replace workflow.</value>
@@ -2569,7 +2634,7 @@ Select another IC.</value>
     <value>Select Save report.</value>
   </data>
   <data name="ReportCopyFailedTitle" xml:space="preserve">
-    <value>Report text could not be copied</value>
+    <value>Report text could not be copied.</value>
   </data>
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
     <value>{0} expected / {1} review</value>
@@ -2641,7 +2706,9 @@ Select another IC.</value>
     <value>Postbuild updated {0}.</value>
   </data>
   <data name="ReportDifferencePreservedReason" xml:space="preserve">
-    <value>Bytes changed in a region that should stay unchanged</value>
+    <value>Bytes changed in a region that should stay unchanged.
+Range: {0} · Changed bytes: {1}
+Review this range in Changes.</value>
   </data>
   <data name="ReportDifferenceReason" xml:space="preserve">
     <value>Reason</value>
@@ -2675,7 +2742,9 @@ Review the ranges in Changes.</value>
     <value>Unexpected range</value>
   </data>
   <data name="ReportDifferenceUnknownReason" xml:space="preserve">
-    <value>The cause of this byte change was not recorded</value>
+    <value>The cause of this byte change was not recorded.
+Range: {0} · Changed bytes: {1}
+Review this range in Changes.</value>
   </data>
   <data name="ReportEmptyDetail" xml:space="preserve">
     <value>Load a run report JSON to review it here.</value>
@@ -2687,13 +2756,13 @@ Review the ranges in Changes.</value>
     <value>Report file</value>
   </data>
   <data name="ReportFixInputSize" xml:space="preserve">
-    <value>The input BIN does not meet the required size</value>
+    <value>The input BIN does not meet the required size.</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>Select a BIN whose size matches the required range before retrying Build.</value>
+    <value>Select a BIN that matches the required size and retry Build.</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
-    <value>Open the first issue in Issues.</value>
+    <value>Open Issues to review the cause.</value>
   </data>
   <data name="ReportFlowApplyReplacements" xml:space="preserve">
     <value>Apply replacement BINs</value>
@@ -2749,6 +2818,13 @@ Review the ranges in Changes.</value>
   <data name="ReportGeneratedToast" xml:space="preserve">
     <value>{0} report ready in Run reports</value>
   </data>
+  <data name="ReportPartialDelivery" xml:space="preserve"><value>Build partially delivered.</value></data>
+  <data name="ReportPartialDeliveryFacts" xml:space="preserve"><value>The primary file was saved, but A FlashCode was not.</value></data>
+  <data name="ReportPartialDeliveryHint" xml:space="preserve"><value>Check the A FlashCode destination.</value></data>
+  <data name="ReportRunFailedToast" xml:space="preserve"><value>{0} did not finish.
+Error report: available
+Open Run reports to review the cause.</value></data>
+  <data name="ReportRunErrorSource" xml:space="preserve"><value>{0} error report</value></data>
   <data name="ReportHasIssues" xml:space="preserve">
     <value>Report has issues</value>
   </data>
@@ -2762,8 +2838,8 @@ Review the ranges in Changes.</value>
     <value>The persisted range contains complete before/output bytes and aligned context.</value>
   </data>
   <data name="ReportHexDiffInvalidRange" xml:space="preserve">
-    <value>Hex Diff cannot be shown
-Reported output size: {0} bytes.
+    <value>Hex Diff cannot be shown.
+Report: {1}, output size {0} bytes
 Load a report with valid output bounds and ranges.</value>
   </data>
   <data name="ReportHexDiffNoSelection" xml:space="preserve">
@@ -2782,10 +2858,11 @@ Load a report with valid output bounds and ranges.</value>
     <value>Address {0}, output {1}, original 0x{2:X2}, {3}.</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
-    <value>The session bytes do not match this report
-Report {0}: {1} bytes, SHA-256 {2}. Session {3}: {4} bytes, SHA-256 {5}.
-Inspect the persisted range in Hex Diff.</value>
+    <value>Current bytes do not match the report.
+Size: report {0} bytes, current {1} bytes
+Review the ranges saved in the report.</value>
   </data>
+  <data name="ReportHexDiffSessionMismatchDiagnostic" xml:space="preserve"><value>Report {0}: {1} bytes, SHA-256 {2}. Session {3}: {4} bytes, SHA-256 {5}.</value></data>
   <data name="ReportHexDiffUnavailable" xml:space="preserve">
     <value>Hex Diff unavailable</value>
   </data>
@@ -2799,7 +2876,7 @@ Inspect the persisted range in Hex Diff.</value>
     <value>{0} stored locally</value>
   </data>
   <data name="ReportHistoryStorageWarning" xml:space="preserve">
-    <value>Report history is using a lot of local storage
+    <value>Report history is using a lot of local storage.
 Stored: {0}; warning threshold: {1}.
 Select Clear all to free space.</value>
   </data>
@@ -2846,22 +2923,23 @@ Select Clear all to free space.</value>
     <value>The report could not be read.</value>
   </data>
   <data name="ReportIssueToast" xml:space="preserve">
-    <value>The report could not be loaded
+    <value>The report could not be loaded.
 Source: {0}; an error entry was created.
 Open the error entry in Run reports.</value>
   </data>
   <data name="ReportLoadError" xml:space="preserve">
-    <value>The report could not be read</value>
+    <value>The report could not be read.</value>
   </data>
   <data name="ReportLoadFailedLabel" xml:space="preserve">
     <value>Load failed</value>
   </data>
   <data name="ReportLoadFailedStatus" xml:space="preserve">
-    <value>The report could not be loaded</value>
+    <value>The report could not be loaded.</value>
   </data>
   <data name="ReportLoadFailedToast" xml:space="preserve">
-    <value>The report could not be loaded
-Select Load report to choose another file.</value>
+    <value>The report could not be loaded.
+Report file: not opened
+Select Load report and choose a file.</value>
   </data>
   <data name="ReportLoadMore" xml:space="preserve">
     <value>Load {0} more ({1} remaining)</value>
@@ -2891,7 +2969,7 @@ Select Load report to choose another file.</value>
     <value>No output hash</value>
   </data>
   <data name="ReportNoOutputHint" xml:space="preserve">
-    <value>Report: {0}; no output recorded.</value>
+    <value>{0} · No output recorded</value>
   </data>
   <data name="ReportNoRuntimeInvocation" xml:space="preserve">
     <value>No runtime invocation was recorded.</value>
@@ -2954,7 +3032,7 @@ Select Load report to choose another file.</value>
     <value>Reason</value>
   </data>
   <data name="ReportReviewIssuesHint" xml:space="preserve">
-    <value>Blocking issues: {0}; report: {1}.</value>
+    <value>{1} · Blocking issues: {0}</value>
   </data>
   <data name="ReportReviewOperations" xml:space="preserve">
     <value>Review operation trace</value>
@@ -2966,7 +3044,7 @@ Select Load report to choose another file.</value>
     <value>The run completed with warnings</value>
   </data>
   <data name="ReportReviewWarningHint" xml:space="preserve">
-    <value>Warnings: {0}; report: {1}.</value>
+    <value>{1} · Warnings: {0}</value>
   </data>
   <data name="ReportRuntimeInvocation" xml:space="preserve">
     <value>Runtime invocation</value>
@@ -2975,19 +3053,20 @@ Select Load report to choose another file.</value>
     <value>Runtime invocation {0}</value>
   </data>
   <data name="ReportSaveFailedToast" xml:space="preserve">
-    <value>The report could not be saved
+    <value>The report could not be saved.
+Destination file name: not available
 Select Save report to try again.</value>
   </data>
   <data name="ReportSavedToast" xml:space="preserve">
     <value>Report saved: {0}</value>
   </data>
   <data name="ReportSavedWithCleanupWarning" xml:space="preserve">
-    <value>Report replacement may leave an incomplete file if interrupted
-Destination: {0}; saved through the storage provider.
+    <value>Report saved, but an interrupted replacement can leave an incomplete file.
+Destination: {0}
 Save a local copy.</value>
   </data>
   <data name="ReportSelectCtrlRam" xml:space="preserve">
-    <value>No CtrlRAM replacement BIN is selected</value>
+    <value>No CtrlRAM replacement BIN is selected.</value>
   </data>
   <data name="ReportSelectCtrlRamHint" xml:space="preserve">
     <value>Select a CtrlRAM BIN in an available replacement slot.</value>
@@ -3002,13 +3081,17 @@ Save a local copy.</value>
     <value>source unknown</value>
   </data>
   <data name="ReportStartWithIssue" xml:space="preserve">
-    <value>The run is blocked</value>
+    <value>The run is blocked.</value>
   </data>
   <data name="ReportStartupArguments" xml:space="preserve">
     <value>Startup arguments</value>
   </data>
+  <data name="ReportStartupFailed" xml:space="preserve"><value>The startup arguments could not be used.</value></data>
+  <data name="ReportStartupHint" xml:space="preserve"><value>Correct the startup arguments or select Load report.</value></data>
+  <data name="ReportStartupInputFailed" xml:space="preserve"><value>The startup settings could not be applied.</value></data>
+  <data name="ReportStartupInputHint" xml:space="preserve"><value>Check the IC, Number and files specified at startup.</value></data>
   <data name="ReportStartupSource" xml:space="preserve">
-    <value>Startup report</value>
+    <value>No report was loaded.</value>
   </data>
   <data name="ReportStatusBlocked" xml:space="preserve">
     <value>Blocking issues: {0}</value>
@@ -3283,16 +3366,23 @@ Open Interpreters and choose an installed interpreter.</value>
     <value>Select a replace mode to inspect its target ranges.</value>
   </data>
   <data name="SelectedFileChanged" xml:space="preserve">
-    <value>{0} has changed. The output still uses the content accepted earlier. Pick the file again to use its current content.</value>
+    <value>An input file changed</value>
   </data>
   <data name="SelectedFileInspectionFailed" xml:space="preserve">
-    <value>The selected BIN could not be inspected; select it again.</value>
+    <value>This file could not be read.
+File: {0}
+Check read access and select the file again.</value>
   </data>
   <data name="SelectedFileSnapshotRequired" xml:space="preserve">
-    <value>The selected BIN needs inspection; select it again before Build.</value>
+    <value>This file has not been inspected.
+File: {0}
+Select the file again.</value>
   </data>
   <data name="SelectedFileUnavailable" xml:space="preserve">
-    <value>{0} can no longer be read. The output still uses the content accepted earlier. Pick the file again to change it.</value>
+    <value>An input file can no longer be read.</value>
+  </data>
+  <data name="SelectedFileAction" xml:space="preserve">
+    <value>Build still uses the earlier copy. Select the file again to update it.</value>
   </data>
   <data name="SelectedFilesChanged" xml:space="preserve">
     <value>Select these files again: {0}</value>
@@ -3654,7 +3744,7 @@ Reopen Settings and run self-test again.</value>
     <value>Cold start blocked</value>
   </data>
   <data name="SupportMatrixColdStartDetail" xml:space="preserve">
-    <value>No valid catalog snapshot is active; Build requires one.
+    <value>The catalog did not load. Build is unavailable.
 Select Refresh in Message Center &gt; System activity.</value>
   </data>
   <data name="SupportMatrixColdStartTitle" xml:space="preserve">
@@ -3670,11 +3760,11 @@ Select Refresh in Message Center &gt; System activity.</value>
     <value>DP Replace</value>
   </data>
   <data name="SupportMatrixEmptyDetail" xml:space="preserve">
-    <value>The current catalog is valid but contains no exact routes.
+    <value>The catalog has no available support entries.
 Check the catalog source.</value>
   </data>
   <data name="SupportMatrixEmptyTitle" xml:space="preserve">
-    <value>The catalog has no published routes.</value>
+    <value>The Support Matrix is empty.</value>
   </data>
   <data name="SupportMatrixEvidenceLabel" xml:space="preserve">
     <value>Evidence</value>
@@ -3881,13 +3971,13 @@ Select Refresh in System activity.</value>
     <value>Single</value>
   </data>
   <data name="TpChipCountRequired" xml:space="preserve">
-    <value>The TP IC Count must be positive</value>
+    <value>The TP IC Count must be positive.</value>
   </data>
   <data name="TpChipCountRequiredAction" xml:space="preserve">
     <value>Set Chip_Num in the TP FWConfig to a positive number.</value>
   </data>
   <data name="TpChipCountUnreadable" xml:space="preserve">
-    <value>The TP IC Count cannot be read</value>
+    <value>The TP IC Count cannot be read.</value>
   </data>
   <data name="TpChipCountUnreadableAction" xml:space="preserve">
     <value>Select a BIN with a valid FWConfig Backup.</value>
@@ -3899,7 +3989,7 @@ Select Refresh in System activity.</value>
     <value>none</value>
   </data>
   <data name="TpSvnNotStampedWarning" xml:space="preserve">
-    <value>No SVN stamp. InsertPID.py may not have run.</value>
+    <value>All four stamp bytes are 00.</value>
   </data>
   <data name="TpSvnRevisionLabel" xml:space="preserve">
     <value>Revision:</value>
@@ -3908,7 +3998,7 @@ Select Refresh in System activity.</value>
     <value>not BCD</value>
   </data>
   <data name="TpSvnUndefinedFlagBitsWarning" xml:space="preserve">
-    <value>Undefined flag bits 0x{0:X2}. InsertPID.py may be faulty.</value>
+    <value>Undefined bits 0x{0:X2}</value>
   </data>
   <data name="TraceLabel" xml:space="preserve">
     <value>trace</value>
@@ -4285,24 +4375,29 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="OutputLayoutBytesLabel" xml:space="preserve">
     <value>Bytes</value>
   </data>
-  <data name="AbPrimaryMismatch" xml:space="preserve"><value>{0} firmware version and its complement do not match</value></data>
-  <data name="AbPrimaryUnreadable" xml:space="preserve"><value>Cannot read FWConfig from {0}</value></data>
+  <data name="AbPrimaryMismatch" xml:space="preserve"><value>{0} firmware version and its complement do not match.</value></data>
+  <data name="AbPrimaryUnreadable" xml:space="preserve"><value>Cannot read FWConfig from {0}.</value></data>
   <data name="AbPrimaryValuePrefix" xml:space="preserve"><value>Version is {0:X2}. The complement should be {1:X2} but is </value></data>
   <data name="AbPrimaryAction" xml:space="preserve"><value>Check that you selected the right TP BIN, or generate this file again.</value></data>
   <data name="AbPrimaryVersionMark" xml:space="preserve"><value>0x{0:X}  FW version {1:X2}</value></data>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  Complement {1:X2}, should be {2:X2}</value></data>
-  <data name="ScriptConsentWarning" xml:space="preserve"><value>These scripts run after Customized Merge mappings. Scripts can access other files, the network and processes. Approve only source you trust. Consent applies to this Build only.</value></data>
+  <data name="ScriptConsentWarning" xml:space="preserve"><value>Global scripts can access files, the network and other processes.
+They run after Customized Merge mappings. Approval applies only to this Build.
+Approve only scripts you trust.</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptConsentPartial" xml:space="preserve"><value>Allow {0} of {1} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptConsentNone" xml:space="preserve"><value>No global script will run for this Build</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
-  <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length</value></data>
-  <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published. Start a new Build and confirm the length change to publish the script output.</value></data>
-  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Scripts changed the output length
+  <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length.</value></data>
+  <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published.
+Retry Build and confirm the length change.</value></data>
+  <data name="ReportScriptLengths" xml:space="preserve"><value>Mapping: {0} bytes · Script output: {1} bytes</value></data>
+  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Scripts changed the output length.
 Mapping output: {0} bytes. Script output: {1} bytes.
 Select “{2}” to publish this output.</value></data>
-  <data name="ScriptRunRefused" xml:space="preserve"><value>Global scripts did not complete</value></data>
-  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>No output was published. Check the scripts and interpreter settings, then start a new Build and confirm the current versions.</value></data>
+  <data name="ScriptRunRefused" xml:space="preserve"><value>Global scripts did not complete.</value></data>
+  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>No output was published.
+Check the scripts and interpreter settings before retrying Build.</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
@@ -4360,84 +4455,87 @@ Choose an available input area.</value>
   <data name="MemoryEndFlagRuleMissing" xml:space="preserve"><value>rule position not provided</value></data>
   <data name="MemoryEndFlagMatches" xml:space="preserve"><value>matches rule position</value></data>
   <data name="MemoryEndFlagSource" xml:space="preserve"><value>source file position</value></data>
-  <data name="RuleVersionTwo" xml:space="preserve"><value>This Saved Rule format is not supported
-Read format: 2.0. Required format: 3.0.
+  <data name="RuleVersionTwo" xml:space="preserve"><value>This Saved Rule format is not supported.
+File: {0} · Format: 2.0 · Required: 3.0
 Open a rule saved in 3.0 format.</value></data>
-  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>Saved Rule scripts are not supported
-Scripts in this rule: {0}.
+  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>Saved Rule scripts are not supported.
+File: {0} · Scripts: {1}
 Remove the listed scripts from the rule.</value></data>
-  <data name="RuleSelectIc" xml:space="preserve"><value>The Saved Rule is for a different IC
-Rule IC: {0}. Selected IC: {1}.
-Select {0}.</value></data>
-  <data name="RuleDestinationInput" xml:space="preserve"><value>The rule destination is a selected input BIN
+  <data name="RuleSelectIc" xml:space="preserve"><value>The Saved Rule is for a different IC.
+File: {0} · Rule IC: {1} · Selected IC: {2}
+Select {1}.</value></data>
+  <data name="RuleDestinationInput" xml:space="preserve"><value>The rule destination is a selected input BIN.
 Destination: {0}.
 Choose another save location.</value></data>
-  <data name="RuleWriteFailed" xml:space="preserve"><value>The Saved Rule could not be saved
+  <data name="RuleWriteFailed" xml:space="preserve"><value>The Saved Rule could not be saved.
 Destination: {0}.
 Choose another save location.</value></data>
-  <data name="RuleInvalid" xml:space="preserve"><value>The Saved Rule could not be used
-Reported location: {0}.
-Review the reported location in the rule file.</value></data>
-  <data name="RuleMissingBin" xml:space="preserve"><value>An input BIN is missing
+  <data name="RuleInvalid" xml:space="preserve"><value>The Saved Rule could not be used.
+File: {0}
+Check the rule file.</value></data>
+  <data name="RuleMissingBin" xml:space="preserve"><value>An input BIN is missing.
 Slot: “{0}”. No BIN is selected.
 Select a BIN for this slot.</value></data>
   <data name="OpenRule" xml:space="preserve"><value>Open rule</value></data>
   <data name="SaveRule" xml:space="preserve"><value>Save rule</value></data>
   <data name="RuleReplacePrompt" xml:space="preserve"><value>Opening a rule replaces the current sources.</value></data>
-  <data name="RuleRangesRequired" xml:space="preserve"><value>The rule is not ready to save
-Review the rule settings.</value></data>
+  <data name="RuleRangesRequired" xml:space="preserve"><value>The rule is not ready to save.
+Select a source BIN and set its range.</value></data>
+  <data name="RuleRangesIncomplete" xml:space="preserve"><value>The rule is not ready to save.
+Incomplete: {0}
+Enter the start addresses and length.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
   <data name="LocalStatePreferencesReadFailed" xml:space="preserve">
-    <value>Preferences could not be loaded
+    <value>Preferences could not be loaded.
 File: {0}; default preferences were loaded.
 Set your preferences again in Settings.</value>
   </data>
   <data name="LocalStateReportHistoryReadFailed" xml:space="preserve">
-    <value>Report history could not be loaded
+    <value>Report history could not be loaded.
 File: {0}; no saved history was loaded.
 Load the original report files.</value>
   </data>
   <data name="RuleActionOpenFailed" xml:space="preserve">
-    <value>The rule could not be opened
+    <value>The rule could not be opened.
 File: {0}.
 Select “Open rule” again.</value>
   </data>
   <data name="RuleActionSaveFailed" xml:space="preserve">
-    <value>The rule could not be saved
+    <value>The rule could not be saved.
 Destination: {0}.
 Select “Save rule” again.</value>
   </data>
   <data name="RuleActionSaveAsFailed" xml:space="preserve">
-    <value>The rule could not be saved as a new file
+    <value>The rule could not be saved as a new file.
 Destination: {0}.
 Select “Save as…” again.</value>
   </data>
   <data name="RuleActionSaveAsUnavailable" xml:space="preserve">
-    <value>The rule could not be saved as a new file
+    <value>The rule could not be saved as a new file.
 Select “Save as…” again.</value>
   </data>
   <data name="RuleActionOpenUnavailable" xml:space="preserve">
-    <value>The rule could not be opened
+    <value>The rule could not be opened.
 Select “Open rule” again.</value>
   </data>
   <data name="RuleActionSaveUnavailable" xml:space="preserve">
-    <value>The rule could not be saved
+    <value>The rule could not be saved.
 Select “Save rule” again.</value>
   </data>
-  <data name="RuleActionFailed" xml:space="preserve"><value>The rule action could not be completed
+  <data name="RuleActionFailed" xml:space="preserve"><value>The rule action could not be completed.
 Retry the same rule action.</value></data>
   <data name="HexEditorAddressOutOfRangeDetail" xml:space="preserve">
-    <value>The address is outside the in-memory BIN
+    <value>The address is outside the in-memory BIN.
 Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
 Enter an address within the in-memory BIN using the 0x prefix.</value>
   </data>
   <data name="HexEditorInvalidBytesDetail" xml:space="preserve">
-    <value>The byte sequence is invalid
+    <value>The byte sequence is invalid.
 Submitted: {0}.
 Enter complete hexadecimal byte pairs, such as A5 5A.</value>
   </data>
   <data name="HexEditorFileOperationFailedContextDetail" xml:space="preserve">
-    <value>The Hex operation could not be completed
+    <value>The Hex operation could not be completed.
 Selected path: {0}.
 {1}</value>
   </data>
@@ -4448,21 +4546,21 @@ Selected path: {0}.
     <value>Retry Save as…</value>
   </data>
   <data name="HexEditorNoBinSelectedDetail" xml:space="preserve">
-    <value>No BIN is selected
+    <value>No BIN is selected.
 Select Browse to choose a BIN.</value>
   </data>
   <data name="HexEditorNoParentFolderDetail" xml:space="preserve">
-    <value>The BIN has no usable parent folder
+    <value>The BIN has no usable parent folder.
 Selected path: {0}.
 Select a BIN in a local folder.</value>
   </data>
   <data name="HexEditorDocumentTooLargeDetail" xml:space="preserve">
-    <value>The BIN is too large for Hex Editor
+    <value>The BIN is too large for Hex Editor.
 Selected BIN: {0}; limit: {2:N0} bytes.
 Select a smaller BIN.</value>
   </data>
   <data name="HexEditorInvalidOutputDestinationDetail" xml:space="preserve">
-    <value>The output destination is invalid
+    <value>The output destination is invalid.
 Selected destination: {0}.
 Choose a BIN filename in a valid folder.</value>
   </data>
@@ -4470,7 +4568,7 @@ Choose a BIN filename in a valid folder.</value>
     <value>{0} / {1} target selected</value>
   </data>
   <data name="HexEditorAddressOutOfRangeValueDetail" xml:space="preserve">
-    <value>The address is outside the in-memory BIN
+    <value>The address is outside the in-memory BIN.
 Address: {0}; in-memory BIN: {2:N0} bytes.
 Enter an address within the in-memory BIN using the 0x prefix.</value>
   </data>
@@ -4480,23 +4578,23 @@ Input: {0}. No BIN is selected.
 Select the base firmware BIN.</value>
   </data>
   <data name="HexEditorNoExportDocumentDetail" xml:space="preserve">
-    <value>No BIN is open for export
+    <value>No BIN is open for export.
 Select Browse to open a BIN.</value>
   </data>
   <data name="HexEditorSourceReadOnlyDetail" xml:space="preserve">
-    <value>The edited BIN cannot replace the source BIN
+    <value>The edited BIN cannot replace the source BIN.
 Source: {1}; Output: {0}.
 Choose a different output path.</value>
   </data>
   <data name="VendorProblem" xml:space="preserve">
-    <value>The vendor option could not be applied.
+    <value>Vendor options were not applied.{0}
 Reopen Build settings.</value>
   </data>
   <data name="ReplaceSelectionBuildHint" xml:space="preserve">
     <value>Build will validate selected inputs, ask for an output BIN path, then record the report details.</value>
   </data>
   <data name="HexEditorOpenFailedDetail" xml:space="preserve">
-    <value>The BIN could not be opened
+    <value>The BIN could not be opened.
 Selected BIN: {0}.
 Select a readable BIN.</value>
   </data>
@@ -4509,7 +4607,7 @@ Mode: {0}.
 Select a BIN for an area you want to replace.</value>
   </data>
   <data name="HexEditorOutputExistsDetail" xml:space="preserve">
-    <value>A BIN already exists at the output destination
+    <value>A BIN already exists at the output destination.
 Output: {0}.
 Choose a different output name.</value>
   </data>
@@ -4522,12 +4620,12 @@ Select a BIN for one CtrlRAM region.</value>
     <value>Ready for Build</value>
   </data>
   <data name="HexEditorInvalidAddressValueDetail" xml:space="preserve">
-    <value>The address format is invalid
+    <value>The address format is invalid.
 Address: {0}; in-memory BIN: {2:N0} bytes.
 Enter a hexadecimal address with the 0x prefix, such as 0x10.</value>
   </data>
   <data name="HexEditorNoOutputDestinationDetail" xml:space="preserve">
-    <value>No output destination is selected
+    <value>No output destination is selected.
 Choose a destination in Save as…</value>
   </data>
   <data name="ReplaceSelectionIncomplete" xml:space="preserve">
@@ -4535,37 +4633,39 @@ Choose a destination in Save as…</value>
 Review the missing inputs listed below.</value>
   </data>
   <data name="HexEditorSaveFailedDetail" xml:space="preserve">
-    <value>The edited BIN could not be saved
+    <value>The edited BIN could not be saved.
 Output: {0}.
 Choose a new writable output path.</value>
   </data>
   <data name="ReportUnknownIssue" xml:space="preserve">
-    <value>An issue was recorded in this report</value>
+    <value>The run failed</value>
   </data>
+  <data name="ReportUnknownInfo" xml:space="preserve"><value>The report contains an informational note</value></data>
   <data name="ReportHexDiffRangeReview" xml:space="preserve">
     <value>Review required</value>
   </data>
   <data name="ReportHexDiffReviewRange" xml:space="preserve">
-    <value>Inspect the before and output bytes before release.</value>
+    <value>This range needs review.
+Range: {0}
+Inspect the before and output bytes before release.</value>
   </data>
   <data name="ReportHistoryOpenFailed" xml:space="preserve">
-    <value>A saved report could not be opened
+    <value>A saved report could not be opened.
 Source: {0}.
 Load the original report file.</value>
   </data>
   <data name="ReportDiagnosticEnd" xml:space="preserve">
-    <value>; required end: {0}</value>
+    <value>Required end: {0}</value>
   </data>
-  <data name="ReportContextFacts" xml:space="preserve"><value>IC: {0}; profile: {1}; mode: {2}.</value></data>
+  <data name="ReportContextFacts" xml:space="preserve"><value>IC: {0}</value></data>
   <data name="ReportHexDiffRangeAccepted" xml:space="preserve">
     <value>Accepted by the selected profile.</value>
   </data>
   <data name="ReportInputSizeFacts" xml:space="preserve">
-    <value>Input: {0}{1}{2}.
-</value>
+    <value>{0} · {1}</value>
   </data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
-    <value>The report could not be saved
+    <value>The report could not be saved.
 Destination: {0}.
 Select Save report to try again.</value>
   </data>
@@ -4573,36 +4673,35 @@ Select Save report to try again.</value>
     <value>{0} half-open range</value>
   </data>
   <data name="ReportTruncatedTitle" xml:space="preserve">
-    <value>The CtrlRAM input was truncated</value>
+    <value>The CtrlRAM input was truncated.</value>
   </data>
   <data name="ReportUnknownIssueHint" xml:space="preserve">
-    <value>Step: {0}.
-Open the Raw tab to inspect the report.</value>
+    <value>Hover over this issue to review the original diagnostic.</value>
   </data>
   <data name="ReportHexDiffRangeExpected" xml:space="preserve">
     <value>Expected</value>
   </data>
   <data name="ReportLoadFailedSourceToast" xml:space="preserve">
-    <value>The report could not be loaded
+    <value>The report could not be loaded.
 Report: {0}.
 Select Load report to choose another file.</value>
   </data>
   <data name="ReportSourceFacts" xml:space="preserve"><value>Source: {0}</value></data>
   <data name="ReportDiagnosticRead" xml:space="preserve">
-    <value>; read: {0} bytes</value>
+    <value>Read: {0} bytes</value>
   </data>
   <data name="ReportDifferenceDpPayload" xml:space="preserve"><value>DP payload</value></data>
   <data name="ReportFirstWarningAction" xml:space="preserve">
     <value>Open the first warning in Issues.</value>
   </data>
-  <data name="ReportUnknownWarning" xml:space="preserve"><value>A warning was recorded in this report</value></data>
+  <data name="ReportUnknownWarning" xml:space="preserve"><value>The report contains an unrecognized warning</value></data>
   <data name="ReportHexDiffMissingReplay" xml:space="preserve">
-    <value>This range cannot be replayed
-Range: {0} in {1}; complete replay bytes are unavailable.
+    <value>This range cannot be replayed.
+{1}: {0}
 Load a report with complete range bytes.</value>
   </data>
   <data name="ReportDiagnosticRange" xml:space="preserve">
-    <value>; source range: {0}</value>
+    <value>Source range: {0}</value>
   </data>
   <data name="ReportLoadHint" xml:space="preserve">
     <value>Select Load report to try again.</value>

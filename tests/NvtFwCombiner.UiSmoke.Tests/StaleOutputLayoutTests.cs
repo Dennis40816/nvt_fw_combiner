@@ -294,7 +294,10 @@ public sealed class StaleOutputLayoutTests
         else
         {
             Assert.Equal(OutputLayoutNoticeKind.Unavailable, panel.Notice!.Kind);
-            Assert.Equal(panel.Text.BlockedInputDetail, panel.Notice.Reason);
+            Assert.Equal(panel.Text.Get("MemoryLayoutInputBlocked"), panel.Notice.Title);
+            Assert.Collection(panel.Notice.Reason.Split(Environment.NewLine),
+                names => Assert.Contains("rejected.bin", names.Split(", ")),
+                action => Assert.Equal(panel.Text.Get("MemoryReselectInput"), action));
         }
         string observed = Describe(current);
         TestContext.Current.TestOutputHelper!.WriteLine("After failure: " + observed);
