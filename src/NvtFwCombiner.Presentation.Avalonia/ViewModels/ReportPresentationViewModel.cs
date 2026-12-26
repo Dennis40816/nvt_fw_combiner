@@ -358,15 +358,23 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(sourceName);
         ArgumentNullException.ThrowIfNull(message);
 
+        ReportReviewViewModel report = ReportReviewViewModel.Error(sourceName, message, issueTitle, Text.Language);
+        LoadReportError(report, issueTitle == "report-load" ? Text.FormatReportIssueToast(sourceName) : report.OutcomeMessage,
+            recordInHistory: true);
+    }
+
+    private void LoadReportError(ReportReviewViewModel report, string toast, bool recordInHistory)
+    {
         _ = BeginReportProjection();
-        LoadedReport = ReportReviewViewModel.Error(
-            sourceName,
-            message,
-            issueTitle,
-            Text.Language);
+        LoadedReport = report;
         LoadedReportJson = string.Empty;
-        CaptureLoadedReportInHistory();
-        SetReportToast(issueTitle == "report-load" ? Text.FormatReportIssueToast(sourceName) : LoadedReport.OutcomeMessage);
+        if (recordInHistory)
+        {
+            CaptureLoadedReportInHistory();
+        }
+
+        // An unrecorded error follows a history load, so that load's own failure stays listed.
+        SetShellToast(Text.ReportToastTitle, toast, recordInHistory ? null : ReportLoadFailureReason);
         NotifyReportChanged();
     }
 
@@ -383,6 +391,23 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         _reportLoadFailureKey = fromHistory ? "ReportHistoryOpenFailed"
             : string.IsNullOrWhiteSpace(sourceName) ? "ReportLoadFailedToast" : "ReportLoadFailedSourceToast";
         SetShellToast(Text.ReportToastTitle, ReportLoadFailureText, reason, reason);
+    }
+
+    /// <summary>Shows why the startup inputs were not applied without replacing a newer report.</summary>
+    internal void NotifyStartupInputFailed(
+        string reason, bool historyLoaded, (string Ic, string? Number, string Choices)? unavailable)
+    {
+        ReportReviewViewModel report = ReportReviewViewModel.Error(
+            Text.Get("ReportStartupArguments"), reason, "input-startup", Text.Language, unavailable);
+        if (historyLoaded)
+        {
+            LoadReportError(report, report.OutcomeMessage, recordInHistory: false);
+            return;
+        }
+
+        _reportLoadFailureSource = null;
+        _reportLoadFailureKey = "ReportStartupInputFailed";
+        SetShellToast(Text.ReportToastTitle, report.OutcomeMessage, reason, reason);
     }
 
     /// <summary>Reports a failed save without replacing the loaded report or its history.</summary>

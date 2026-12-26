@@ -116,6 +116,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Changed: Local-state and Saved Rule file errors now identify the problem, the affected file when known and what to try next. If preferences cannot be loaded, NFC uses defaults; if report history cannot be loaded, open the original report files. The local-state notice has a labeled Retry button, and its detail tooltip opens above the message.
 - Fixed: A report toast, such as the one after saving a report, now appears above the open report window instead of behind it. A notice that waits for an answer still stays under open windows.
 - Fixed: Traditional Chinese report-window text consistently uses "報告", and report headers show local time in the same format as the history list.
+- Fixed: Starting Desktop with input files it cannot load no longer clears the saved report history. When the IC or IC Number is not available, the notice names it and the values you can use.
 - NFC now warns you when it cannot read an existing preferences or report history file. The notice shows only the file name. Previously, NFC silently used default preferences or an empty history.
 - Messages in Settings and Message Center now explain what went wrong and what to do next. They follow the same format as other NFC messages.
 - Fixed: The two switches in Settings > Appearance no longer show the English word "On" or "Off" in the Traditional Chinese window. Like the other switches in the app, they show the switch alone.
