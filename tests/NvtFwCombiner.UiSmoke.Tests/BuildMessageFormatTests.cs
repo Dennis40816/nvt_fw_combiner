@@ -43,7 +43,7 @@ public sealed class BuildMessageFormatTests
     /// <summary>Build uses the current selection when no inspected card explains a blocker.</summary>
     [Theory]
     [InlineData(CapabilityActionReadinessIssueCodes.InputBlocked, "BuildBlockerInputBlocked", "DP BIN · panel.bin")]
-    [InlineData(CapabilityActionReadinessIssueCodes.InputPending, "BuildBlockerInputPending", "DP BIN")]
+    [InlineData(CapabilityActionReadinessIssueCodes.InputPending, "BuildBlockerInputPending", "Input: DP BIN")]
     [InlineData(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, "BuildBlockerExecutionNotAdmitted", "NT51927 · Standard")]
     [InlineData("unknown", "BuildBlockerUnknown", "NT51927 · Standard")]
     public void BuildAddsOnlyTheRelevantSelection(string code, string key, string fact)

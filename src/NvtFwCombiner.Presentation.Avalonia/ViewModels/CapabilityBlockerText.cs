@@ -6,12 +6,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Localizes typed Application blockers without deciding readiness or blocker priority.</summary>
 internal static class CapabilityBlockerText
 {
-    private static string? WorkflowFact(this ShellTextResources text, string? workflow)
-    {
-        return string.IsNullOrEmpty(workflow) ? null
-            : text.Format("MergeIssueFileFacts", text.Get("SystemActivityCategoryWorkflow"), workflow);
-    }
-
     internal static string FormatCapabilityActionBlocker(this ShellTextResources text, CapabilityActionBlocker blocker,
         IEnumerable<FirmwareSlotViewModel>? slots = null, string? workflow = null)
     {
@@ -35,7 +29,7 @@ internal static class CapabilityBlockerText
         };
         if (message is not null)
         {
-            string? fact = blocker.Code == CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted ? text.WorkflowFact(workflow) : null;
+            string? fact = blocker.Code == CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted ? workflow : null;
             if (blocker.Code is CapabilityActionReadinessIssueCodes.InputBlocked or CapabilityActionReadinessIssueCodes.InputPending &&
                 slots is not null && MergeIssuePresentationViewModel.FindSlot(slots, blocker.SubjectId) is { } slot)
             {
@@ -63,6 +57,6 @@ internal static class CapabilityBlockerText
                 blocker.NextAction,
                 null),
         };
-        return text.Get("BuildBlockerUnknown") + Environment.NewLine + ShellTextResources.FactsAndAction(text.WorkflowFact(workflow), action);
+        return text.Get("BuildBlockerUnknown") + Environment.NewLine + ShellTextResources.FactsAndAction(workflow, action);
     }
 }

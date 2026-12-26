@@ -38,36 +38,40 @@
             IsVisible="{Binding HasDeterminateProgress}"
             Text="{Binding ProgressPercentLabel}" />
       </Grid>
-      <TextBlock
-          FontSize="{DynamicResource NfcFontSize13}"
-          Foreground="{DynamicResource NfcTextMutedBrush}"
-          IsVisible="{Binding ShowsDetail}"
-          Text="{Binding Detail}"
-          TextWrapping="Wrap" />
-      <ProgressBar
-          Height="5"
-          Maximum="1"
-          Foreground="{DynamicResource NfcAccentBrush}"
-          IsIndeterminate="{Binding ShouldAnimate}"
-          IsVisible="{Binding IsRunning}"
-          Value="{Binding Progress}" />
-      <Grid HorizontalAlignment="Right" ColumnDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-          <Button
-              Classes="semanticAction secondary"
-              Command="{Binding CancelCommand}"
-              Content="{Binding CancelLabel}"
-              IsVisible="{Binding CanCancel}" />
-          <Button
-              Classes="semanticAction primary"
-              behaviors:FocusOnRevealBehavior.IsEnabled="True"
-              Command="{Binding RetryCommand}"
-              Content="{Binding RetryLabel}"
-              IsVisible="{Binding CanRetry}" />
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+            ColumnSpacing="{DynamicResource NfcSpace8}" RowSpacing="{DynamicResource NfcSpace12}">
+        <TextBlock
+            FontSize="{DynamicResource NfcFontSize13}"
+            Foreground="{DynamicResource NfcTextMutedBrush}"
+            IsVisible="{Binding ShowsDetail}"
+            Text="{Binding Detail}"
+            TextWrapping="Wrap" />
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Spacing="{DynamicResource NfcSpace12}">
+          <ProgressBar
+              Height="5"
+              Maximum="1"
+              Foreground="{DynamicResource NfcAccentBrush}"
+              IsIndeterminate="{Binding ShouldAnimate}"
+              IsVisible="{Binding IsRunning}"
+              Value="{Binding Progress}" />
+          <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+            <Button
+                Classes="semanticAction secondary"
+                Command="{Binding CancelCommand}"
+                Content="{Binding CancelLabel}"
+                IsVisible="{Binding CanCancel}" />
+            <Button
+                Classes="semanticAction primary"
+                behaviors:FocusOnRevealBehavior.IsEnabled="True"
+                Command="{Binding RetryCommand}"
+                Content="{Binding RetryLabel}"
+                IsVisible="{Binding CanRetry}" />
+          </StackPanel>
         </StackPanel>
         <!-- A failure code is copied, not written on the card. Declared last so Retry keeps the first Tab stop. -->
         <Button
-            Grid.Column="0"
+            Grid.Column="1"
+            VerticalAlignment="Bottom"
             Classes="semanticAction secondary iconButton"
             behaviors:ReportCopyAction.Text="{Binding HiddenDetail}"
             IsVisible="{Binding HiddenDetail, Converter={x:Static ObjectConverters.IsNotNull}}"

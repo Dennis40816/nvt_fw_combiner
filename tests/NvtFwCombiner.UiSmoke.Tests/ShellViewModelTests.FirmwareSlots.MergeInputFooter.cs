@@ -87,7 +87,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal("INX Footer (last 16 bytes): differs from the calculated value",
             issue.Message?.ValueSentence);
         Assert.Equal("Select a BIN with a correct INX Footer, or one without an INX Footer.", issue.Message?.Action);
-        Assert.StartsWith("File: dp.bin", issue.Message?.LocationText, StringComparison.Ordinal);
+        Assert.StartsWith("dp.bin", issue.Message?.LocationText, StringComparison.Ordinal);
         // No shipped profile can reach this refusal, so only its wording is checked.
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {

@@ -182,7 +182,7 @@ public sealed partial class VendorOptionsDialogTests
         Assert.Contains("primary", Confirm(host).Classes);
         session.SetOutputState(null, new UiPortMessage("vendor-options.future-reason", []));
         host.Render();
-        Assert.Equal($"Vendor options were not applied\n{Vendors[0].DisplayName}\nReopen Build settings.", Status(host).Text?.ReplaceLineEndings("\n"));
+        Assert.Equal($"Vendor options were not applied.\n{Vendors[0].DisplayName}\nReopen Build settings.", Status(host).Text?.ReplaceLineEndings("\n"));
         Assert.Equal("vendor-options.future-reason", ToolTip.GetTip(Status(host)));
         session.SetOutputState(null, new UiPortMessage("vendor-options.unavailable", []));
         host.Render();

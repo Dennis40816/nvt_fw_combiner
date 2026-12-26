@@ -213,7 +213,7 @@ public sealed class HexEditorMessageTests
                 Assert.Contains("64\u00a0位\u2060元\u2060組", count, StringComparison.Ordinal);
             }
             Assert.Equal(3, count.Split('\n').Length);
-            Assert.DoesNotContain(count.Split('\n')[0][^1], ".。");
+            Assert.Contains(count.Split('\n')[0][^1], ".。");
             string invalidAddress = text.Get("HexEditorInvalidAddressValueDetail");
             Assert.Contains("0x10", invalidAddress.Split('\n')[2], StringComparison.Ordinal);
         }

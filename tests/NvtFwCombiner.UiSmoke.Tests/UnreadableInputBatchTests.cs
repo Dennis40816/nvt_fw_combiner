@@ -148,7 +148,7 @@ public sealed class UnreadableInputBatchTests
         WorkflowInspectionLifecycle inspection = ctrlRam ? shell.Replace.Inspection : shell.Merge.Inspection;
         Assert.Equal(WorkflowInspectionAttemptState.Failed, inspection.State);
         Assert.True(inspection.Loading.CanRetry);
-        Assert.Equal(Path.GetFileName(locked.FilePath) + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
+        Assert.Equal(shell.Text.FileFact(Path.GetFileName(locked.FilePath)) + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
             inspection.Loading.Detail);
         // The locked card shows the reason, so the floating panel keeps the code on hover.
         Assert.False(inspection.Loading.ShowsDetail);
@@ -244,7 +244,7 @@ public sealed class UnreadableInputBatchTests
             Assert.Equal(WorkflowInspectionAttemptState.Failed, shell.Replace.Inspection.State);
             Assert.True(shell.Replace.Inspection.Loading.CanRetry);
             Assert.True(shell.Replace.Inspection.Loading.ShowsDetail);
-            Assert.Equal(Path.GetFileName(reference.FilePath) + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
+            Assert.Equal(shell.Text.FileFact(Path.GetFileName(reference.FilePath)) + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
                 shell.Replace.Inspection.Loading.Detail);
             Assert.Null(reference.CurrentInspectionProjection);
             Assert.False(shell.Replace.CanBuildReplace);
@@ -280,7 +280,7 @@ public sealed class UnreadableInputBatchTests
         Assert.Equal(WorkflowInspectionAttemptState.Failed, shell.Replace.Inspection.State);
         Assert.False(shell.Replace.Inspection.Loading.ShowsDetail);
         Assert.Equal(InputArtifactInspectionIssueCodes.ExtensionNotAccepted, shell.Replace.Inspection.Loading.HiddenDetail);
-        Assert.Equal("nf.txt" + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
+        Assert.Equal(shell.Text.FileFact("nf.txt") + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
             shell.Replace.Inspection.Loading.Detail);
         Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
         Assert.NotEmpty(shell.Replace.OutputLayout.Current.CoverageSegments);
