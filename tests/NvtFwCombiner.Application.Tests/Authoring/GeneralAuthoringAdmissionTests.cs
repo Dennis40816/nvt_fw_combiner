@@ -1,3 +1,4 @@
+using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
@@ -6,7 +7,7 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 /// <summary>Safety-contract tests for canonical General occupancy and resource admission.</summary>
 public sealed partial class GeneralAuthoringAdmissionTests
 {
-    /// <summary>Admission snapshots reject null entries in every independently owned collection.</summary>
+    /// <summary>Both admission entry points reject null entries in every collection.</summary>
     [Fact]
     public void AdmissionSnapshotsRejectNullCollectionMembers()
     {
@@ -64,6 +65,50 @@ public sealed partial class GeneralAuthoringAdmissionTests
                 inputResources: [],
                 occupancySegments: [],
                 issues: [null!]));
+    }
+
+    /// <summary>The result keeps its draft separate from one complete, immutable report snapshot.</summary>
+    [Fact]
+    public void AdmissionPreservesOneCompletePathFreeSummary()
+    {
+        GeneralAuthoringAdmissionResult observed = Evaluate(
+        [
+            CreateRow("later", "private/later.bin", 4, 4),
+            CreateRow("earlier", "private/earlier.bin", 0, 6),
+        ], targetCapacity: 6);
+        Assert.Equal(
+            [GeneralAuthoringIssueCodes.TargetIntersection, GeneralAuthoringIssueCodes.TargetOutOfBounds],
+            observed.Issues.Select(static issue => issue.Code));
+        string hash = new('a', 64);
+        SavedRuleExecutionIdentity rule = new("rule", "1.0", hash,
+            new SavedRuleParentIdentity("bundle", "1.0", hash, "profile", "1.0", hash, "family", "1.0", hash, "map"));
+        List<GeneralInputResource> inputs = [.. observed.InputResources];
+        List<GeneralOccupancySegment> occupancy = [.. observed.OccupancySegments];
+        List<GeneralAuthoringAdmissionIssue> issues = [.. observed.Issues];
+        GeneralAuthoringAdmissionResult result = new(
+            observed.Draft, observed.TrustedParentId, rule.RuleId, observed.EffectiveLimits, inputs, occupancy, issues, rule);
+        inputs.Clear();
+        occupancy.Clear();
+        issues.Clear();
+
+        GeneralAuthoringAdmissionSummary summary = result.ToSummary();
+        Assert.Same(observed.Draft, result.Draft);
+        Assert.Same(summary, result.ToSummary());
+        Assert.Same(result.InputResources, summary.InputResources);
+        Assert.Same(result.OccupancySegments, summary.OccupancySegments);
+        Assert.Same(result.Issues, summary.Issues);
+        Assert.Null(summary.ExecutingParent);
+        string expected = JsonSerializer.Serialize(new
+        {
+            observed.TrustedParentId,
+            SavedRuleId = rule.RuleId,
+            SavedRule = rule,
+            observed.EffectiveLimits,
+            observed.InputResources,
+            observed.OccupancySegments,
+            observed.Issues,
+        });
+        Assert.Equal(expected, JsonSerializer.Serialize(summary));
     }
 
     /// <summary>Every authored file enters one order-independent occupancy ledger.</summary>
