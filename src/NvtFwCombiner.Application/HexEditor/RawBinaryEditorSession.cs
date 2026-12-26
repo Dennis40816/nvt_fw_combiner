@@ -21,14 +21,12 @@ public sealed partial class RawBinaryEditorSession
 
     private readonly Stack<HistoryEntry> _redo = [];
     private readonly Stack<HistoryEntry> _undo = [];
-    private IReadOnlyList<RawBinaryEditorChangedRange> _cachedChangedRanges = [];
-    private bool _changedRangesDirty;
-    private bool _hasIdentityOriginalOffsets = true;
-    private List<RawBinaryEditorChangedRange> _identityChangedRanges = [];
+    private IReadOnlyList<RawBinaryEditorChangedRange>? _cachedChangedRanges = [];
+    private readonly List<(int Start, int EndExclusive, int CauseEnd)> _structuralSpans = [];
+    private readonly List<RawBinaryEditorStructuralChange> _structuralChanges = [];
     private List<int>? _originalOffsets;
     private byte[]? _original;
     private List<byte>? _working;
-    private int _differenceCount;
     private bool _hasUnsavedChanges;
     private static readonly object EmptyHistory = new();
     private object? _savedPoint;
@@ -55,14 +53,12 @@ public sealed partial class RawBinaryEditorSession
         _original = source.ToArray();
         _working = [.. source];
         WorkingRevision++;
-        _originalOffsets = [.. Enumerable.Range(0, source.Length)];
+        _originalOffsets = null;
         _undo.Clear();
         _redo.Clear();
         _cachedChangedRanges = [];
-        _changedRangesDirty = false;
-        _hasIdentityOriginalOffsets = true;
-        _identityChangedRanges = [];
-        _differenceCount = 0;
+        _structuralSpans.Clear();
+        _structuralChanges.Clear();
         _hasUnsavedChanges = false;
         _savedPoint = null;
         return State;
@@ -95,7 +91,6 @@ public sealed partial class RawBinaryEditorSession
     private RawBinaryEditorViewport CreateViewportWindow(int start, int length)
     {
         byte[] originalDocument = _original ?? throw new InvalidOperationException("A raw BIN source must be loaded before rendering.");
-        List<int> originalOffsets = _originalOffsets ?? throw new InvalidOperationException("Raw BIN source offsets must be loaded before rendering.");
         List<byte> workingDocument = _working ?? throw new InvalidOperationException("A raw BIN work buffer must be loaded before rendering.");
         var rows = new List<RawBinaryEditorViewportRow>();
         for (int offset = 0; offset < length; offset += BytesPerRow)
@@ -107,7 +102,7 @@ public sealed partial class RawBinaryEditorSession
             for (int index = 0; index < rowLength; index++)
             {
                 int documentIndex = start + offset + index;
-                int originalIndex = originalOffsets[documentIndex];
+                int originalIndex = GetOriginalOffset(documentIndex);
                 bool hasOriginal = originalIndex != InsertedOriginalOffset;
                 byte original = hasOriginal ? originalDocument[originalIndex] : (byte)0x00;
                 long? originalAddress = hasOriginal ? originalIndex : null;
@@ -187,9 +182,12 @@ public sealed partial class RawBinaryEditorSession
             return Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidHexByte));
         }
 
-        byte[] values = new byte[length];
-        values.AsSpan().Fill(parsed);
-        return Overwrite(start, values);
+        ReadOnlySpan<byte> previous = CollectionsMarshal.AsSpan(_working).Slice(start, length);
+        return previous.IndexOfAnyExcept(parsed) < 0
+            ? Success()
+            : ApplyAndTrack(new HistoryEntry(
+                new FillAction(start, length, parsed),
+                new ReplaceAction(start, previous.ToArray())));
     }
 
     /// <summary>Inserts an explicit zero byte immediately before the selected byte.</summary>
@@ -243,7 +241,7 @@ public sealed partial class RawBinaryEditorSession
 
         int offset = checked((int)parsed);
         byte removed = _working[offset];
-        int removedOriginalOffset = _originalOffsets![offset];
+        int removedOriginalOffset = GetOriginalOffset(offset);
         var entry = new HistoryEntry(
             new DeleteAction(offset, 1),
             new InsertAction(offset, [removed], [removedOriginalOffset]));
@@ -358,56 +356,32 @@ public sealed partial class RawBinaryEditorSession
 
     private void Apply(EditAction action)
     {
-        bool hasComparableLength = _working!.Count == _original!.Length;
-        bool canUpdateChangedRangesIncrementally = action is ReplaceAction && _hasIdentityOriginalOffsets;
-        int previousDifferenceCount = action is ReplaceAction beforeReplace && hasComparableLength
-            ? CountDifferences(beforeReplace.Start, beforeReplace.Bytes.Length)
-            : 0;
+        List<byte> working = _working!;
         switch (action)
         {
             case ReplaceAction replace:
-                replace.Bytes.AsSpan().CopyTo(CollectionsMarshal.AsSpan(_working!).Slice(replace.Start, replace.Bytes.Length));
+                replace.Bytes.AsSpan().CopyTo(CollectionsMarshal.AsSpan(working)[replace.Start..]);
+                break;
+            case FillAction fill:
+                CollectionsMarshal.AsSpan(working).Slice(fill.Start, fill.Length).Fill(fill.Value);
                 break;
             case InsertAction insert:
-                _working!.InsertRange(insert.Start, insert.Bytes);
-                _originalOffsets!.InsertRange(insert.Start, insert.OriginalOffsets);
+                working.InsertRange(insert.Start, insert.Bytes);
+                GetMutableOffsets().InsertRange(insert.Start, insert.OriginalOffsets);
                 break;
             case DeleteAction delete:
-                _working!.RemoveRange(delete.Start, delete.Length);
-                _originalOffsets!.RemoveRange(delete.Start, delete.Length);
+                working.RemoveRange(delete.Start, delete.Length);
+                GetMutableOffsets().RemoveRange(delete.Start, delete.Length);
                 break;
             default:
                 throw new InvalidOperationException("Unknown raw binary editor action.");
         }
 
         WorkingRevision++;
-        if (action is ReplaceAction afterReplace && hasComparableLength)
-        {
-            _differenceCount += CountDifferences(afterReplace.Start, afterReplace.Bytes.Length) - previousDifferenceCount;
-        }
-        else
-        {
-            _differenceCount = _working!.Count != _original!.Length
-                ? 0
-                : CountDifferences(0, _working.Count);
-        }
-
-        _hasUnsavedChanges = _working.Count != _original.Length || _differenceCount > 0;
-        if (canUpdateChangedRangesIncrementally && action is ReplaceAction valueChange)
-        {
-            UpdateIdentityChangedRanges(valueChange.Start, valueChange.Bytes.Length);
-        }
-        else
-        {
-            if (action is not ReplaceAction)
-            {
-                // A later cached structural rebuild can restore identity tracking after an exact undo.
-                _hasIdentityOriginalOffsets = false;
-                _identityChangedRanges = [];
-            }
-
-            _changedRangesDirty = true;
-        }
+        _cachedChangedRanges = _cachedChangedRanges is not null && action is ReplaceAction or FillAction
+            ? BuildChangedRanges(action.Start, action.Length)
+            : null;
+        _hasUnsavedChanges = working.Count != _original!.Length || GetChangedRanges().Count != 0;
     }
 
     private RawBinaryEditorOperationResult ApplyAndTrack(HistoryEntry entry)
@@ -418,24 +392,21 @@ public sealed partial class RawBinaryEditorSession
         return Success();
     }
 
-    private int CountDifferences(int start, int length)
+    private int GetOriginalOffset(int index)
     {
-        if (_working is null || _original is null || _originalOffsets is null || length == 0)
+        return _originalOffsets?[index] ?? index;
+    }
+
+    private List<int> GetMutableOffsets()
+    {
+        if (_originalOffsets is null)
         {
-            return 0;
+            int length = _original!.Length;
+            _originalOffsets = new List<int>(Math.Max(length, _working!.Count));
+            _originalOffsets.AddRange(Enumerable.Range(0, length));
         }
 
-        int count = 0;
-        int endExclusive = checked(start + length);
-        for (int index = start; index < endExclusive; index++)
-        {
-            if (_originalOffsets[index] != index || _working[index] != _original[index])
-            {
-                count++;
-            }
-        }
-
-        return count;
+        return _originalOffsets;
     }
 
     private bool TryParseRange(
@@ -501,7 +472,7 @@ public sealed partial class RawBinaryEditorSession
 
     private bool TryRequireDocument(out RawBinaryEditorIssue? issue)
     {
-        issue = _working is null || _original is null || _originalOffsets is null
+        issue = _working is null || _original is null
             ? new RawBinaryEditorIssue(RawBinaryEditorIssueCode.NoDocument)
             : null;
         return issue is null;
@@ -529,11 +500,13 @@ public sealed partial class RawBinaryEditorSession
 
     private sealed record HistoryEntry(EditAction Forward, EditAction Reverse);
 
-    private abstract record EditAction;
+    private abstract record EditAction(int Start, int Length);
 
-    private sealed record ReplaceAction(int Start, byte[] Bytes) : EditAction;
+    private sealed record ReplaceAction(int Start, byte[] Bytes) : EditAction(Start, Bytes.Length);
 
-    private sealed record InsertAction(int Start, byte[] Bytes, int[] OriginalOffsets) : EditAction;
+    private sealed record FillAction(int Start, int Length, byte Value) : EditAction(Start, Length);
 
-    private sealed record DeleteAction(int Start, int Length) : EditAction;
+    private sealed record InsertAction(int Start, byte[] Bytes, int[] OriginalOffsets) : EditAction(Start, Bytes.Length);
+
+    private sealed record DeleteAction(int Start, int Length) : EditAction(Start, Length);
 }

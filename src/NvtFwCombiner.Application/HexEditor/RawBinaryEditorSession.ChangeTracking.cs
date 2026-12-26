@@ -10,164 +10,112 @@ public sealed partial class RawBinaryEditorSession
     /// <summary>Returns contiguous changed blocks and their current value/structural causes.</summary>
     public IReadOnlyList<RawBinaryEditorChangedRange> GetChangedRanges()
     {
-        if (!TryRequireDocument(out _))
+        if (_cachedChangedRanges is null)
         {
-            return [];
+            RebuildStructuralChanges(_originalOffsets!, _original!.Length);
+            _cachedChangedRanges = BuildChangedRanges(0, _working!.Count);
         }
 
-        if (!_changedRangesDirty)
-        {
-            return _cachedChangedRanges;
-        }
-
-        _cachedChangedRanges = BuildChangedRanges();
-        _changedRangesDirty = false;
         return _cachedChangedRanges;
     }
 
-    private ReadOnlyCollection<RawBinaryEditorChangedRange> BuildChangedRanges()
-    {
-        byte[] original = _original!;
-        List<int> originalOffsets = _originalOffsets!;
-        List<byte> working = _working!;
-        List<RawBinaryEditorValueChange> valueChanges = GetValueChanges(
-            0, working.Count, out bool hasIdentityOriginalOffsets);
-
-        if (hasIdentityOriginalOffsets)
-        {
-            _hasIdentityOriginalOffsets = true;
-            _identityChangedRanges = [.. valueChanges.Select(CreateIdentityChangedRange)];
-            return _identityChangedRanges.AsReadOnly();
-        }
-
-        _hasIdentityOriginalOffsets = false;
-        _identityChangedRanges = [];
-        List<RawBinaryEditorStructuralChange> structuralChanges = GetStructuralChanges(original, originalOffsets, working);
-        var boundaries = new List<(int Start, int EndExclusive, RawBinaryEditorChangeKind Kind)>();
-        int? rangeStart = null;
-        RawBinaryEditorChangeKind rangeKind = RawBinaryEditorChangeKind.None;
-
-        for (int index = 0; index < working.Count; index++)
-        {
-            RawBinaryEditorChangeKind changeKind = GetChangeKind(index, originalOffsets[index], working[index], original);
-            if (changeKind != RawBinaryEditorChangeKind.None && rangeStart is null)
-            {
-                rangeStart = index;
-                rangeKind = changeKind;
-            }
-            else if (changeKind != RawBinaryEditorChangeKind.None)
-            {
-                rangeKind |= changeKind;
-            }
-            else if (rangeStart is int start)
-            {
-                boundaries.Add((start, index, rangeKind));
-                rangeStart = null;
-                rangeKind = RawBinaryEditorChangeKind.None;
-            }
-        }
-
-        if (rangeStart is int finalStart)
-        {
-            boundaries.Add((finalStart, working.Count, rangeKind));
-        }
-
-        if (original.Length > working.Count)
-        {
-            if (boundaries.Count > 0 && boundaries[^1].EndExclusive == working.Count)
-            {
-                (int start, _, RawBinaryEditorChangeKind kind) = boundaries[^1];
-                boundaries[^1] = (start, original.Length, kind | RawBinaryEditorChangeKind.Structural);
-            }
-            else
-            {
-                boundaries.Add((working.Count, original.Length, RawBinaryEditorChangeKind.Structural));
-            }
-        }
-
-        var ranges = new RawBinaryEditorChangedRange[boundaries.Count];
-        for (int index = 0; index < boundaries.Count; index++)
-        {
-            (int start, int endExclusive, RawBinaryEditorChangeKind kind) = boundaries[index];
-            RawBinaryEditorValueChange[] rangeValueChanges = [.. valueChanges.Where(change =>
-                change.Start < endExclusive && change.EndExclusive > start)];
-            RawBinaryEditorStructuralChange[] rangeStructuralChanges = [.. structuralChanges.Where(change =>
-                IsStructuralChangeInBoundary(change, start, endExclusive))];
-            ranges[index] = new RawBinaryEditorChangedRange(
-                start,
-                endExclusive,
-                kind,
-                Array.AsReadOnly(rangeValueChanges),
-                Array.AsReadOnly(rangeStructuralChanges));
-        }
-
-        return Array.AsReadOnly(ranges);
-    }
-
-    private void UpdateIdentityChangedRanges(int start, int length)
+    private ReadOnlyCollection<RawBinaryEditorChangedRange> BuildChangedRanges(int start, int length)
     {
         int endExclusive = checked(start + length);
-        int firstAffected = _identityChangedRanges.FindIndex(range => range.EndExclusive >= start);
-        if (firstAffected < 0)
+        IReadOnlyList<RawBinaryEditorChangedRange> previous = _cachedChangedRanges ?? [];
+        int first = 0;
+        while (first < previous.Count && previous[first].EndExclusive < start)
         {
-            firstAffected = _identityChangedRanges.Count;
+            first++;
         }
 
-        int afterAffected = firstAffected;
-        int scanStart = start;
-        int scanEndExclusive = endExclusive;
-        // Include every touching cached run so restoring bytes can split a run and new differences
-        // can merge with either neighbor without inspecting the rest of the document.
-        while (afterAffected < _identityChangedRanges.Count &&
-               _identityChangedRanges[afterAffected].Start <= scanEndExclusive)
+        int after = first;
+        while (after < previous.Count && previous[after].Start <= endExclusive)
         {
-            RawBinaryEditorChangedRange existing = _identityChangedRanges[afterAffected];
-            scanStart = Math.Min(scanStart, checked((int)existing.Start));
-            scanEndExclusive = Math.Max(scanEndExclusive, checked((int)existing.EndExclusive));
-            afterAffected++;
+            after++;
         }
 
-        var next = new List<RawBinaryEditorChangedRange>(
-            _identityChangedRanges.Count - (afterAffected - firstAffected) + 2);
-        for (int index = 0; index < firstAffected; index++)
+        // Only the two edge blocks can have value runs outside the overwritten bytes.
+        RawBinaryEditorChangedRange? left = first < after ? previous[first] : null;
+        RawBinaryEditorChangedRange? right = first < after ? previous[after - 1] : null;
+        List<RawBinaryEditorValueChange> values = GetValueChanges(
+            start, endExclusive, left?.ValueChanges ?? [], right?.ValueChanges ?? []);
+        var next = new List<RawBinaryEditorChangedRange>(previous.Count - (after - first) + 2);
+        for (int index = 0; index < first; index++)
         {
-            next.Add(_identityChangedRanges[index]);
+            next.Add(previous[index]);
         }
 
-        foreach (RawBinaryEditorValueChange change in GetValueChanges(scanStart, scanEndExclusive, out _))
+        long windowStart = Math.Min(start, left?.Start ?? start);
+        long windowEnd = _cachedChangedRanges is null
+            ? Math.Max(endExclusive, _original!.Length)
+            : Math.Max(endExclusive, right?.EndExclusive ?? endExclusive);
+        AppendChangedBlocks(next, values, windowStart, windowEnd);
+        for (int index = after; index < previous.Count; index++)
         {
-            next.Add(CreateIdentityChangedRange(change));
+            next.Add(previous[index]);
         }
 
-        for (int index = afterAffected; index < _identityChangedRanges.Count; index++)
-        {
-            next.Add(_identityChangedRanges[index]);
-        }
-
-        _identityChangedRanges = next;
-        _cachedChangedRanges = next.AsReadOnly();
-        _changedRangesDirty = false;
+        return next.AsReadOnly();
     }
 
-    private static RawBinaryEditorChangedRange CreateIdentityChangedRange(
-        RawBinaryEditorValueChange change)
+    private void AppendChangedBlocks(
+        List<RawBinaryEditorChangedRange> blocks,
+        List<RawBinaryEditorValueChange> values,
+        long windowStart,
+        long windowEnd)
     {
-        return new RawBinaryEditorChangedRange(
-            change.Start,
-            change.EndExclusive,
-            RawBinaryEditorChangeKind.Data,
-            Array.AsReadOnly([change]),
-            NoStructuralChanges);
+        int span = 0;
+        while (span < _structuralSpans.Count && _structuralSpans[span].EndExclusive <= windowStart)
+        {
+            span++;
+        }
+
+        int value = 0;
+        while (value < values.Count || (span < _structuralSpans.Count && _structuralSpans[span].Start < windowEnd))
+        {
+            long start = Math.Min(
+                value < values.Count ? values[value].Start : windowEnd,
+                span < _structuralSpans.Count ? _structuralSpans[span].Start : windowEnd);
+            long end = start;
+            int firstValue = value;
+            int firstSpan = span;
+            // Both lists are ordered. A touching run on either axis can extend the same block.
+            while (true)
+            {
+                if (value < values.Count && values[value].Start <= end)
+                {
+                    end = Math.Max(end, values[value++].EndExclusive);
+                }
+                else if (span < _structuralSpans.Count && _structuralSpans[span].Start <= end)
+                {
+                    end = Math.Max(end, _structuralSpans[span++].EndExclusive);
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            RawBinaryEditorChangeKind kind = value > firstValue
+                ? RawBinaryEditorChangeKind.Data
+                : RawBinaryEditorChangeKind.None;
+            ReadOnlyCollection<RawBinaryEditorStructuralChange> causes = NoStructuralChanges;
+            if (span > firstSpan)
+            {
+                kind |= RawBinaryEditorChangeKind.Structural;
+                int firstCause = firstSpan == 0 ? 0 : _structuralSpans[firstSpan - 1].CauseEnd;
+                causes = _structuralChanges.GetRange(firstCause, _structuralSpans[span - 1].CauseEnd - firstCause).AsReadOnly();
+            }
+
+            blocks.Add(new RawBinaryEditorChangedRange(
+                start, end, kind, values.GetRange(firstValue, value - firstValue).AsReadOnly(), causes));
+        }
     }
 
-    private static bool IsStructuralChangeInBoundary(
-        RawBinaryEditorStructuralChange change,
-        int start,
-        int endExclusive)
+    private static bool IsShifted(int displayAddress, int originalAddress)
     {
-        return change.Address >= start &&
-               (change.Address < endExclusive ||
-                (change.Kind == RawBinaryEditorStructuralChangeKind.Delete && change.Address == endExclusive));
+        return originalAddress != displayAddress;
     }
 
     private static RawBinaryEditorChangeKind GetChangeKind(
@@ -182,7 +130,7 @@ public sealed partial class RawBinaryEditorSession
             result |= RawBinaryEditorChangeKind.Data;
         }
 
-        if (originalAddress != displayAddress)
+        if (IsShifted(displayAddress, originalAddress))
         {
             result |= RawBinaryEditorChangeKind.Structural;
         }
@@ -191,53 +139,98 @@ public sealed partial class RawBinaryEditorSession
     }
 
     private List<RawBinaryEditorValueChange> GetValueChanges(
-        int startIndex, int endExclusive, out bool hasIdentityOriginalOffsets)
+        int startIndex,
+        int endExclusive,
+        IReadOnlyList<RawBinaryEditorValueChange> left,
+        IReadOnlyList<RawBinaryEditorValueChange> right)
     {
         byte[] original = _original!;
-        List<int> originalOffsets = _originalOffsets!;
         List<byte> working = _working!;
         var result = new List<RawBinaryEditorValueChange>();
-        hasIdentityOriginalOffsets = original.Length == working.Count;
-        int? runStart = null;
-        byte firstOriginal = 0;
-        byte firstCurrent = 0;
+        int prefix = 0;
+        while (prefix < left.Count && left[prefix].EndExclusive < startIndex)
+        {
+            result.Add(left[prefix++]);
+        }
+
+        int? runStart = prefix < left.Count && left[prefix].Start < startIndex
+            ? checked((int)left[prefix].Start)
+            : null;
         for (int index = startIndex; index < endExclusive; index++)
         {
-            int sourceAddress = originalOffsets[index];
-            hasIdentityOriginalOffsets &= sourceAddress == index;
-            bool changed = sourceAddress != InsertedOriginalOffset && original[sourceAddress] != working[index];
-            if (changed && runStart is null)
+            RawBinaryEditorChangeKind kind = GetChangeKind(index, GetOriginalOffset(index), working[index], original);
+            if ((kind & RawBinaryEditorChangeKind.Data) != 0)
             {
-                runStart = index;
-                firstOriginal = original[sourceAddress];
-                firstCurrent = working[index];
+                runStart ??= index;
             }
-            else if (!changed && runStart is int start)
+            else if (runStart is int start)
             {
-                result.Add(new RawBinaryEditorValueChange(start, index, firstOriginal, firstCurrent));
+                result.Add(CreateChange(start, index));
                 runStart = null;
             }
         }
 
+        int suffix = 0;
+        while (suffix < right.Count && right[suffix].EndExclusive <= endExclusive)
+        {
+            suffix++;
+        }
+
+        if (suffix < right.Count && right[suffix].Start <= endExclusive)
+        {
+            runStart ??= endExclusive;
+            endExclusive = checked((int)right[suffix++].EndExclusive);
+        }
+
         if (runStart is int finalStart)
         {
-            result.Add(new RawBinaryEditorValueChange(finalStart, endExclusive, firstOriginal, firstCurrent));
+            result.Add(CreateChange(finalStart, endExclusive));
+        }
+
+        while (suffix < right.Count)
+        {
+            result.Add(right[suffix++]);
         }
 
         return result;
+
+        RawBinaryEditorValueChange CreateChange(int start, int end)
+        {
+            return new RawBinaryEditorValueChange(start, end, original[GetOriginalOffset(start)], working[start]);
+        }
     }
 
-    private static List<RawBinaryEditorStructuralChange> GetStructuralChanges(
-        byte[] original,
-        List<int> originalOffsets,
-        List<byte> working)
+    private void RebuildStructuralChanges(List<int> originalOffsets, int originalLength)
     {
-        var result = new List<RawBinaryEditorStructuralChange>();
+        _structuralSpans.Clear();
+        _structuralChanges.Clear();
+        int? spanStart = null;
         int previousSourceAddress = -1;
         int index = 0;
         while (index < originalOffsets.Count)
         {
-            if (originalOffsets[index] == InsertedOriginalOffset)
+            int sourceAddress = originalOffsets[index];
+            int expectedSourceAddress = previousSourceAddress + 1;
+            if (sourceAddress > expectedSourceAddress)
+            {
+                _structuralChanges.Add(new RawBinaryEditorStructuralChange(
+                    RawBinaryEditorStructuralChangeKind.Delete,
+                    index,
+                    sourceAddress - expectedSourceAddress));
+            }
+
+            // A deletion that restores alignment belongs to the span ending at this address.
+            if (IsShifted(index, sourceAddress))
+            {
+                spanStart ??= index;
+            }
+            else if (spanStart is int start)
+            {
+                _structuralSpans.Add((start, index, _structuralChanges.Count));
+                spanStart = null;
+            }
+
+            if (sourceAddress == InsertedOriginalOffset)
             {
                 int insertedAt = index;
                 while (index < originalOffsets.Count && originalOffsets[index] == InsertedOriginalOffset)
@@ -245,36 +238,32 @@ public sealed partial class RawBinaryEditorSession
                     index++;
                 }
 
-                result.Add(new RawBinaryEditorStructuralChange(
+                _structuralChanges.Add(new RawBinaryEditorStructuralChange(
                     RawBinaryEditorStructuralChangeKind.Insert,
                     insertedAt,
                     index - insertedAt));
                 continue;
             }
 
-            int sourceAddress = originalOffsets[index];
-            int expectedSourceAddress = previousSourceAddress + 1;
-            if (sourceAddress > expectedSourceAddress)
-            {
-                result.Add(new RawBinaryEditorStructuralChange(
-                    RawBinaryEditorStructuralChangeKind.Delete,
-                    index,
-                    sourceAddress - expectedSourceAddress));
-            }
-
             previousSourceAddress = sourceAddress;
             index++;
         }
 
-        int trailingDeletedCount = original.Length - (previousSourceAddress + 1);
+        int trailingDeletedCount = originalLength - (previousSourceAddress + 1);
         if (trailingDeletedCount > 0)
         {
-            result.Add(new RawBinaryEditorStructuralChange(
+            _structuralChanges.Add(new RawBinaryEditorStructuralChange(
                 RawBinaryEditorStructuralChangeKind.Delete,
-                working.Count,
+                originalOffsets.Count,
                 trailingDeletedCount));
         }
 
-        return result;
+        if (spanStart is not null || originalLength > originalOffsets.Count)
+        {
+            _structuralSpans.Add((
+                spanStart ?? originalOffsets.Count,
+                Math.Max(originalLength, originalOffsets.Count),
+                _structuralChanges.Count));
+        }
     }
 }
