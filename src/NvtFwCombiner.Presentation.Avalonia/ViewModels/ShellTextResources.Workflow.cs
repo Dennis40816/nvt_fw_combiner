@@ -18,7 +18,6 @@ internal sealed partial class ShellTextResources
     public string EndLabel => Get(nameof(EndLabel));
     public string SourceStartLabel => Get(nameof(SourceStartLabel));
     public string LengthLabel => Get(nameof(LengthLabel));
-    public string SourceBinLabel => Get(nameof(SourceBinLabel));
     public string OutputLengthLabel => Get(nameof(OutputLengthLabel));
     public string OutputLengthPlaceholder { get; } = "0x...";
     public string OutputFillByteLabel => Get(nameof(OutputFillByteLabel));
@@ -172,6 +171,7 @@ internal sealed partial class ShellTextResources
     public string HexEditorNothingToRedoDetail => Get(nameof(HexEditorNothingToRedoDetail));
     public string HexEditorTitle => Get(nameof(HexEditorTitle));
     public string HexEditorDetail => Get(nameof(HexEditorDetail));
+    public string HexEditorSelectBinLabel => Get(nameof(HexEditorSelectBinLabel));
     public string HexEditorGoToAddressLabel => Get(nameof(HexEditorGoToAddressLabel));
     public string HexEditorAsciiSearchLabel => Get(nameof(HexEditorAsciiSearchLabel));
     public string HexEditorAsciiSearchPlaceholder => Get("HexEditorAsciiSearchLabel");

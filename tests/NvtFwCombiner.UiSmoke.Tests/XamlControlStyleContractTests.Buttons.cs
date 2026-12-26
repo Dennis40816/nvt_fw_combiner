@@ -315,9 +315,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.IsType<ISolidColorBrush>(ordinaryPresenter.BorderBrush, exactMatch: false).Color);
     }
 
-    /// <summary>Secondary, destructive and inline actions use their existing role without competing aliases.</summary>
+    /// <summary>Each button keeps its role, including the two states that share the Hex Editor picker.</summary>
     [Theory]
-    [InlineData("Views/HexEditorPanel.axaml", "Click", "OpenHexEditorSourceButton_OnClick", "semanticAction secondary")]
+    [InlineData("Views/HexEditorPanel.axaml", "Click", "OpenHexEditorSourceButton_OnClick", "semanticAction secondary", "semanticAction sourceAddAction")]
     [InlineData("Views/FirmwareSlotCard.axaml", "Name", "BrowseButton", "semanticAction browseAction")]
     [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding Settings.ConfirmEventBufferFormatCloseCommand}", "semanticAction secondary")]
     [InlineData("Resources/SettingsToolchainPageTemplate.axaml", "Command", "{Binding Settings.ConfirmToolchainCloseCommand}", "semanticAction secondary")]
@@ -334,14 +334,14 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding UndoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
     [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding RedoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
     [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding RequestSaveCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
-    public void ButtonActionsDeclareTheirExistingRole(string path, string attribute, string value, string expectedClasses)
+    public void ButtonActionsDeclareTheirExistingRole(string path, string attribute, string value, params string[] expectedClasses)
     {
         var document = XDocument.Parse(ReadPresentationFile(path));
-        XElement button = Assert.Single(document.Descendants(), element =>
+        IEnumerable<XElement> buttons = document.Descendants().Where(element =>
             element.Name.LocalName == "Button" && element.Attributes().Any(candidate =>
                 candidate.Name.LocalName == attribute && candidate.Value == value));
 
-        Assert.Equal(expectedClasses, (string?)button.Attribute("Classes"));
+        Assert.Equal(expectedClasses, buttons.Select(button => (string?)button.Attribute("Classes")));
     }
 
     /// <summary>Real windows retain icon hit sizes and expose the previously uncaptured role states in both themes.</summary>

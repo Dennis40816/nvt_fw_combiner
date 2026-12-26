@@ -61,14 +61,8 @@
       </ItemsControl>
       <Button x:Name="AddSourceButton" Classes="semanticAction sourceAddAction"
           Command="{Binding AddGeneralMergeMappingCommand}" Click="AddSource_OnClick"
-          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-          AutomationProperties.Name="{Binding Text.AddSource, ElementName=Root}">
-        <Grid Height="44">
-          <Rectangle RadiusX="8" RadiusY="8" Stroke="{DynamicResource NfcBorderBrush}"
-              StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False" />
-          <TextBlock Text="{Binding Text.AddSource, ElementName=Root}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Grid>
-      </Button>
+          Content="{Binding Text.AddSource, ElementName=Root}"
+          AutomationProperties.Name="{Binding Text.AddSource, ElementName=Root}" />
     </StackPanel>
   </Border>
 </UserControl>
