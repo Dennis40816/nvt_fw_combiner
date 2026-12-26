@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -125,10 +126,10 @@ public sealed class GeneralMergePreparationTakeoverTests
         Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
         Assert.True(build.IsDeliveryComplete, build.DeliveryFailureMessage);
         Assert.Equal(expected, build.OutputBytes.ToArray());
-        CompositionOutputBundleDeliverySummary delivered = Assert.IsType<CompositionOutputBundleDeliverySummary>(build.Report.BundleDelivery);
+        CompositionOutputBundleCommitReceipt delivered = Assert.IsType<CompositionOutputBundleCommitReceipt>(build.Report.BundleDelivery);
         Assert.Equal(expected, await File.ReadAllBytesAsync(Path.Combine(delivered.ResolvedDirectory, build.OutputFileName),
             TestContext.Current.CancellationToken));
-        CompositionOutputBundleDeliveredArtifactSummary deliveredSource = Assert.Single(delivered.Artifacts,
+        CompositionOutputBundleArtifactReceipt deliveredSource = Assert.Single(delivered.Artifacts,
             artifact => artifact.BindingId == source.BindingId);
         Assert.Equal(Path.GetFileName(selectedPath), deliveredSource.DeliveredFileName);
         Assert.Equal(selectedBytes, await File.ReadAllBytesAsync(Path.Combine(delivered.ResolvedDirectory, deliveredSource.DeliveredFileName),

@@ -1,6 +1,7 @@
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
 
 using System.Collections.ObjectModel;
@@ -32,7 +33,7 @@ public sealed class CompositionRunReport(
     IReadOnlyList<DeliveryArtifactSummary>? deliveryArtifacts = null,
     GeneralAuthoringAdmissionSummary? generalAdmission = null,
     ImageInitializationSummary? imageInitialization = null,
-    CompositionOutputBundleDeliverySummary? bundleDelivery = null,
+    CompositionOutputBundleCommitReceipt? bundleDelivery = null,
     string? resolvedMapId = null,
     IReadOnlyList<InputDiagnosticSummary>? inputDiagnostics = null,
     AbMergeFormatRunSummary? abMergeFormat = null,
@@ -141,9 +142,9 @@ public sealed class CompositionRunReport(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ImageInitializationSummary? ImageInitialization { get; } = imageInitialization;
 
-    /// <summary>Actual atomic output bundle delivery, omitted for Preview and loose output.</summary>
+    /// <summary>Validated receipt for a bundle or required set of loose files, omitted for Preview and single-file output.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public CompositionOutputBundleDeliverySummary? BundleDelivery { get; } = bundleDelivery;
+    public CompositionOutputBundleCommitReceipt? BundleDelivery { get; } = bundleDelivery;
 
     /// <summary>Captured AB format evidence; absence means not recorded, never an inferred Common format.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -168,7 +169,7 @@ public sealed class CompositionRunReport(
         IReadOnlyList<CompositionIssue>? additionalIssues = null,
         IReadOnlyList<ValidationRunSummary>? validations = null,
         Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>? executedCommandsByOperationId = null,
-        CompositionOutputBundleDeliverySummary? bundleDelivery = null,
+        CompositionOutputBundleCommitReceipt? bundleDelivery = null,
         IReadOnlyList<InputFinding>? inputFindings = null,
         CompositionUserScriptRunSummary? userScripts = null,
         CompositionExecutionResult? mappingExecution = null)

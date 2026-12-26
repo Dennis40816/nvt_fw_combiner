@@ -112,12 +112,12 @@ internal static class CliBundleOptions
     }
 
     internal static async Task PrintReceiptAsync(
-        CompositionOutputBundleDeliverySummary bundle,
+        CompositionOutputBundleCommitReceipt bundle,
         TextWriter output)
     {
         await output.WriteLineAsync($"Bundle: {bundle.ResolvedDirectory}").ConfigureAwait(false);
         await output.WriteLineAsync("Bundle artifacts:").ConfigureAwait(false);
-        foreach (CompositionOutputBundleDeliveredArtifactSummary artifact in bundle.Artifacts)
+        foreach (CompositionOutputBundleArtifactReceipt artifact in bundle.Artifacts)
         {
             await output.WriteLineAsync(
                     $"  {artifact.Role}: {artifact.DeliveredFileName} ({artifact.Sha256})")

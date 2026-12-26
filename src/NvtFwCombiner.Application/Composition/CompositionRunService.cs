@@ -320,27 +320,15 @@ public sealed partial class CompositionRunService
 
         OutputArtifactSummary output = new(outputName.FileName, execution.OutputBytes.Length,
             CanonicalSha256.Compute(execution.OutputBytes.Span), commitReceipt is not null);
-        CompositionOutputBundleDeliverySummary? bundleDeliverySummary = commitReceipt is null
-            ? null
-            : ValidateCommitReceipt(request, commitReceipt, output, outputs.Required);
-        string? committedOutputId = commitReceipt?.OutputId;
+        List<CompositionDeliveryArtifact> deliveredArtifacts = [];
         List<DeliveryArtifactSummary> deliverySummaries = [];
-        List<CompositionDeliveryArtifact> deliveredArtifacts = commitReceipt?.Bundle is { } committed
-            ? [.. committed.Artifacts.Skip(1).Select(file => new CompositionDeliveryArtifact(
-                file.Role, file.BindingId, Path.Combine(committed.ResolvedDirectory, file.DeliveredFileName),
-                file.DeliveredFileName, file.Sha256))]
-            : [];
+        CompositionOutputBundleCommitReceipt? bundle = commitReceipt is null
+            ? null
+            : ValidateCommitReceipt(commitReceipt, output, outputs.Required, request.BundleDelivery?.Sources,
+                deliveredArtifacts, deliverySummaries);
+        string? committedOutputId = commitReceipt?.OutputId;
         bool isDeliveryComplete = true;
         string? deliveryFailureMessage = null;
-        if (commitReceipt?.Bundle is { } bundle)
-        {
-            foreach (PreparedOutput delivery in outputs.Required.Where(static output => output.SourceRange is not null))
-            {
-                CompositionOutputBundleArtifactReceipt artifact = bundle.Artifacts.Single(file =>
-                    file.Role == delivery.Role && file.BindingId == delivery.BindingId);
-                deliverySummaries.Add(SummarizeDelivery(delivery, artifact.DeliveredFileName, artifact.Sha256, committed: true));
-            }
-        }
 
         foreach (PreparedOutput delivery in commitReceipt is null ? [] : outputs.Optional)
         {
@@ -390,7 +378,7 @@ public sealed partial class CompositionRunService
                 .. finalOutputValidations.Select(static evaluation => evaluation.Summary),
             ],
             executedCommandsByOperationId: executedCommandsByOperationId,
-            bundleDelivery: bundleDeliverySummary,
+            bundleDelivery: bundle,
             inputFindings: boundInputs.Findings,
             userScripts: userScripts,
             mappingExecution: mappingExecution);
@@ -460,11 +448,13 @@ public sealed partial class CompositionRunService
         }
     }
 
-    private static CompositionOutputBundleDeliverySummary? ValidateCommitReceipt(
-        CompositionRunRequest request,
+    internal static CompositionOutputBundleCommitReceipt? ValidateCommitReceipt(
         CompositionOutputCommitReceipt receipt,
         OutputArtifactSummary output,
-        IReadOnlyList<PreparedOutput> requiredOutputs)
+        IReadOnlyList<PreparedOutput> requiredOutputs,
+        IReadOnlyList<CompositionExecutionBundleSource>? sources,
+        List<CompositionDeliveryArtifact> deliveredArtifacts,
+        List<DeliveryArtifactSummary> deliverySummaries)
     {
         if (!StringComparer.Ordinal.Equals(receipt.OutputFileName, output.FileName) ||
             receipt.OutputSize != output.Size ||
@@ -474,7 +464,7 @@ public sealed partial class CompositionRunService
                 "Output writer receipt does not match the canonical committed output.");
         }
 
-        if (request.BundleDelivery is null && requiredOutputs.Count == 0)
+        if (sources is null && requiredOutputs.Count == 0)
         {
             return receipt.Bundle is null
                 ? null
@@ -485,21 +475,7 @@ public sealed partial class CompositionRunService
         CompositionOutputBundleCommitReceipt bundle = receipt.Bundle ??
             throw new InvalidOperationException(
                 "Bundle output writer did not return promoted-directory evidence.");
-        return ValidateBundleReceipt(
-            bundle,
-            request.BundleDelivery?.Sources ?? [],
-            requiredOutputs,
-            output);
-    }
-
-    internal static CompositionOutputBundleDeliverySummary ValidateBundleReceipt(
-        CompositionOutputBundleCommitReceipt bundle,
-        IReadOnlyList<CompositionExecutionBundleSource> sources,
-        IReadOnlyList<PreparedOutput> requiredOutputs,
-        OutputArtifactSummary output)
-    {
-        ArgumentNullException.ThrowIfNull(bundle);
-        ArgumentNullException.ThrowIfNull(sources);
+        sources ??= [];
         IReadOnlyList<CompositionOutputBundleArtifactReceipt> artifacts = bundle.Artifacts;
         if (artifacts.Count != sources.Count + 1 + requiredOutputs.Count)
         {
@@ -518,27 +494,42 @@ public sealed partial class CompositionRunService
         foreach (PreparedOutput required in requiredOutputs)
         {
             ReadOnlyMemory<byte> bytes = required.RequireBytes();
+            CompositionOutputBundleArtifactReceipt artifact = artifacts[index++];
             ValidateBundleArtifact(
-                artifacts[index++],
+                artifact,
                 required.Role,
                 required.BindingId,
                 expectedFileName: required.HasFixedName ? required.FileName : null,
                 bytes.Length,
                 CanonicalSha256.Compute(bytes.Span));
+            RecordDelivery(artifact);
+            if (required.SourceRange is not null)
+            {
+                deliverySummaries.Add(SummarizeDelivery(required, artifact.DeliveredFileName, artifact.Sha256, committed: true));
+            }
         }
 
         foreach (CompositionExecutionBundleSource source in sources)
         {
+            CompositionOutputBundleArtifactReceipt artifact = artifacts[index++];
             ValidateBundleArtifact(
-                artifacts[index++],
+                artifact,
                 expectedRole: "source",
                 source.Summary.BindingId,
                 expectedFileName: null,
                 source.Summary.Size,
                 source.Summary.Sha256);
+            RecordDelivery(artifact);
         }
 
-        return CompositionOutputBundleDeliverySummary.FromReceipt(bundle);
+        return bundle;
+
+        void RecordDelivery(CompositionOutputBundleArtifactReceipt artifact)
+        {
+            deliveredArtifacts.Add(new CompositionDeliveryArtifact(
+                artifact.Role, artifact.BindingId, Path.Combine(bundle.ResolvedDirectory, artifact.DeliveredFileName),
+                artifact.DeliveredFileName, artifact.Sha256));
+        }
     }
 
     private static void ValidateBundleArtifact(

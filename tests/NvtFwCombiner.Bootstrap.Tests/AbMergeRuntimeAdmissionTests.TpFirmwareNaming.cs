@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Bootstrap.Tests.IcFiles;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -51,8 +52,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.Equal(proposal.ResolvedAtUtc, primary.ResolvedAtUtc);
         Assert.Equal("run-date-local", primary.DateSource);
         Assert.Equal("20261209", Assert.Single(primary.Tokens, static token => token.TokenId == "date").Value);
-        CompositionOutputBundleDeliverySummary bundle = Assert.IsType<CompositionOutputBundleDeliverySummary>(result.Report.BundleDelivery);
-        CompositionOutputBundleDeliveredArtifactSummary intermediate = Assert.Single(bundle.Artifacts, static artifact => artifact.Role == "intermediate");
+        CompositionOutputBundleCommitReceipt bundle = Assert.IsType<CompositionOutputBundleCommitReceipt>(result.Report.BundleDelivery);
+        CompositionOutputBundleArtifactReceipt intermediate = Assert.Single(bundle.Artifacts, static artifact => artifact.Role == "intermediate");
         Assert.Equal($"{icId}_TPFW_A_T8100_B_{tpBVersion}_20261209.bin", intermediate.DeliveredFileName);
         Assert.Equal(proposal.TpFirmwareFileName, intermediate.DeliveredFileName);
         Assert.True(File.Exists(Path.Combine(bundle.ResolvedDirectory, proposal.TpFirmwareFileName!)));
