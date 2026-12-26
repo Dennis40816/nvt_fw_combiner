@@ -155,8 +155,7 @@ internal static partial class AbMergeFormatAdmission
         // Reuse the config owner against this family catalog; a stale same-scope catalog is not authority.
         return EventBufferFormatConfigurationAdmission.Admit(policy.ScopeId,
             [.. policy.Formats.Select(format => new EventBufferFormatIdentity(format.UniqueId, format.DisplayName))],
-            [.. configuration.Entries.Select(entry => new EventBufferFormatDraftEntry(entry.UniqueId, entry.AliasName,
-                [.. entry.RecognitionValues.Select(value => (int)value)]))]).Configuration;
+            configuration.ToDraft()).Configuration;
     }
 
     private static bool TryGetDecodedPrimary(
