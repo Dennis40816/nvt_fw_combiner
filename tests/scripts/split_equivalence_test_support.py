@@ -32,12 +32,13 @@ def require_split_commits(expected):
             pytest.skip(f"split commit {revision} is absent from this clone")
 
 
-def load_case(case: dict) -> tuple[split.FileDiff, ...]:
-    return tuple(split.FileDiff(item["status"], item["old_path"], item["new_path"],
-                                split.source_lines(item["before"]), split.source_lines(item["after"]),
-                                split.patch_lines(item["patch"]),
-                                head_sources=tuple((path, split.source_lines(source)) for path, source in
-                                                   item.get("head_sources", {}).items())) for item in case["files"])
+def load_case(case: dict) -> tuple[tuple[split.FileDiff, ...], split.ProjectContext]:
+    files = tuple(split.FileDiff(item["status"], item["old_path"], item["new_path"],
+                                 split.source_lines(item["before"]), split.source_lines(item["after"]),
+                                 split.patch_lines(item["patch"])) for item in case["files"])
+    sources = tuple((path, split.source_lines(source)) for item in case["files"]
+                    for path, source in item.get("head_sources", {}).items())
+    return files, split.ProjectContext(head_sources=sources)
 
 
 CASES = json.loads(text("synthetic-diffs.json"))
