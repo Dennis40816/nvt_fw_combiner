@@ -33,7 +33,13 @@ A profile declares firmware semantics:
 - `purpose`
 - `allowedReadRanges`
 - `allowedWriteRanges`
-- tool binding id/version under `processorInvocation.parameters` until the next contract revision
+- the IC invocation that selects the tool
+
+Register the exact `toolVersion` and `toolBindingId` in the tool manifest.
+Set the tool version and hand-written invocations in `profiles/ic-files/tools/legacy-combiner.yaml`.
+For families listed under `built-families`, edit the invocation sources in `profiles/ic-targets/`.
+The binding ID is `<tool>-<version>`. Use it in `ExternalCombinerInvocationCatalog`
+for AB Merge and in the IC `disclosure-postbuild` profiles for CtrlRAM Replace.
 
 A profile must not declare an absolute executable path or user-selected temporary file path.
 
