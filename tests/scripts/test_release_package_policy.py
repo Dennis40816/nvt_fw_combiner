@@ -885,6 +885,19 @@ def literal_run_blocks(workflow: str) -> tuple[str, ...]:
 
 
 class ReleasePackagePolicyTests(unittest.TestCase):
+    def test_each_sbom_reads_only_its_published_projects(self) -> None:
+        app = PACKAGE_SCRIPT.read_text(encoding="utf-8")
+        launcher = LAUNCHER_PACKAGE_SCRIPT.read_text(encoding="utf-8")
+        for source in (app, launcher):
+            self.assertEqual(source.count("scripts/locked-components.ps1"), 1)
+            self.assertIn("$Sbom.packages += $Components", source)
+        self.assertIn("$PublishedProjects = @($AppProject)", app)
+        self.assertIn("if ($IncludeManagedLauncher) { $PublishedProjects += $LauncherProject }", app)
+        self.assertIn("-Projects $PublishedProjects", app)
+        self.assertIn("-Projects @($LauncherProject, $BootstrapProject)", launcher)
+        self.assertIn("foreach ($Component in $Components)", app)
+        self.assertLess(app.index("Add-Content -LiteralPath $NoticePath"), app.index("Get-LowerSha256 $NoticePath"))
+
     def test_core_license_is_in_manifest_closed_allowlist_and_smoke(self) -> None:
         """Keep the copied license in each existing release inventory owner."""
 
@@ -4914,7 +4927,7 @@ finally {
                 owner + "\n$Root = $args[0]\n"
                 + "$Manifest = Get-Content -LiteralPath (Join-Path $Root 'RELEASE-MANIFEST.json') -Raw | ConvertFrom-Json -Depth 100\n"
                 + "Assert-CanonicalGoldenReference -PackageRoot $Root -ReleaseManifest $Manifest -ProductVersion ([version]'0.0.0')\n"
-                + "Assert-ReleaseSidecars -PackageRoot $Root -PackageDirectory (Split-Path -Parent $Root) -Manifest $Manifest\n",
+                + "Assert-ReleaseSidecars -PackageRoot $Root -PackageDirectory (Split-Path -Parent $Root) -Manifest $Manifest -ProductVersion ([version]'0.0.0')\n",
                 encoding="utf-8",
             )
             return self.run_powershell(driver, str(package_root))

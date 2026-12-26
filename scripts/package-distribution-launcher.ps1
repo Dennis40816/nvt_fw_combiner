@@ -299,6 +299,8 @@ try {
             copyrightText = 'NOASSERTION'
         })
     }
+    $Components = @(& (Join-Path $RepoRoot 'scripts/locked-components.ps1') -Projects @($LauncherProject, $BootstrapProject))
+    $Sbom.packages += $Components
     Write-CanonicalJson -Value $Sbom -Path $SbomPath
 
     $ProvenancePath = Join-Path $ReleaseRoot $ProvenanceName
