@@ -179,10 +179,7 @@ internal sealed partial class CtrlRamAuthoringExperience :
                 return false;
             }
 
-            string definitionId = binding.InstancePolicy ==
-                    CompiledInputInstancePolicy.PerBinding
-                ? binding.AddressSpaceId
-                : binding.SlotId;
+            string definitionId = AuthoringCapabilityCatalogSnapshot.GetDefinitionId(binding);
             if (pathsByDefinition.TryGetValue(definitionId, out string? existingPath) &&
                 !StringComparer.Ordinal.Equals(existingPath, path))
             {

@@ -228,11 +228,7 @@ public sealed class ActiveSessionSnapshot
 
         CompiledInputContract? contract = ExactCapability?.CompiledComposition.V2Details.InputContract;
         return contract is not null && contract.SpaceBindings.Any(binding =>
-            StringComparer.Ordinal.Equals(
-                binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding
-                    ? binding.AddressSpaceId
-                    : binding.SlotId,
-                slot.DefinitionId) &&
+            StringComparer.Ordinal.Equals(AuthoringCapabilityCatalogSnapshot.GetDefinitionId(binding), slot.DefinitionId) &&
             contract.Slots.Single(requirement => StringComparer.Ordinal.Equals(
                 requirement.SlotId,
                 binding.SlotId)).Required);

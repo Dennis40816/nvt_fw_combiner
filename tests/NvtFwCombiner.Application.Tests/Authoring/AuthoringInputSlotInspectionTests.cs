@@ -90,6 +90,9 @@ public sealed partial class AuthoringInputSlotInspectionTests
                 new AuthoringRevision(6),
                 wrongSlot,
                 SourceSpace));
+        _ = Assert.Throws<ArgumentException>("selectionReadiness", () =>
+            AuthoringInputSlotInspectionService.ProjectReadiness(
+                capability, new AuthoringRevision(6), ReadySelection(), "unbound-space"));
     }
 
     /// <summary>Every targeted workflow reaches terminal typed health without Presentation.</summary>

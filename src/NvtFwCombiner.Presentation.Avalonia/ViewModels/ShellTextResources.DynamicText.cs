@@ -180,19 +180,15 @@ internal sealed partial class ShellTextResources
     internal MergeCard MergeTpCard => new("TP", MergeTpSlotDescription, FirmwareSlotKind.Tp);
     internal MergeCard MergeLdcCard => new("LDC", MergeLdcSlotDescription, FirmwareSlotKind.Dp);
 
-    private const string AbDpLabel = "DP_AB";
-    private const string AbTpALabel = "TPA";
-    private const string AbTpBLabel = "TPB";
-
     internal MergeCard GetAbCard(CompiledAuthoringInputBinding input)
     {
         ArgumentNullException.ThrowIfNull(input);
         return input.Role switch
         {
             "ldc" => MergeLdcCard,
-            "dp-ab" => new(AbDpLabel, Description("AbDpSlot", "AbDpSlotSize"), FirmwareSlotKind.Dp),
-            "tp-a" => new(AbTpALabel, Description("AbTpASlot", "AbTpASlotSize"), FirmwareSlotKind.Tp),
-            "tp-b" => new(AbTpBLabel, Description("AbTpBSlot", "AbTpBSlotSize"), FirmwareSlotKind.Tp),
+            "dp-ab" => new("DP_AB", Description("AbDpSlot", "AbDpSlotSize"), FirmwareSlotKind.Dp),
+            "tp-a" => new("TPA", Description("AbTpASlot", "AbTpASlotSize"), FirmwareSlotKind.Tp),
+            "tp-b" => new("TPB", Description("AbTpBSlot", "AbTpBSlotSize"), FirmwareSlotKind.Tp),
             _ => throw new InvalidOperationException($"Unknown AB input role '{input.Role}'."),
         };
 
@@ -243,17 +239,16 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string GetAbMergeReadinessStatus(
+    internal string GetAbMergeReadinessStatus(
         string ic, bool supported, int selectedCount,
-        int requiredCount, long blockingCount, int warningCount,
-        bool requiresDp = true)
+        IReadOnlyList<string> requiredLabels, long blockingCount, int warningCount)
     {
-        string selected = Format("AbSelectionCount", selectedCount, requiredCount);
+        string selected = Format("AbSelectionCount", selectedCount, requiredLabels.Count);
         return !supported ? Get("AbUnavailable") + Environment.NewLine + ic
             : blockingCount > 0 ? Get("AbInputBlocked") + Environment.NewLine +
                 Format("AbErrorCount", blockingCount) + selected
-            : selectedCount < requiredCount ? Get("AbInputsMissing") + Environment.NewLine +
-                selected + " · " + (requiresDp ? AbDpLabel + ", " : string.Empty) + AbTpALabel + ", " + AbTpBLabel
+            : selectedCount < requiredLabels.Count ? Get("AbInputsMissing") + Environment.NewLine +
+                selected + " · " + string.Join(", ", requiredLabels)
             : warningCount > 0 ? Get("AbInputWarnings") + Environment.NewLine +
                 Format("WarningCount", warningCount)
             : Get("AbReady");

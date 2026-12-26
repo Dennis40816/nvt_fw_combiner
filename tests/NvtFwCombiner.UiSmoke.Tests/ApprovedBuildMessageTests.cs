@@ -7,6 +7,8 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Approved Build messages preserve Application blocker priority, details and availability.</summary>
 public sealed class ApprovedBuildMessageTests
 {
+    private static readonly string[] AbRequiredLabels = ["DP_AB", "TPA", "TPB"];
+
     /// <summary>Typed blockers choose localized sentences while diagnostic codes remain in the details card.</summary>
     [Theory]
     [InlineData(false, "AB_FORMAT_CONFIGURATION_INVALID", CapabilityReadinessDimension.Configuration, CapabilityReadinessNextAction.ReviewConfiguration, "Event Buffer Format settings are invalid or unreadable.\nReview and save them in Settings.")]
@@ -111,7 +113,7 @@ public sealed class ApprovedBuildMessageTests
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         string message = ShellTextResources.For(language).GetAbMergeReadinessStatus(
-            "NT51929", supported, selected, 3, blocking, warnings);
+            "NT51929", supported, selected, AbRequiredLabels, blocking, warnings);
 
         Assert.Equal(expected, message.Split(Environment.NewLine)[0]);
         string fact = !supported ? "NT51929" : warnings > 0 ? $"{warnings}" : $"{selected}/3";
