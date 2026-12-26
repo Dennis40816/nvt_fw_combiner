@@ -27,16 +27,9 @@ internal static partial class AbMergeCliCommandHandler
             return UsageError;
         }
 
-        bool acknowledged = options.Flags.Contains(DummyAcknowledgementOption);
-        if (mode == AbMergeDpMode.Normal && acknowledged)
+        if (mode == AbMergeDpMode.Normal && options.Flags.Contains(DummyAcknowledgementOption))
         {
             error.WriteLine($"error: {DummyAcknowledgementOption} requires {DpModeOption} dummy");
-            return UsageError;
-        }
-
-        if (mode == AbMergeDpMode.Dummy && !acknowledged)
-        {
-            error.WriteLine($"error: {DummyAcknowledgementOption} is required to confirm that 0xFF replaces every non-TP output");
             return UsageError;
         }
 

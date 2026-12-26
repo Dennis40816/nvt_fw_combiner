@@ -19,7 +19,7 @@ public static partial class CliApplication
         }
 
         if (!CliOptionParser.TryParse(args[1..],
-                ["--workflow", "--profile", "--ic-num"], [], [], error,
+                ["--workflow", "--profile", "--ic-num", "--ab-topology"], [], [], error,
                 out ParsedCliOptions options))
         {
             return UsageError;
@@ -33,7 +33,19 @@ public static partial class CliApplication
                     ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace or ExperienceIds.GeneralMerge)
                 .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
         ];
-        if (!options.Values.TryGetValue("--workflow", out string? workflowFilter))
+        string? topology = options.Values.GetValueOrDefault("--ab-topology");
+        string? workflowFilter = options.Values.GetValueOrDefault("--workflow");
+        string? workflowId = workflows.FirstOrDefault(workflow =>
+            StringComparer.OrdinalIgnoreCase.Equals(workflow, workflowFilter?.Trim()));
+        if (topology is not null && (workflowId != ExperienceIds.AbMerge || options.Values.ContainsKey("--ic-num")))
+        {
+            await error.WriteLineAsync(
+                $"error: The topology filter cannot be applied.{error.NewLine}" +
+                $"--ab-topology {topology}{error.NewLine}" +
+                "Use --workflow ab-merge and omit --ic-num.").ConfigureAwait(false);
+            return UsageError;
+        }
+        if (workflowFilter is null)
         {
             if (options.Values.Count != 0)
             {
@@ -49,8 +61,6 @@ public static partial class CliApplication
             return Success;
         }
 
-        string? workflowId = workflows.FirstOrDefault(workflow =>
-            StringComparer.OrdinalIgnoreCase.Equals(workflow, workflowFilter.Trim()));
         if (workflowId is null)
         {
             await error.WriteLineAsync($"error: unknown workflow '{workflowFilter}'").ConfigureAwait(false);
@@ -76,7 +86,7 @@ public static partial class CliApplication
             icIds = [selectedIc];
         }
 
-        string? numberFilter = options.Values.GetValueOrDefault("--ic-num");
+        string? numberFilter = topology ?? options.Values.GetValueOrDefault("--ic-num");
         bool ab = workflowId == ExperienceIds.AbMerge;
         string numberOption = ab ? "ab-topology" : "ic-num";
         var lines = new List<string>();
@@ -107,7 +117,11 @@ public static partial class CliApplication
 
         if (numberFilter is not null && lines.Count == 0)
         {
-            await error.WriteLineAsync($"error: unknown {workflowId} IC count '{numberFilter}'").ConfigureAwait(false);
+            await error.WriteLineAsync(topology is not null
+                ? $"error: No AB Merge route matches this topology.{error.NewLine}" +
+                    $"--ab-topology {topology}{error.NewLine}" +
+                    "Run workflows list --workflow ab-merge to see available choices."
+                : $"error: unknown {workflowId} IC count '{numberFilter}'").ConfigureAwait(false);
             return CompositionFailed;
         }
 

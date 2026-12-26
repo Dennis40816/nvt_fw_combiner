@@ -172,6 +172,8 @@ public sealed partial class VendorOptionsDialogTests
         VendorControls<ToggleSwitch>(host).Single().IsChecked = true;
         host.Render();
         ComboBox method = VendorControls<ComboBox>(host).Single();
+        Assert.Equal("checksum32", Assert.IsType<VendorOptionChoice>(method.SelectedItem).Value);
+        Assert.Empty(Vm(host).VendorOptions.Warning);
         method.SelectedItem = Methods[^1];
         host.Render();
         Assert.Equal(Methods[^1].Value, Method(session).Value);

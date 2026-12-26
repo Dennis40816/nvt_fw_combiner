@@ -9,7 +9,8 @@ public static partial class CliApplication
         bool reportRequested)
     {
         string workflow = request.AcceptedSession.WorkflowId;
-        await output.WriteLineAsync($"Status: {result.OutcomeStatus}").ConfigureAwait(false);
+        string status = result.IsPartiallyDelivered ? "Build partially delivered" : result.OutcomeStatus;
+        await output.WriteLineAsync($"Status: {status}").ConfigureAwait(false);
         await output.WriteLineAsync($"Profile: {result.ProfileId} ({request.IcId})").ConfigureAwait(false);
         if (workflow != ExperienceIds.StandardMerge)
         {

@@ -2,6 +2,25 @@ using Nvt.Core.Launcher.Integration;
 
 namespace NvtFwCombiner.Application.VersionManagement;
 
+/// <summary>Candidate verification for a completed update-source self-test.</summary>
+public readonly record struct EnvironmentSelfTestSummary
+{
+    /// <summary>Counts verified sources without changing the launcher's usability decision.</summary>
+    public EnvironmentSelfTestSummary(VersionEnvironmentSelfTestResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        int verified = result.Attempts.Count(static attempt => attempt.IsVerified);
+        VerifiedSources = $"{verified}/{result.Attempts.Count}";
+        NeedsAttention = !result.IsSuccess || verified != result.Attempts.Count;
+    }
+
+    /// <summary>Verified sources over all attempted sources.</summary>
+    public string VerifiedSources { get; }
+
+    /// <summary>True for failed tests and usable fallbacks with unverified candidates.</summary>
+    public bool NeedsAttention { get; }
+}
+
 /// <summary>Stable configured-folder catalog validation issue.</summary>
 public enum UpdateCatalogIssueCode
 {

@@ -208,8 +208,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 bindings, _contentInspector, cancellationToken, warnChanges: true).ConfigureAwait(false);
         }
 
-        VendorFooterIntent? footerIntent = request.DisableFooter ? null : request.FooterIntent ?? session.ReferenceFooter;
-        (VendorFooterDefinition? footer, CompositionRefusal? footerRefusal) = footerIntent is not { } intent ? (null, null)
+        (VendorFooterDefinition? footer, CompositionRefusal? footerRefusal) = request.EffectiveFooter is not { } intent ? (null, null)
             : AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
                 composition, intent, _compiler?.Value);
         if (footerRefusal is not null)
