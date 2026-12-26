@@ -163,14 +163,51 @@ public sealed class VersionPageTests
         Assert.Empty(experience.Activations);
     }
 
+    /// <summary>Verification failures identify the attempted version and the package issue.</summary>
+    [Theory]
+    [InlineData("English", "Installation verification failed.\nVersion: 0.10.6 · a package is missing or unreadable\nSelect Run self-test.")]
+    [InlineData("Traditional Chinese", "安裝驗證失敗。\n版本：0.10.6 · 套件遺失或無法讀取\n請按「執行自我測試」。")]
+    public async Task InstallationFailureNamesThePackageProblem(string language, string expected)
+    {
+        VersionManagementSnapshot initial = AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false };
+        RecordingVersionExperience experience = new(initial) { InstallIssue = ManagedVersionInstallIssue.PackageUnavailable };
+        SettingsViewModel settings = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5", experience),
+            ShellPreferenceSnapshot.Default with { Language = language }).Settings;
+        settings.ApplyVersionSnapshot(initial);
+        settings.RequestVersionPrimaryActionCommand.Execute(settings.VerifiedCandidateRow);
+        await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(expected, settings.VersionOperationStatus);
+    }
+
+    /// <summary>A failed deletion names the selected version, even when it remains installed.</summary>
+    [Fact]
+    public async Task FailedDeletionNamesTheSelectedVersion()
+    {
+        VersionManagementSnapshot initial = Snapshot(false);
+        RecordingVersionExperience experience = new(initial)
+        {
+            DeleteResult = new(new(ManagedVersionDeleteBlock.None, false), VersionDeleteOperationIssue.RepositoryFailure,
+                ManagedVersionDeleteIssue.DeleteFailed, initial),
+        };
+        SettingsViewModel settings = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default).Settings;
+        settings.ApplyVersionSnapshot(initial);
+        settings.RequestDeleteVersionCommand.Execute(Assert.Single(settings.VersionRows, row => row.VersionLabel == "0.10.3"));
+        await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+
+        Assert.Equal("The version could not be deleted.\nVersion: 0.10.3\nReopen Settings and retry the deletion.", settings.VersionOperationStatus);
+    }
+
     /// <summary>A failed final save leaves installation and deletion unconfirmed until Version is reopened.</summary>
     [Theory]
     [InlineData("English",
-        "Installation could not be confirmed.\nOpen Settings → Version before trying again.",
-        "Deletion could not be confirmed.\nOpen Settings → Version before trying again.")]
+        "Installation could not be confirmed.\nVersion: 0.10.6 · Status unavailable\nOpen Settings → Version before trying again.",
+        "Deletion could not be confirmed.\nVersion: 0.10.3 · Status unavailable\nOpen Settings → Version before trying again.")]
     [InlineData("Traditional Chinese",
-        "無法確認安裝是否完成。\n請先開啟設定 → 版本，再重試。",
-        "無法確認是否已刪除版本。\n請先開啟設定 → 版本，再重試。")]
+        "無法確認安裝是否完成。\n版本：0.10.6 · 無法取得狀態\n請先開啟設定 → 版本，再重試。",
+        "無法確認是否已刪除版本。\n版本：0.10.3 · 無法取得狀態\n請先開啟設定 → 版本，再重試。")]
     public async Task UnconfirmedChangesPointToSettingsVersionBeforeRetry(
         string language, string expectedInstall, string expectedDelete)
     {
@@ -292,6 +329,9 @@ public sealed class VersionPageTests
 
         SettingsVersionRowViewModel damaged = Assert.Single(shell.Settings.VersionRows, row => row.Version == failed);
         Assert.Equal("Damaged", damaged.StatusLabel);
+        TextBlock status = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), block =>
+            ReferenceEquals(block.DataContext, damaged) && block.Classes.Contains("versionRowStatus"));
+        Assert.Equal("This version is damaged.\nVersion: 0.10.3\nUse a working version.", ToolTip.GetTip(status));
         Assert.Empty(damaged.PrimaryActionLabel);
         Button[] buttons = [.. window.GetVisualDescendants().OfType<Button>().Where(button =>
             button.Command == shell.Settings.RequestVersionPrimaryActionCommand && button.DataContext is SettingsVersionRowViewModel)];

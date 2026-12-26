@@ -1,6 +1,6 @@
 # Composition Profile Contract 2.0 through 2.17
 
-The executable schemas are [`composition-profile-v2.schema.json`](composition-profile-v2.schema.json)
+The legacy JSON profile schemas are [`composition-profile-v2.schema.json`](composition-profile-v2.schema.json)
 [`composition-profile-v2.1.schema.json`](composition-profile-v2.1.schema.json), and
 [`composition-profile-v2.2.schema.json`](composition-profile-v2.2.schema.json), and
 [`composition-profile-v2.3.schema.json`](composition-profile-v2.3.schema.json), and
@@ -17,9 +17,9 @@ The executable schemas are [`composition-profile-v2.schema.json`](composition-pr
 [`composition-profile-v2.14.schema.json`](composition-profile-v2.14.schema.json), and
 [`composition-profile-v2.15.schema.json`](composition-profile-v2.15.schema.json), and
 [`composition-profile-v2.16.schema.json`](composition-profile-v2.16.schema.json), and
-[`composition-profile-v2.17.schema.json`](composition-profile-v2.17.schema.json). A trusted bundle
-selects one exact schema snapshot through its manifest content hash. They are the only declarative
-workflow policy compiled for Normal, AB, General, Merge, Replace, saved rules, and future Register work.
+[`composition-profile-v2.17.schema.json`](composition-profile-v2.17.schema.json).
+Built-in workflows use the YAML rules in `profiles/ic-files/rules/`.
+See the [IC onboarding steps](../architecture/adding-ic-merge-replace-workflow.md#standard-merge-steps).
 
 ## Boundary
 
@@ -63,26 +63,21 @@ resource ceiling.
 - one ordered operation list and closed processor stages; and
 - output naming.
 
-Every production document reaches that definition through one mandatory trust
-route: exact manifest/hash admission, the selected strict schema snapshot,
-immutable trusted document projection, and then Profiles normalization. The
-selected schema is the sole owner of required/null members, fixed wire values,
-closed union shape, and which declarations exist in each schema version.
-Profiles maps the already admitted tokens and cross-references into Domain;
-Domain constructors own canonical semantic invariants and the compiler owns
-selection/lowering semantics. Schema-shape failures therefore come from bundle
-loading/schema validation, not from a second version-aware normalizer. Test-only
-direct normalizer calls do not form a supported intake path.
+For built-in workflows, `IcBuiltInFirmwareSource` reads the IC files after
+`BuiltInIcTreeSource` verifies them against the embedded receipt.
+`IcFileTreeLoader` validates the YAML against the embedded IC schemas and
+resolves references. `IcRuleCompiler` compiles the selected rule into a
+Domain plan.
 
 ### Source envelope in schema 2.16
 
 This section defines the legacy profile-JSON contract. The 1.3.0 IC-source
-absolute/replace plans and interim NT51951 256k exclusive plan in [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)
+absolute/replace plans in [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)
 use the existing Domain executor with separate captured-source and output
 extents; they do not extend schema 2.16 or authorize changing legacy profile
 JSON. The existing `length.inputs: longest` token sets output to the longest
-captured DP or TP file, and the selected whole-file 256k LDC may extend it
-further. The initializer and whole-input endpoints require IC-source schema/declaration admission and publication identity evidence before
+captured DP or TP file, and a selected NT51951 LDC does not extend it.
+The initializer and whole-input endpoints require IC-source schema/declaration admission and publication identity evidence before
 route adoption. Existing schema 2.16 source envelopes remain DP-bound below.
 
 `sourceEnvelopeBinding` is an opt-in resolved-map Merge declaration for one unnormalized DP

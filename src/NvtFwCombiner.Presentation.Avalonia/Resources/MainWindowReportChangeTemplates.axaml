@@ -126,13 +126,6 @@
         </StackPanel>
       </StackPanel>
     </Border>
-    <TextBlock Classes="technicalCaption" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding $self.Text}" ToolTip.Placement="BottomEdgeAlignedRight" AutomationProperties.Name="{Binding $self.Text}">
-      <TextBlock.Text>
-        <MultiBinding StringFormat="{}{0} · {1}">
-          <Binding Path="OutputSpaceId" /><Binding Path="TraceId" />
-        </MultiBinding>
-      </TextBlock.Text>
-    </TextBlock>
   </StackPanel>
 </DataTemplate>
 

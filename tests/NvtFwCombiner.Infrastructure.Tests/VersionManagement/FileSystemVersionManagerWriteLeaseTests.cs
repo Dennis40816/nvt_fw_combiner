@@ -330,40 +330,18 @@ public sealed class FileSystemVersionManagerWriteLeaseTests
             return;
         }
         using var workspace = TempWorkspace.Create("nfc-version-lease-late-ready");
-        string readyPath = Path.Combine(workspace.Root, "lease-ready.txt");
-        TimeSpan readinessDeadline = TimeSpan.FromSeconds(1);
-        using Process process = CreateLeaseHolderProcess(
-            "[Console]::Out.WriteLine('STARTED');Start-Sleep -Seconds 3;" +
-            "[IO.File]::WriteAllText($env:NVT_LEASE_READY,'ready');Start-Sleep -Seconds 30");
-        process.StartInfo.Environment["NVT_LEASE_READY"] = readyPath;
-        Assert.True(process.Start());
-        var output = new LeaseHolderOutput(process);
-        try
-        {
-            long startedAt = await output.Started.WaitAsync(LeaseHolderStartBudget, TestContext.Current.CancellationToken);
-            // Begin the short-deadline check only once the ready file exists, well after that deadline.
-            Assert.Null(await WaitForReadyFileAsync(
-                readyPath,
-                process,
-                Stopwatch.GetTimestamp(),
-                LeaseHolderStartBudget,
-                TestContext.Current.CancellationToken));
-            Assert.True(Stopwatch.GetElapsedTime(startedAt) > readinessDeadline);
+        long startedAt = Stopwatch.GetTimestamp() - (2 * Stopwatch.Frequency);
+        string readyPath = workspace.Write("lease-ready.txt", "ready"u8.ToArray());
+        using Process process = Process.GetCurrentProcess();
 
-            string? failure = await WaitForReadyFileAsync(
-                readyPath,
-                process,
-                startedAt,
-                readinessDeadline,
-                TestContext.Current.CancellationToken);
+        string? failure = await WaitForReadyFileAsync(
+            readyPath,
+            process,
+            startedAt,
+            TimeSpan.FromSeconds(1),
+            TestContext.Current.CancellationToken);
 
-            Assert.Equal("readiness timed out after 1s", failure);
-        }
-        finally
-        {
-            await StopLeaseHolderAsync(process);
-            _ = await output.CompleteAsync();
-        }
+        Assert.Equal("readiness timed out after 1s", failure);
     }
 
     /// <summary>

@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
@@ -26,7 +27,7 @@ public sealed partial class IssueHexRangeTests
     {
         ArgumentNullException.ThrowIfNull(fact);
         IssueHexRangeViewModel model = Range(new byte[length], new ByteRange(start, end - start));
-        string expected = fact.Length == 0 ? string.Empty : $"The BIN is too short\n{fact}\nSelect a complete, compatible BIN.";
+        string expected = fact.Length == 0 ? string.Empty : $"The BIN is too short.\n{fact}\nSelect a complete, compatible BIN.";
         Assert.Equal(fact.Length > 0, model.HasMissingBytes);
         Assert.Equal(expected, model.MissingBytesMessage);
         Assert.Equal(MergeIssueText.SourceRange(model.Range, model.Text), model.SourceRangeLabel);
@@ -65,8 +66,8 @@ public sealed partial class IssueHexRangeTests
             Assert.Contains("hexInspectorHint", notice.Classes);
             TextBlock message = Assert.Single(notice.GetVisualDescendants().OfType<TextBlock>());
             Assert.Equal(chinese
-                ? "BIN 長度不足\nsynthetic.bin：[0x1000, 0x1040) 缺少 64\u00a0位\u2060元\u2060組。\n請改選完整且相容的 BIN。"
-                : "The BIN is too short\nsynthetic.bin is missing 64\u00a0bytes in [0x1000, 0x1040).\nSelect a complete, compatible BIN.", message.Text);
+                ? "BIN 長度不足。\nsynthetic.bin：[0x1000, 0x1040) 缺少 64\u00a0位\u2060元\u2060組。\n請改選完整且相容的 BIN。"
+                : "The BIN is too short.\nsynthetic.bin is missing 64\u00a0bytes in [0x1000, 0x1040).\nSelect a complete, compatible BIN.", message.Text);
             Assert.Equal(model.MissingBytesMessage, message.Text);
             global::Avalonia.Controls.Shapes.Path icon = Assert.Single(notice.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>());
             Assert.Equal(new Size(20, 20), icon.Bounds.Size);
@@ -104,6 +105,14 @@ public sealed partial class IssueHexRangeTests
             viewport.ColumnHeaderLabel = model.Text.HexEditorAddressColumnLabel;
             XamlControlStyleContractTests.RenderIconStates(window);
             Rect[] headers = [.. Enumerable.Range(0, 16).Select(viewport.GetColumnHeaderTextBounds)];
+
+            // Use an unselected row so the selection background cannot stand in for the byte text.
+            Assert.True(viewport.TryGetCellBounds(model.ViewportSnapshot.Rows[1].Address, out Rect firstCell));
+            double y = firstCell.Center.Y;
+            Color background = IssueListRenderTests.ReadPixel(window, new Point(firstCell.Left + 1, y));
+            Assert.Contains(Enumerable.Range(0, (int)headers[0].Width), offset =>
+                IssueListRenderTests.ReadPixel(window, new Point(headers[0].Left + offset, y)) != background);
+
             foreach (int scroll in new[] { 0, 5, model.RangeScrollMaximum })
             {
                 model.RangeScrollRow = scroll;

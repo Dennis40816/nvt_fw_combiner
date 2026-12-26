@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
@@ -155,7 +156,7 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
         Render();
     }
 
-    internal void AssertDetails(MemoryCoverageSegmentViewModel segment)
+    internal void AssertDetails(MemoryLayoutSegment segment)
     {
         OutputLayoutNodeViewModel root = Model.Nodes.First(node => node.Node.Coverage.Any(part => part.SourceSlotId == segment.SourceSlotId));
         OutputLayoutRowList tree = Panel.FindControl<OutputLayoutRowList>("LayoutTree")!;

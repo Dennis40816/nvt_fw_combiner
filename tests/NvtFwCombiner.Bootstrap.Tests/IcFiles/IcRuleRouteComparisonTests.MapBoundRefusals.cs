@@ -176,8 +176,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 declaration.BindingId, declaration.Facts)).Value)];
         IcMetadataViewSource source = Assert.IsType<IcMetadataViewSource>(row.Profiles[0].MetadataPlan[0].Source);
         FirmwareFamilyResolutionDefinition family = products.DynamicSource.ReadMetadataFamilies().Require().First(item =>
-            item.Family.FamilyId == source.FamilyId && item.Family.FamilyVersion == source.FamilyVersion &&
-            item.Declaration.SourceContentHash == source.ContentHash).Family;
+            source.Matches(item.Family, item.Declaration)).Family;
         return (identity, row, selections, family);
     }
 }

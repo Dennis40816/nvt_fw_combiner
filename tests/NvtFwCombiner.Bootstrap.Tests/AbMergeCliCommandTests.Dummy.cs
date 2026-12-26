@@ -72,10 +72,31 @@ public sealed partial class AbMergeCliCommandTests
         Assert.StartsWith("error:", result.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(bin));
         Assert.False(File.Exists(report));
-        if (options.Length == 2 && options[0] == "--dp-mode" && options[1] == "dummy")
+        if (options is ["--dp-mode", "dummy"])
         {
             Assert.Contains("0xFF replaces every non-TP output", result.Error, StringComparison.Ordinal);
         }
+        else if (options is ["--dp-mode", "unknown"])
+        {
+            Assert.Contains("--dp-mode must be normal or dummy", result.Error, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Mode and delivery errors take precedence over an invalid fill byte.</summary>
+    [Theory]
+    [InlineData("--dp-mode must be normal or dummy", "--dp-mode", "bad")]
+    [InlineData("--bundle-parent is available only for build", "--bundle-parent", ".")]
+    [InlineData("--include-a-flashcode is available only for build", "--include-a-flashcode")]
+    [InlineData("--loose-files is available only for build and cannot be combined with bundle options", "--loose-files")]
+    public async Task ModeAndDeliveryErrorsPrecedeInvalidFill(string message, params string[] options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        CliRunResult result = await CliTestHarness.RunAbAsync(BootstrapTestHost.Services,
+            ["preview", .. options, "--fill", "300"], TestContext.Current.CancellationToken);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Equal($"error: {message}{Environment.NewLine}", result.Error);
+        Assert.Empty(result.Output);
     }
 
     /// <summary>Contradictory Dummy/DP options are usage errors before profile or Application selection.</summary>

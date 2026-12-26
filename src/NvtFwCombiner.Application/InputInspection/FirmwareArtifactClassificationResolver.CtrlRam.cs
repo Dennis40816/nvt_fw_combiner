@@ -45,19 +45,12 @@ internal sealed partial class FirmwareArtifactClassificationResolver
             adapter.ResolveAbReferenceRoute(ic, IcNumberSelectionTokens.Cascade).Succeeded ||
             adapter.ResolveAbReferenceRoute(ic, IcNumberSelectionTokens.CascadeTwoToEight).Succeeded)
         {
-            List<(CompiledComposition Layout, ResolvedCapability Capability)> layouts =
-                CompileAbLayoutsForReference(ic, candidate);
+            List<ResolvedCapability> layouts = CompileAbLayoutsForReference(ic, candidate);
             var assessments = new List<AbReferenceCandidateAssessment>(layouts.Count);
-            foreach ((CompiledComposition layout, ResolvedCapability layoutCapability) in layouts)
+            foreach (ResolvedCapability capability in layouts)
             {
-                if (!IsCurrentCapability(publication, ic, layoutCapability) ||
-                    layout.Plan.OutputInitialization.Capacity != candidate.Length)
-                {
-                    continue;
-                }
-                AbReferenceCandidateAssessment? assessment = InspectAbCandidate(
-                    ic, publication, layout, candidate, adapter);
-                if (assessment is not null)
+                if (IsCurrentCapability(publication, ic, capability) &&
+                    InspectAbCandidate(ic, publication, capability.CompiledComposition, candidate, adapter) is { } assessment)
                 {
                     assessments.Add(assessment);
                 }
@@ -137,10 +130,11 @@ internal sealed partial class FirmwareArtifactClassificationResolver
             publication.ResolutionToken, referenceStamp, standardEventBufferFormat, standardTpSvn, capturedBase.Footer, footerFields);
     }
 
-    private List<(CompiledComposition Layout, ResolvedCapability Capability)> CompileAbLayoutsForReference(
+    private List<ResolvedCapability> CompileAbLayoutsForReference(
         string icId, ReadOnlyMemory<byte> reference)
     {
-        var candidates = new List<(CompiledComposition Layout, ResolvedCapability Capability)>();
+        List<ResolvedCapability> candidates = [];
+        FirmwareArtifactPayload? dp = null;
         TopologySelection?[] selections =
         [
             null,
@@ -152,13 +146,13 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                     out _, out ResolvedCapability? published, out _) || published is null ||
                 _compiler.CompilePublishedDynamic(new(published.Identity, ["dp-ab-input"], selection,
                     MapCapacity: reference.Length,
-                    CapturedArtifacts: [new FirmwareArtifactPayload("dp-ab-input", reference.Span)])).Capability
+                    CapturedArtifacts: [dp ??= new(CompositionAddressSpaceIds.DpAbInput, reference.Span)])).Capability
                     is not { } captured ||
                 captured.CompiledComposition.Plan.OutputInitialization.Capacity != reference.Length)
             {
                 continue;
             }
-            candidates.Add((captured.CompiledComposition, captured));
+            candidates.Add(captured);
         }
         return candidates;
     }

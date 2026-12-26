@@ -83,16 +83,10 @@ internal sealed partial class CtrlRamAuthoringExperience :
         IReadOnlyDictionary<string, byte[]> inputBytes,
         CtrlRamAuthoringDraftState? firmwareVersionEdit = null)
     {
-        _ = TryPrepareSession(
-            icId,
-            number,
-            slotPaths,
-            inputBytes,
-            firmwareVersionEdit,
-            session,
-            out ActiveSessionSnapshot? acceptedSession,
-            out IReadOnlyList<CompositionIssue> issues);
-        return new CtrlRamAuthoringSessionPreparation(acceptedSession, issues);
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(slotPaths);
+        ArgumentNullException.ThrowIfNull(inputBytes);
+        return PrepareAndAdopt(session, icId, number, slotPaths, inputBytes, firmwareVersionEdit, previous: null);
     }
 
     /// <inheritdoc />
@@ -108,161 +102,122 @@ internal sealed partial class CtrlRamAuthoringExperience :
             : session.TryAdoptExactSlotFileInspectionBatch(catalog, statuses, baseInspection);
     }
 
-    private bool TryPrepareSession(
+    private CtrlRamAuthoringSessionPreparation PrepareAndAdopt(
+        AuthoringSessionState session,
         string icId,
         string number,
         IReadOnlyDictionary<string, string> slotPaths,
         IReadOnlyDictionary<string, byte[]> inputBytes,
-        CtrlRamAuthoringDraftState? firmwareVersionEdit,
-        AuthoringSessionState session,
-        out ActiveSessionSnapshot? acceptedSession,
-        out IReadOnlyList<CompositionIssue> issues)
+        CtrlRamAuthoringDraftState? draft,
+        ActiveSessionSnapshot? previous)
     {
-        ArgumentNullException.ThrowIfNull(slotPaths);
-        ArgumentNullException.ThrowIfNull(inputBytes);
-        ArgumentNullException.ThrowIfNull(session);
-        CtrlRamBaseInspection? baseInspection = null;
-        if (inputBytes.TryGetValue(CompositionSlotIds.ReplaceBase, out byte[]? reference))
+        FirmwareInspectionStatusBatch batch = PrepareBatch(icId, number, slotPaths, inputBytes, draft,
+            previous?.AuthoringRevision ?? session.CurrentAuthoringRevision, inspection: null, previous);
+        if (batch.Catalog is not { } catalog)
         {
-            CtrlRamBaseInspection inspection = _artifactClassification.ResolveCtrlRamBase(
-                icId, null, reference, firmwareVersionEdit, _adapter);
-            baseInspection = inspection;
-            if (inspection.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
-            {
-                acceptedSession = null;
-                issues = inspection.Issues;
-                return false;
-            }
-            firmwareVersionEdit = inspection.EffectiveDraft;
-        }
-        CtrlRamAuthoringCompilation compilation = _adapter.Resolve(
-            icId,
-            number,
-            slotPaths,
-            firmwareVersionEdit,
-            inputBytes);
-        if (compilation.Capability is not { } resolved)
-        {
-            acceptedSession = null;
-            issues = compilation.Issues;
-            return false;
-        }
-        if (!resolved.ExecutionAdmitted)
-        {
-            acceptedSession = null;
-            issues = [new CompositionIssue(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted,
-                "CtrlRAM session preparation requires an executable compilation.")];
-            return false;
+            return new(null, batch.Issues);
         }
 
-        CompiledInputContract inputContract =
-            resolved.CompiledComposition.V2Details.InputContract;
-        var sourcesByAddressSpace = new Dictionary<string, ReadOnlyMemory<byte>?>(
-            StringComparer.Ordinal);
-        var pathsByAddressSpace = new Dictionary<string, string>(StringComparer.Ordinal);
-        var pathsByDefinition = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (CompiledInputSpaceBinding binding in inputContract.SpaceBindings)
-        {
-            string inputId = StringComparer.Ordinal.Equals(
-                    binding.AddressSpaceId,
-                    CompositionAddressSpaceIds.ReferenceBase)
-                ? CompositionSlotIds.ReplaceBase
-                : binding.AddressSpaceId;
-            if (!inputBytes.TryGetValue(inputId, out byte[]? bytes) ||
-                !slotPaths.TryGetValue(inputId, out string? path))
-            {
-                acceptedSession = null;
-                issues = [new CompositionIssue(
-                    InputSelectionReadinessIssueCodes.SelectionPending,
-                    $"CtrlRAM input '{inputId}' has not been selected.",
-                    inputId)];
-                return false;
-            }
-
-            string definitionId = binding.InstancePolicy ==
-                    CompiledInputInstancePolicy.PerBinding
-                ? binding.AddressSpaceId
-                : binding.SlotId;
-            if (pathsByDefinition.TryGetValue(definitionId, out string? existingPath) &&
-                !StringComparer.Ordinal.Equals(existingPath, path))
-            {
-                acceptedSession = null;
-                issues = [new CompositionIssue(
-                    InputSelectionReadinessIssueCodes.SelectionNotApplicable,
-                    $"CtrlRAM singleton input '{definitionId}' selected different artifacts.",
-                    definitionId)];
-                return false;
-            }
-
-            sourcesByAddressSpace.Add(binding.AddressSpaceId, bytes);
-            pathsByAddressSpace.Add(binding.AddressSpaceId, path);
-            pathsByDefinition[definitionId] = path;
-        }
-
-        var catalog =
-            AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(resolved);
-        if (baseInspection is not null && (baseInspection.ResolutionToken != resolved.ResolutionToken ||
-            !_artifactClassification.IsCurrent(baseInspection)))
-        {
-            acceptedSession = null;
-            issues = [new(AuthoringSessionIssueCodes.StaleInspection, "The catalog changed between Base classification and compilation.")];
-            return false;
-        }
-        AuthoringSlotInspectionBatchStartResult started =
-            session.BeginCtrlRamInspections(catalog, firmwareVersionEdit, pathsByDefinition);
-        if (!started.Succeeded)
-        {
-            acceptedSession = started.Snapshot;
-            issues = [new CompositionIssue(
-                started.Issue!.Code,
-                started.Issue.Message,
-                started.Issue.Subject)];
-            return false;
-        }
-
-        IReadOnlyDictionary<string, AuthoringInputSlotStatus> statuses =
-            AuthoringInputSlotInspectionService.InspectBatch(
-                resolved,
-                started.Snapshot!.AuthoringRevision,
-                sourcesByAddressSpace,
-                pathsByAddressSpace, selectedSlotIds: null, pair: null, space => baseInspection?.FooterFor(space));
-        AuthoringSessionTransitionResult completed =
-            session.TryCompleteSlotFileInspectionBatch(
-                catalog,
-                started.Leases,
-                statuses.Values.ToDictionary(
-                    static status => status.SlotId,
-                    status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
-                        baseInspection is not null && status.Inspection is not null
-                        ? RetainCtrlRamTpSvn(status, baseInspection) : status,
-                    StringComparer.Ordinal));
-        acceptedSession = completed.Snapshot;
-        issues =
+        AuthoringInputSlotStatus[] statuses = [.. batch.Statuses.Values];
+        AuthoringSessionTransitionResult completed = previous is null
+            ? session.TryAdoptExactSlotFileInspectionBatch(catalog, statuses)
+            : session.TryAdoptExactSlotFileInspectionBatch(previous, catalog, statuses);
+        CompositionIssue[] issues =
         [
-            .. statuses.Values
-            .Where(static status => status.BlocksBuild)
-            .Select(static status => status.Inspection?.AdmissionIssue ?? new CompositionIssue(
-                status.InspectionIssueCode ??
-                    InputSelectionReadinessIssueCodes.SelectionNotApplicable,
-                "The selected CtrlRAM input failed its compiled artifact inspection.",
-                status.SlotId)),
+            .. statuses.Where(static status => status.BlocksBuild)
+                .Select(static status => status.Inspection?.AdmissionIssue ?? new CompositionIssue(
+                    status.InspectionIssueCode ?? InputSelectionReadinessIssueCodes.SelectionNotApplicable,
+                    "The selected CtrlRAM input failed its compiled artifact inspection.",
+                    status.SlotId)),
         ];
-        if (issues.Count > 0)
-        {
-            acceptedSession = null;
-            return false;
-        }
-
-        if (!completed.Succeeded || acceptedSession?.HasCurrentInputInspection != true)
-        {
-            if (issues.Count == 0 && completed.Issue is { } issue)
-            {
-                issues = [new CompositionIssue(issue.Code, issue.Message, issue.Subject)];
-            }
-            return false;
-        }
-
-        return true;
+        return issues.Length != 0
+            ? new(null, issues)
+            : completed.Issue is { } issue
+                ? new(null, [new CompositionIssue(issue.Code, issue.Message, issue.Subject)])
+                : new(completed.Snapshot, []);
     }
 
+    private FirmwareInspectionStatusBatch PrepareBatch(
+        string icId, string number, IReadOnlyDictionary<string, string> slotPaths,
+        IReadOnlyDictionary<string, byte[]> inputBytes, CtrlRamAuthoringDraftState? draft,
+        AuthoringRevision revision, FirmwareInspectionSnapshotInput? inspection, ActiveSessionSnapshot? previous)
+    {
+        ResolvedCapability? retained = inspection?.ExactCapability;
+        if (retained?.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            retained = null;
+        }
+        CtrlRamBaseInspection? reference = inputBytes.TryGetValue(CompositionSlotIds.ReplaceBase, out byte[]? bytes)
+            ? _artifactClassification.ResolveCtrlRamBase(icId, retained ?? previous?.ExactCapability, bytes, draft, _adapter)
+            : null;
+        if (reference is not null)
+        {
+            if (reference.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
+            {
+                return FirmwareInspectionStatusBatch.Empty with { Issues = reference.Issues, CtrlRamBaseInspection = reference };
+            }
+            draft = reference.EffectiveDraft;
+        }
+
+        // A retained lease can still report unreadable or short inputs against its original bindings.
+        if (retained?.CtrlRamExecutionPlan is { } plan && plan.RequestedNumber == number &&
+            HasSameCtrlRamVersionDraft(plan.Draft, draft) &&
+            retained.CompiledComposition.V2Details.InputContract.SpaceBindings.Count == slotPaths.Count &&
+            retained.CompiledComposition.V2Details.InputContract.SpaceBindings.All(binding => slotPaths.ContainsKey(InputId(binding.AddressSpaceId))))
+        {
+            FirmwareInspectionStatusBatch checkedBatch = Inspect(retained, revision, slotPaths, inputBytes, reference, retainTpSvn: true);
+            if (!checkedBatch.Statuses[CompositionAddressSpaceIds.ReferenceBase].BlocksBuild &&
+                checkedBatch.Statuses.Values.Any(static status => status.BlocksBuild))
+            {
+                return checkedBatch;
+            }
+        }
+
+        CtrlRamAuthoringCompilation compilation = _adapter.Resolve(icId, number, slotPaths, draft, inputBytes);
+        if (compilation.Capability is null && inspection is not null && reference is not null &&
+            slotPaths.Keys.Any(slot => !inputBytes.ContainsKey(slot)))
+        {
+            CtrlRamAuthoringCompilation fallback = _adapter.ResolveForInspection(icId, number, slotPaths, draft, inputBytes);
+            compilation = fallback.Capability is null ? compilation : fallback;
+        }
+        if (compilation.Capability is not { } capability)
+        {
+            return RefusedBatch(compilation, reference, inspection, slotPaths.Count);
+        }
+        if (inspection is null && !capability.ExecutionAdmitted)
+        {
+            return FirmwareInspectionStatusBatch.Empty with
+            {
+                Issues = [new(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted,
+                    "CtrlRAM session preparation requires an executable compilation.")],
+            };
+        }
+        if (previous?.ExactCapability is { } accepted)
+        {
+            if (!HasExpectedPaths(previous, compilation.ExpectedPaths))
+            {
+                return FirmwareInspectionStatusBatch.Empty with
+                {
+                    Issues = [new(AuthoringSessionIssueCodes.StaleInspection,
+                        "The CtrlRAM inputs no longer match the accepted inspection.")],
+                };
+            }
+            if (accepted.Identity != capability.Identity || accepted.ResolutionToken != capability.ResolutionToken ||
+                accepted.CapabilityFingerprint != capability.CapabilityFingerprint)
+            {
+                return FirmwareInspectionStatusBatch.Empty with
+                {
+                    Issues = [new(AuthoringSessionIssueCodes.StaleInspection,
+                        "The CtrlRAM authoring transition resolved different capability authority.")],
+                };
+            }
+        }
+        return inspection is null && reference is not null &&
+            (reference.ResolutionToken != capability.ResolutionToken || !_artifactClassification.IsCurrent(reference))
+            ? FirmwareInspectionStatusBatch.Empty with
+            {
+                Issues = [new(AuthoringSessionIssueCodes.StaleInspection, "The catalog changed between Base classification and compilation.")],
+            }
+            : Inspect(capability, revision, slotPaths, inputBytes, reference, retainTpSvn: previous is null);
+    }
 }

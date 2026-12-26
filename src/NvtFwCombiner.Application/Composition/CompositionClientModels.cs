@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
@@ -153,7 +155,7 @@ public enum FirmwareIcHintSource
 }
 
 /// <summary>One read-only client projection decoded from one immutable firmware image read.</summary>
-public sealed record FirmwareInspectionSnapshot(
+public sealed partial record FirmwareInspectionSnapshot(
     string? DetectedIcId,
     FirmwareConfigMetadataSnapshot? FirmwareConfig,
     DpVersionMetadata? DpVersion,
@@ -231,8 +233,32 @@ public sealed record FirmwareInspectionSnapshot(
     /// <summary>Complete same-capture CtrlRAM reference classification and bank facts.</summary>
     public CtrlRamBaseInspection? CtrlRamBaseInspection { get; init; }
 
-    /// <summary>Returns the first advisory NT519xx or NT51928BT hint in the first 256 KiB of the image, or null if absent.</summary>
-    public static string? DetectFirmwareIcHintFromHeader(ReadOnlySpan<byte> image)
+    [GeneratedRegex(@"(?<!\d)(?:NT)?(?:(?<bt>51928(?:BT|JT))|(?<ic>519\d{2})(?:TT)?(?!\d))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FirmwareIcHintMarker();
+
+    /// <summary>Prefers a file name marker over the bounded header hint. Neither selects an IC.</summary>
+    public static (string? IcId, FirmwareIcHintSource Source) DetectIcHint(string path, ReadOnlySpan<byte> image)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        Match marker = FirmwareIcHintMarker().Match(Path.GetFileNameWithoutExtension(path));
+        return marker.Success
+            ? (marker.Groups["bt"].Success ? "NT51928BT" : $"NT{marker.Groups["ic"].Value}", FirmwareIcHintSource.FileName)
+            : DetectFirmwareIcHintFromHeader(image) is { } header
+                ? (header, FirmwareIcHintSource.PrintableHeader) : (null, FirmwareIcHintSource.Unknown);
+    }
+
+    /// <summary>Only filename hints may be suppressed by a declared perfect family.</summary>
+    public static bool IsIcMismatch([NotNullWhen(true)] string? detected, FirmwareIcHintSource source,
+        string selected, IReadOnlyList<string> choices, ICompositionCapabilityExperience capabilities)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        ArgumentNullException.ThrowIfNull(capabilities);
+        return !string.IsNullOrWhiteSpace(detected) && !StringComparer.OrdinalIgnoreCase.Equals(detected, selected) &&
+            choices.Contains(detected, StringComparer.OrdinalIgnoreCase) &&
+            (source != FirmwareIcHintSource.FileName || !capabilities.ArePerfectFamilyMembers(selected, detected));
+    }
+
+    private static string? DetectFirmwareIcHintFromHeader(ReadOnlySpan<byte> image)
     {
         int length = Math.Min(image.Length, FirmwareIcHintHeaderProbeLength);
         ReadOnlySpan<byte> probe = image[..length];

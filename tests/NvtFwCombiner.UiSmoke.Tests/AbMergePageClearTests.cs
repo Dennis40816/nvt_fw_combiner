@@ -57,7 +57,8 @@ public sealed class AbMergePageClearTests
                 await host.SettleAsync();
                 Assert.Equal(WorkflowInspectionAttemptState.Succeeded, host.Shell.Merge.Inspection.State);
                 Assert.All(host.Shell.Merge.AbMergeSlots, static slot => Assert.NotNull(slot.CurrentInspectionProjection));
-                Assert.NotEmpty(host.Model.Segments);
+                Assert.NotEmpty(host.Model.Layout!.AfterSegments);
+                Assert.NotEmpty(host.Model.Nodes);
             }
             host.Render();
             Assert.All(names, name => Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(),

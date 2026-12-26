@@ -19,9 +19,7 @@ public static partial class CompositionIssueSnapshotProjector
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(identity);
         ValidateIdentity(identity);
-        if (identity.Stage != CompositionIssueStage.Authoring ||
-            identity.WorkflowId != session.WorkflowId || identity.RouteId != session.SelectedRouteId ||
-            identity.Revision != session.AuthoringRevision || identity.Publication != session.ResolutionToken)
+        if (identity != session.GetAuthoringIssueIdentity())
         {
             throw new ArgumentException("TP SVN inputs require the accepted session's complete authoring scope.", nameof(identity));
         }

@@ -211,8 +211,11 @@ substitute for the precursor's own identities and ranges.
 Every entry carries the owner's approval as firmware owner: the board
 decision, which is the authority, the role `firmware-owner` and the date. The
 declaration cites the decision exactly; this citation is the approval form of
-a release declaration (board decision 64). It does not replace the owner's exact-head firmware-owner and release-owner approval that an
-R3 pull request needs, such as a change to the 1.x amendment (ADR 0080 item 7). The release decision stays with the owner as release owner.
+a release declaration (board decision 64).
+[ADR 0078, decision 10](../adr/0078-predecessor-comparison-for-1x-releases.md)
+requires firmware-owner and release-owner approval of the exact head for
+amendment rows. The citation cannot replace that approval.
+The release decision stays with the release owner.
 A newly rejected input ships only as a known non-blocking issue approved for
 that release; a declared issue never overrides a P0 or P1 bug, a required
 Golden case or a protected check (board decision 57).
@@ -379,9 +382,13 @@ is the compiler identity, while `version` is the options format version.
 Empty graphs, missing or ambiguous PDB/options, corrupt metadata and mixed
 or unpinned hosts refuse the executor. The probe starts no process.
 
-This R3 activation requires the firmware owner and the release owner's
-exact-head approval of the last push, with byte/Golden, write-range and
-release-policy evidence. R35-09 rehearses actual builds before formal reports.
+Activation needs the firmware owner and the release owner to approve the exact
+head of the last push, as the
+[1.x amendment](v0916-parity-1x-amendment-v1.md) states with its evidence list.
+The [authority policy](../governance/authority-policy.json) classifies a change
+that touches only `docs/contracts/**` as R2 without an owner role, so the
+authority check does not ask for that approval by itself.
+R35-09 rehearses actual builds before formal reports.
 
 The 1.x identity is measured; the v0.9.16 v2 identity is pinned in its contract.
 Rolling mode implements the comparison with the baseline release's own

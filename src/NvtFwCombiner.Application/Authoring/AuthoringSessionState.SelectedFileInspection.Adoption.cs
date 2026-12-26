@@ -164,15 +164,20 @@ public sealed partial class AuthoringSessionState
             }
 
             RequireOwnCatalog(catalog);
-            ResolvedCapability effective = CompiledAuthoringWorkflowService.RetainEquivalentExactCapability(
-                _current?.ExactCapability, inspected);
+            // Different numeric requests can bind the same Base-derived topology and plan fingerprint.
+            bool changedRequest = inspected.CtrlRamExecutionPlan is { } request &&
+                _current?.ExactCapability?.CtrlRamExecutionPlan is { } prior &&
+                (prior.RequestedNumber != request.RequestedNumber || !HasSameDraft(prior.Draft, request.Draft));
+            ResolvedCapability effective = changedRequest
+                ? inspected
+                : CompiledAuthoringWorkflowService.RetainEquivalentExactCapability(_current?.ExactCapability, inspected);
             if (!ReferenceEquals(effective, inspected))
             {
                 catalog = AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(effective, route.DiscoveryTransition);
                 route = catalog.Routes[0];
             }
 
-            AuthoringSessionTransitionResult? unchanged = KeepUnchangedSelection(catalog, route);
+            AuthoringSessionTransitionResult? unchanged = changedRequest ? null : KeepUnchangedSelection(catalog, route);
             if (unchanged is { Succeeded: false })
             {
                 return unchanged;

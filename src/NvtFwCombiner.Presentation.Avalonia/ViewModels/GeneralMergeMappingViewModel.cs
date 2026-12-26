@@ -8,7 +8,9 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Typed General Merge source-to-target fields for one shared mapping row.</summary>
 internal sealed partial class GeneralMergeMappingViewModel : ObservableObject
 {
-    private readonly ShellTextResources _text;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InspectionIssueMessage), nameof(IssueMessage), nameof(FooterFacts), nameof(FileSelectionAvailabilityMessage))]
+    internal partial ShellTextResources Text { get; set; }
     private string? _zeroPaddedRange;
 
     public GeneralMergeMappingViewModel(
@@ -20,7 +22,7 @@ internal sealed partial class GeneralMergeMappingViewModel : ObservableObject
 
         MappingId = mappingId;
         Index = index;
-        _text = text ?? ShellTextResources.For(ShellLanguage.English);
+        Text = text ?? ShellTextResources.For(ShellLanguage.English);
     }
 
     /// <summary>The binding name that scripts and issues use. It follows the row's place in the list.</summary>
@@ -46,38 +48,49 @@ internal sealed partial class GeneralMergeMappingViewModel : ObservableObject
 
     public GeneralSelectedFileInspectionIssue? InspectionIssue { get; private set; }
 
-    public bool CanSelectFile { get; private set; } = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSelectFile), nameof(FileSelectionAvailabilityMessage), nameof(IsFileSelectionPending))]
+    internal partial string? UnavailableIc { get; set; }
 
-    public string FileSelectionAvailabilityMessage { get; private set; } = string.Empty;
+    public bool CanSelectFile => UnavailableIc is null;
+
+    public string FileSelectionAvailabilityMessage => UnavailableIc switch
+    {
+        null => string.Empty,
+        "" => Text.Get("BuildBlockerInputPending"),
+        _ => Text.Format("FirmwareSlotPendingFactDetail", UnavailableIc),
+    };
 
     public bool IsFileSelectionPending => !CanSelectFile;
 
     public bool HasInspectionIssue => InspectionIssue is not null;
 
     public string InspectionIssueMessage => InspectionIssue is { } issue
-        ? _text.GetGeneralSelectedFileInspectionIssue(issue)
+        ? Text.GetGeneralSelectedFileInspectionIssue(issue, DisplayName)
         : string.Empty;
 
-    /// <summary>Application-owned draft or admission blocker for this mapping row.</summary>
-    public string AuthoringIssueMessage { get; private set; } = string.Empty;
-
-    public bool HasAuthoringIssue => !string.IsNullOrEmpty(AuthoringIssueMessage);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasIssue), nameof(IssueMessage))]
+    public partial bool HasAuthoringIssue { get; internal set; }
 
     public bool HasIssue => HasInspectionIssue || HasAuthoringIssue;
 
-    public string IssueMessage => HasAuthoringIssue
-        ? AuthoringIssueMessage
-        : InspectionIssueMessage;
+    public string IssueMessage => !HasAuthoringIssue ? InspectionIssueMessage
+        : NeedsSlotFile ? Text.Format("RuleMissingBin", SlotName)
+        : Text.Format("MappingInvalidRange", DisplayName, SourceStartAddress, TargetStartAddress, Length);
 
     public bool IsGuidanceVisible => !HasSource;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IssueMessage))]
     public partial string SourceStartAddress { get; set; } = "0x00000";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IssueMessage))]
     public partial string TargetStartAddress { get; set; } = "0x00000";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IssueMessage))]
     public partial string Length { get; set; } = "0x00000";
 
     /// <summary>True when the latest change of that range only rewrote its leading zeros.</summary>
@@ -140,39 +153,6 @@ internal sealed partial class GeneralMergeMappingViewModel : ObservableObject
         OnPropertyChanged(nameof(IssueMessage));
     }
 
-    internal void ApplyAuthoringIssue(string? message)
-    {
-        message ??= string.Empty;
-        if (StringComparer.Ordinal.Equals(AuthoringIssueMessage, message))
-        {
-            return;
-        }
-
-        AuthoringIssueMessage = message;
-        OnPropertyChanged(nameof(AuthoringIssueMessage));
-        OnPropertyChanged(nameof(HasAuthoringIssue));
-        OnPropertyChanged(nameof(HasIssue));
-        OnPropertyChanged(nameof(IssueMessage));
-    }
-
-    internal void SetFileSelectionAvailability(bool canSelect, string unavailableMessage)
-    {
-        unavailableMessage = canSelect ? string.Empty : unavailableMessage;
-        if (CanSelectFile == canSelect &&
-            StringComparer.Ordinal.Equals(
-                FileSelectionAvailabilityMessage,
-                unavailableMessage))
-        {
-            return;
-        }
-
-        CanSelectFile = canSelect;
-        FileSelectionAvailabilityMessage = unavailableMessage;
-        OnPropertyChanged(nameof(CanSelectFile));
-        OnPropertyChanged(nameof(FileSelectionAvailabilityMessage));
-        OnPropertyChanged(nameof(IsFileSelectionPending));
-    }
-
     internal void ApplyPreparation(GeneralAuthoringSessionPreparation preparation)
     {
         ArgumentNullException.ThrowIfNull(preparation);
@@ -211,14 +191,14 @@ internal sealed partial class GeneralMergeMappingViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(DisplayDetail))]
     public partial string? FilePath { get; set; }
 
-    /// <summary>The footer of this row's file, the IC it was read for and the text that renders it.</summary>
+    /// <summary>The footer of this row's file and the IC it was read for.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFooterFacts), nameof(FooterFacts))]
-    internal partial (string IcId, VendorFooterParseResult Fields, string Algorithm, ShellTextResources Text)? Footer
+    internal partial (string IcId, VendorFooterParseResult Fields, string Algorithm)? Footer
     { get; set; }
 
     public bool HasFooterFacts => Footer is not null;
 
     public IReadOnlyList<FirmwareSlotFactViewModel> FooterFacts => Footer is { } footer
-        ? UiCompositionRunner.CreateFooterFacts(footer.Fields, footer.Algorithm, footer.Text) : [];
+        ? UiCompositionRunner.CreateFooterFacts(footer.Fields, footer.Algorithm, Text, DisplayName) : [];
 }

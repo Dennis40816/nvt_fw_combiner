@@ -140,8 +140,10 @@ def test_invalid_override_never_publishes_a_generated_stamp(folders, mutation: s
 def test_roots_cannot_be_nested_or_equal(folders) -> None:
     builtin, _ = folders
     before = snapshot(builtin)
-    result = run_overrides(builtin, builtin)
-    assert result.returncode == 2
+    for root in (builtin, builtin / "schema", builtin.parent):
+        result = run_overrides(root, builtin)
+        assert result.returncode == 2
+        assert "separate non-nested folders" in result.stderr
     assert snapshot(builtin) == before
 
 

@@ -20,14 +20,49 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class DistributionLauncherLayoutTests
 {
-    /// <summary>With the Launcher's own styles, no first-start failure text covers the Setup page or a button.</summary>
+    /// <summary>Launcher messages have sentence titles and steps, with labeled facts in between.</summary>
     [AvaloniaFact]
-    public void FirstStartFailureTextStaysClearOfThePageAndButtons()
+    public void LauncherMessagesHaveSentenceTitlesAndLabeledFacts()
     {
         using LauncherWindow window = new();
+        TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
+        TextBlock status = window.FindControl<TextBlock>("SourceStatusText")!;
+        ManagedAppVersion version = ManagedAppVersion.Parse("1.0.7");
+        IEnumerable<ManagedFirstInstallationResult> results = Enum.GetValues<ManagedFirstInstallationOutcome>()
+            .Where(static value => value != ManagedFirstInstallationOutcome.InstalledButLaunchFailed)
+            .Select(value => new ManagedFirstInstallationResult(value, @"C:\Apps\NvtFwCombiner", version))
+            .Concat(FirstStartFailures());
+
+        Assert.All(results, result =>
+        {
+            window.PresentInstallationResult(result);
+            AssertMessage(outcome.Text);
+            Assert.DoesNotContain('\n', status.Text!);
+        });
+
+        static void AssertMessage(string? text)
+        {
+            Assert.NotNull(text);
+            string[] lines = text.Split('\n');
+            Assert.EndsWith(".", lines[0], StringComparison.Ordinal);
+            Assert.All(lines.Skip(1).SkipLast(1), static fact =>
+                Assert.Matches(@"^[A-Za-z]+(?: [A-Za-z]+)*: \S.*(?<!\.)$", fact));
+            Assert.EndsWith(".", lines[^1], StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>First-start failures keep the status in view and the message clear of the page and buttons.</summary>
+    [AvaloniaTheory]
+    [InlineData(960, 640)]
+    [InlineData(760, 560)]
+    public void FirstStartFailureTextStaysClearOfThePageAndButtons(int width, int height)
+    {
+        using LauncherWindow window = new() { Width = width, Height = height };
         UseLauncherStyles(window);
         window.Show();
+        ScrollViewer scroll = window.FindControl<ScrollViewer>("SetupScroll")!;
         Grid setup = window.FindControl<Grid>("SetupPanel")!;
+        TextBlock status = window.FindControl<TextBlock>("SourceStatusText")!;
         TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
         Button cancel = window.FindControl<Button>("CancelButton")!;
 
@@ -39,9 +74,11 @@ public sealed partial class DistributionLauncherLayoutTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
-            double setupBottom = setup.TranslatePoint(new Point(0, setup.Bounds.Height), window)!.Value.Y;
+            Rect statusBounds = new(status.TranslatePoint(default, scroll)!.Value, status.Bounds.Size);
+            Assert.True(status.IsEffectivelyVisible && new Rect(scroll.Viewport).Contains(statusBounds),
+                $"Status {statusBounds} must be visible inside the Setup viewport {scroll.Viewport}.");
+            AssertNoSetupProgressOverlap(setup, outcome, window);
             Point text = outcome.TranslatePoint(default, window)!.Value;
-            Assert.True(setupBottom <= text.Y, $"{outcome.Text} starts at {text.Y}, above the page end {setupBottom}.");
             Assert.True(text.X + outcome.Bounds.Width + 12 <= cancel.TranslatePoint(default, window)!.Value.X + 0.5, outcome.Text);
         }
         window.Close();
@@ -218,16 +255,16 @@ public sealed partial class DistributionLauncherLayoutTests
 
     /// <summary>Diagnosis without a plan states the observed condition and only offers applicable guidance.</summary>
     [AvaloniaTheory]
-    [InlineData(ManagedSetupRecoveryOutcome.ManualInterventionRequired, "Automatic recovery is not safe for this installation.", true, false)]
-    [InlineData(ManagedSetupRecoveryOutcome.HealthUnavailable, "Installation health could not be checked completely.", true, false)]
-    [InlineData(ManagedSetupRecoveryOutcome.Busy, "Another NVT FW Combiner process is active.", false, false)]
-    [InlineData(ManagedSetupRecoveryOutcome.NoRecoveryNeeded, "The installed files do not match this Launcher. Open NvtFwCombiner.DistributionLauncher.exe in the installed folder.", false, false)]
-    [InlineData(ManagedSetupRecoveryOutcome.ManualInterventionRequired, "Automatic recovery is not safe for this installation.", true, true)]
-    [InlineData(ManagedSetupRecoveryOutcome.HealthUnavailable, "Installation health could not be checked completely.", true, true)]
-    [InlineData(ManagedSetupRecoveryOutcome.Busy, "Another NVT FW Combiner process is active.", false, true)]
-    [InlineData(ManagedSetupRecoveryOutcome.NoRecoveryNeeded, "The installed files do not match this Launcher. Open NvtFwCombiner.DistributionLauncher.exe in the installed folder.", false, true)]
+    [InlineData(ManagedSetupRecoveryOutcome.ManualInterventionRequired, "Setup cannot recover automatically.", "Copy the Launcher to an empty local folder and open it there.", false)]
+    [InlineData(ManagedSetupRecoveryOutcome.HealthUnavailable, "Setup could not check the installation.", "Copy the Launcher to an empty local folder and open it there.", false)]
+    [InlineData(ManagedSetupRecoveryOutcome.Busy, "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy and try again.", null, false)]
+    [InlineData(ManagedSetupRecoveryOutcome.NoRecoveryNeeded, "The installed files do not match this Launcher.\nFile: NvtFwCombiner.DistributionLauncher.exe\nOpen this file in the installed folder.", null, false)]
+    [InlineData(ManagedSetupRecoveryOutcome.ManualInterventionRequired, "Setup cannot recover automatically.", "Contact support with the folder path.", true)]
+    [InlineData(ManagedSetupRecoveryOutcome.HealthUnavailable, "Setup could not check the installation.", "Check the folder and drive, then reopen the Launcher.", true)]
+    [InlineData(ManagedSetupRecoveryOutcome.Busy, "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy and try again.", null, true)]
+    [InlineData(ManagedSetupRecoveryOutcome.NoRecoveryNeeded, "The installed files do not match this Launcher.\nFile: NvtFwCombiner.DistributionLauncher.exe\nOpen this file in the installed folder.", null, true)]
     public async Task RecoveryWithoutPlanShowsApplicableGuidance(
-        ManagedSetupRecoveryOutcome outcome, string status, bool needsLocationGuidance, bool hasSavedState)
+        ManagedSetupRecoveryOutcome outcome, string status, string? step, bool hasSavedState)
     {
         using TempWorkspace workspace = TempWorkspace.CreateShort();
         string statePath = workspace.PathFor("state.json");
@@ -239,7 +276,7 @@ public sealed partial class DistributionLauncherLayoutTests
             typeof(ManagedSetupRecoveryDiagnosis), BindingFlags.Instance | BindingFlags.NonPublic,
             binder: null, args: [outcome, null, null], culture: null));
         ManagedDistributionLauncherRecoverySession recovery = new(
-            workspace.Root,
+            workspace.PathFor("Installed"),
             new JsonVersionManagerStateStore(statePath),
             (_, _) => ValueTask.FromResult(diagnosis),
             (_, _, _, _) => throw new NotSupportedException(),
@@ -247,11 +284,12 @@ public sealed partial class DistributionLauncherLayoutTests
         using LauncherWindow window = new(
             new ManagedDistributionLauncherHostResult(null, null, recovery, ManagedDistributionPayloadIssue.None),
             workspace.Root, static _ => { });
+        string expected = step is null ? status : $"{status}\nFolder: Installed\n{step}";
         TextBlock recoveryStatus = window.FindControl<TextBlock>("RecoveryStatusText")!;
         TaskCompletionSource presented = new(TaskCreationOptions.RunContinuationsAsynchronously);
         recoveryStatus.PropertyChanged += (_, change) =>
         {
-            if (change.Property == TextBlock.TextProperty && recoveryStatus.Text == status)
+            if (change.Property == TextBlock.TextProperty && recoveryStatus.Text == expected)
             {
                 _ = presented.TrySetResult();
             }
@@ -263,12 +301,12 @@ public sealed partial class DistributionLauncherLayoutTests
         window.UpdateLayout();
         Assert.True(recoveryStatus.TextLayout.Width <= recoveryStatus.Bounds.Width, "The recovery status is cut off.");
         Assert.False(window.FindControl<TextBlock>("RecoveryIntroText")!.IsVisible);
-        Assert.Equal(status, window.FindControl<TextBlock>("RecoveryStatusText")!.Text);
-        Assert.Equal(needsLocationGuidance
-            ? hasSavedState
-                ? "Check that this folder and its drive are available, then open the Launcher again. If the folder was deleted, contact support."
-                : "Copy this Launcher to a new folder on a local drive, with no NvtFwCombiner folder beside it, and open it there."
-            : string.Empty, window.FindControl<TextBlock>("OutcomeText")!.Text);
+        Assert.Equal(expected, recoveryStatus.Text);
+        Assert.Equal(step is null ? null : recovery.ManagedRoot, ToolTip.GetTip(recoveryStatus));
+        TextBlock root = window.FindControl<TextBlock>("RecoveryRootText")!;
+        Assert.Equal(step is null ? "Folder: Installed" : string.Empty, root.Text ?? string.Empty);
+        Assert.Equal(step is null, root.IsVisible);
+        Assert.Equal(string.Empty, window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.False(window.FindControl<Button>("PrimaryButton")!.IsEnabled);
         window.Close();
     }

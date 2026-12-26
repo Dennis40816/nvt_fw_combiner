@@ -171,6 +171,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         bool hasTrustedShape = false;
         CompositionIssue? nativeCountMismatch = null;
         IcFileError? referenceError = null;
+        FirmwareArtifactPayload? payload = null;
         foreach (IcPublishedRoute row in _catalog.Value.Require().PublishedRoutes.Where(row =>
             row.Publication.Axes.IcId == source.MemberId && row.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace &&
             row.Publication.Axes.MapVariant == layout.V2Details.Provenance.PhysicalContext.MapId && row.Profiles.Length == 2))
@@ -188,7 +189,7 @@ internal sealed partial class IcBuiltInFirmwareSource
                 {
                     continue;
                 }
-                FirmwareArtifactPayload payload = new(CompositionAddressSpaceIds.ReferenceBase, reference.Span);
+                payload ??= new(CompositionAddressSpaceIds.ReferenceBase, reference.Span);
                 IcFileResult<int> inspected = IcRuleCompiler.InspectBankReplaceReference(_catalog.Value.Require(), available.Value,
                     payload, out bool shape);
                 hasTrustedShape |= shape;

@@ -167,18 +167,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                         _ => prerequisite,
                     },
                     selectedSlotIds);
-        if (!exact.Succeeded || !ContainsEverySelectedSlot(exact.Capability, selectedSlotIds) ||
-            !MatchesDiscovery(discovery, exact.Capability))
+        if (ExactSelectionIssues(discovery, exact, selectedSlotIds) is { } issues)
         {
-            IReadOnlyList<CompositionIssue> issues = exact.Issues.Count != 0
-                ? exact.Issues
-                : exact.Capability is not null &&
-                    !MatchesDiscovery(discovery, exact.Capability)
-                    ? [new CompositionIssue(AuthoringSessionIssueCodes.StalePublication,
-                        "The exact compilation belongs to a different canonical publication.")]
-                    : [new CompositionIssue(
-                        InputSelectionReadinessIssueCodes.SelectionNotApplicable,
-                        "The exact compilation does not contain every selected input.")];
             CompositionIssue primary = issues[0];
             return prerequisite is ContentPrerequisite
                 ? new CompiledAuthoringInspectionBatch(
@@ -616,6 +606,18 @@ public sealed partial class CompiledAuthoringWorkflowService
                 discovery.DiscoveryCapability!,
                 discovery.AvailableSlotIds,
                 discovery.DiscoveryTransition);
+    }
+
+    private static IReadOnlyList<CompositionIssue>? ExactSelectionIssues(
+        CompiledAuthoringWorkflowDiscovery discovery, CompiledAuthoringWorkflowResolution exact,
+        IReadOnlyCollection<string> selectedSlotIds)
+    {
+        return exact.Issues.Count != 0 ? exact.Issues
+            : !MatchesDiscovery(discovery, exact.Capability) ? [new CompositionIssue(
+                AuthoringSessionIssueCodes.StalePublication, "The exact compilation belongs to a different canonical publication.")]
+            : ContainsEverySelectedSlot(exact.Capability, selectedSlotIds) ? null
+            : [new CompositionIssue(InputSelectionReadinessIssueCodes.SelectionNotApplicable,
+                "The exact compilation does not contain every selected input.")];
     }
 
     private static bool ContainsEverySelectedSlot(

@@ -70,6 +70,7 @@ internal sealed partial class ReportReviewViewModel
         string outputSpaceId,
         long outputSize,
         ShellLanguage language,
+        string sourceName,
         CancellationToken cancellationToken)
     {
         if (differences.Headers.Count == 0)
@@ -176,7 +177,7 @@ internal sealed partial class ReportReviewViewModel
             acceptedCount,
             new ReportHexDiffSource(items.Select(item => item.Range), outputSpaceId, differences.RangeCheckSize,
                 index => CreateHexDiffRange(
-                    items[index], differences.ReadDetail(index, true), outputSpaceId, outputSize, language)));
+                    items[index], differences.ReadDetail(index, true), outputSpaceId, outputSize, language, sourceName)));
     }
 
     private static ReportDifferenceDetailRead ReadDifferenceDetail(JsonElement difference)
@@ -200,12 +201,12 @@ internal sealed partial class ReportReviewViewModel
         ReportDifferenceDetailRead difference,
         ShellLanguage language)
     {
-        var text = ShellTextResources.For(language);
+        ShellTextResources text = ShellTextResources.For(language);
         bool accepted = item.Range.IsAccepted;
-        string reason = !string.IsNullOrWhiteSpace(difference.SemanticExplanation)
-            ? difference.SemanticExplanation
-            : FormatDifferenceReason(item.Classification, difference.Explanation, item.SectionLabel, language,
-                difference.Range, item.Range.ChangedByteCount);
+        string explanation = string.IsNullOrWhiteSpace(difference.SemanticExplanation)
+            ? difference.Explanation ?? string.Empty : difference.SemanticExplanation;
+        string reason = FormatDifferenceReason(item.Classification, explanation, item.SectionLabel, language,
+            difference.Range, item.Range.ChangedByteCount);
         string title = !string.IsNullOrWhiteSpace(difference.SubjectLabel)
             ? difference.SubjectLabel
             : difference.DifferenceId;
@@ -213,6 +214,7 @@ internal sealed partial class ReportReviewViewModel
             title,
             reason,
             difference.DifferenceId,
+            codeBlock: explanation,
             badges:
             [
                 new ReportLineBadgeViewModel(accepted ? text.Get("ReportDifferenceExpectedBadge") : text.Get("ReportDifferenceReviewBadge")),
@@ -286,8 +288,9 @@ internal sealed partial class ReportReviewViewModel
         string sectionLabel,
         ShellLanguage language, string range, long changedByteCount)
     {
-        var text = ShellTextResources.For(language);
-        return !string.IsNullOrWhiteSpace(recordedExplanation) && classification != OutputDifferenceClassifications.DeclaredReplacement
+        ShellTextResources text = ShellTextResources.For(language);
+        return language == ShellLanguage.English && classification == OutputDifferenceClassifications.PostbuildCrcHeader &&
+            !string.IsNullOrWhiteSpace(recordedExplanation)
             ? recordedExplanation
             : classification switch
             {

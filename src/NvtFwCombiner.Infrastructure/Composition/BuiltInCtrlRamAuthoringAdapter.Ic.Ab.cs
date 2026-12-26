@@ -146,7 +146,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                 : compiled;
             ResolvedCapability capability = available.Route!.BindCompilation(compiled,
                 runtimeReferenceProof: RuntimeReferenceCompilationProof.CreateBankReplace(compiled, plans))
-                .BindCtrlRamExecutionPlan(new AcceptedCtrlRamExecutionPlan(IcNumberSelection.FromToken(number), draft, advisories));
+                .BindCtrlRamExecutionPlan(new AcceptedCtrlRamExecutionPlan(number, IcNumberSelection.FromToken(number), draft, advisories));
             return new(capability, expected, []);
         }
         catch (CompilationContextRefusalException exception)

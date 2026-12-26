@@ -141,6 +141,7 @@ internal sealed partial class ReportReviewViewModel
             ParseOutputDifferences(root, json, utf8, output?.Size ?? 0, cancellationToken),
             ParseIssues(root, cancellationToken),
             CompositionRunReportJson.ReadCapabilitySummary(root),
+            ParseScripts(root, cancellationToken),
             unknown);
     }
 

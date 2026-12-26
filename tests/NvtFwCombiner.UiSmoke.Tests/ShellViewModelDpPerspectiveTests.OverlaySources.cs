@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -8,36 +9,6 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Final Standard Merge source labels in the shared memory display.</summary>
 public sealed partial class ReplaceSurfaceCompatibilityTests
 {
-    /// <summary>Standard rows and assistive details show TP for the TP range and DP elsewhere across languages.</summary>
-    [Theory]
-    [InlineData("NT51950", 0x40000, "English")]
-    [InlineData("NT51950", 0x40000, "Traditional Chinese")]
-    [InlineData("NT51951", 0x80000, "English")]
-    [InlineData("NT51951", 0x80000, "Traditional Chinese")]
-    public void StandardCoverageShowsFinalSourcesAcrossLanguages(
-        string icId, int capacity, string language)
-    {
-        ArgumentNullException.ThrowIfNull(icId);
-        ArgumentNullException.ThrowIfNull(language);
-        using TempWorkspace workspace = TempWorkspace.Create("overlay-source-labels");
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.WorkflowSession.SelectedIc = icId;
-        viewModel.SetSlotFile("merge-dp", workspace.Write("dp.bin", new byte[capacity]));
-
-        viewModel.SelectedLanguage = language;
-
-        Assert.NotEmpty(viewModel.Merge.OutputLayout.Current.Rows);
-        Assert.All(viewModel.Merge.OutputLayout.Current.Rows, row => Assert.Equal(
-            row.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)" ? "TP BIN" : "DP BIN", row.AfterSource));
-        Assert.NotEmpty(viewModel.Merge.OutputLayout.Current.CoverageSegments);
-        Assert.All(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment =>
-        {
-            string expectedSources = segment.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)" ? "TP BIN" : "DP BIN";
-            Assert.Equal(expectedSources, segment.SourceLabel);
-            Assert.Contains(expectedSources, segment.AccessibleDetail, StringComparison.Ordinal);
-        });
-    }
-
     /// <summary>Loaded TP owns the TP range in rows and assistive details in both languages.</summary>
     [Theory]
     [InlineData("English")]
@@ -58,11 +29,12 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
             TestContext.Current.CancellationToken);
         viewModel.SelectedLanguage = language;
 
-        MemoryCoverageSegmentViewModel tp = Assert.Single(
-            viewModel.Merge.OutputLayout.Current.CoverageSegments,
-            static segment => segment.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)");
-        Assert.Equal("TP BIN", tp.SourceLabel);
-        Assert.Contains("TP BIN", tp.AccessibleDetail, StringComparison.Ordinal);
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "TP BIN");
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+        OutputLayoutNodeViewModel tp = Assert.Single(panel.Nodes, node => node.Node.File == MemoryArtifactKind.Tp);
+        Assert.Equal("TP BIN", tp.DisplayName);
+        Assert.Equal("NfcMemoryTpFillBrush", tp.FillBrushKey);
+        Assert.Equal("0x0A000–0x36FFF", tp.AddressText);
+        Assert.StartsWith("TP BIN, 0x0A000–0x36FFF, 180 KiB", tp.AccessibleName, StringComparison.Ordinal);
+        Assert.Contains(new MemoryRegionFact(language == "English" ? "From" : "來源", "TP BIN"), tp.Facts);
     }
 }

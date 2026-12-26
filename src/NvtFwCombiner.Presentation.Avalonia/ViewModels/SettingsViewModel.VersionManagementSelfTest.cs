@@ -4,6 +4,7 @@ using UpdateSourceRegistryIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegi
 using VersionEnvironmentSelfTestAttempt = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestAttempt;
 using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
 using CommunityToolkit.Mvvm.Input;
+using NvtFwCombiner.Application.VersionManagement;
 using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
 using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
 
@@ -60,15 +61,15 @@ internal sealed partial class SettingsViewModel
                 .Where(static value => value.Length > 0)));
         }
 
-        int verified = result.Attempts.Count(static attempt => attempt.IsVerified);
+        EnvironmentSelfTestSummary verification = new(result);
         string status = !result.IsSuccess ? text.Get("SelfTestFailed")
-            : verified != result.Attempts.Count ? text.Get("SelfTestNeedsAttention")
+            : verification.NeedsAttention ? text.Get("SelfTestNeedsAttention")
             : text.Get("SelfTestPassed");
-        string count = $"{verified}/{result.Attempts.Count}";
+        string count = verification.VerifiedSources;
         string summary = text.Format("SelfTestVerifiedSources", status, count);
         string attempts = string.Join(" · ", result.Attempts.Select(FormatEnvironmentSelfTestAttempt));
         string suffix = string.Join(" · ", new[] { replicas, attempts }.Where(static value => value.Length > 0));
-        return !result.IsSuccess || verified != result.Attempts.Count
+        return verification.NeedsAttention
             ? text.Format("SelfTestResultNeedsAttention", status, count, suffix)
             : suffix.Length == 0 ? summary : $"{summary} {suffix}";
     }

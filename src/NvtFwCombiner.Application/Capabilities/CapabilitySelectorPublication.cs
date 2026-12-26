@@ -154,10 +154,10 @@ public sealed class CapabilitySelectorPublication
     public bool IsWorkflowAuthorable(string icId, string workflowId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
-        return GetAuthorableWorkflowIds(icId).Contains(
-            workflowId,
-            StringComparer.Ordinal);
+        return HasExactWorkflow(IcIdentifier.Normalize(icId), workflowId);
     }
+
+    internal bool HasExactWorkflow(string icId, string workflowId) { return _authorableWorkflowIdsByIc.GetValueOrDefault(icId)?.Contains(workflowId) == true; }
 
     internal static CapabilitySelectorPublication Create(
         ResolutionToken resolutionToken,

@@ -196,7 +196,7 @@ public sealed class OutputLayoutDesignParityTests
     private static OutputLayoutPanelModel Model(MemoryLayoutSnapshot layout, JsonElement fixture)
     {
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
-        var model = new OutputLayoutPanelModel([], text: text,
+        var model = new OutputLayoutPanelModel(text: text,
             context: new OutputLayoutDisplayContext(layout, DeviceLabel: fixture.GetProperty("device").GetString()!));
         var bankNames = new Dictionary<string, string>();
         string Title(MemoryLayoutNode node)

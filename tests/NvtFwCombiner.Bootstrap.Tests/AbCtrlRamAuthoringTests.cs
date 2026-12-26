@@ -419,10 +419,18 @@ public sealed class AbCtrlRamAuthoringTests
         ICtrlRamAuthoring owner = BootstrapTestHost.Canonical.CtrlRamAuthoring;
         ActiveSessionSnapshot before = owner.PrepareSession(first, "NT51929", "single", paths, bytes, new AbCtrlRamDraftState()).AcceptedSession!;
         ActiveSessionSnapshot isolated = owner.PrepareSession(second, "NT51929", "single", paths, bytes, new AbCtrlRamDraftState()).AcceptedSession!;
+        CtrlRamAuthoringTransitionResult unchanged = owner.TransitionFirmwareVersionCompilation(
+            first, "NT51929", "single", paths, new AbCtrlRamDraftState());
+        Assert.True(unchanged.Succeeded, CompositionExecutionTestSupport.FormatIssues(unchanged.Issues));
+        Assert.Same(before, unchanged.Session);
         var desired = new AbCtrlRamDraftState(AbCtrlRamBankSelection.B, bVersion: new(0x29, 0x41));
         CtrlRamAuthoringTransitionResult changed = owner.TransitionFirmwareVersionCompilation(first, "NT51929", "single", paths, desired);
         Assert.True(changed.Succeeded, string.Join("; ", changed.Issues.Select(static issue => issue.Message)));
         Assert.Equal(desired, changed.Session!.DraftState);
+        CtrlRamAuthoringTransitionResult repeated = owner.TransitionFirmwareVersionCompilation(
+            first, "NT51929", "single", paths, new AbCtrlRamDraftState(AbCtrlRamBankSelection.B, bVersion: new(0x29, 0x41)));
+        Assert.True(repeated.Succeeded, CompositionExecutionTestSupport.FormatIssues(repeated.Issues));
+        Assert.Same(changed.Session, repeated.Session);
         Assert.NotEqual(before.AuthoringRevision, changed.Session.AuthoringRevision);
         Assert.False(owner.IsFirmwareVersionConfirmationLeaseCurrent(changed.Session, before));
         Assert.Same(isolated, second.CurrentSnapshot);

@@ -107,11 +107,11 @@ public sealed partial class CanonicalCapabilityCatalogTests
         ResolvedCapability capability = catalog.Resolve(Route.RouteId).Capability!;
 
         Assert.True(catalog.HasAuthorableCapability("NT51929", "standard-merge"));
+        Assert.False(catalog.HasAuthorableCapability("51929", "standard-merge"));
+        Assert.True(catalog.GetCurrentSnapshot().SelectorPublication.IsWorkflowAuthorable("51929", "standard-merge"));
         Assert.Same(
             capability,
-            catalog.ResolveCurrentCompilation(
-                capability.CompiledComposition,
-                capability));
+            catalog.ResolveCurrentCompilation(capability.CompiledComposition, capability));
         Assert.Null(catalog.ResolveCurrentCompilation(CreateCompiledComposition()));
     }
 

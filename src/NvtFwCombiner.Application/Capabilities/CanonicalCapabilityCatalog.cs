@@ -389,21 +389,8 @@ public sealed class CanonicalCapabilityCatalog :
             return false;
         }
 
-        CanonicalCapabilityCatalogSnapshot? snapshot = TryGetCurrentSnapshot();
-        return snapshot is not null &&
-            (snapshot.Capabilities.Any(capability =>
-                    MatchesAuthorableRoute(
-                        capability.Identity,
-                        capability.Authoring,
-                        icId,
-                        workflowId) &&
-                    capability.ExecutionAdmitted) ||
-                snapshot.DynamicRoutes.Any(route =>
-                    MatchesAuthorableRoute(
-                        route.Identity,
-                        route.Authoring,
-                        icId,
-                        workflowId)));
+        CapabilitySelectorPublication? selector = TryGetCurrentSnapshot()?.SelectorPublication;
+        return selector?.HasExactWorkflow(icId, workflowId) == true;
     }
 
     /// <inheritdoc />
@@ -439,17 +426,6 @@ public sealed class CanonicalCapabilityCatalog :
                 route!.Authoring.Value == CapabilityAuthoringAvailability.Available &&
                 route.CapabilityFingerprint == acceptedCapability.CapabilityFingerprint;
         return stillPublished ? acceptedCapability : null;
-    }
-
-    private static bool MatchesAuthorableRoute(
-        CapabilityRouteIdentity identity,
-        PinnedCapabilityDecision<CapabilityAuthoringAvailability> authoring,
-        string icId,
-        string workflowId)
-    {
-        return StringComparer.Ordinal.Equals(identity.IcId, icId) &&
-            StringComparer.Ordinal.Equals(identity.WorkflowId, workflowId) &&
-            authoring.Value == CapabilityAuthoringAvailability.Available;
     }
 
     private CapabilityResolutionResult SelectUniquePublishedRoute(

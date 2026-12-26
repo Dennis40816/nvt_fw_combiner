@@ -61,10 +61,13 @@ internal sealed partial class App : Avalonia.Application
                         Complete(desktop, (DistributionLauncherExitCode)code);
                     });
                 }
-                desktop.MainWindow ??= CreateOutcomeWindow((DistributionLauncherExitCode)exitCode);
+                else if (CreateOutcomeWindow((DistributionLauncherExitCode)exitCode) is { } outcome)
+                {
+                    outcome.Closed += (_, _) => desktop.Shutdown();
+                    desktop.MainWindow = outcome;
+                }
                 if (desktop.MainWindow is { } window)
                 {
-                    window.Closed += (_, _) => desktop.Shutdown();
                     window.Show();
                     shown = true;
                 }

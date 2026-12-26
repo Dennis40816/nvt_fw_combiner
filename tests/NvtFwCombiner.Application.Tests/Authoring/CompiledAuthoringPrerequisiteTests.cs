@@ -76,6 +76,24 @@ public sealed class CompiledAuthoringPrerequisiteTests
         Assert.Null(session.CurrentSnapshot);
     }
 
+    /// <summary>A successful compilation must still contain every selected input.</summary>
+    [Fact]
+    public void BatchRejectsCompiledContractMissingASelectedSlot()
+    {
+        ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge);
+        ScriptedResolver resolver = new(contentDecided: false, _ => new CompiledAuthoringWorkflowResolution(capability, []));
+        CompiledAuthoringWorkflowService service = new(resolver);
+
+        CompiledAuthoringInspectionBatch batch = service.InspectBatch(
+            Ic, new AuthoringRevision(1), [Selected(SourceSlot), Selected(Extra)]);
+
+        CompositionIssue issue = Assert.Single(batch.Issues);
+        Assert.Equal(InputSelectionReadinessIssueCodes.SelectionNotApplicable, issue.Code);
+        Assert.Equal("The exact compilation does not contain every selected input.", issue.Message);
+        Assert.Null(Assert.Single(batch.Catalog.Routes).ExactCapability);
+        Assert.Equal(ResolvedChildReadiness.Blocked, batch.Statuses[Extra].Readiness);
+    }
+
     /// <summary>
     /// A refused length-decided picker shows which selected input to remove when the rest still compiles;
     /// otherwise every selected input carries the compiler issue.

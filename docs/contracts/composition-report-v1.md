@@ -97,11 +97,10 @@ frozen `composition-report-v1.schema.json`, firmware bytes, naming, or Build adm
 
 ### Captured DP source envelope (1.1.10 candidate)
 
-The 1.3.0 IC-source absolute/replace plans and interim NT51951 256k exclusive plan add `ActualSourceLength` to this
+The 1.3.0 IC-source absolute/replace plans add `ActualSourceLength` to this
 Application summary, copied from the compiled `SourceEnvelopeExtent`. It is
 the captured DP length; `ActualOutputLength` is the independently compiled
-output extent and may be larger when TP or the selected whole-file NT51951
-256k LDC is longer. An exact-capacity DP can therefore still have an envelope
+output extent and may be larger when TP is longer. An exact-capacity DP can therefore still have an envelope
 when output is extended.
 No consumer may infer that DP bytes were padded or that the DP owns that extra
 tail. Legacy contexts default the source length to the output length, retaining

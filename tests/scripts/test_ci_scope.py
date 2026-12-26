@@ -531,7 +531,10 @@ def test_workflow_has_one_scope_owner_and_unconditional_required_aggregates() ->
         ("repository-scripts", "python"),
     ):
         assert jobs[job]["needs"] == ["scope"]
-        assert jobs[job]["if"].startswith(f"needs.scope.outputs.{key} == 'true'")
+        assert jobs[job]["if"] == (
+            f"needs.scope.outputs.{key} == 'true' && "
+            "(github.event_name == 'push' || github.event.pull_request.draft == false)"
+        )
     for job in ("dotnet", "python-worker"):
         assert "scope" in jobs[job]["needs"]
         assert jobs[job]["if"].startswith("always()")

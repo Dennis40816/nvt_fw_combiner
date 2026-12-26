@@ -245,7 +245,8 @@ public sealed partial class CompositionRunService
             byte[] payload = binding.PayloadStamp is { } accepted
                 ? snapshot.Bytes[..checked((int)accepted.AcceptedLength)] : snapshot.Bytes;
             bool reportSnapshot = ReportsExecutionSnapshot(composition, binding.AddressSpaceId);
-            CompiledInputArtifactInspectionResult? inspection = binding.InspectionFor(composition) ??
+            CompiledInputArtifactInspectionResult? retained = binding.InspectionFor(composition);
+            CompiledInputArtifactInspectionResult? inspection = retained ??
                 (reportSnapshot ? CompiledInputArtifactInspectionService.Inspect(composition, binding.AddressSpaceId, payload) : null);
             if (inspection is { PayloadStamp: null } && binding.PayloadStamp is not null)
             {
@@ -265,10 +266,10 @@ public sealed partial class CompositionRunService
                 binding.OriginalFileName,
                 reportSnapshot ? inspection?.ExecutionSnapshot : null)
             {
-                ObservedVersions = composition.V2Details.OutputNamingRequirement.IsAbFlashCode
-                    ? CompiledInputArtifactObservationService.Observe(
-                        composition, binding.AddressSpaceId, payload, inspection).Versions
-                    : [],
+                ObservedVersions = !composition.V2Details.OutputNamingRequirement.IsAbFlashCode ? []
+                    : retained is not null && binding.Status is { } status ? status.Observation.Versions
+                    : CompiledInputArtifactObservationService.Observe(
+                        composition, binding.AddressSpaceId, payload, inspection).Versions,
             });
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

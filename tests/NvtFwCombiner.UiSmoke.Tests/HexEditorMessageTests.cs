@@ -122,8 +122,8 @@ public sealed class HexEditorMessageTests
 
     /// <summary>A destination without a file name keeps the folder on hover and omits the empty fact.</summary>
     [Theory]
-    [InlineData(false, "The output destination is invalid\nChoose a BIN filename in a valid folder.")]
-    [InlineData(true, "輸出目的地無效\n請選擇有效資料夾中的 BIN 檔名。")]
+    [InlineData(false, "The output destination is invalid.\nChoose a BIN filename in a valid folder.")]
+    [InlineData(true, "輸出目的地無效。\n請選擇有效資料夾中的 BIN 檔名。")]
     public void FolderOnlyDestinationOmitsTheFileNameLine(bool chinese, string expected)
     {
         HexEditorWorkspaceViewModel editor = new(
@@ -234,7 +234,7 @@ public sealed class HexEditorMessageTests
                 Assert.Contains("64\u00a0位\u2060元\u2060組", count, StringComparison.Ordinal);
             }
             Assert.Equal(3, count.Split('\n').Length);
-            Assert.DoesNotContain(count.Split('\n')[0][^1], ".。");
+            Assert.Contains(count.Split('\n')[0][^1], ".。");
             string invalidAddress = text.Get("HexEditorInvalidAddressValueDetail");
             Assert.Contains("0x10", invalidAddress.Split('\n')[2], StringComparison.Ordinal);
         }

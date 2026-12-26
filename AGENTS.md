@@ -130,8 +130,9 @@ required for tests/verifiers, not ordinary Git or document inspection.
 - `unknown` integrity is not `none` and cannot compile as supported.
 - External processors modify only host-created staging copies. The host diffs
   before/after bytes and rejects writes outside declared ranges.
-- General Merge/Replace compile explicit mappings into the same operation
-  model; arbitrary scripts and per-run executable paths are forbidden.
+- Standard Merge, AB Merge, Customized Merge and CtrlRAM Replace share one
+  operation model. Customized Merge compiles explicit mappings into that model.
+  Arbitrary scripts and per-run executable paths are forbidden.
 - Support, family, topology/IC Count, metadata, and evidence are declared facts,
   never inferred from filename, PID, version, hash, or a golden observation.
 

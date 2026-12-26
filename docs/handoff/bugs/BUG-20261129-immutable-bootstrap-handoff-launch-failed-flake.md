@@ -27,3 +27,14 @@ failure on a freshly copied launcher in the same handoff. This record does not c
 Next step: when the test fails again, keep the attempt-1 result file. Keep the native error in the handoff result, as
 `BUG-20261001-stable-launcher-handoff-start-flake` already proposes, before any change to the test or the product code.
 Owner: NFC session until the investigation names a fix owner.
+
+## 2026-12-26: Executable-only Bootstrap fixture
+
+Cause: The test copied the ordinary apphost alone into each empty root. Its managed entry assembly was absent,
+so a host failure could satisfy the broad `HealthUnavailable` assertion without running the quiet probe.
+
+Correction: Use the existing `ready-probe-single-file` output for both roots. After consuming START and capturing
+the lifetime, the quiet probe exits with `StateUnavailable` (18). The test now checks that issue and its encoded
+exit code on the custom admission result, alongside the outcome and both path assertions. The legacy restart
+still uses its immediate-exit observation. The corrected tests passed locally on 2026-12-26. The historical `LaunchFailed` still
+lacks a failure stage or native error.

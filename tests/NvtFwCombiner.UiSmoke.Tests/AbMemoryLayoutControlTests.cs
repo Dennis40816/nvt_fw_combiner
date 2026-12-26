@@ -47,12 +47,12 @@ public sealed class AbMemoryLayoutControlTests
         Assert.All(host.Shell.Merge.AbMergeSlots, static slot => Assert.True(slot.HasFile));
         CtrlRamSelectorLayoutTests.AssertMergePanelAlignment(host.Window);
         OutputLayoutPanelModel original = host.Model;
-        MemoryCoverageSegmentViewModel dp = Assert.Single(original.Segments, static segment => segment.RangeStart == 0);
-        MemoryCoverageSegmentViewModel a = Assert.Single(original.Segments, static segment => segment.RangeStart == 0x7000);
-        MemoryCoverageSegmentViewModel b = Assert.Single(original.Segments, static segment => segment.RangeStart == 0x47000);
-        Assert.Equal(0x7000, dp.RangeEndExclusive);
-        Assert.Equal(0x40000, a.RangeEndExclusive);
-        Assert.Equal(0x80000, b.RangeEndExclusive);
+        MemoryLayoutSegment dp = Assert.Single(original.Layout!.AfterSegments, static segment => segment.Range.Start == 0);
+        MemoryLayoutSegment a = Assert.Single(original.Layout!.AfterSegments, static segment => segment.Range.Start == 0x7000);
+        MemoryLayoutSegment b = Assert.Single(original.Layout!.AfterSegments, static segment => segment.Range.Start == 0x47000);
+        Assert.Equal(0x7000, dp.Range.EndExclusive);
+        Assert.Equal(0x40000, a.Range.EndExclusive);
+        Assert.Equal(0x80000, b.Range.EndExclusive);
         host.AssertDetails(dp);
         host.AssertDetails(a);
         host.AssertDetails(b);

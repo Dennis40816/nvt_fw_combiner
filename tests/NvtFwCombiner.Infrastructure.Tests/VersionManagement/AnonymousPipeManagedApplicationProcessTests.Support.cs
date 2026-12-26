@@ -112,9 +112,10 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         {
             FileName = probe,
             UseShellExecute = false,
+            RedirectStandardInput = true,
             CreateNoWindow = true,
         };
-        startInfo.Environment[BehaviorEnvironment] = "tree-grandchild";
+        startInfo.Environment[BehaviorEnvironment] = "silent-probe";
         startInfo.Environment["NVT_READY_PROBE_TREE_MARKER"] = Path.Combine(root, "silent-probe");
         return Process.Start(startInfo) ?? throw new InvalidOperationException("Probe did not start.");
     }

@@ -429,7 +429,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases);
 
         ExternalProcessResult result = await runner.RunAsync(
-                CmdScript(workspace.Root, script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
+                CmdScript(Path.GetTempPath(), script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
                 TestToken)
             .AsTask()
             .WaitAsync(Watchdog, TestToken);
@@ -465,7 +465,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases);
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(
-                CmdScript(workspace.Root, script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
+                CmdScript(Path.GetTempPath(), script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
                 cancellation.Token)
             .AsTask()
             .WaitAsync(Watchdog, TestToken));

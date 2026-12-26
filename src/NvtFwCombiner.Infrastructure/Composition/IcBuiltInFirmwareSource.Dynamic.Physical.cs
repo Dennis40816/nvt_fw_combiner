@@ -62,8 +62,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         }
         FirmwareFamilyResolutionDefinition[] owners = [.. projected.Require().Where(item =>
                 item.Family.ImageMaps.Any(map => map.MapId == identity.MapVariant) &&
-                (declaredSource is null || (item.Family.FamilyId == declaredSource.FamilyId &&
-                    item.Family.FamilyVersion == declaredSource.FamilyVersion && item.Declaration.SourceContentHash == declaredSource.ContentHash)))
+                (declaredSource is null || declaredSource.Matches(item.Family, item.Declaration)))
             .Select(static item => item.Family)
             .DistinctBy(static family => (family.FamilyId, family.FamilyVersion, family.FamilyContentHash))];
         if (owners is not [FirmwareFamilyResolutionDefinition owner])

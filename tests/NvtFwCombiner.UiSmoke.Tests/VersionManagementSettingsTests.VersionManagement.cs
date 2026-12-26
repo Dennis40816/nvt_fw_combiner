@@ -196,8 +196,22 @@ public sealed partial class VersionManagementSettingsTests
         viewModel.Settings.ApplyVersionSnapshot(permissionDenied);
 
         Assert.True(viewModel.Settings.IsSourceDisconnected);
-        Assert.Equal("The update source could not be read.\nAllow read access to the update source.", viewModel.Settings.SourceStatusText);
-        Assert.NotEqual("The update source could not be reached.\nCheck the connection to the update source.", viewModel.Settings.SourceStatusText);
+        Assert.Equal("You do not have permission to read the update source.\nGet read access, then select Check now.", viewModel.Settings.SourceStatusText);
+        Assert.NotEqual("The update source could not be reached.\nCheck the connection, then select Check now.", viewModel.Settings.SourceStatusText);
+    }
+
+    /// <summary>The source message names the checked folder without exposing its parent path.</summary>
+    [Fact]
+    public void InvalidSourceNamesOnlyTheCheckedFolder()
+    {
+        VersionManagementSnapshot invalid = Snapshot(false, @"\\server\share\releases\") with { SourceStatus = VersionSourceStatus.Invalid };
+        MainWindowViewModel shell = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5", new RecordingVersionExperience(invalid)), ShellPreferenceSnapshot.Default);
+        shell.OpenSettingsCommand.Execute(null);
+        shell.Settings.ApplyVersionSnapshot(invalid);
+        Assert.Equal("The update source could not be verified.\nSource: releases\nSelect Edit to choose another source.", shell.Settings.SourceStatusText);
+        shell.SelectedLanguage = "Traditional Chinese";
+        Assert.Equal("更新來源驗證失敗。\n來源：releases\n請按「編輯」選擇其他來源。", shell.Settings.SourceStatusText);
     }
 
     /// <summary>An unknown version directory is shown as recovery state, never as installed or deletable.</summary>
@@ -234,6 +248,24 @@ public sealed partial class VersionManagementSettingsTests
         Assert.False(row.HasPrimaryAction);
         Assert.Contains("Recovery required", row.StatusLabel, StringComparison.Ordinal);
         Assert.Contains("1 need recovery", viewModel.Settings.InventorySummary, StringComparison.Ordinal);
+        Assert.Equal("An unmanaged folder needs recovery.\nFolder: 0.10.7\nCheck the managed application folder.", row.StatusTip);
+        Assert.Equal("Recovery is required.\nAffected versions: 1\nReview the rows marked for recovery.", viewModel.Settings.InventorySummaryTip);
+    }
+
+    /// <summary>The recovery tip identifies the pending version, even when another version is active.</summary>
+    [Fact]
+    public void PendingRecoveryNamesTheAffectedVersion()
+    {
+        VersionManagementSnapshot initial = Snapshot(false);
+        ManagedVersionAdmission pending = Admission("0.10.7");
+        InstalledVersionSnapshot row = new(pending.Version, pending.AdmissionIdentity, ManagedVersionIntegrity.Healthy,
+            null, false, false, ManagedVersionAdmissionState.RecoveryCandidate, pending);
+        SettingsViewModel settings = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5", new RecordingVersionExperience(initial)), ShellPreferenceSnapshot.Default).Settings;
+        settings.ApplyVersionSnapshot(initial with { Inventory = ManagedVersionInventory.Create([.. initial.Inventory.Versions, row]) });
+
+        Assert.Equal("This version is awaiting recovery.\nVersion: 0.10.7\nReopen Settings → Version to check the status.",
+            Assert.Single(settings.VersionRows, candidate => candidate.Version == pending.Version).StatusTip);
     }
 
     /// <summary>Delete icon names include the target version and follow the selected language.</summary>
@@ -392,7 +424,7 @@ public sealed partial class VersionManagementSettingsTests
         viewModel.Settings.RequestVersionPrimaryActionCommand.Execute(update);
         await viewModel.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
-        Assert.Equal("Installation cleanup could not be completed.\nRestart the launcher before retrying installation.", viewModel.Settings.VersionOperationStatus);
+        Assert.Equal("Installation cleanup is incomplete.\nVersion: 0.10.6\nRestart the launcher before retrying installation.", viewModel.Settings.VersionOperationStatus);
         Assert.Empty(experience.Activations);
     }
 
@@ -420,6 +452,8 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Equal("Active · Damaged", viewModel.Settings.CurrentStatusLabel);
         SettingsVersionRowViewModel active = Assert.Single(viewModel.Settings.VersionRows, row => row.IsActive);
         Assert.Equal("Active · Damaged", active.StatusLabel);
+        Assert.Equal("The active version is damaged.\nVersion: 0.10.5\nSwitch to a working version.", active.StatusTip);
+        Assert.Equal(active.StatusTip, viewModel.Settings.CurrentStatusTip);
         Assert.True(active.IsDamaged);
     }
 
@@ -439,6 +473,7 @@ public sealed partial class VersionManagementSettingsTests
 
         Assert.False(viewModel.Settings.HasManagedCurrentVersion);
         Assert.Equal("Recovery required", viewModel.Settings.CurrentStatusLabel);
+        Assert.Equal("Version recovery is required.\nVersion: 0.10.5\nReopen Settings → Version to check the status.", viewModel.Settings.CurrentStatusTip);
     }
 
     /// <summary>A valid managed 0.0.0 identity is not mistaken for missing launcher state.</summary>

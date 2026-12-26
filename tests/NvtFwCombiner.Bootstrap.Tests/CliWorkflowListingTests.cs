@@ -50,6 +50,30 @@ public sealed class CliWorkflowListingTests
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(result.Error);
         Assert.Equal(["profile=NT51950 ab-topology=cascade", "profile=NT51950 ab-topology=single"], Lines(result.Output));
+        foreach (string route in Lines(result.Output))
+        {
+            string[] filter = route.Split(' ')[1].Split('=');
+            CliRunResult selected = await RunAsync(["list", "--workflow", "ab-merge", "--profile", "51950",
+                $"--{filter[0]}", filter[1]]);
+            Assert.Equal(0, selected.ExitCode);
+            Assert.Empty(selected.Error);
+            Assert.Equal(route, Assert.Single(Lines(selected.Output)));
+        }
+    }
+
+    /// <summary>An unavailable topology is a route refusal and identifies the requested AB value.</summary>
+    [Fact]
+    public async Task UnknownAbTopologyNamesTheFilter()
+    {
+        CliRunResult result = await RunAsync(["list", "--workflow", "ab-merge", "--ab-topology", "dual"]);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Empty(result.Output);
+        Assert.Equal(
+            "error: No AB Merge route matches this topology." + Environment.NewLine +
+            "--ab-topology dual" + Environment.NewLine +
+            "Run workflows list --workflow ab-merge to see available choices." + Environment.NewLine, result.Error);
+        Assert.DoesNotContain("IC count", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>CtrlRAM discovery renders exactly the Application's declared slot ids for every count.</summary>
@@ -109,6 +133,9 @@ public sealed class CliWorkflowListingTests
     [InlineData("--profile", "NT51929")]
     [InlineData("--workflow", "ctrlram-replace", "--profile", "unknown")]
     [InlineData("--workflow", "ab-merge", "--workflow", "ab-merge")]
+    [InlineData("--ab-topology", "single")]
+    [InlineData("--workflow", "ctrlram-replace", "--ab-topology", "single")]
+    [InlineData("--workflow", "ab-merge", "--ic-num", "single", "--ab-topology", "cascade")]
     [InlineData("--workflow", "ab-merge", "--profile", "NT51950", "--profile", "NT51950")]
     [InlineData("--workflow", "ctrlram-replace", "--ic-num", "single", "--ic-num", "single")]
     [InlineData("--unknown", "value")]
@@ -120,6 +147,13 @@ public sealed class CliWorkflowListingTests
         Assert.Equal(64, result.ExitCode);
         Assert.Empty(result.Output);
         Assert.StartsWith("error:", result.Error, StringComparison.Ordinal);
+        if (options is [.., "--ab-topology", string topology])
+        {
+            Assert.Equal(
+                "error: The topology filter cannot be applied." + Environment.NewLine +
+                $"--ab-topology {topology}" + Environment.NewLine +
+                "Use --workflow ab-merge and omit --ic-num." + Environment.NewLine, result.Error);
+        }
     }
 
     /// <summary>The public command dispatches discovery without firmware arguments or execution.</summary>

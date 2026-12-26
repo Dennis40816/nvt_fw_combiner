@@ -45,16 +45,6 @@ public interface ICtrlRamAuthoringAdapter
         IReadOnlyDictionary<string, string> slotPaths,
         CtrlRamAuthoringDraftState? firmwareVersionEdit,
         IReadOnlyDictionary<string, byte[]> selectedInputBytes);
-
-    bool IsAcceptedCapability(
-        string icId,
-        string number,
-        IReadOnlyDictionary<string, string> slotPaths,
-        CtrlRamAuthoringDraftState? firmwareVersionEdit,
-        IReadOnlyDictionary<string, byte[]>? selectedInputBytes,
-        ResolvedCapability capability,
-        out IReadOnlyDictionary<string, string> expectedPaths,
-        out IReadOnlyList<CompositionIssue> issues);
 }
 
 /// <summary>Trusted AB structural proof retained separately from native metadata issues.</summary>

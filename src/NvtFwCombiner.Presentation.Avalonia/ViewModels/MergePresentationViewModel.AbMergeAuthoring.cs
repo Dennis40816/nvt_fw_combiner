@@ -13,19 +13,6 @@ internal sealed partial class MergePresentationViewModel
     internal AuthoringRevision AbMergeAuthoringRevision =>
         _abMergeSession.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1);
 
-    internal IReadOnlyDictionary<string, AuthoringSlotInspectionLease>
-        BeginAbMergeSlotInspections(IEnumerable<FirmwareSlotViewModel> slots)
-    {
-        return BeginInputInspections(_abMergeSession, slots);
-    }
-
-    internal bool TryCompleteAbMergeInputBatch(
-        IReadOnlyList<FirmwareInspectionItemRequest> items,
-        IReadOnlyDictionary<string, FirmwareInspectionSnapshot> inspections)
-    {
-        return TryCompleteInputBatch(_abMergeSession, items, inspections);
-    }
-
     internal void RefreshAbMergeAuthoringState()
     {
         ClearAbMergeActionReadiness();
@@ -153,7 +140,8 @@ internal sealed partial class MergePresentationViewModel
                 string ic = SelectedIc;
                 string?[] paths = [.. AbMergeSlots.Select(static slot => slot.FilePath)];
                 OutputLayout.WithdrawWhile(AbCodeMergeMode, () => !IsAbCodeMergeModeSelected ? null :
-                    SelectedIc == ic && paths.SequenceEqual(AbMergeSlots.Select(static slot => slot.FilePath)), Text);
+                    SelectedIc == ic && paths.SequenceEqual(AbMergeSlots.Select(static slot => slot.FilePath)), Text,
+                    ShellTextResources.IssueFileNames(AbMergeSlots.Where(static slot => slot.IsSemanticStateError)));
                 RefreshMergeMemoryMapState(refreshAuthoring: false);
                 await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
                 return false;

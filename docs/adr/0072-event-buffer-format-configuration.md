@@ -132,6 +132,15 @@ processor tests do not establish direct product certification. Existing single
 Golden output bytes and hashes remain immutable; exact candidate firmware-owner
 review and release Golden execution remain required.
 
+#### 2026-09-23 amendment: a longer DP is kept
+
+This replaces the exact-length rule for Normal DP input above. The owner decided
+that Normal AB Merge keeps a longer DP completely: the output length follows the
+DP, only the existing TP areas are overwritten, and the run reports
+`DP_NONSTANDARD_SIZE_WARNING`. A DP that does not cover the ranges the merge must
+read or write still blocks. The decision is recorded in
+[the 1.1.10 delivery record](../ui/v1.1.10-delivery.md).
+
 ## Rejected options and consequences
 
 - Reusing preference fallback would silently change Build behavior after a bad

@@ -154,10 +154,6 @@ public sealed class CompiledOutputNamingRequirement
     /// <summary>TP-only AB intermediate named with the primary's bank TP tokens.</summary>
     public const string AbTpFirmwareV1Template = "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin";
 
-    private static readonly string[] s_abCodeV1TokenIds = ["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"];
-    private static readonly string[] s_normalFlashCodeV1TokenIds = ["date", "dp-version", "ic", "tp-version"];
-    private static readonly string[] s_tpFirmwareV1TokenIds = ["date", "ic", "tp-version"];
-    private static readonly string[] s_abTpFirmwareV1TokenIds = ["date", "ic", "tp-a", "tp-b"];
     private static readonly System.Buffers.SearchValues<char> s_windowsInvalidFileNameCharacters = System.Buffers.SearchValues.Create("<>\"|?*");
     private static readonly char[] WindowsInvalidFileNameCharacters = ['<', '>', '"', '|', '?', '*'];
 
@@ -347,25 +343,17 @@ public sealed class CompiledOutputNamingRequirement
             CompiledOutputInvalidCharacterPolicy.Reject
                 when StringComparer.Ordinal.Equals(ruleId, NormalFlashCodeV1RuleId) &&
                      outputArtifactType == CompiledOutputArtifactType.FlashCode &&
-                     IsContract(
-                         fileNameTemplate,
-                         requiredTokenIds,
-                         NormalFlashCodeV1Template,
-                         s_normalFlashCodeV1TokenIds) =>
+                     StringComparer.Ordinal.Equals(fileNameTemplate, NormalFlashCodeV1Template) =>
                     CompiledOutputNameRendererKind.NormalFlashCodeV1,
             CompiledOutputInvalidCharacterPolicy.Reject
                 when StringComparer.Ordinal.Equals(ruleId, TpFirmwareV1RuleId) &&
                      outputArtifactType == CompiledOutputArtifactType.TpFirmware &&
-                     IsContract(
-                         fileNameTemplate,
-                         requiredTokenIds,
-                         TpFirmwareV1Template,
-                         s_tpFirmwareV1TokenIds) =>
+                     StringComparer.Ordinal.Equals(fileNameTemplate, TpFirmwareV1Template) =>
                     CompiledOutputNameRendererKind.TpFirmwareV1,
             CompiledOutputInvalidCharacterPolicy.Reject
                 when StringComparer.Ordinal.Equals(ruleId, TpFirmwareV1RuleId) &&
                      outputArtifactType == CompiledOutputArtifactType.TpFirmware &&
-                     IsContract(fileNameTemplate, requiredTokenIds, AbTpFirmwareV1Template, s_abTpFirmwareV1TokenIds) =>
+                     StringComparer.Ordinal.Equals(fileNameTemplate, AbTpFirmwareV1Template) =>
                     CompiledOutputNameRendererKind.AbCodeV1,
             CompiledOutputInvalidCharacterPolicy.Reject
                 when ruleId is not null =>
@@ -373,7 +361,7 @@ public sealed class CompiledOutputNamingRequirement
                         "Typed output naming must match one canonical rule, artifact, template, and token contract.",
                         nameof(ruleId)),
             CompiledOutputInvalidCharacterPolicy.Reject
-                when IsContract(fileNameTemplate, requiredTokenIds, AbCodeV1Template, s_abCodeV1TokenIds) =>
+                when StringComparer.Ordinal.Equals(fileNameTemplate, AbCodeV1Template) =>
                     CompiledOutputNameRendererKind.AbCodeV1,
             CompiledOutputInvalidCharacterPolicy.Reject or
                 CompiledOutputInvalidCharacterPolicy.ReplaceUnderscore =>
@@ -385,16 +373,6 @@ public sealed class CompiledOutputNamingRequirement
                 invalidCharacterPolicy,
                 "Unknown output invalid-character policy."),
         };
-    }
-
-    private static bool IsContract(
-        string actualTemplate,
-        string[] actualTokenIds,
-        string expectedTemplate,
-        string[] expectedTokenIds)
-    {
-        return string.Equals(actualTemplate, expectedTemplate, StringComparison.Ordinal) &&
-               actualTokenIds.SequenceEqual(expectedTokenIds, StringComparer.Ordinal);
     }
 
     private static CompiledOutputTokenRequirement[] CreateLegacyTokenRequirements(

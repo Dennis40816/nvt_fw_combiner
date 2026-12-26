@@ -56,14 +56,14 @@ records the current IC runtime specialization, request limits, refusals and pins
 
 [ADR 0089](0089-exclusive-merge-step.md) records the exclusive merge mechanism.
 The owner cancelled broad Standard Merge adoption on 2026-12-15 at 16:02;
-NT51951 256k with LDC remains the sole default exclusive route pending the owner's paste decision.
+the NT51951 256k Standard route was removed the same day (Q291), so no route uses exclusive merge.
 
 [ADR 0090](0090-nt51951-separate-ldc-slot.md) adopts a separate optional
 NT51951 LDC slot for 1.3.0 and a scoped amendment to ADR 0031. The owner
 adopted its selected-LDC preservation proof as provenance only on 2026-12-09;
 a selected LDC is disclosed as unverified. The 2026-12-10 amendment pastes
 only the flash-map primary LDC windows, chosen by the TP IC count, in the
-512k and 1024k Standard routes; 256k keeps the whole-file exclusive step to avoid erasing DP bytes with LDC `0xFF`.
+512k and 1024k Standard routes. The 256k Standard route no longer exists (Q291).
 ADR 0085 remains unallocated.
 
 [ADR 0015](0015-canonical-firmware-map-and-compiled-composition.md) reinstates

@@ -1,8 +1,10 @@
 # Firmware Family Contract 1.1 through 1.3 successors
 
-The executable schema is [`firmware-family-v1.schema.json`](firmware-family-v1.schema.json).
-It is the canonical source for physical firmware facts shared by Normal, AB, Merge, Replace,
-General, saved-rule, and future Register workflows.
+Built-in workflows use the embedded layouts from `profiles/ic-files/ic/`
+and shared parts from `profiles/ic-files/parts/` for physical firmware facts.
+See the [IC onboarding steps](../architecture/adding-ic-merge-replace-workflow.md#standard-merge-steps).
+
+The legacy JSON family contract uses [`firmware-family-v1.schema.json`](firmware-family-v1.schema.json).
 Bundles that require typed field relations or exact cross-family metadata-definition references use
 the build-selected strict extension
 [`firmware-family-v1-relations.schema.json`](firmware-family-v1-relations.schema.json); it retains the

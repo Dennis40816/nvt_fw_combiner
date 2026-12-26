@@ -38,44 +38,9 @@ internal sealed partial class ShellTextResources
         return Format("CtrlRamBaseReferenceRangeValue", range);
     }
 
-    public string FormatDiffDlmPreservationSummary(int count)
-    {
-        return Format("DiffDlmPreservationSummary", count);
-    }
-
-    public string FormatEntireDiffDlmSummary()
-    {
-        return Get("EntireDiffDlmSummary");
-    }
-
     public string FormatDiffDlmDetailsLabel()
     {
         return Get("DiffDlmDetailsLabel");
-    }
-
-    public string FormatDiffDlmIcLabel(int zeroBasedBlock)
-    {
-        return Format("DiffDlmIcLabel", zeroBasedBlock + 1);
-    }
-
-    public string FormatDiffDlmBlockLabel(int zeroBasedBlock)
-    {
-        return Format("DiffDlmBlockLabel", zeroBasedBlock);
-    }
-
-    public string FormatDiffDlmArtifactRangeLabel(string sourceSpaceId, string range)
-    {
-        return Format("DiffDlmArtifactRangeLabel", sourceSpaceId, range);
-    }
-
-    public string FormatDiffDlmFlashRangeLabel(string range)
-    {
-        return Format("DiffDlmFlashRangeLabel", range);
-    }
-
-    public string FormatDiffDlmKeptDisposition()
-    {
-        return Get("DiffDlmKeptDisposition");
     }
 
     public string GetReplaceModeDescription(string mode)
@@ -180,19 +145,15 @@ internal sealed partial class ShellTextResources
     internal MergeCard MergeTpCard => new("TP", MergeTpSlotDescription, FirmwareSlotKind.Tp);
     internal MergeCard MergeLdcCard => new("LDC", MergeLdcSlotDescription, FirmwareSlotKind.Dp);
 
-    private const string AbDpLabel = "DP_AB";
-    private const string AbTpALabel = "TPA";
-    private const string AbTpBLabel = "TPB";
-
     internal MergeCard GetAbCard(CompiledAuthoringInputBinding input)
     {
         ArgumentNullException.ThrowIfNull(input);
         return input.Role switch
         {
             "ldc" => MergeLdcCard,
-            "dp-ab" => new(AbDpLabel, Description("AbDpSlot", "AbDpSlotSize"), FirmwareSlotKind.Dp),
-            "tp-a" => new(AbTpALabel, Description("AbTpASlot", "AbTpASlotSize"), FirmwareSlotKind.Tp),
-            "tp-b" => new(AbTpBLabel, Description("AbTpBSlot", "AbTpBSlotSize"), FirmwareSlotKind.Tp),
+            "dp-ab" => new("DP_AB", Description("AbDpSlot", "AbDpSlotSize"), FirmwareSlotKind.Dp),
+            "tp-a" => new("TPA", Description("AbTpASlot", "AbTpASlotSize"), FirmwareSlotKind.Tp),
+            "tp-b" => new("TPB", Description("AbTpBSlot", "AbTpBSlotSize"), FirmwareSlotKind.Tp),
             _ => throw new InvalidOperationException($"Unknown AB input role '{input.Role}'."),
         };
 
@@ -218,7 +179,7 @@ internal sealed partial class ShellTextResources
 
     internal string AbUnknownVersionWarning => Get(nameof(AbUnknownVersionWarning));
 
-    public string GetInputSlotInspectionStatus(AuthoringInputSlotStatus status)
+    public string GetInputSlotInspectionStatus(AuthoringInputSlotStatus status, string? subject = null)
     {
         ArgumentNullException.ThrowIfNull(status);
         return status.InspectionLifecycle switch
@@ -227,14 +188,14 @@ internal sealed partial class ShellTextResources
                 GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
                 "error", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help => help.Title,
             AuthoringSlotLifecycle.Error when status.FileStamp is null => Get("InputUnreadable"),
-            AuthoringSlotLifecycle.Error => Get("InputIncompatible"),
+            AuthoringSlotLifecycle.Error => Format("InputIncompatible", subject ?? Get("InputWord")),
             AuthoringSlotLifecycle.Warning when StringComparer.Ordinal.Equals(
                 status.InspectionIssueCode,
                 InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown) => AbUnknownVersionWarning,
             AuthoringSlotLifecycle.Warning when GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
                 "warning", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help =>
                 help.Title,
-            AuthoringSlotLifecycle.Warning => Get("InputHasWarning"),
+            AuthoringSlotLifecycle.Warning => subject is null ? Get("InputHasWarning") : Format("InputCardWarning", subject),
             AuthoringSlotLifecycle.Verified => Get("InputReady"),
             AuthoringSlotLifecycle.Empty or AuthoringSlotLifecycle.Selected or
             AuthoringSlotLifecycle.Checking or null => throw new ArgumentException(
@@ -243,20 +204,26 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string GetAbMergeReadinessStatus(
+    internal string GetAbMergeReadinessStatus(
         string ic, bool supported, int selectedCount,
-        int requiredCount, long blockingCount, int warningCount,
-        bool requiresDp = true)
+        IReadOnlyList<string> requiredLabels, long blockingCount, int warningCount,
+        IEnumerable<FirmwareSlotViewModel>? slots = null)
     {
-        string selected = Format("AbSelectionCount", selectedCount, requiredCount);
+        string names = IssueFileNames((slots ?? []).Where(slot =>
+            blockingCount > 0 ? slot.IsSemanticStateError : slot.IsInputInspectionWarning));
+        string files = names.Length == 0 ? string.Empty : " · " + names;
+        string selected = Format("AbSelectionCount", selectedCount, requiredLabels.Count);
         return !supported ? Get("AbUnavailable") + Environment.NewLine + ic
-            : blockingCount > 0 ? Get("AbInputBlocked") + Environment.NewLine +
-                Format("AbErrorCount", blockingCount) + selected
-            : selectedCount < requiredCount ? Get("AbInputsMissing") + Environment.NewLine +
-                selected + " · " + (requiresDp ? AbDpLabel + ", " : string.Empty) + AbTpALabel + ", " + AbTpBLabel
-            : warningCount > 0 ? Get("AbInputWarnings") + Environment.NewLine +
-                Format("WarningCount", warningCount)
+            : blockingCount > 0 ? Format("AbInputBlocked", Format("AbErrorCount", blockingCount) + selected + files)
+            : selectedCount < requiredLabels.Count ? Get("AbInputsMissing") + Environment.NewLine +
+                selected + " · " + string.Join(", ", requiredLabels)
+            : warningCount > 0 ? Format("AbInputWarnings", Format("WarningCount", warningCount) + files)
             : Get("AbReady");
+    }
+
+    internal static string IssueFileNames(IEnumerable<FirmwareSlotViewModel> slots)
+    {
+        return string.Join(", ", slots.Where(static slot => slot.HasFile).Select(static slot => slot.DisplayName).Distinct());
     }
 
     public string GetIcDetailFamilyValue(CapabilityFamilySummary family)
@@ -361,12 +328,9 @@ internal sealed partial class ShellTextResources
     }
 
     public string GetDpInputSelectionReadinessDetail(
-        InputSelectionMemberReadiness member)
+        InputSelectionMemberReadiness member, string? fileName = null)
     {
         ArgumentNullException.ThrowIfNull(member);
-        string reason = EnsureSentence(
-            member.Reason,
-            Get("InputUnresolved"));
         return member.Readiness switch
         {
             ResolvedChildReadiness.Ready => Get("InputReferenceReady"),
@@ -374,10 +338,10 @@ internal sealed partial class ShellTextResources
                 when member.NextAction?.Kind ==
                     InputSelectionNextActionKind.LoadArtifactFirst =>
                 PrerequisiteReasonText.ForSelection(this, member.NextAction.PrerequisiteReason,
-                    GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? Format("LoadPrerequisiteFirst", GetInputArtifactRoleLabel(member.NextAction.SubjectId), reason),
-            ResolvedChildReadiness.PendingInput => Format("InputPendingDetail", reason),
-            ResolvedChildReadiness.NotApplicable => Format("InputNotApplicableDetail", reason),
-            ResolvedChildReadiness.Blocked => Get("InputBlockedReason"),
+                    GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? Format("LoadPrerequisiteFirst", GetInputArtifactRoleLabel(member.NextAction.SubjectId)),
+            ResolvedChildReadiness.PendingInput => Get("InputUnresolved") + "\n" + Get("InputPendingDetail"),
+            ResolvedChildReadiness.NotApplicable => Get("InputNotApplicableDetail"),
+            ResolvedChildReadiness.Blocked => Format("InputBlockedReason", fileName is null ? string.Empty : fileName + "\n"),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(member),
                 member.Readiness,
@@ -386,12 +350,12 @@ internal sealed partial class ShellTextResources
     }
 
     public string GetStandardMergeInputSelectionReadinessDetail(
-        InputSelectionMemberReadiness member)
+        InputSelectionMemberReadiness member, string? fileName)
     {
         ArgumentNullException.ThrowIfNull(member);
         return member.Readiness == ResolvedChildReadiness.Ready
             ? Get("StandardMergeInputReady")
-            : GetDpInputSelectionReadinessDetail(member);
+            : GetDpInputSelectionReadinessDetail(member, fileName);
     }
 
     private static string GetInputArtifactRoleLabel(string artifactId)
@@ -406,16 +370,6 @@ internal sealed partial class ShellTextResources
                 MemoryArtifactKind.DpAb or MemoryArtifactKind.TpA or MemoryArtifactKind.TpB or MemoryArtifactKind.TpBWork => artifactId,
             _ => throw new ArgumentOutOfRangeException(nameof(artifactId)),
         };
-    }
-
-    private static string EnsureSentence(string? value, string fallback)
-    {
-        string sentence = string.IsNullOrWhiteSpace(value)
-            ? fallback
-            : value.Trim();
-        return sentence[^1] is '.' or '!' or '?' or '。' or '！' or '？'
-            ? sentence
-            : $"{sentence}.";
     }
 
     public string GetInputSelectionReadinessAutomationText(
@@ -540,7 +494,7 @@ internal sealed partial class ShellTextResources
             RuleFileAction.SaveAs => path is null ? "RuleActionSaveAsUnavailable" : "RuleActionSaveAsFailed",
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
-        return Format(key, path);
+        return Format(key, Path.GetFileName(path));
     }
 }
 

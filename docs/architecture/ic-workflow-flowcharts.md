@@ -101,7 +101,7 @@ convergence.
 | NT51926 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-LEGACY-NORMAL`: `[1.0.0,2.0.0)` uses the 1.4.1-sourced profile and `[2.0.0,infinity)` uses the 2.0.0-sourced profile; both expose single and generic cascade V2 plans. | Missing Common FW blocks only because two runtime intervals exist. Exact golden versions do not narrow either interval; support remains neutral. |
 | NT51927 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-927`: one `[1.0.0, infinity)` profile exposes single, exact 2-chip, and exact 3-chip V2 plans. | PID, exact Common FW, and whole-reference SHA are evidence only; command-plan distinctions come from owner-provided single/2/3 plans. |
 | NT51928 | `SM-GENFLASH-LDC-VARIANT`: one capability; absent LDC selects the shared NT51927-compatible `0x40000` candidate, while supplied structurally valid LDC selects `0x80000`; invalid supplied LDC blocks without fallback. | `R-CTRLRAM-927-PARTIAL`: separately declared owner-approved non-NB single, exact 2-chip, and exact 3-chip profiles reference their matching TP/postbuild facts inside the NT51928 container; this authority is not inherited from the Initial Code/TP shared-fact relationship. | NT51928 NB remains excluded; #239 owns the dual-capacity headless migration, while existing CtrlRAM evidence and support gates remain separate. |
-| NT51928BT | `SM-GENFLASH-V2-CANDIDATE`: authorable unverified candidate; 256 KiB only; the DP image is the base and the TP input replaces one declared range. | None: CtrlRAM Replace and the other workflows are not declared for this IC. | Available/Candidate/ContractOnly. `_UNVERIFIED` names and all promotion blockers remain; no Golden evidence and no support or release promotion. The DP version cannot be read, so the name shows `xxxx`. |
+| NT51928BT | `SM-GENFLASH-V2-CANDIDATE`: authorable unverified candidate; 256, 512 and 1024 KiB maps, selected by the DP length; the DP image is the base and the TP input replaces one declared range. | None: CtrlRAM Replace and the other workflows are not declared for this IC. | Available/Candidate/ContractOnly. `_UNVERIFIED` names and all promotion blockers remain; no Golden evidence and no support or release promotion. The DP version cannot be read, so the name shows `xxxx`. |
 | NT51929 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-51932`: the `[1.0.0, infinity)` single and bounded `2–8 IC` cascade plans are V2-routed; cascade authorizes DLM CRC 1–7 at `[0x7128,0x7144)`. | `AB-51929-FAMILY-PILOT` has direct golden parity and runtime/CLI routing. UI, final firmware confirmation, and release gates remain open. |
 | NT51932 | `SM-GENFLASH-V2`: packaged canonical V2 bundle is selected by Bootstrap UI/CLI through its content-hash anchor. | `R-CTRLRAM-51932`: the `[1.0.0, infinity)` single and bounded `2–8 IC` cascade plans are V2-routed; cascade authorizes DLM CRC 1–7 at `[0x7128,0x7144)`. | `AB-51929-FAMILY-PILOT` is runtime/CLI routed through the approved NT51929 fact scope; UI and release gates remain open. |
 | NT51950 | `SM-950-951-DP-PERSPECTIVE-V2`: packaged canonical V2 maps select the submitted DP capacity. | `R-CTRLRAM-51950`: the `[1.0.0, infinity)` single and current 2-IC cascade plans are V2-routed; cascade writes Diff CtrlRAM `[0x33200,0x33B10)`, preserves Diff NF `[0x33B10,0x34600)`, ignores inactive AE dummy content, and authorizes DLM CRC 1–19 `[0xA134,0xA180)`. | Single/cascade share the TP layout and postbuild offsets inside the `0x40000` container. Wider counts and NT51929-family FWConfig placement are not inferred. Exact PID/version/SHA values remain evidence only; AB is separate and no support promotion is claimed. |
@@ -162,7 +162,9 @@ views; other total lengths are accepted under the profile's source-view policy.
 No outer-length warning is implied unless the profile explicitly declares that
 optional diagnostic. A compatible same-IC FlashCode may provide either section.
 Replace Reference and complete DP AB inputs remain exact declared container
-variants.
+variants unless the profile declares a source envelope, as NT51950 and NT51951
+do. That envelope keeps a longer input. The run reports
+`DP_NONSTANDARD_SIZE_WARNING` when the length is not one that the profile expects.
 
 | IC | Output size | TP range | Observed fixture length (diagnostic only) |
 | --- | ---: | --- | --- |
@@ -217,15 +219,22 @@ Used by NT51950 and NT51951. This flow is an executable built-in Standard Merge 
 
 ```mermaid
 flowchart TD
-    A["Select NT51950/NT51951 DP Perspective merge policy"] --> B{"DP input is 0x40000, 0x80000, or 0x100000?"}
-    B -- "no" --> C["Reject DP input length"]
-    B -- "yes" --> D["Create output image with selected DP length"]
-    D --> E{"TP input contains 0x0A000-0x36FFF?"}
+    A["Select NT51950/NT51951 DP Perspective merge policy"] --> B{"DP length has an exact map? NT51950: 0x40000, 0x80000, 0x100000. NT51951: 0x80000, 0x100000"}
+    B -- "yes" --> C["Use the exact map"]
+    B -- "no" --> T["Use the layout template (NT51950 256k, NT51951 512k) and report DP_NONSTANDARD_SIZE_WARNING"]
+    C --> D{"DP input covers its required views?"}
+    T --> D
+    D -- "no" --> X["Reject DP input"]
+    D -- "yes" --> E{"TP input contains 0x0A000-0x36FFF?"}
     E -- "no" --> F["Reject TP input length"]
-    E -- "yes" --> G["Copy supplied DP bytes at offset 0"]
+    E -- "yes" --> L["Create output image as long as the longer DP or TP file"]
+    L --> G["Copy supplied DP bytes at offset 0"]
     G --> H["Overlay TP into 0x0A000-0x36FFF (len 0x2D000)"]
     H --> I["Do not overwrite customer info 0x37000-0x37FFF (len 0x1000) by TP overlay"]
-    I --> J["Write artifact with selected DP length"]
+    I --> M{"NT51951 with an LDC file?"}
+    M -- "yes" --> N["Replace the primary LDC ranges for the TP IC count. 1 IC: 0x41000-0x41FFF and 0x43000-0x5DFFF. 2 ICs: 0x41000-0x5DFFF"]
+    M -- "no" --> J["Write output artifact"]
+    N --> J
 ```
 
 ## DP Replace flowcharts — historical, retired in 1.1.10

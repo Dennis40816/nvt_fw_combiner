@@ -2,9 +2,10 @@
 
 `canonical-capability-policy-v1.json` is the sole publication and evidence policy for exact compiled capability routes. Its normative structure is `canonical-capability-policy-v1.schema.json`.
 
-The current policy admits 93 routes across `standard-merge`, `ab-merge`,
-`customized-merge` and `ctrlram-replace`. The retirement in [ADR 0099](../adr/INDEX.md)
-removes one NT51926 route and preserves all remaining decisions.
+The [policy](canonical-capability-policy-v1.json) lists `standard-merge`, `ab-merge`,
+`customized-merge` and `ctrlram-replace` routes.
+For current totals, count `routes` entries and distinct `icId` values.
+[ADR 0099](../adr/INDEX.md) retired one NT51926 route and kept the other decisions.
 
 ## NT51925 unverified authoring (owner direction 2026-10-14 01:20; PR4b, 2026-10-28)
 
@@ -12,9 +13,8 @@ Owner decision 334 (2026-10-07) isolated nine NT51925 Standard Merge/CtrlRAM
 Replace routes from the 85-route v1.2.1 catalog. PR4b opens all nine under
 [ADR 0084](../adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md).
 Catalog `1.25.0` had 94 routes, all 94 with `Available` authoring and zero
-`Unavailable` authoring decisions. NT51925 participates in both workflow
-selectors; the catalog, Standard Merge and CtrlRAM Replace available-IC
-counts are each 11. Publication and evidence remain independent of authoring.
+`Unavailable` authoring decisions. NT51925 appears in the Standard Merge and
+CtrlRAM Replace selectors. Publication and evidence remain independent of authoring.
 
 | NT51925 routes | Authoring | Publication | Evidence | Output name |
 | --- | --- | --- | --- | --- |
@@ -183,7 +183,11 @@ current policy route and pin the same exact `(routeId,
 capabilityFingerprint)`. A policy label never substitutes for that executable
 cross-link, and evidence may not be inferred from a filename.
 
-A source reference that says `owner-approved` does not itself create owner approval. Publication, authoring, or evidence changes remain R3 and require the recorded human authority and independent evidence defined by repository governance.
+A source reference that says `owner-approved` does not itself create owner approval.
+Publication, authoring or evidence changes require the recorded human authority
+and independent evidence defined by repository governance. The
+[authority policy](../governance/authority-policy.json) classifies a change that
+touches only `docs/contracts/**` as R2, so its check does not ask for that authority.
 
 ## Validation and publication
 

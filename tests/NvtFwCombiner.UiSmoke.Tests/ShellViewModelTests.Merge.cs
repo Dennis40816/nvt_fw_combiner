@@ -17,8 +17,8 @@ public sealed partial class MergeWorkflowTests
         MainWindowViewModel english = PresentationTestHost.CreateViewModel();
         MainWindowViewModel traditionalChinese = PresentationTestHost.CreateViewModel(ShellLanguage.ChineseTraditional);
 
-        string englishHint = english.Text.GetAbMergeReadinessStatus("NT51917", false, 0, 0, 0, 0);
-        string traditionalChineseHint = traditionalChinese.Text.GetAbMergeReadinessStatus("NT51917", false, 0, 0, 0, 0);
+        string englishHint = english.Text.GetAbMergeReadinessStatus("NT51917", false, 0, [], 0, 0);
+        string traditionalChineseHint = traditionalChinese.Text.GetAbMergeReadinessStatus("NT51917", false, 0, [], 0, 0);
 
         Assert.Equal("AB Code is unavailable for this IC; select another IC or workflow." + Environment.NewLine + "NT51917", englishHint);
         Assert.Equal("此 IC 無法使用 AB Code，請選擇其他 IC 或工作流程。" + Environment.NewLine + "NT51917", traditionalChineseHint);
@@ -171,12 +171,12 @@ public sealed partial class MergeWorkflowTests
             ["single", "cascade"],
             viewModel.WorkflowSession.NumberSelectionChoices.Select(static choice => choice.Token));
         Assert.Equal("single", viewModel.WorkflowSession.SelectedNumber);
-        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
+        AssertPendingRange(viewModel);
 
         viewModel.WorkflowSession.SelectedNumber = "cascade";
 
         Assert.Equal("cascade", viewModel.WorkflowSession.SelectedNumber);
-        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
+        AssertPendingRange(viewModel);
 
         viewModel.WorkflowSession.SelectedIc = "NT51951";
         Assert.True(viewModel.Merge.IsAbMergeSupported);
@@ -202,7 +202,7 @@ public sealed partial class MergeWorkflowTests
             viewModel.WorkflowSession.IcChoices);
     }
 
-    /// <summary>A nonstandard DP_AB size extends output coverage while processor effects remain on TPB.</summary>
+    /// <summary>A nonstandard DP AB input extends output coverage without losing either TP input.</summary>
     [Fact]
     public async Task Nt51950AbMemoryShowsCompleteNonstandardDpLength()
     {
@@ -221,22 +221,12 @@ public sealed partial class MergeWorkflowTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal("0x00000-0x8FFFF (len 0x90000)", viewModel.Merge.OutputLayout.Current.RangeLabel);
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "DP AB");
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "TPA");
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "TPB");
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row =>
-            row.AfterSource == "TPB" && row.ActionLabel == "Transform + Overlay");
-        IReadOnlyList<string> sourceLabels =
-        [
-            .. viewModel.Merge.OutputLayout.Current.CoverageSegments
-                .Select(static segment => segment.SourceLabel)
-                .Distinct(StringComparer.Ordinal),
-        ];
-        Assert.Contains("DP AB", sourceLabels);
-        Assert.Contains("TPA", sourceLabels);
-        Assert.Contains("TPB", sourceLabels);
-        Assert.DoesNotContain(viewModel.Merge.OutputLayout.Current.Rows, static row =>
-            row.RangeLabel.Contains("Staging", StringComparison.OrdinalIgnoreCase));
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+        Assert.Equal(["DP AB", "TPA", "TPB"], panel.Nodes.Where(node => !node.IsHatched).Select(node => node.DisplayName));
+        OutputLayoutNodeViewModel tpb = Assert.Single(panel.Nodes, node => node.Node.SourceSlotId == CompositionAddressSpaceIds.TpBInput);
+        Assert.Equal("NfcMemoryTpBackupFillBrush", tpb.FillBrushKey);
+        Assert.Contains(new MemoryRegionFact("From", "TPB"), tpb.Facts);
+        Assert.DoesNotContain("Staging", tpb.AccessibleName, StringComparison.OrdinalIgnoreCase);
         FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(static slot =>
             slot.SlotId == CompositionAddressSpaceIds.DpAbInput);
         Assert.False(dpSlot.BlocksBuild);
@@ -263,13 +253,23 @@ public sealed partial class MergeWorkflowTests
         {
             viewModel.WorkflowSession.SelectedNumber = count == 1 ? "single" : "cascade";
         }
-        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
+        AssertPendingRange(viewModel);
         await viewModel.WorkflowSession.SetSlotFileAsync("dp-ab-input", workspace.Write("dp.bin", new byte[dpLength]), TestContext.Current.CancellationToken);
-        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
+        AssertPendingRange(viewModel);
         await LoadFormatMemoryTpPairAsync(viewModel, workspace, format, count);
         Assert.Equal(range, viewModel.Merge.OutputLayout.Current.RangeLabel);
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource == "TPA");
-        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource == "TPB");
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+        Assert.Contains(panel.Nodes, node => node.DisplayName == "TPA");
+        Assert.Contains(panel.Nodes, node => node.DisplayName == "TPB");
+    }
+
+    private static void AssertPendingRange(MainWindowViewModel viewModel)
+    {
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+        Assert.Null(panel.Layout);
+        Assert.Empty(panel.Nodes);
+        Assert.NotNull(panel.Context.Pending);
+        Assert.Empty(panel.HeaderCapacity);
     }
 
     private static async Task LoadFormatMemoryTpPairAsync(MainWindowViewModel viewModel, TempWorkspace workspace,
@@ -461,19 +461,19 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal("0x100000", viewModel.Merge.GeneralMergeOutputLength);
         Assert.Equal("0xFF", viewModel.Merge.GeneralMergeOutputFillByte);
         Assert.Equal("Waiting for source mapping", viewModel.Merge.OutputLayout.Current.RangeLabel);
-        MemoryMapRowViewModel pendingMapping = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows);
-        Assert.Equal("Waiting for source mapping", pendingMapping.AfterSource);
-        Assert.Contains("source BIN", pendingMapping.Detail, StringComparison.Ordinal);
+        OutputLayoutNotice pendingMapping = Assert.IsType<OutputLayoutNotice>(viewModel.Merge.OutputLayout.Current.Panel!.Notice);
+        Assert.Equal("Waiting for source mapping", pendingMapping.Title);
+        Assert.Contains("source BIN", pendingMapping.Reason, StringComparison.Ordinal);
         Assert.Equal("Merge", viewModel.Merge.MergePreview.Title);
         var localizedProperties = new List<string?>();
         viewModel.Merge.PropertyChanged += (_, args) => localizedProperties.Add(args.PropertyName);
         viewModel.SelectedLanguage = "Traditional Chinese";
         Assert.Contains(nameof(viewModel.Merge.MergePreview), localizedProperties);
         Assert.Equal("合併", viewModel.Merge.MergePreview.Title);
-        pendingMapping = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows);
-        Assert.Equal("等待來源對應", pendingMapping.AfterSource);
-        Assert.Contains("來源 BIN", pendingMapping.Detail, StringComparison.Ordinal);
-        Assert.Equal("等待來源對應", Assert.Single(viewModel.Merge.OutputLayout.Current.CoverageSegments).SourceLabel);
+        pendingMapping = Assert.IsType<OutputLayoutNotice>(viewModel.Merge.OutputLayout.Current.Panel!.Notice);
+        Assert.Equal("等待來源對應", pendingMapping.Title);
+        Assert.Contains("來源 BIN", pendingMapping.Reason, StringComparison.Ordinal);
+        Assert.Equal("等待來源對應", viewModel.Merge.OutputLayout.Current.Panel!.Context.Notice!.Title);
         Assert.Equal("nt51950-customized-merge.bin", viewModel.Merge.MergeOutputFileName);
         _ = Assert.Single(viewModel.Merge.GeneralMergeMappings);
 
@@ -522,20 +522,17 @@ public sealed partial class MergeWorkflowTests
         Assert.Equal(["DP BIN", "TP BIN", "LDC BIN"], viewModel.Merge.MergeSlots.Select(slot => slot.Title));
     }
 
-    /// <summary>Verifies memory-map rows expose localized operation identity without raw compiler reason prose.</summary>
+    /// <summary>Before files are selected the Standard layout shows only the initialization byte.</summary>
     [Fact]
-    public void MergeMemoryRowsExposeReadableOperationDetails()
+    public void StandardMergeShowsInitializationBeforeInputSelection()
     {
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-
         viewModel.WorkflowSession.SelectedIc = "NT51926";
 
-        MemoryMapRowViewModel copyRow = Assert.Single(
-            viewModel.Merge.OutputLayout.Current.Rows,
-            row => row.RangeLabel == "0x00000-0x3BFFF (len 0x3C000)" && row.ActionLabel == "Copy");
-        Assert.Equal("Initialization: 0xFF -> TP BIN", copyRow.FlowLabel);
-        Assert.Contains("Sequence 100", copyRow.Detail, StringComparison.Ordinal);
-        Assert.DoesNotContain("Reason:", copyRow.Detail, StringComparison.Ordinal);
+        OutputLayoutNodeViewModel gap = Assert.Single(viewModel.Merge.OutputLayout.Current.Panel!.Nodes);
+        Assert.True(gap.IsHatched);
+        Assert.Equal("Unassigned", gap.DisplayName);
+        Assert.Contains(new MemoryRegionFact("Initialization", "0xFF"), gap.Facts);
     }
 
     /// <summary>Verifies representative Standard Merge workflow shapes through the Merge ViewModel command path.</summary>
@@ -626,9 +623,9 @@ public sealed partial class MergeWorkflowTests
             Assert.False(viewModel.Merge.CanBuildMerge);
             viewModel.Merge.GeneralMergeOutputFillByte = "0xA5";
             await viewModel.Merge.Inspection.ActiveTask;
-            Assert.Contains(
-                viewModel.Merge.OutputLayout.Current.Rows,
-                row => row.Detail.Contains("0xA5", StringComparison.Ordinal));
+            OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Merge.OutputLayout.Current.Panel);
+            Assert.Contains(panel.Nodes, node => node.IsHatched &&
+                node.Facts.Contains(new MemoryRegionFact("Initialization", "0xA5")));
             Assert.Equal(acceptedStamp, mapping.AcceptedFileStamp);
             mapping.TargetStartAddress = "0x5";
             Assert.Equal(acceptedStamp, mapping.AcceptedFileStamp);

@@ -127,13 +127,13 @@ public sealed partial class SupportMatrixInteractionTests
         }
     }
 
-    /// <summary>Catalog notices stay visible while reload issue codes require developer disclosure.</summary>
+    /// <summary>Catalog notices keep reload issue codes on hover in either display mode.</summary>
     [AvaloniaTheory]
     [InlineData(CanonicalSupportMatrixCatalogState.Loading, "Loading Support Matrix")]
-    [InlineData(CanonicalSupportMatrixCatalogState.Current, "The catalog has no published routes.")]
+    [InlineData(CanonicalSupportMatrixCatalogState.Current, "The Support Matrix is empty.")]
     [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, "The Support Matrix is unavailable.")]
     [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, "The Support Matrix could not be refreshed.")]
-    public async Task CatalogNoticeTechnicalCodesRequireDeveloperDetails(
+    public async Task CatalogNoticeTechnicalCodesStayOnHover(
         CanonicalSupportMatrixCatalogState state, string title)
     {
         using var workspace = TempWorkspace.Create("support-matrix-notices");
@@ -172,11 +172,15 @@ public sealed partial class SupportMatrixInteractionTests
             Assert.Equal(detail, matrix.StatusNotice.Detail);
             bool hasCode = state is CanonicalSupportMatrixCatalogState.ColdStartBlocked or
                 CanonicalSupportMatrixCatalogState.LastKnownGood;
-            Assert.Equal(hasCode, matrix.StatusNotice.HasTechnicalDetail);
+            Assert.False(matrix.StatusNotice.HasTechnicalDetail);
             if (hasCode)
             {
-                Assert.Contains(issue.Code, SurfaceText(page), StringComparison.Ordinal);
-                Assert.Contains(issue.Code, matrix.StatusNotice.AccessibleLabel, StringComparison.Ordinal);
+                Assert.Equal(issue.Code, matrix.StatusTechnicalDetail);
+                ContentControl noticeControl = Assert.Single(page.GetVisualDescendants().OfType<ContentControl>(),
+                    control => ReferenceEquals(control.Content, matrix.StatusNotice));
+                Assert.Equal(issue.Code, ToolTip.GetTip(noticeControl));
+                Assert.DoesNotContain(issue.Code, SurfaceText(page), StringComparison.Ordinal);
+                Assert.DoesNotContain(issue.Code, matrix.StatusNotice.AccessibleLabel, StringComparison.Ordinal);
             }
 
             ToggleDeveloperDetails(window, toggle);

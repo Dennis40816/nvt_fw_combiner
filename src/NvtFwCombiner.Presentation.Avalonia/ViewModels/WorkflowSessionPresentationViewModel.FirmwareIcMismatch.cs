@@ -42,15 +42,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         }
 
         string? detectedIc = inspection.DetectedIcId;
-        if (string.IsNullOrWhiteSpace(detectedIc) ||
-            !IcChoices.Contains(detectedIc, StringComparer.OrdinalIgnoreCase) ||
-            string.Equals(detectedIc, SelectedIc, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        if (inspection.DetectedIcHintSource == FirmwareIcHintSource.FileName &&
-            _compositionServices.Capabilities.ArePerfectFamilyMembers(SelectedIc, detectedIc))
+        if (!FirmwareInspectionSnapshot.IsIcMismatch(detectedIc, inspection.DetectedIcHintSource,
+                SelectedIc, IcChoices, _compositionServices.Capabilities))
         {
             return;
         }

@@ -34,7 +34,7 @@ public sealed partial class MainWindow
         }
         catch (Exception exception)
         {
-            shell.Reports.LoadReportError("Startup inputs", exception.Message);
+            shell.Reports.LoadReportError(shell.Text.Get("ReportStartupArguments"), exception.Message, "input-startup");
         }
         finally
         {

@@ -60,7 +60,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         _ = Directory.CreateDirectory(otherRoot);
         string probe = Path.Combine(
             AppContext.BaseDirectory,
-            "ready-probe",
+            "ready-probe-single-file",
             "NvtFwCombiner.ReadyProbe.exe");
         File.Copy(probe, Path.Combine(boundRoot, "NvtFwCombiner.Bootstrap.exe"));
         File.Copy(probe, Path.Combine(otherRoot, "NvtFwCombiner.Bootstrap.exe"));
@@ -92,6 +92,10 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                 CoreStartupBudget,
                 TestContext.Current.CancellationToken);
             Assert.Equal(CoreTransport.ImmutableBootstrapAdmissionOutcome.HealthUnavailable, admission.Outcome);
+            Assert.Equal(CoreTransport.ImmutableBootstrapExitIssue.StateUnavailable, admission.ExitIssue);
+            Assert.Equal(
+                CoreTransport.ImmutableBootstrapExitCodeCodec.EncodeFailure(CoreTransport.ImmutableBootstrapExitIssue.StateUnavailable),
+                admission.ExitCode);
         }
         Assert.Equal(
             Path.Combine(otherRoot, "NvtFwCombiner.Bootstrap.exe"),
@@ -311,6 +315,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         using Process process = StartSilentProbe(workspace.Root);
+        using StreamWriter keepAlive = process.StandardInput;
         int processId = process.Id;
         Assert.Equal(processId, await WaitForProcessMarkerAsync(workspace.PathFor("silent-probe")));
         using AnonymousPipeServerStream pipe = new(
@@ -337,6 +342,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         using Process process = StartSilentProbe(workspace.Root);
+        using StreamWriter keepAlive = process.StandardInput;
         int processId = process.Id;
         Assert.Equal(processId, await WaitForProcessMarkerAsync(workspace.PathFor("silent-probe")));
         using AnonymousPipeServerStream pipe = new(
@@ -364,6 +370,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         using Process process = StartSilentProbe(workspace.Root);
+        using StreamWriter keepAlive = process.StandardInput;
         int processId = process.Id;
         Assert.Equal(processId, await WaitForProcessMarkerAsync(workspace.PathFor("silent-probe")));
         using AnonymousPipeServerStream pipe = new(

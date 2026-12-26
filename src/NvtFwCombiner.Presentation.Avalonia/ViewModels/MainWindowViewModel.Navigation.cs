@@ -14,13 +14,28 @@ internal sealed partial class MainWindowViewModel
     internal bool HasSelectedFiles =>
         HasPageSelectedFiles(ShellPage.Merge) || HasPageSelectedFiles(ShellPage.Replace) ||
         HasPageSelectedFiles(ShellPage.HexEditor) ||
-        Reports.HasSelectedReportFile;
+        Reports.SelectedReportFileName is not null;
 
     private bool HasPageSelectedFiles(ShellPage page)
     {
         return page == ShellPage.HexEditor
             ? LoadedHexEditorWorkspace?.HasSelectedFile == true
             : WorkflowSession.HasSelectedInputs(page);
+    }
+
+    private string ConfirmationFiles(ShellPage? page)
+    {
+        if (page is { } current)
+        {
+            return string.Join(", ", WorkflowSession.SelectedInputFileNames(current).Distinct(StringComparer.OrdinalIgnoreCase));
+        }
+        HexEditorWorkspaceViewModel? editor = LoadedHexEditorWorkspace;
+        IEnumerable<string> names = WorkflowSession.SelectedInputFileNames(ShellPage.Merge)
+            .Concat(WorkflowSession.SelectedInputFileNames(ShellPage.Replace))
+            .Concat(editor?.HasSelectedFile == true ? [editor.SourceName] : [])
+            .Concat(Reports.SelectedReportFileName is { } report ? [report] : []);
+        string files = string.Join(", ", names.Distinct(StringComparer.OrdinalIgnoreCase));
+        return editor?.HasUnsavedChanges == true ? $"{files} · {Text.Get("ExitUnsavedHexFact")}" : files;
     }
 
     private bool IsWorkflowPageVisible => IsMergeVisible || IsReplaceVisible;

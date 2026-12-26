@@ -51,14 +51,14 @@ public sealed record CompositionOutputConfirmationSummary(
 internal static class CompositionOutputConfirmationProjector
 {
     internal static CompositionOutputConfirmationSummary Create(ActiveSessionSnapshot session,
-        bool hasGeneratedInputs,
+        IReadOnlyList<InputArtifactBinding> bindings, bool hasGeneratedInputs,
         AbMergeFormatSelection? format, CompositionIssueSnapshot? issues)
     {
         ResolvedCapability capability = session.ExactCapability ??
             throw new InvalidOperationException("Confirmation requires an exact accepted capability.");
         CompiledComposition compiled = capability.CompiledComposition;
         List<CompositionOutputInputSummary> inputs = [];
-        foreach (InputArtifactBinding binding in session.ListedInputs)
+        foreach (InputArtifactBinding binding in bindings)
         {
             AuthoringInputSlotStatus? status = binding.Status;
             FileStamp stamp = binding.AcceptedContentStamp!.Value;

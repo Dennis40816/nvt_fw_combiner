@@ -49,7 +49,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     internal void AcceptGeneral(ActiveSessionSnapshot? session, GeneralAuthoringAdmissionResult? admission)
     {
         _general = session is not null && admission is not null
-            ? new(Identity(session), admission) : null;
+            ? new(session.GetAuthoringIssueIdentity(), admission) : null;
     }
 
     internal void Refresh()
@@ -69,7 +69,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                 ? PreCompilationDiagnostics.FromRefusedCompilation(inputs, session?.InputSlotStatuses ?? [])
                 : PreCompilationDiagnostics.FromInputs(inputs);
             Projection.Present(diagnostics, Text, LocationName,
-                selectedTopology: _merge?.GetSelectedAbMergeTopologyToken(), inputForSpace: InputForSpace);
+                selectedTopology: _merge?.GetSelectedAbMergeTopologyToken(), inputForSpace: InputForSpace, selectedIc: _merge?.SelectedIc);
             // A refusal row names its inputs; each finding of an inspected input has its own row.
             MarkListed(slot => slot.IsSemanticStateError && inspected.Contains(slot) && diagnostics.ErrorSlotIds.Contains(slot.SlotId));
             OnPropertyChanged(nameof(IsBuildAvailable));
@@ -92,7 +92,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             Publish(null);
             return;
         }
-        CompositionIssueSnapshotIdentity identity = Identity(session);
+        CompositionIssueSnapshotIdentity identity = session.GetAuthoringIssueIdentity();
         // BuildAvailability's owner validates route, revision and publication before reusing readiness.
         CapabilityActionAvailability availability = _merge?.BuildAvailability ?? _replace!.BuildAvailability;
         if (!ReferenceEquals(session, CurrentSession) || session.WorkflowId != SelectedMode)
@@ -126,7 +126,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             return ValueTask.FromResult<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)>((null, refusal));
         }
 
-        _naming = new(Identity(session), output.OutputName);
+        _naming = new(session.GetAuthoringIssueIdentity(), output.OutputName);
         Refresh();
         // A finished General run replaces the page draft, so this session may no longer have an issue publication.
         return Projection.Snapshot is { } snapshot
@@ -137,7 +137,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     private void Publish(CompositionIssueSnapshot? snapshot)
     {
         Projection.Present(snapshot, Text, LocationName, HexRange,
-            _general?.Identity == snapshot?.Identity ? _general?.Value : null, FileName);
+            _general?.Identity == snapshot?.Identity ? _general?.Value : null, FileName, selectedIc: CurrentSession?.SelectedIc);
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(IsBuildAvailable));
         OnPropertyChanged(nameof(IsCustomized));
@@ -190,25 +190,25 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             ? Projection.HexRange(slot.DisplayName, location, inspection, Text) : null;
     }
 
-    private FirmwareSlotViewModel? FindSlot(string id)
+    internal static FirmwareSlotViewModel? FindSlot(IEnumerable<FirmwareSlotViewModel> slots, string id)
     {
-        return Slots.FirstOrDefault(slot => id == slot.SlotId || id == slot.InspectedSlotId ||
+        return slots.FirstOrDefault(slot => id == slot.SlotId || id == slot.InspectedSlotId ||
             id == slot.AddressSpaceId || id == slot.CompiledSlotId);
     }
 
     private string? FileName(string id)
     {
-        return FindSlot(id)?.DisplayName;
+        return FindSlot(Slots, id) is { HasFile: true } slot ? slot.DisplayName : null;
     }
 
     private (string FileName, FirmwareInspectionSnapshot? Inspection)? InputForSpace(string id)
     {
-        return FindSlot(id) is { } slot ? (slot.DisplayName, slot.CurrentInspectionProjection) : null;
+        return FindSlot(Slots, id) is { } slot ? (slot.DisplayName, slot.CurrentInspectionProjection) : null;
     }
 
     internal string? LocationName(string id)
     {
-        return FindSlot(id)?.Title ??
+        return FindSlot(Slots, id)?.Title ??
             (_merge?.GeneralMergeMappings.FirstOrDefault(row => row.MappingId == id) is { } mapping
                 ? MergeIssueText.Mapping(mapping.Index, Text) : null);
     }
@@ -221,11 +221,5 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
         {
             Refresh();
         }
-    }
-
-    private static CompositionIssueSnapshotIdentity Identity(ActiveSessionSnapshot session)
-    {
-        return new(session.WorkflowId, session.SelectedRouteId, session.AuthoringRevision,
-            session.ResolutionToken, CompositionIssueStage.Authoring);
     }
 }

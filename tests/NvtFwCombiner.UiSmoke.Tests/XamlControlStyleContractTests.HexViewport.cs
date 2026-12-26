@@ -195,7 +195,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(resolvedCell.Address, shell.HexEditorWorkspace.ViewportSnapshot.SelectedAddress);
     }
 
-    /// <summary>Ensures the Hex Editor inspector remains compact and the source and data surfaces share one workbench grid.</summary>
+    /// <summary>The compact inspector stays aligned with the byte grid below the toolbar.</summary>
     [Fact]
     public void HexEditorInspectorUsesCompactTopAlignedLayout()
     {

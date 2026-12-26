@@ -354,7 +354,9 @@ It runs `python scripts/verify.py --release-golden --require-private-golden` wit
 fresh execution of the canonical output and expected-refusal cases, including
 private canonical roots declared in `scripts/testdata_mirror_check.py`; a missing
 `NFC_TESTDATA_ROOT`, a missing private root or an empty private inventory fails
-the plan. Before that step the
+the plan. On GitHub Actions the raw test output of that run is discarded, because
+the job log is public; the Golden ledger still names each failed case, and its
+messages are read by reproducing the run locally. Before that step the
 workflow checks out the commit pinned in `testdata/nvt-testdata.json` with
 `.github/actions/checkout-testdata` and the `TESTDATA_DEPLOY_KEY` secret. After
 verification it deletes the `nvt-testdata` directory, because packaging refuses

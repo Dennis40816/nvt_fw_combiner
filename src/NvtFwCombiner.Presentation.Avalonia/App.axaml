@@ -15,6 +15,7 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Nvt.Core.Avalonia/Theme/ThemeTokens.axaml" />
         <ResourceInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/ThemeTokens.axaml" />
         <ResourceInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/ComboBoxPopupTokens.axaml" />
       </ResourceDictionary.MergedDictionaries>

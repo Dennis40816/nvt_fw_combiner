@@ -25,9 +25,9 @@ public sealed class StandardMemoryLayoutControlTests
         CtrlRamSelectorLayoutTests.AssertMergePanelAlignment(host.Window);
         string?[] paths = [.. host.Shell.Merge.MergeSlots.Select(static slot => slot.FilePath)];
         OutputLayoutPanelModel original = host.Model;
-        host.AssertDetails(Assert.Single(original.Segments, static segment => segment.IsPrimaryContent && segment.ContentRole == MemoryContentRole.Dp));
-        host.AssertDetails(Assert.Single(original.Segments, static segment => segment.IsPrimaryContent && segment.ContentRole == MemoryContentRole.Tp));
-        host.AssertDetails(Assert.Single(original.Segments, static segment => segment.IsPrimaryContent && segment.ContentRole == MemoryContentRole.Ldc));
+        host.AssertDetails(Assert.Single(original.Layout!.AfterSegments, static segment => segment.IsPrimaryContent && segment.ContentRole == MemoryContentRole.Dp));
+        host.AssertDetails(Assert.Single(original.Layout!.AfterSegments, static segment => segment.IsPrimaryContent && segment.ContentRole == MemoryContentRole.Tp));
+        host.AssertDetails(Assert.Single(original.Layout!.AfterSegments, static segment => segment.IsPrimaryContent && segment.ContentRole == MemoryContentRole.Ldc));
         Assert.Same(original, host.Model);
         Assert.Equal(paths, host.Shell.Merge.MergeSlots.Select(static slot => slot.FilePath));
         Assert.Equal("NT51928", host.Shell.WorkflowSession.SelectedIc);
