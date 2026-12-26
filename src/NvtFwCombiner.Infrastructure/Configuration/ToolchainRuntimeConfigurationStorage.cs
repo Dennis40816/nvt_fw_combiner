@@ -21,12 +21,8 @@ internal sealed class ToolchainRuntimeConfigurationStorage(ILocalFileStore files
     {
         try
         {
-            byte[] bytes = await _files.ReadAsync(_path, MaximumBytes, async (stream, token) =>
-            {
-                return stream.Length > MaximumBytes
-                    ? throw new LocalFileTooLargeException("Configuration exceeds its byte limit.")
-                    : await ILocalFileStore.ReadSnapshotBytesAsync(stream, token).ConfigureAwait(false);
-            }, cancellationToken).ConfigureAwait(false);
+            byte[] bytes = await _files.ReadAsync(_path, MaximumBytes,
+                ILocalFileStore.ReadSnapshotBytesAsync, cancellationToken).ConfigureAwait(false);
             return Decode(bytes);
         }
         catch (LocalFileNotFoundException)

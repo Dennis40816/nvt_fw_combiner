@@ -500,63 +500,19 @@ public static class AuthoringInputSlotInspectionService
         return statuses;
     }
 
-    /// <summary>Projects a selected input blocked before one exact compilation exists.</summary>
-    public static AuthoringInputSlotStatus BlockBeforeCompilation(
-        ResolvedCapability discoveryCapability, AuthoringRevision authoringRevision,
-        CompiledInputSpaceBinding discoveryBinding, string issueCode, string reason)
-    {
-        ArgumentNullException.ThrowIfNull(discoveryCapability);
-        ArgumentNullException.ThrowIfNull(discoveryBinding);
-        ArgumentException.ThrowIfNullOrWhiteSpace(issueCode);
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        var readiness = new InputSelectionMemberReadiness(
-            discoveryBinding.SlotId, true, ResolvedChildReadiness.Blocked, false, reason,
-            new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, discoveryBinding.SlotId),
-            issueCode);
-        return new AuthoringInputSlotStatus(discoveryCapability.Identity, discoveryCapability.ResolutionToken, authoringRevision,
-            discoveryCapability.CapabilityFingerprint, compilationFingerprint: null, readiness, discoveryBinding.AddressSpaceId,
-            inspectionLifecycle: null, fileStamp: null, inspection: null);
-    }
-
     /// <summary>Projects an explicitly identified selected input rejected before exact compilation.</summary>
     public static AuthoringInputSlotStatus BlockBeforeCompilation(
-        ResolvedCapability discoveryCapability,
-        AuthoringRevision authoringRevision,
-        string slotId,
-        string addressSpaceId,
-        string issueCode,
-        string reason,
-        FileStamp? fileStamp,
-        string selectedPathHint)
+        ResolvedCapability discoveryCapability, AuthoringRevision authoringRevision,
+        string slotId, string addressSpaceId, string issueCode, string reason,
+        FileStamp? fileStamp, string selectedPathHint)
     {
         ArgumentNullException.ThrowIfNull(discoveryCapability);
-        ArgumentException.ThrowIfNullOrWhiteSpace(slotId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(issueCode);
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        ArgumentException.ThrowIfNullOrWhiteSpace(selectedPathHint);
-        var readiness = new InputSelectionMemberReadiness(
-            slotId,
-            IsSelected: true,
-            ResolvedChildReadiness.Blocked,
-            CanSelect: false,
-            reason,
-            new InputSelectionNextAction(
-                InputSelectionNextActionKind.CorrectSelection,
-                slotId),
-            issueCode);
+        InputSelectionMemberReadiness readiness = CreateBlockedSelection(
+            slotId, addressSpaceId, issueCode, reason, selectedPathHint);
         return new AuthoringInputSlotStatus(
-            discoveryCapability.Identity,
-            discoveryCapability.ResolutionToken,
-            authoringRevision,
-            discoveryCapability.CapabilityFingerprint,
-            compilationFingerprint: null,
-            readiness,
-            addressSpaceId,
-            inspectionLifecycle: null,
-            fileStamp,
-            inspection: null,
-            selectedPathHint);
+            discoveryCapability.Identity, discoveryCapability.ResolutionToken, authoringRevision,
+            discoveryCapability.CapabilityFingerprint, compilationFingerprint: null, readiness,
+            addressSpaceId, inspectionLifecycle: null, fileStamp, inspection: null, selectedPathHint);
     }
 
     /// <summary>Retains selected-source identity on a blocked, non-executable dynamic declaration.</summary>
@@ -568,17 +524,26 @@ public static class AuthoringInputSlotInspectionService
         IEnumerable<CompiledInputArtifactInspectionFinding>? findings = null)
     {
         ArgumentNullException.ThrowIfNull(route);
+        InputSelectionMemberReadiness readiness = CreateBlockedSelection(
+            slotId, addressSpaceId, issueCode, reason, selectedPathHint);
+        return new AuthoringInputSlotStatus(
+            route.Identity, route.ResolutionToken, authoringRevision, route.CapabilityFingerprint,
+            compilationFingerprint: null, readiness, addressSpaceId, inspectionLifecycle: null, fileStamp,
+            inspection: null, selectedPathHint, capturedSource: capturedSource,
+            configurationBlocker: configurationBlocker, preCompilationFindings: findings);
+    }
+
+    private static InputSelectionMemberReadiness CreateBlockedSelection(
+        string slotId, string addressSpaceId, string issueCode, string reason, string selectedPathHint)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(slotId);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
         ArgumentException.ThrowIfNullOrWhiteSpace(issueCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         ArgumentException.ThrowIfNullOrWhiteSpace(selectedPathHint);
-        var readiness = new InputSelectionMemberReadiness(slotId, true, ResolvedChildReadiness.Blocked,
-            false, reason, new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, slotId), issueCode);
-        return new AuthoringInputSlotStatus(route.Identity, route.ResolutionToken, authoringRevision, route.CapabilityFingerprint,
-            compilationFingerprint: null, readiness, addressSpaceId, inspectionLifecycle: null, fileStamp,
-            inspection: null, selectedPathHint, capturedSource: capturedSource, configurationBlocker: configurationBlocker,
-            preCompilationFindings: findings);
+        return new InputSelectionMemberReadiness(
+            slotId, IsSelected: true, ResolvedChildReadiness.Blocked, CanSelect: false, reason,
+            new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, slotId), issueCode);
     }
 
     private static AuthoringInputSlotStatus Create(

@@ -302,6 +302,12 @@ public sealed partial class CompositionIssueSnapshotTests
         Assert.Equal(AuthoringSlotLifecycle.Error, Assert.Single(session.Slots).Lifecycle);
         Assert.Equal(stamp, Assert.Single(session.Slots).FileStamp);
         Assert.Equal(stamp, status.FileStamp);
+        Assert.Equal("AB_FORMAT_CONFIGURATION_INVALID", status.SelectionReadiness.IssueCode);
+        Assert.True(status.SelectionReadiness.IsSelected);
+        Assert.Equal(ResolvedChildReadiness.Blocked, status.Readiness);
+        Assert.False(status.CanSelect);
+        Assert.Equal(new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, TpSlot),
+            status.ReadinessNextAction);
         Assert.Null(status.InspectionLifecycle);
         Assert.Null(status.Inspection);
         Assert.Null(status.AcceptedBytes);
