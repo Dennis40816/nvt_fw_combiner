@@ -156,16 +156,21 @@ public sealed partial class GeneralWorkflowTests
         Assert.Equal(code, merge.Issues.RuleIssueCode);
         string expected = code switch
         {
-            "saved-rule.scripts.unsupported" => merge.Text.Format("RuleScriptsUnsupported", detail),
-            "saved-rule.ic.mismatch" => merge.Text.Format("RuleSelectIc", detail, "NT51926"),
-            "saved-rule.v2.unsupported" => merge.Text.Get(detail),
-            _ => merge.Text.Format(detail, code == "saved-rule.json.invalid" ? "other.json" : "$.copies"),
+            "saved-rule.scripts.unsupported" => merge.Text.Format("RuleScriptsUnsupported", "other.json", detail),
+            "saved-rule.ic.mismatch" => merge.Text.Format("RuleSelectIc", "other.json", detail, "NT51926"),
+            _ => merge.Text.Format(detail, "other.json"),
         };
         Assert.Equal(expected, merge.Issues.RuleIssueMessage);
         Assert.Equal(3, expected.Split('\n').Length);
         // The code is one hover away (the card tooltip), not part of the visible sentence.
         Assert.DoesNotContain(code, merge.Issues.RuleIssueMessage, StringComparison.Ordinal);
-        Assert.Equal(code, merge.Issues.RuleIssueCode);
+        string location = code switch
+        {
+            "saved-rule.json.invalid" => Environment.NewLine + "$",
+            "saved-rule.v3.contract-invalid" => Environment.NewLine + "$.copies",
+            _ => string.Empty,
+        };
+        Assert.Equal(code + location, merge.Issues.RuleIssueTooltip);
         Assert.False(merge.Issues.HasGeneralMergeInitializerIssue);
         Assert.Equal(previous, merge.GeneralMergeMappings);
         Assert.Equal(path, previous[0].FilePath);
@@ -332,7 +337,8 @@ public sealed partial class GeneralWorkflowTests
         await BindRuleRowAsync(shell, 0, path);
         Assert.False(await merge.SaveRuleAsAsync(path));
         Assert.Equal("saved-rule.destination.input", merge.Issues.RuleIssueCode);
-        Assert.Equal(merge.Text.Format("RuleDestinationInput", path), merge.Issues.RuleIssueMessage);
+        Assert.Equal(merge.Text.Format("RuleDestinationInput", "selected.bin"), merge.Issues.RuleIssueMessage);
+        Assert.Equal("saved-rule.destination.input" + Environment.NewLine + path, merge.Issues.RuleIssueTooltip);
         Assert.Equal(bytes, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
         merge.GeneralMergeOutputLength = "0x4";
         Assert.False(await merge.SaveRuleAsync());
@@ -357,6 +363,7 @@ public sealed partial class GeneralWorkflowTests
         _ = Directory.CreateDirectory(folder);
         Assert.False(await merge.SaveRuleAsAsync(folder));
         Assert.Equal("saved-rule.write.failed", merge.Issues.RuleIssueCode);
-        Assert.Equal(merge.Text.Format("RuleWriteFailed", folder), merge.Issues.RuleIssueMessage);
+        Assert.Equal(merge.Text.Format("RuleWriteFailed", "occupied"), merge.Issues.RuleIssueMessage);
+        Assert.Equal("saved-rule.write.failed" + Environment.NewLine + folder, merge.Issues.RuleIssueTooltip);
     }
 }

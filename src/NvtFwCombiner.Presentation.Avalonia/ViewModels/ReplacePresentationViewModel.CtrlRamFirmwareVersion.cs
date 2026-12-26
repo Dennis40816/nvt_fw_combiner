@@ -26,7 +26,7 @@ internal sealed partial class ReplacePresentationViewModel
         IsCtrlRamFirmwareVersionModalOpen && StandardVersionEditor is { } editor ? editor.CurrentValue : "-- / --";
 
     public string CtrlRamFirmwareVersionMetadataDetail => CanEditCtrlRamFirmwareVersion
-        ? Text.CtrlRamFirmwareVersionSourceDetail : Text.CtrlRamFirmwareVersionEditUnavailableDetail;
+        ? Text.CtrlRamFirmwareVersionSourceDetail : StandardVersionEditor?.Detail ?? string.Empty;
 
     public bool CanConfirmCtrlRamFirmwareVersion => IsCtrlRamFirmwareVersionModalLeaseContextCurrent() &&
         (!IsCtrlRamFirmwareVersionEditSelected || CanEditCtrlRamFirmwareVersion);
@@ -58,12 +58,12 @@ internal sealed partial class ReplacePresentationViewModel
         }
 
         _ctrlRamFirmwareVersionObservationEditors = ab is null
-            ? [new(null, Text.CtrlRamFirmwareVersionTitle, observation, null, Text)]
+            ? [new(null, Text.CtrlRamFirmwareVersionTitle, observation, null, Text, ReplaceBaseSlot.DisplayName)]
             : [.. acceptedSession.InputSlotStatuses.Single(static status =>
                     status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase).Observation.ReferenceBanks
                 .Select(bank => new CtrlRamFirmwareVersionEditorViewModel(bank.BankId,
                     Text.Get(bank.BankId == "a-bank" ? "AbVersionTpA" : "AbVersionTpB"), bank.Version,
-                    bank.BankId == "a-bank" ? ab.AVersion : ab.BVersion, Text))];
+                    bank.BankId == "a-bank" ? ab.AVersion : ab.BVersion, Text, ReplaceBaseSlot.DisplayName))];
         _ctrlRamFirmwareVersionAcceptedSessionLease = new(
             Volatile.Read(ref _ctrlRamFirmwareVersionContextGeneration), acceptedSession);
         OnPropertyChanged(nameof(StandardVersionEditor));

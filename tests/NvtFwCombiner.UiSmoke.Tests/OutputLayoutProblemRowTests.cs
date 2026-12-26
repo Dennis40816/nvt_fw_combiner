@@ -44,12 +44,13 @@ public sealed class OutputLayoutProblemRowTests
         [
             "range one · Alpha and Zeta",
             "range two · Alpha and Zeta",
-            "Plain · Conflict",
-            "standalone · Conflict",
+            "Plain · first",
+            "standalone · second",
         ], rows.Select(row => row.Detail));
         Assert.Equal(["root", "z"], rows[0].OpenPath);
         Assert.Equal(["root", "z2"], rows[1].OpenPath);
         Assert.Equal(["root", "plain"], rows[2].OpenPath);
+        Assert.Equal(OutputLayoutPanelText.NodeRange(40, 50) + Environment.NewLine + text.Get("InputIssueCheckBin"), rows[2].Tooltip);
         Assert.Equal(["standalone"], rows[3].OpenPath);
     }
 }

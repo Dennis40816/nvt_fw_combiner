@@ -178,19 +178,22 @@ public sealed class InputMessageFormatTests
         Assert.False(slot.BlocksBuild);
     }
 
-    /// <summary>Inspection failure guidance localizes the cause and keeps the failure type on its own line.</summary>
+    /// <summary>Inspection failure identifies the file and keeps the diagnostic on hover.</summary>
     [Theory]
-    [InlineData(false, "Inspection did not complete.", "Failure type: IOException", "Retry the current selection.")]
-    [InlineData(true, "檢查未完成。", "失敗類型：IOException", "請重試目前選取的檔案。")]
-    public void InspectionFailureKeepsTypeBelowHeadline(bool chinese, string headline, string fact, string action)
+    [InlineData(false, "Inspection did not finish", "Select Retry.")]
+    [InlineData(true, "檢查未完成", "請按「重試」。")]
+    public async Task InspectionFailureKeepsTypeOnHover(bool chinese, string headline, string action)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
-        string[] lines = Lines(text.GetFirmwareInspectionFailureDetail("IOException"));
+        WorkflowInspectionLifecycle lifecycle = new();
+        _ = await lifecycle.StartAsync(text,
+            static (_, _, _) => Task.FromResult(new WorkflowInspectionOperationResult(false, "IOException", FileNames: "base.bin")),
+            TestContext.Current.CancellationToken);
 
-        Assert.Equal(3, lines.Length);
-        Assert.Equal(headline, lines[0]);
-        Assert.Equal(fact, lines[1]);
-        Assert.Equal(action, lines[2]);
+        Assert.Equal(headline, lifecycle.Loading.Title);
+        Assert.Equal(["base.bin", action], Lines(lifecycle.Loading.Detail));
+        Assert.Equal("IOException", lifecycle.Loading.HiddenDetail);
+        Assert.DoesNotContain("IOException", lifecycle.Loading.AccessibleStatus, StringComparison.Ordinal);
     }
 
     /// <summary>Saved settings guidance names the inactive draft and tells the user how to apply it.</summary>

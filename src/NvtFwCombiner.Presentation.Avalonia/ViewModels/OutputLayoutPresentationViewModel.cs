@@ -12,7 +12,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
     // Merge serializes preparation with its gate; Replace publishes on the UI thread.
     private OutputLayoutPublication _current = new(string.Empty, [], [], null);
     // One check per rejected source: true withdraws, null keeps it while another page is shown, false ends it.
-    private readonly Dictionary<string, Func<bool?>> _rejections = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (Func<bool?> Check, string Names)> _rejections = new(StringComparer.Ordinal);
     private ShellTextResources? _withdrawalText;
 
     /// <summary>Gets the complete display; consumers observe one replacement after preparation finishes.</summary>
@@ -23,19 +23,20 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(publication);
         _withdrawalText = text ?? _withdrawalText;
-        bool rejected = false;
-        foreach ((string source, Func<bool?> check) in _rejections.ToArray())
+        string? rejected = null;
+        foreach ((string source, (Func<bool?> check, string names)) in _rejections.ToArray())
         {
             bool? state = check();
-            rejected |= state == true;
+            if (state == true) { rejected = names; }
             if (state == false) { _ = _rejections.Remove(source); }
         }
 
-        if (rejected)
+        if (rejected is not null)
         {
             ShellTextResources currentText = _withdrawalText!;
             var notice = new OutputLayoutNotice(OutputLayoutNoticeKind.Unavailable,
-                currentText.MemoryLayoutUnavailableTitle, currentText.BlockedInputDetail);
+                currentText.Get("MemoryLayoutInputBlocked"),
+                ShellTextResources.FactsAndAction(rejected, currentText.Get("MemoryReselectInput")));
             // Keep the Issues count only when Issues lists the block; otherwise the notice explains it as one error.
             OutputLayoutPanelModel? listed = publication.Panel is { BlockingInputIssueCount: > 0 } panel ? panel : null;
             publication = new(string.Empty, [], [], null,
@@ -47,10 +48,10 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
     }
 
     /// <summary>Withdraws geometry until the current rejected input state has been left or accepted.</summary>
-    internal void WithdrawWhile(string source, Func<bool?> check, ShellTextResources text)
+    internal void WithdrawWhile(string source, Func<bool?> check, ShellTextResources text, string names)
     {
         if (check() != true) { return; }
-        _rejections[source] = check;
+        _rejections[source] = (check, names);
         Publish(Current, text);
     }
 

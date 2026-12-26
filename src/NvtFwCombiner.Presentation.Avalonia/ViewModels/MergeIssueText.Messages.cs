@@ -152,6 +152,22 @@ internal static partial class MergeIssueText
         }
     }
 
+    internal static IssueMessage GeneralBlocker(GeneralAuthoringAdmissionResult admission,
+        ShellTextResources text, Func<string, string?> locationName, string? selectedIc)
+    {
+        GeneralAuthoringAdmissionIssue issue = admission.Issues[0];
+        string key = GeneralKey(issue.Code);
+        string? Source(string id)
+        {
+            string? label = locationName(id);
+            string? file = Path.GetFileName(admission.Draft.Rows.FirstOrDefault(row => row.MappingId == id)?.SourceReference);
+            return label is null ? file : file is null ? label : $"{label} · {file}";
+        }
+        string? facts = GeneralFacts(issue, admission, text, issue.Intersection is null ? locationName : Source, selectedIc)
+            ?? string.Join(" · ", issue.MappingIds.Select(Source).OfType<string>());
+        return new(text.Get(key), facts, null, null, null, null, text.Get(key + "Action"), issue.Code);
+    }
+
     private static string? GeneralFacts(GeneralAuthoringAdmissionIssue issue, GeneralAuthoringAdmissionResult? admission,
         ShellTextResources text, Func<string, string?>? locationName, string? selectedIc)
     {
@@ -190,6 +206,8 @@ internal static partial class MergeIssueText
                 text.FormatInvariant("MappingTotalWriteFacts", admission.Draft.Rows.Sum(static mapping => (decimal)mapping.TargetRange.Length), limits.MaximumTotalWriteBytes),
             GeneralAuthoringIssueCodes.FileSizeExceeded when resource is not null && limits is not null =>
                 text.FormatInvariant("MappingFileSizeFacts", resource.LengthBytes, limits.MaximumFileBytes),
+            GeneralAuthoringIssueCodes.TargetOutOfBounds when row is not null =>
+                AuthoringByteRangeCodec.FormatHalfOpenRange(row.TargetRange),
             GeneralAuthoringIssueCodes.SourceOutOfBounds when row is not null && resource is not null =>
                 text.FormatInvariant("MappingSourceFacts", AuthoringByteRangeCodec.FormatHalfOpenRange(row.SourceRange), resource.LengthBytes),
             GeneralAuthoringIssueCodes.TrustedParentSlotMissing when limits is not null =>
@@ -224,7 +242,7 @@ internal static partial class MergeIssueText
             : text.FormatInvariant("MergeIssueTpSvnFlagsFacts", observation.FlagByte, observation.UndefinedFlagBits);
     }
 
-    private static IssueMessage SystemMessage(ActionableSystemDiagnostic diagnostic, ShellTextResources text)
+    internal static IssueMessage SystemMessage(ActionableSystemDiagnostic diagnostic, ShellTextResources text)
     {
         string localized = text.FindSystemDiagnosticMessage(diagnostic, forBuildStatus: true) ?? text.Get("MergeIssueSystemDiagnostic");
         // The shared localized diagnostic holds a problem sentence followed by its remedy, on one or two lines.

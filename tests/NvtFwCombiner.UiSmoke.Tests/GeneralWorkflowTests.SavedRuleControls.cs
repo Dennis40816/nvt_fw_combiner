@@ -24,7 +24,7 @@ public sealed partial class GeneralWorkflowTests
     public void RuleActionFailureRetainsActionAndOptionalFile(string action, string withPath, string withoutPath)
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
-        string?[] paths = ["layout.json", null];
+        string?[] paths = ["rules/layout.json", null];
         string[] languages = ["English", "Traditional Chinese"];
         foreach (string? path in paths)
         {
@@ -33,7 +33,9 @@ public sealed partial class GeneralWorkflowTests
             {
                 shell.SelectedLanguage = language;
                 string message = shell.Merge.Issues.RuleIssueMessage;
-                Assert.Equal(shell.Text.Format(path is null ? withoutPath : withPath, path), message);
+                Assert.Equal(shell.Text.Format(path is null ? withoutPath : withPath, Path.GetFileName(path)), message);
+                Assert.Equal("saved-rule.action.failed" + (path is null ? "" : Environment.NewLine + path),
+                    shell.Merge.Issues.RuleIssueTooltip);
                 Assert.Equal(path is null ? 2 : 3, message.Split('\n').Length);
                 string headline = message.Split('\n')[0];
                 Assert.Equal(action switch
@@ -298,7 +300,7 @@ public sealed partial class GeneralWorkflowTests
         Assert.False(await host.Shell.Merge.OpenRuleAsync(path));
         host.Render();
         TextBlock message = Assert.Single(host.Window.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == host.Shell.Text.Get("RuleVersionTwo"));
+            text => text.IsEffectivelyVisible && text.Text == host.Shell.Text.Format("RuleVersionTwo", "old.json"));
         Assert.Contains(card, message.GetVisualAncestors());
         Assert.Empty(host.Shell.Merge.Issues.GeneralMergeInitializerIssueMessage);
     }

@@ -40,6 +40,30 @@ public sealed class BuildMessageFormatTests
         Assert.False(availability.IsAvailable);
     }
 
+    /// <summary>Build uses the current selection when no inspected card explains a blocker.</summary>
+    [Theory]
+    [InlineData(CapabilityActionReadinessIssueCodes.InputBlocked, "BuildBlockerInputBlocked", "DP BIN · panel.bin")]
+    [InlineData(CapabilityActionReadinessIssueCodes.InputPending, "BuildBlockerInputPending", "DP BIN")]
+    [InlineData(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, "BuildBlockerExecutionNotAdmitted", "NT51927 · Standard")]
+    [InlineData("unknown", "BuildBlockerUnknown", "NT51927 · Standard")]
+    public void BuildAddsOnlyTheRelevantSelection(string code, string key, string fact)
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        FirmwareSlotViewModel slot = new("dp", "DP BIN", "DP input", FirmwareSlotKind.Dp)
+        {
+            FilePath = code == CapabilityActionReadinessIssueCodes.InputBlocked ? "files/panel.bin" : null,
+        };
+        CapabilityActionBlocker blocker = new(code, CapabilityReadinessDimension.Input, slot.SlotId,
+            "Original detail", CapabilityReadinessNextAction.ReviewCompilation);
+        IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(
+            new CapabilityActionAvailability([new RankedBlocker(0, blocker)]), [slot], text, false, string.Empty,
+            workflow: "NT51927 · Standard");
+
+        string[] expected = text.Get(key).Split('\n');
+        Assert.Equal([expected[0], fact, expected.Length == 1 ? text.Get("BuildActionReviewCompilation") : expected[1]],
+            card.VisibleText.ReplaceLineEndings("\n").Split('\n'));
+    }
+
     /// <summary>Refresh and additional-blocker states retain their bilingual meaning and values.</summary>
     [Theory]
     [InlineData(false, "Build is paused while diagnostics refresh.", "1 more blocker: next", "2 more blockers: next")]

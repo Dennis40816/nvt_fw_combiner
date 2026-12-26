@@ -20,7 +20,8 @@ internal sealed partial class MainWindowViewModel
     internal void NotifyFileRevealFailed(string? filePath)
     {
         string fileName = string.IsNullOrWhiteSpace(filePath) ? string.Empty : Path.GetFileName(filePath);
-        Reports.SetShellToast(Text.FileRevealFailedTitle, Text.FormatFileRevealFailedDetail(fileName));
+        Reports.SetShellToast(Text.FileRevealFailedTitle, Text.FormatFileRevealFailedDetail(fileName),
+            reportLoadFailureReason: null, diagnostic: filePath);
     }
 
     private void BuildResult_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)

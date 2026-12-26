@@ -136,6 +136,7 @@ internal sealed partial class OutputLayoutPanelPresenter
                 HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
             };
             if (node.HasProblem) { OutputLayoutVisuals.Resource(button, Button.ForegroundProperty, "NfcCriticalBorderBrush"); }
+            ToolTip.SetTip(button, row.Tooltip);
             OutputLayoutVisuals.Name(button, node.AccessibleName, "OutputLayout.Problem." + node.Id);
             button.Click += (_, _) => { _tree.OpenPath = row.OpenPath; };
             problems.Children.Add(button);

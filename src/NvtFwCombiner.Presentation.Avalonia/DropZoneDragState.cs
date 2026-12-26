@@ -19,13 +19,16 @@ internal static class DropZoneDragState
     public static string? GetSingleLocalFile(DragEventArgs e, MainWindowViewModel? shell)
     {
         e.Handled = true;
-        string? path = e.DataTransfer.TryGetFiles() is [IStorageFile file] ? file.TryGetLocalPath() : null;
+        IReadOnlyList<IStorageItem> items = e.DataTransfer.TryGetFiles() ?? [];
+        string? path = items is [IStorageFile file] ? file.TryGetLocalPath() : null;
         if (!string.IsNullOrWhiteSpace(path))
         {
             return path;
         }
 
-        shell?.Reports.SetShellToast(shell.Text.FileDropRejectedTitle, shell.Text.FileDropRejectedDetail);
+        string names = string.Join(", ", items.OfType<IStorageFile>().Select(static item => item.Name));
+        shell?.Reports.SetShellToast(shell.Text.FileDropRejectedTitle,
+            ShellTextResources.FactsAndAction(names, shell.Text.FileDropRejectedDetail));
         return null;
     }
 

@@ -557,7 +557,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         SetShellToast(title, text, reportLoadFailureReason: null);
     }
 
-    private void SetShellToast(string title, string text, string? reportLoadFailureReason, string? diagnostic = null)
+    internal void SetShellToast(string title, string text, string? reportLoadFailureReason, string? diagnostic = null)
     {
         ReportToastDiagnostic = diagnostic;
         ReportLoadFailureReason = reportLoadFailureReason;

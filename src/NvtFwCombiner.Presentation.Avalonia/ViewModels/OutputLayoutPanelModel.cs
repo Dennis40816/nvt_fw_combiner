@@ -61,17 +61,14 @@ internal sealed class OutputLayoutPanelModel
             : context.Pending is { } pending ? new(
                 pending.Readiness == MemoryLayoutReadiness.Blocked ? OutputLayoutNoticeKind.Blocked : OutputLayoutNoticeKind.Waiting,
                 rangeLabel, currentRows.FirstOrDefault()?.Detail ?? string.Empty) : null;
-        if (!context.IsUnavailable && admission is { IsAdmitted: false } && availability is not null &&
+        if (!context.IsUnavailable && admission is { IsAdmitted: false, Issues.Count: > 0 } && availability is not null &&
             !segments.Any(static segment => segment.FillRole == MemoryCoverageFillRole.Conflict))
         {
             // A rejected draft may still have an accepted session with no availability blockers.
-            var blocker = IssueCardViewModel.FromBuildAvailability(availability, slots, text, false, string.Empty, admission);
-            notice = merge
-                ? new(OutputLayoutNoticeKind.Blocked, blocker.Subject,
-                    string.Join(Environment.NewLine, new[] { blocker.Summary, string.Join(" · ", admission.Issues.SelectMany(static issue => issue.MappingIds).Distinct(StringComparer.Ordinal)) }
-                        .Where(static line => line.Length > 0)),
-                    [.. admission.Issues.Select(static issue => new CompositionIssueGeneralDetail(issue))])
-                : new(OutputLayoutNoticeKind.Blocked, blocker.Subject, blocker.AutomationText);
+            IssueMessage blocker = MergeIssueText.GeneralBlocker(admission, text,
+                id => mappingNumbers?.TryGetValue(id, out int number) == true ? MergeIssueText.Mapping(number, text) : null);
+            notice = new(OutputLayoutNoticeKind.Blocked, text.BuildBlockedTitle, blocker.Tooltip,
+                [.. admission.Issues.Select(static issue => new CompositionIssueGeneralDetail(issue))]);
         }
 
         IReadOnlyList<MemoryCoverageSegmentViewModel> rail = overview ?? segments;

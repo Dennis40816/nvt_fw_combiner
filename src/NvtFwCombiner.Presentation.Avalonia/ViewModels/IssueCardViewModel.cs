@@ -16,7 +16,8 @@ internal sealed record IssueCardViewModel(
     bool IsBuildStatus = false,
     int AdditionalBlockerCount = 0,
     string AdditionalBlockerText = "",
-    string OutputLayoutText = "")
+    string OutputLayoutText = "",
+    string DiagnosticDetail = "")
 {
     // The output panel keeps its compact label; the card retains the next step.
     public IssueCardViewModel CompactWhenUnreadable(AuthoringInputSlotStatus status, ShellLanguage language)
@@ -32,59 +33,38 @@ internal sealed record IssueCardViewModel(
     public static IssueCardViewModel FromBuildAvailability(
         CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
         ShellTextResources text, bool globalBlocked, string globalBlockerText,
-        GeneralAuthoringAdmissionResult? admission = null, bool paused = false)
+        IssueMessage? issue = null, bool paused = false, string? workflow = null)
     {
-        if (!globalBlocked && admission is { IsAdmitted: false, Issues.Count: > 0 })
+        if (!globalBlocked && issue is not null)
         {
             return new IssueCardViewModel(text.BuildIssueCaption, text.BuildBlockedTitle,
-                string.Join(Environment.NewLine, admission.Issues
-                    .Select(issue => MergeIssueText.GeneralSentence(issue.Code, text)).Distinct(StringComparer.Ordinal)),
-                string.Empty, string.Empty, IsError: true, DiagnosticCode: admission.Issues[0].Code,
-                IsBuildStatus: true);
+                issue.Headline, string.Empty, ShellTextResources.FactsAndAction(issue.ValueSentence, issue.Action),
+                IsError: true, DiagnosticCode: issue.Code, IsBuildStatus: true);
         }
 
         CapabilityActionBlocker? blocker = availability.PrimaryBlocker;
         // Application owns the order and count; Presentation enriches only the exact inspected slot.
         IssueCardViewModel? input = globalBlocked ? null : FindInputCard(blocker, slots);
         int additional = globalBlocked ? 0 : Math.Max(0, availability.Blockers.Count - 1);
-        IssueCardViewModel? nextInput = additional > 0 ? FindInputCard(availability.Blockers[1], slots) : null;
         string summary = input?.Summary ?? (globalBlocked ? globalBlockerText
-            : blocker is null ? string.Empty : text.FormatCapabilityActionBlocker(blocker));
-        string next = additional == 0 ? string.Empty : AdditionalBlocker(availability.Blockers[1], nextInput, text, summary);
+            : blocker is null ? string.Empty : text.FormatCapabilityActionBlocker(blocker, slots, workflow));
+        string next = additional == 0 ? string.Empty : AdditionalBlocker(availability.Blockers[1], slots, text, summary, workflow);
         string action = paused ? text.Get("BuildPausedAction") : input?.Action ?? string.Empty;
-        string reason = paused || input is not null || globalBlocked || blocker is null
-            ? string.Empty : BlockerDetail(blocker, text);
-        if (reason.Length > 0)
-        {
-            // Same order as an input card: the problem, then the reason before the next step.
-            string[] lines = summary.Split('\n', 2);
-            summary = lines[0];
-            action = reason + Environment.NewLine + lines[1];
-        }
 
         return new IssueCardViewModel(text.BuildIssueCaption, paused ? text.Get("BuildPausedTitle") : text.BuildBlockedTitle,
             summary, string.Empty, action,
             IsError: true, DiagnosticCode: input?.DiagnosticCode ?? (globalBlocked ? string.Empty : blocker?.Code ?? string.Empty),
+            DiagnosticDetail: globalBlocked || input is not null ? string.Empty : blocker?.Message ?? string.Empty,
             IsBuildStatus: true, AdditionalBlockerCount: additional,
             AdditionalBlockerText: additional > 0 ? text.FormatAdditionalBuildBlockers(additional, next) : string.Empty);
     }
 
-    private static string AdditionalBlocker(CapabilityActionBlocker blocker, IssueCardViewModel? input,
-        ShellTextResources text, string primarySummary)
+    private static string AdditionalBlocker(CapabilityActionBlocker blocker, IEnumerable<FirmwareSlotViewModel> slots,
+        ShellTextResources text, string primarySummary, string? workflow)
     {
-        string sentence = input?.Summary ?? text.FormatCapabilityActionBlocker(blocker);
-        string detail = input?.Action ?? BlockerDetail(blocker, text);
-        // An input detail names its BIN, so a repeated sentence adds nothing there.
-        return input is not null && sentence == primarySummary ? detail
-            : detail.Length == 0 ? sentence : sentence + Environment.NewLine + detail;
-    }
-
-    // The localized sentence replaces the message, so keep the reason only these blockers carry.
-    private static string BlockerDetail(CapabilityActionBlocker blocker, ShellTextResources text)
-    {
-        bool specific = blocker.Code is CapabilityActionReadinessIssueCodes.InputBlocked or
-            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
-        return specific && text.UseOriginalEnglishText ? blocker.Message : string.Empty;
+        IssueCardViewModel? input = FindInputCard(blocker, slots);
+        return input is null ? text.FormatCapabilityActionBlocker(blocker, slots, workflow)
+            : input.Summary == primarySummary ? input.Action : input.VisibleText;
     }
 
     private static IssueCardViewModel? FindInputCard(CapabilityActionBlocker? blocker, IEnumerable<FirmwareSlotViewModel> slots)
@@ -96,6 +76,7 @@ internal sealed record IssueCardViewModel(
 
     public bool HasImpact => !string.IsNullOrWhiteSpace(Impact);
     public bool HasAction => !string.IsNullOrWhiteSpace(Action);
+    public string DiagnosticTooltip => DiagnosticDetail.Length == 0 ? DiagnosticCode : DiagnosticCode + Environment.NewLine + DiagnosticDetail;
     public bool HasDiagnosticCode => !string.IsNullOrWhiteSpace(DiagnosticCode);
     public bool HasAdditionalBlockers => AdditionalBlockerCount > 0;
     public string AdditionalBlockerBadge => $"+{AdditionalBlockerCount}";

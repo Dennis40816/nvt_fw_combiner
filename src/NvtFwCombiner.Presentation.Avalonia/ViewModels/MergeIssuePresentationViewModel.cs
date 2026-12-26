@@ -191,25 +191,25 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             ? Projection.HexRange(slot.DisplayName, location, inspection, Text) : null;
     }
 
-    private FirmwareSlotViewModel? FindSlot(string id)
+    internal static FirmwareSlotViewModel? FindSlot(IEnumerable<FirmwareSlotViewModel> slots, string id)
     {
-        return Slots.FirstOrDefault(slot => id == slot.SlotId || id == slot.InspectedSlotId ||
+        return slots.FirstOrDefault(slot => id == slot.SlotId || id == slot.InspectedSlotId ||
             id == slot.AddressSpaceId || id == slot.CompiledSlotId);
     }
 
     private string? FileName(string id)
     {
-        return FindSlot(id) is { HasFile: true } slot ? slot.DisplayName : null;
+        return FindSlot(Slots, id) is { HasFile: true } slot ? slot.DisplayName : null;
     }
 
     private (string FileName, FirmwareInspectionSnapshot? Inspection)? InputForSpace(string id)
     {
-        return FindSlot(id) is { } slot ? (slot.DisplayName, slot.CurrentInspectionProjection) : null;
+        return FindSlot(Slots, id) is { } slot ? (slot.DisplayName, slot.CurrentInspectionProjection) : null;
     }
 
     internal string? LocationName(string id)
     {
-        return FindSlot(id)?.Title ??
+        return FindSlot(Slots, id)?.Title ??
             (_merge?.GeneralMergeMappings.FirstOrDefault(row => row.MappingId == id) is { } mapping
                 ? MergeIssueText.Mapping(mapping.Index, Text) : null);
     }

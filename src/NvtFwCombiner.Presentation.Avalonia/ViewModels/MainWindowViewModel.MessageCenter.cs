@@ -13,14 +13,16 @@ internal sealed partial class MainWindowViewModel
 
     public string MergeBuildBlockerText => HasMergeBuildBlocker ? MergeBuildBlockerCard.AutomationText : string.Empty;
 
-    public IssueCardViewModel MergeBuildBlockerCard => CreateBuildBlockerCard(Merge.BuildAvailability, Merge.MergeSlots, Merge.GeneralMergeAdmission);
+    public IssueCardViewModel MergeBuildBlockerCard => CreateBuildBlockerCard(
+        Merge.BuildAvailability, Merge.MergeSlots, WorkflowInspectionOwner.Merge, Merge.SelectedMergeMode, Merge.GeneralMergeAdmission);
 
     public bool HasReplaceBuildBlocker => !Replace.CanBuildReplace &&
         HasBuildBlocker(admission: null, Replace.PrimaryBuildBlocker);
 
     public string ReplaceBuildBlockerText => HasReplaceBuildBlocker ? ReplaceBuildBlockerCard.AutomationText : string.Empty;
 
-    public IssueCardViewModel ReplaceBuildBlockerCard => CreateBuildBlockerCard(Replace.BuildAvailability, Replace.ReplaceSlots, admission: null);
+    public IssueCardViewModel ReplaceBuildBlockerCard => CreateBuildBlockerCard(
+        Replace.BuildAvailability, Replace.ReplaceSlots, WorkflowInspectionOwner.Replace, Replace.SelectedReplaceMode, admission: null);
 
     private bool HasBuildBlocker(GeneralAuthoringAdmissionResult? admission, CapabilityActionBlocker? primary)
     {
@@ -28,9 +30,16 @@ internal sealed partial class MainWindowViewModel
     }
 
     private IssueCardViewModel CreateBuildBlockerCard(CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
-        GeneralAuthoringAdmissionResult? admission)
+        WorkflowInspectionOwner owner, string mode, GeneralAuthoringAdmissionResult? admission)
     {
-        return IssueCardViewModel.FromBuildAvailability(availability, slots, Text, IsGlobalBuildBlocked(), MessageCenter.GlobalBuildBlockerText, admission, MessageCenter.IsRefreshInProgress);
+        string ic = WorkflowSession.GetWorkflowPageIc(owner);
+        bool paused = MessageCenter.IsRefreshInProgress;
+        string global = !paused && MessageCenter.GlobalBuildBlocker is { } diagnostic
+            ? MergeIssueText.SystemMessage(diagnostic, Text).Tooltip : MessageCenter.GlobalBuildBlockerText;
+        return IssueCardViewModel.FromBuildAvailability(availability, slots, Text, IsGlobalBuildBlocked(), global,
+            admission is { IsAdmitted: false, Issues.Count: > 0 }
+                ? MergeIssueText.GeneralBlocker(admission, Text, Merge.Issues.LocationName, ic) : null,
+            paused, $"{ic} · {WorkflowModeDisplayConverters.GetDisplayName(mode)}");
     }
 
     private bool IsGlobalBuildBlocked()

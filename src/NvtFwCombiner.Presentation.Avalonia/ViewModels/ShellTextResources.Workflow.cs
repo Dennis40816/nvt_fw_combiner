@@ -77,7 +77,6 @@ internal sealed partial class ShellTextResources
     public string OpenRule => Get(nameof(OpenRule));
     public string SaveRule => Get(nameof(SaveRule));
     public string RuleReplacePrompt => Get(nameof(RuleReplacePrompt));
-    public string RuleRangesRequired => Get(nameof(RuleRangesRequired));
     public string RuleCancelLabel => Get("CancelLabel");
     public string RuleSaveLabel => Get("ScriptSave");
     public string CtrlRamInputFilesDetail => Get(nameof(CtrlRamInputFilesDetail));
@@ -88,7 +87,6 @@ internal sealed partial class ShellTextResources
     public string CtrlRamFirmwareVersionByteLabel => Get(nameof(CtrlRamFirmwareVersionByteLabel));
     public string CtrlRamFirmwareSubVersionByteLabel => Get(nameof(CtrlRamFirmwareSubVersionByteLabel));
     public string CtrlRamFirmwareVersionSourceDetail => Get(nameof(CtrlRamFirmwareVersionSourceDetail));
-    public string CtrlRamFirmwareVersionEditUnavailableDetail => Get(nameof(CtrlRamFirmwareVersionEditUnavailableDetail));
     public string FormatCtrlRamFirmwareVersionInvalidByteDetail(string version, string subversion)
     {
         return Format("CtrlRamFirmwareVersionInvalidByteDetail", version, subversion);
@@ -117,7 +115,6 @@ internal sealed partial class ShellTextResources
     public string WorkflowContextMergeDetail => Get(nameof(WorkflowContextMergeDetail));
     public string WorkflowContextSafetyDetail => Get(nameof(WorkflowContextSafetyDetail));
     public string FirmwareNumberMismatchTitle => Get(nameof(FirmwareNumberMismatchTitle));
-    public string FirmwareNumberMismatchDetail => Get(nameof(FirmwareNumberMismatchDetail));
     public string FirmwareNumberMismatchCurrentLabel => Get(nameof(FirmwareNumberMismatchCurrentLabel));
     public string FirmwareNumberMismatchDetectedLabel => Get(nameof(FirmwareNumberMismatchDetectedLabel));
     public string FirmwareNumberMismatchCancelLabel => Get("CancelLabel");
@@ -136,9 +133,9 @@ internal sealed partial class ShellTextResources
         return Format("FirmwareInspectionProgressDetail", completed, total);
     }
 
-    public string GetFirmwareInspectionFailureDetail(string failureType)
+    internal static string FactsAndAction(string? facts, string action)
     {
-        return Format("FirmwareInspectionFailureDetail", failureType);
+        return string.IsNullOrEmpty(facts) ? action : facts + Environment.NewLine + action;
     }
 
     public string UtilToolsLabel => Get(nameof(UtilToolsLabel));

@@ -62,11 +62,14 @@ public sealed partial class GeneralWorkflowTests
             Assert.Equal(GeneralAuthoringIssueCodes.TargetOutOfBounds, issue.Code);
             Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
             Assert.Equal(
-                host.Shell.Merge.Text.Get("MappingTargetOutOfBounds") + Environment.NewLine + string.Join(" · ", issue.MappingIds),
+                string.Join(Environment.NewLine, host.Shell.Text.Get("MappingTargetOutOfBounds"),
+                    "Source 1 · source.bin: [0x10, 0x12)", host.Shell.Text.Get("MappingTargetOutOfBoundsAction")),
                 host.Model.Notice.Reason);
+            Assert.Equal(host.Shell.Text.Format("GeneralMergeBlocked", 1), host.Shell.Merge.MergeReadinessStatus);
         }
         else if (preparedBefore)
         {
+            Assert.Equal(host.Shell.Text.Format("RuleRangesIncomplete", "Source 1"), host.Shell.Merge.RuleSaveHint);
             Assert.Null(host.Model.Notice);
         }
         else

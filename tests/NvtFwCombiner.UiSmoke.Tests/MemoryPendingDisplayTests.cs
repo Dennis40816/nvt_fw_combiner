@@ -11,6 +11,26 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Original blocked facts remain renderable across the slot and pending memory surfaces.</summary>
 public sealed class MemoryPendingDisplayTests
 {
+    /// <summary>Blocked layouts name the selected file and keep producer details off screen.</summary>
+    [Theory]
+    [InlineData(MemoryInputAvailabilityIssue.InspectionFailed, false, "FirmwareInspectionFailedTitle", "MemoryReselectInput")]
+    [InlineData(MemoryInputAvailabilityIssue.None, true, "MemoryInputNeedsAttention", "MergeIssueInputErrorAction")]
+    [InlineData(MemoryInputAvailabilityIssue.None, false, "MemoryReviewInput", "MemoryReselectInput")]
+    public void BlockedLayoutNamesTheSelectedFile(MemoryInputAvailabilityIssue availability, bool refused,
+        string titleKey, string actionKey)
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+        FirmwareSlotViewModel slot = new("dp", "DP BIN", "DP input", FirmwareSlotKind.Dp) { FilePath = "input/panel.bin" };
+        MemoryLayoutPendingDisplay pending = new("dp", MemoryArtifactKind.Dp, MemoryPendingPrerequisite.DpBin,
+            MemoryLayoutReadiness.Blocked, MemoryLayoutNextAction.ReviewInputIssue, MemoryDiagnosticSeverity.Error,
+            AvailabilityIssue: availability, AuthoringIssues: refused ? [new CompositionIssue("code", "Raw detail")] : []);
+
+        (string label, string detail) = text.GetBlockingInputText(pending, slot);
+
+        Assert.Equal(text.Format(titleKey, "DP BIN"), label);
+        Assert.Equal("panel.bin" + Environment.NewLine + text.Get(actionKey), detail);
+    }
+
     /// <summary>Non-terminal prerequisite errors use readiness text, not terminal BIN-health formatting.</summary>
     [Theory]
     [InlineData(false)]

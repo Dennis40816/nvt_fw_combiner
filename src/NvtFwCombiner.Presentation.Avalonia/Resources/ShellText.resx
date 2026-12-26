@@ -110,10 +110,14 @@
     <value>Review the IC selection.</value>
   </data>
   <data name="AbInputBlocked" xml:space="preserve">
-    <value>An input is blocking Build; review Issues and select compatible BINs.</value>
+    <value>An Input is blocking Build
+{0}
+Select compatible BINs for the flagged Inputs.</value>
   </data>
   <data name="AbInputWarnings" xml:space="preserve">
-    <value>Inputs have warnings; review the highlighted files before Build.</value>
+    <value>Inputs have warnings
+{0}
+Check the flagged files before Build.</value>
   </data>
   <data name="AbInputsMissing" xml:space="preserve">
     <value>Required inputs are missing; select the BINs for the empty input cards.</value>
@@ -320,7 +324,7 @@ Open Run reports for details.</value>
     <value>Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="BuildActionReviewCompilation" xml:space="preserve">
-    <value>Review the Build status.</value>
+    <value>Check the Input cards.</value>
   </data>
   <data name="BuildActionReviewConfiguration" xml:space="preserve">
     <value>Review and save the Event Buffer Format settings in Settings.</value>
@@ -342,17 +346,19 @@ Open Run reports for details.</value>
 Choose another workflow.</value>
   </data>
   <data name="BuildBlockerExecutionNotAdmitted" xml:space="preserve">
-    <value>The selected workflow cannot run.
-Review the Build status or choose another workflow.</value>
+    <value>The selected workflow cannot run
+Choose another workflow.</value>
   </data>
   <data name="BuildBlockerInputBlocked" xml:space="preserve">
-    <value>An Input is blocking Build.
-Review the Input cards and their next steps.</value>
+    <value>An Input is blocking Build
+Select a compatible BIN.</value>
   </data>
   <data name="BuildBlockerInputPending" xml:space="preserve">
-    <value>Build prerequisites are not ready.
-Check the workflow selection and required Inputs.</value>
+    <value>A required Input is missing
+Select the required BIN.</value>
   </data>
+  <data name="BuildBlockerChecking" xml:space="preserve"><value>Input inspection is in progress
+Wait for inspection to finish.</value></data>
   <data name="BuildBlockerInvalidEventBufferFormat" xml:space="preserve">
     <value>Event Buffer Format settings are invalid or unreadable.
 Review and save them in Settings.</value>
@@ -370,7 +376,7 @@ Select Refresh under System activity in Message Center.</value>
 Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="BuildBlockerUnknown" xml:space="preserve">
-    <value>Build cannot continue.</value>
+    <value>Cannot Build with the current Inputs</value>
   </data>
   <data name="BuildCompletedTitle" xml:space="preserve">
     <value>Build complete</value>
@@ -623,8 +629,8 @@ Select Retry.</value>
     <value>Set new</value>
   </data>
   <data name="CtrlRamFirmwareVersionEditUnavailableDetail" xml:space="preserve">
-    <value>The firmware version cannot be edited.
-The NVT Backup version metadata is unavailable or invalid.
+    <value>Cannot edit the firmware version
+{0} · Cannot read the version
 Keep the original version.</value>
   </data>
   <data name="CtrlRamFirmwareVersionInvalidByteDetail" xml:space="preserve">
@@ -654,9 +660,9 @@ Correct the version fields.</value>
     <value>Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
-    <value>DP/CtrlRAM Replace is not ready.
-IC: {0}. Mode: {1}.
-Review Build status.</value>
+    <value>DP/CtrlRAM Replace is not ready
+{0} · {1}
+Check the Base and CtrlRAM BINs.</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
     <value>Ready: Build will replace selected CtrlRAM regions and run postbuild.</value>
@@ -1052,10 +1058,10 @@ Choose Cancel or Exit. Your source files will be kept.</value>
     <value>Failed step</value>
   </data>
   <data name="FileDropRejectedDetail" xml:space="preserve">
-    <value>Drop one local file at a time.</value>
+    <value>Drop a single local file again.</value>
   </data>
   <data name="FileDropRejectedTitle" xml:space="preserve">
-    <value>File not selected</value>
+    <value>Only one local file can be dropped at a time</value>
   </data>
   <data name="FileLabel" xml:space="preserve">
     <value>File</value>
@@ -1095,12 +1101,10 @@ Check whether the file was moved or deleted.</value>
     <value>Cancel inspection</value>
   </data>
   <data name="FirmwareInspectionFailedTitle" xml:space="preserve">
-    <value>Inspection unavailable</value>
+    <value>Inspection did not finish</value>
   </data>
   <data name="FirmwareInspectionFailureDetail" xml:space="preserve">
-    <value>Inspection did not complete.
-Failure type: {0}
-Retry the current selection.</value>
+    <value>Select Retry.</value>
   </data>
   <data name="FirmwareInspectionLoadingStatus" xml:space="preserve">
     <value>Inspecting the selected BIN… Build will be ready when the latest file snapshot is verified.</value>
@@ -1116,19 +1120,20 @@ Retry the current selection.</value>
 Select it again before Build.</value>
   </data>
   <data name="FirmwareNumberMismatchCurrentLabel" xml:space="preserve">
-    <value>Selected Number</value>
+    <value>Selected</value>
   </data>
   <data name="FirmwareNumberMismatchDetail" xml:space="preserve">
-    <value>FWConfig reports a chip count that does not match the selected Number. Switch to the matching plan and review the CtrlRAM inputs before Build; Cancel keeps the current selection but does not bypass validation.</value>
+    <value>{0} · Detected {1} IC · Selected {2}
+After switching, check the CtrlRAM inputs again.</value>
   </data>
   <data name="FirmwareNumberMismatchDetectedLabel" xml:space="preserve">
-    <value>FWConfig detected</value>
+    <value>Detected</value>
   </data>
   <data name="FirmwareNumberMismatchSwitchLabel" xml:space="preserve">
     <value>Switch Number</value>
   </data>
   <data name="FirmwareNumberMismatchTitle" xml:space="preserve">
-    <value>Firmware IC Number differs</value>
+    <value>Firmware IC count differs from the selection</value>
   </data>
   <data name="FirmwareSelectionNotRetainedToast" xml:space="preserve">
     <value>The previous BIN was not kept for this IC. Select a compatible BIN.</value>
@@ -1150,6 +1155,9 @@ Select another IC.</value>
   <data name="GeneralMergeMapped" xml:space="preserve">
     <value>{0}: Customized Merge maps {1} source BIN file(s) into a blank output.</value>
   </data>
+  <data name="GeneralMergeBlocked" xml:space="preserve"><value>Mapping problems are blocking Build
+Problems: {0}
+Check the affected mappings.</value></data>
   <data name="GeneralMergeMappingDetail" xml:space="preserve">
     <value>Blank output image. Unmapped bytes use the fill byte.</value>
   </data>
@@ -2030,6 +2038,7 @@ Check both start addresses and enter a positive length.</value>
   <data name="MemoryBlockedByInputIssuesSingle" xml:space="preserve">
     <value>Blocked by {0} input issue</value>
   </data>
+  <data name="MemoryReviewIssues" xml:space="preserve"><value>Review Issues.</value></data>
   <data name="MemoryContentRoleGeneral" xml:space="preserve">
     <value>Data</value>
   </data>
@@ -2088,11 +2097,13 @@ Check both start addresses and enter a positive length.</value>
     <value>Output range keeps bytes from the base firmware.</value>
   </data>
   <data name="MemoryLayoutUnavailableDetail" xml:space="preserve">
-    <value>Preview display error. This does not block Build; input validation still applies.</value>
+    <value>This preview error does not block Build.
+Reselect the Inputs to refresh the preview.</value>
   </data>
   <data name="MemoryLayoutUnavailableTitle" xml:space="preserve">
-    <value>Memory layout unavailable</value>
+    <value>Cannot display the output layout</value>
   </data>
+  <data name="MemoryLayoutInputBlocked" xml:space="preserve"><value>The layout is hidden because an Input failed inspection</value></data>
   <data name="MemoryMappingConflict" xml:space="preserve">
     <value>Two or more mappings overlap.
 Output range: {0} [0x{1:X}, 0x{2:X}). Mappings: {3}.
@@ -2126,8 +2137,9 @@ Change one mapping’s Start or Length to remove the overlap.</value>
     <value>Output range will restore bytes from the base firmware.</value>
   </data>
   <data name="MemoryReviewInput" xml:space="preserve">
-    <value>Review and inspect {0} to resolve the input issue.</value>
+    <value>{0} did not pass inspection</value>
   </data>
+  <data name="MemoryReselectInput" xml:space="preserve"><value>Select the BIN again.</value></data>
   <data name="MemorySectionContextDetail" xml:space="preserve">
     <value>Location context only; replacement targets are shown below.</value>
   </data>
@@ -4522,14 +4534,14 @@ Choose an available input area.</value>
   <data name="MemoryEndFlagMatches" xml:space="preserve"><value>matches rule position</value></data>
   <data name="MemoryEndFlagSource" xml:space="preserve"><value>source file position</value></data>
   <data name="RuleVersionTwo" xml:space="preserve"><value>This Saved Rule format is not supported
-Read format: 2.0. Required format: 3.0.
+{0} · Format 2.0 · Requires 3.0
 Open a rule saved in 3.0 format.</value></data>
   <data name="RuleScriptsUnsupported" xml:space="preserve"><value>Saved Rule scripts are not supported
-Scripts in this rule: {0}.
+{0} · Scripts: {1}
 Remove the listed scripts from the rule.</value></data>
   <data name="RuleSelectIc" xml:space="preserve"><value>The Saved Rule is for a different IC
-Rule IC: {0}. Selected IC: {1}.
-Select {0}.</value></data>
+{0} · Rule IC: {1} · Selected IC: {2}
+Select {1}.</value></data>
   <data name="RuleDestinationInput" xml:space="preserve"><value>The rule destination is a selected input BIN
 Destination: {0}.
 Choose another save location.</value></data>
@@ -4537,8 +4549,8 @@ Choose another save location.</value></data>
 Destination: {0}.
 Choose another save location.</value></data>
   <data name="RuleInvalid" xml:space="preserve"><value>The Saved Rule could not be used
-Reported location: {0}.
-Review the reported location in the rule file.</value></data>
+{0}
+Check the rule file.</value></data>
   <data name="RuleMissingBin" xml:space="preserve"><value>An input BIN is missing
 Slot: “{0}”. No BIN is selected.
 Select a BIN for this slot.</value></data>
@@ -4546,7 +4558,10 @@ Select a BIN for this slot.</value></data>
   <data name="SaveRule" xml:space="preserve"><value>Save rule</value></data>
   <data name="RuleReplacePrompt" xml:space="preserve"><value>Opening a rule replaces the current sources.</value></data>
   <data name="RuleRangesRequired" xml:space="preserve"><value>The rule is not ready to save
-Review the rule settings.</value></data>
+Select a source BIN and set its range.</value></data>
+  <data name="RuleRangesIncomplete" xml:space="preserve"><value>The rule is not ready to save
+{0}
+Enter the start addresses and length.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
   <data name="LocalStatePreferencesReadFailed" xml:space="preserve">
     <value>Preferences could not be loaded

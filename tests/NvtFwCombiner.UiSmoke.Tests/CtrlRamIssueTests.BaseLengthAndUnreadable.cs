@@ -63,7 +63,10 @@ public sealed partial class CtrlRamIssueTests
             }
             Assert.Equal(list.Model.ErrorCount, host.Model.ErrorCount);
             Assert.Null(host.Model.Notice);
-            Assert.Equal(host.Shell.Replace.ReplaceReadinessStatus, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+            string blocked = host.Shell.Text.FormatBlockedByInputIssues(list.Model.ErrorCount);
+            Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+            Assert.Equal(string.Join(Environment.NewLine, blocked, "invalid-length-base.bin", host.Shell.Text.Get("MemoryReviewIssues")),
+                host.Shell.Replace.ReplaceReadinessStatus);
             Assert.False(host.Shell.Replace.CanBuildReplace);
         }
     }
@@ -103,7 +106,9 @@ public sealed partial class CtrlRamIssueTests
             string blocked = useChinese ? $"有 {count} 個輸入問題阻擋 Build"
                 : normalUnreadable ? "Blocked by 2 input issues" : "Blocked by 1 input issue";
             Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
-            Assert.Equal(blocked, host.Shell.Replace.ReplaceReadinessStatus);
+            string names = normalUnreadable ? "missing-normal.bin, missing-vn.bin" : "missing-vn.bin";
+            Assert.Equal(string.Join(Environment.NewLine, blocked, names, host.Shell.Text.Get("MemoryReviewIssues")),
+                host.Shell.Replace.ReplaceReadinessStatus);
             Assert.Empty(host.Model.Segments);
             Assert.Null(host.Model.Notice);
             foreach (FirmwareSlotViewModel slot in host.Shell.Replace.ReplaceSlots.Where(slot =>

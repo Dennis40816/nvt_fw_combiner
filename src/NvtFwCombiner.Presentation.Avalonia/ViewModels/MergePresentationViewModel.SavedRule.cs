@@ -25,6 +25,10 @@ internal sealed partial class MergePresentationViewModel
     public bool CanOpenRule => IsGeneralMergeModeSelected && HasSelectedIc && !_stateBindings.IsRunInProgress();
     public bool CanSaveRule => _rulePath is not null && CanSaveRuleAs;
     public bool CanSaveRuleAs => CanOpenRule && _saveDraft is not null;
+    public string RuleSaveHint => Issues.HasGeneralMergeInitializerIssue ? Issues.GeneralMergeInitializerIssueMessage
+        : GeneralMergeMappings.FirstOrDefault(row => row.HasAuthoringIssue && !row.NeedsSlotFile) is { } row
+            ? Text.Format("RuleRangesIncomplete", MergeIssueText.Mapping(row.Index, Text))
+            : Text.Get("RuleRangesRequired");
     internal string SuggestedRuleFileName => CurrentRuleName is null ? $"{SelectedIc}-rule.json" : $"{CurrentRuleName}.json";
 
     public async Task<bool> OpenRuleAsync(string path)
@@ -38,22 +42,23 @@ internal sealed partial class MergePresentationViewModel
         {
             return false;
         }
+        string fileName = Path.GetFileName(fullPath);
         if (inspection.V2 is not null)
         {
-            return RefuseRule("saved-rule.v2.unsupported", text => text.Get("RuleVersionTwo"));
+            return RefuseRule("saved-rule.v2.unsupported", text => text.Format("RuleVersionTwo", fileName));
         }
         if (inspection.V3 is not { } rule)
         {
-            return RefuseRule(inspection.Issues[0], Path.GetFileName(fullPath));
+            return RefuseRule(inspection.Issues[0], fileName);
         }
         if (!rule.Scripts.IsEmpty)
         {
             return RefuseRule("saved-rule.scripts.unsupported",
-                text => text.Format("RuleScriptsUnsupported", string.Join(", ", rule.Scripts.Select(script => script.Name))));
+                text => text.Format("RuleScriptsUnsupported", fileName, string.Join(", ", rule.Scripts.Select(script => script.Name))));
         }
         if (rule.Ic != SelectedIc)
         {
-            return RefuseRule("saved-rule.ic.mismatch", text => text.Format("RuleSelectIc", rule.Ic, SelectedIc));
+            return RefuseRule("saved-rule.ic.mismatch", text => text.Format("RuleSelectIc", fileName, rule.Ic, SelectedIc));
         }
 
         foreach (GeneralMergeMappingViewModel row in GeneralMergeMappings)
@@ -137,7 +142,7 @@ internal sealed partial class MergePresentationViewModel
         }
         if (issue is not null)
         {
-            return RefuseRule(issue);
+            return RefuseRule(issue, Path.GetFileName(path));
         }
         // Manual rows stay unlinked: a BIN chosen later for one row must not change another row.
         SetCurrentRule(path, name);
@@ -164,23 +169,24 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(CanOpenRule));
         OnPropertyChanged(nameof(CanSaveRule));
         OnPropertyChanged(nameof(CanSaveRuleAs));
+        OnPropertyChanged(nameof(RuleSaveHint));
         OnPropertyChanged(nameof(WouldDiscardRuleRows));
     }
 
-    private bool RefuseRule(SavedRuleValidationIssue issue, string? fileName = null)
+    private bool RefuseRule(SavedRuleValidationIssue issue, string fileName)
     {
-        return RefuseRule(issue.Code, text => issue.Code switch
+        string key = issue.Code switch
         {
-            "saved-rule.destination.input" => text.Format("RuleDestinationInput", issue.Path),
-            "saved-rule.write.failed" => text.Format("RuleWriteFailed", issue.Path),
-            // A read or parse failure reports only the document root ("$"), so name the file the user chose instead.
-            _ => text.Format("RuleInvalid", issue.Path == "$" && fileName is not null ? fileName : issue.Path),
-        });
+            "saved-rule.destination.input" => "RuleDestinationInput",
+            "saved-rule.write.failed" => "RuleWriteFailed",
+            _ => "RuleInvalid",
+        };
+        return RefuseRule(issue.Code, text => text.Format(key, fileName), issue.Path);
     }
 
-    private bool RefuseRule(string code, Func<ShellTextResources, string> message)
+    private bool RefuseRule(string code, Func<ShellTextResources, string> message, string? location = null)
     {
-        Issues.SetRuleMessage(code, message);
+        Issues.SetRuleMessage(code, message, location);
         return false;
     }
 

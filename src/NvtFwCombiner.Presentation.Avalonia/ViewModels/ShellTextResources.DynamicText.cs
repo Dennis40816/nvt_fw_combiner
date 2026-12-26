@@ -246,17 +246,23 @@ internal sealed partial class ShellTextResources
     public string GetAbMergeReadinessStatus(
         string ic, bool supported, int selectedCount,
         int requiredCount, long blockingCount, int warningCount,
-        bool requiresDp = true)
+        bool requiresDp = true, IEnumerable<FirmwareSlotViewModel>? slots = null)
     {
+        string names = IssueFileNames((slots ?? []).Where(slot =>
+            blockingCount > 0 ? slot.IsSemanticStateError : slot.IsInputInspectionWarning));
+        string files = names.Length == 0 ? string.Empty : " · " + names;
         string selected = Format("AbSelectionCount", selectedCount, requiredCount);
         return !supported ? Get("AbUnavailable") + Environment.NewLine + ic
-            : blockingCount > 0 ? Get("AbInputBlocked") + Environment.NewLine +
-                Format("AbErrorCount", blockingCount) + selected
+            : blockingCount > 0 ? Format("AbInputBlocked", Format("AbErrorCount", blockingCount) + selected + files)
             : selectedCount < requiredCount ? Get("AbInputsMissing") + Environment.NewLine +
                 selected + " · " + (requiresDp ? AbDpLabel + ", " : string.Empty) + AbTpALabel + ", " + AbTpBLabel
-            : warningCount > 0 ? Get("AbInputWarnings") + Environment.NewLine +
-                Format("WarningCount", warningCount)
+            : warningCount > 0 ? Format("AbInputWarnings", Format("WarningCount", warningCount) + files)
             : Get("AbReady");
+    }
+
+    internal static string IssueFileNames(IEnumerable<FirmwareSlotViewModel> slots)
+    {
+        return string.Join(", ", slots.Where(static slot => slot.HasFile).Select(static slot => slot.DisplayName).Distinct());
     }
 
     public string GetIcDetailFamilyValue(CapabilityFamilySummary family)
@@ -527,7 +533,7 @@ internal sealed partial class ShellTextResources
             RuleFileAction.SaveAs => path is null ? "RuleActionSaveAsUnavailable" : "RuleActionSaveAsFailed",
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
-        return Format(key, path);
+        return Format(key, Path.GetFileName(path));
     }
 }
 

@@ -11,10 +11,26 @@ internal sealed partial class ReplacePresentationViewModel
     public string ReplaceReadinessStatus => !HasSelectedIc ? Text.NotAvailableLabel
         : Inspection.IsRunning ? Text.FirmwareInspectionLoadingStatus
         : Issues.Projection.Model is { ErrorCount: > 0 } issues
-            ? Text.FormatBlockedByInputIssues(issues.ErrorCount)
-        : IsSelectedReplaceModeSupported
-            ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, CanRunReplace(), SelectedIc)
-            : Text.GetReplaceNotSupportedStatus(SelectedIc, SelectedReplaceMode);
+            ? Text.FormatBlockedByInputIssues(issues.ErrorCount) + Environment.NewLine +
+                ShellTextResources.FactsAndAction(ShellTextResources.IssueFileNames(
+                    ReplaceSlots.Where(static slot => slot.IsSemanticStateError)), Text.Get("MemoryReviewIssues"))
+        : !IsSelectedReplaceModeSupported ? Text.GetReplaceNotSupportedStatus(SelectedIc, SelectedReplaceMode)
+        : CanRunReplace() ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, true, SelectedIc)
+        : BlockedReplaceStatus();
+
+    private string BlockedReplaceStatus()
+    {
+        CapabilityActionBlocker? blocker = PrimaryBuildBlocker;
+        if (blocker?.Code == CapabilityActionReadinessIssueCodes.InputPending &&
+            ReplaceSelectionMissingRows.FirstOrDefault() is { } missing)
+        {
+            return string.Join("\n", missing.Title, missing.Detail, missing.Meta);
+        }
+        return blocker is null || blocker.Code == CapabilityActionReadinessIssueCodes.InputPending
+            ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, false, SelectedIc)
+            : Text.FormatCapabilityActionBlocker(blocker, ReplaceSlots,
+                $"{SelectedIc} · {WorkflowModeDisplayConverters.GetDisplayName(SelectedReplaceMode)}");
+    }
 
     private async Task RequestBuildFromCommandAsync()
     {

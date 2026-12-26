@@ -114,7 +114,7 @@ internal static partial class UiCompositionRunner
         string? pendingSlotId = projection.SlotId;
         FirmwareSlotViewModel? pending = current.FirstOrDefault(slot => slot.SlotId == pendingSlotId);
         (string waitingLabel, string detail) = projection.Readiness == MemoryLayoutReadiness.Blocked
-            ? text.GetBlockingInputText(projection, pending!.Title)
+            ? text.GetBlockingInputText(projection, pending!)
             : pending is null ? text.GetPendingInputText(projection.FallbackPrerequisite)
             : text.GetPendingInputText(projection.ArtifactKind, pending.Title);
         string unavailableLabel = text.NotAvailableLabel;

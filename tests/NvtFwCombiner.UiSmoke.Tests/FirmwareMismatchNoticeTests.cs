@@ -381,8 +381,10 @@ public sealed class FirmwareMismatchNoticeTests
                 Assert.True(actionBounds.Left >= bounds.Left && actionBounds.Right <= bounds.Right);
                 Assert.True(actionBounds.Bottom <= 800);
             }
-            Assert.Contains(notice.GetVisualDescendants().OfType<TextBlock>(), text =>
-                text.Text == (numberMismatch ? host.Shell.Text.FirmwareNumberMismatchDetail : model.Detail));
+            string detail = numberMismatch
+                ? host.Shell.Text.Format("FirmwareNumberMismatchDetail", "firmware-review.bin", 3, actions.CurrentValue)
+                : model.Detail;
+            Assert.Contains(notice.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == detail);
             if (!numberMismatch)
             {
                 Assert.Contains(chinese ? "因為檔名含有 NT51950" : "Because the file name contains NT51950", model.Detail, StringComparison.Ordinal);

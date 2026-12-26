@@ -29,13 +29,12 @@ internal static class FirmwareInspectionProjection
             return new(true);
         }
 
-        bool shownOnInputs = request.Items
-            .Where(item => sourceFailed
-                ? result.FileStamps.GetValueOrDefault(item.Path) is null
-                : result.InspectionsById[item.SlotId].InputSlotStatus?.BlocksBuild == true)
-            .All(item => findSlot(item.SlotId)?.IsSemanticStateError == true);
+        FirmwareInspectionItemRequest[] failed = [.. request.Items.Where(item => sourceFailed
+            ? result.FileStamps.GetValueOrDefault(item.Path) is null
+            : result.InspectionsById[item.SlotId].InputSlotStatus?.BlocksBuild == true)];
         return new(false, sourceFailed ? "input.artifact.read-failed" : blocked!.InspectionIssueCode,
-            ShownOnInputs: shownOnInputs);
+            ShownOnInputs: failed.All(item => findSlot(item.SlotId)?.IsSemanticStateError == true),
+            FileNames: string.Join(", ", failed.Select(static item => Path.GetFileName(item.Path))));
     }
 
     internal static bool RequiresLayoutWithdrawal(FirmwareSlotViewModel? slot)

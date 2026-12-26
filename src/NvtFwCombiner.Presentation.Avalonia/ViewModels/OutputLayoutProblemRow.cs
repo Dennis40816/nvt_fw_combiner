@@ -2,7 +2,7 @@
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>A problem button's display data and path into the current layout tree.</summary>
-internal sealed record OutputLayoutProblemRow(OutputLayoutNodeViewModel Node, string Detail, IReadOnlyList<string> OpenPath)
+internal sealed record OutputLayoutProblemRow(OutputLayoutNodeViewModel Node, string Detail, string Tooltip, IReadOnlyList<string> OpenPath)
 {
     internal static IReadOnlyList<OutputLayoutProblemRow> Create(
         IReadOnlyList<OutputLayoutNodeViewModel> roots, ShellTextResources text)
@@ -20,8 +20,12 @@ internal sealed record OutputLayoutProblemRow(OutputLayoutNodeViewModel Node, st
                 Array.Sort(sides, StringComparer.Ordinal);
                 if (overlap.Length > 0 && !listed.Add(overlap + string.Join("|", sides))) { continue; }
                 string detail = overlap.Length > 0 ? overlap + " · " + text.Format("OutputLayoutAnd", sides[0], sides[1])
-                    : node.DisplayName + " · " + node.ProblemLabel;
-                rows.Add(new(node, detail, root.Id == node.Id ? [root.Id] : [root.Id, node.Id]));
+                    : node.DisplayName + " · " + (node.Node.EndFlags.FirstOrDefault(static flag => flag.IsMismatch) is { } flag
+                        ? text.FormatMemoryEndFlag(flag)
+                        : node.Problems.FirstOrDefault()?.Value ?? text.Get(node.HasProblem ? "MergeIssueInputError" : "MergeIssueInputWarning"));
+                string action = text.Get(overlap.Length > 0 ? "MappingTargetIntersectionAction" : "InputIssueCheckBin");
+                string tooltip = string.Join(", ", node.Ranges) + Environment.NewLine + action;
+                rows.Add(new(node, detail, tooltip, root.Id == node.Id ? [root.Id] : [root.Id, node.Id]));
             }
         }
         return rows;

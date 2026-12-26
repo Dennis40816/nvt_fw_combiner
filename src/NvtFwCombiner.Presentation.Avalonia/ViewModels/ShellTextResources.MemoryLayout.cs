@@ -140,16 +140,22 @@ internal sealed partial class ShellTextResources
         return Format(count == 1 ? "MemoryBlockedByInputIssuesSingle" : "MemoryBlockedByInputIssues", count);
     }
 
-    public (string Label, string Detail) GetBlockingInputText(MemoryLayoutPendingDisplay pending, string fallbackLabel)
+    public (string Label, string Detail) GetBlockingInputText(MemoryLayoutPendingDisplay pending, FirmwareSlotViewModel slot)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fallbackLabel);
-        string inputLabel = GetInputLabel(pending.ArtifactKind, fallbackLabel);
-        string detail = pending.AvailabilityIssue == MemoryInputAvailabilityIssue.ContentChanged ? FirmwareInspectionStaleFileStatus
-            : pending.AvailabilityIssue == MemoryInputAvailabilityIssue.InspectionFailed ? FirmwareInspectionFailedTitle
-            : pending.AuthoringIssues is { Count: > 0 } issues ? string.Join(Environment.NewLine, issues.Select(static issue => issue.Message))
-            : pending.Inspection is { } status ? status.IsTerminal ? GetInputSlotInspectionStatus(status) : GetDpInputSelectionReadinessDetail(status.SelectionReadiness)
-            : Format("MemoryReviewInput", inputLabel);
-        return (Format("MemoryInputNeedsAttention", inputLabel), detail);
+        string input = GetInputLabel(pending.ArtifactKind, slot.Title);
+        string? file = Path.GetFileName(slot.FilePath);
+        if (pending.AvailabilityIssue == MemoryInputAvailabilityIssue.InspectionFailed)
+        {
+            return (FirmwareInspectionFailedTitle, FactsAndAction(file, Get("MemoryReselectInput")));
+        }
+        string label = Format("MemoryInputNeedsAttention", input);
+        if (pending.AuthoringIssues is { Count: > 0 })
+        {
+            return (label, FactsAndAction(file, Get("MergeIssueInputErrorAction")));
+        }
+        return pending.AvailabilityIssue == MemoryInputAvailabilityIssue.ContentChanged ? (label, FirmwareInspectionStaleFileStatus)
+            : pending.Inspection is { } status ? (label, status.IsTerminal ? GetInputSlotInspectionStatus(status) : GetDpInputSelectionReadinessDetail(status.SelectionReadiness))
+            : (Format("MemoryReviewInput", input), FactsAndAction(file, Get("MemoryReselectInput")));
     }
 
     private (string Label, string Detail) FormatPendingInputText(string inputLabel)

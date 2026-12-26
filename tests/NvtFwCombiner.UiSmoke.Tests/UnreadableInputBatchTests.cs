@@ -148,10 +148,11 @@ public sealed class UnreadableInputBatchTests
         WorkflowInspectionLifecycle inspection = ctrlRam ? shell.Replace.Inspection : shell.Merge.Inspection;
         Assert.Equal(WorkflowInspectionAttemptState.Failed, inspection.State);
         Assert.True(inspection.Loading.CanRetry);
-        Assert.Equal(shell.Text.GetFirmwareInspectionFailureDetail("input.artifact.read-failed"), inspection.Loading.Detail);
-        // The locked card shows the reason, so the floating panel keeps its copy as a tooltip only.
+        Assert.Equal(Path.GetFileName(locked.FilePath) + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
+            inspection.Loading.Detail);
+        // The locked card shows the reason, so the floating panel keeps the code on hover.
         Assert.False(inspection.Loading.ShowsDetail);
-        Assert.Equal(inspection.Loading.Detail, inspection.Loading.HiddenDetail);
+        Assert.Equal("input.artifact.read-failed", inspection.Loading.HiddenDetail);
         if (ctrlRam)
         {
             Assert.False(shell.Replace.CanBuildReplace);
@@ -243,6 +244,8 @@ public sealed class UnreadableInputBatchTests
             Assert.Equal(WorkflowInspectionAttemptState.Failed, shell.Replace.Inspection.State);
             Assert.True(shell.Replace.Inspection.Loading.CanRetry);
             Assert.True(shell.Replace.Inspection.Loading.ShowsDetail);
+            Assert.Equal(Path.GetFileName(reference.FilePath) + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
+                shell.Replace.Inspection.Loading.Detail);
             Assert.Null(reference.CurrentInspectionProjection);
             Assert.False(shell.Replace.CanBuildReplace);
             Assert.False(shell.Replace.PreviewReplaceCommand.CanExecute(null));
@@ -276,7 +279,9 @@ public sealed class UnreadableInputBatchTests
         Assert.False(rejected.IsInputUnread);
         Assert.Equal(WorkflowInspectionAttemptState.Failed, shell.Replace.Inspection.State);
         Assert.False(shell.Replace.Inspection.Loading.ShowsDetail);
-        Assert.Equal(shell.Replace.Inspection.Loading.Detail, shell.Replace.Inspection.Loading.HiddenDetail);
+        Assert.Equal(InputArtifactInspectionIssueCodes.ExtensionNotAccepted, shell.Replace.Inspection.Loading.HiddenDetail);
+        Assert.Equal("nf.txt" + Environment.NewLine + shell.Text.Get("FirmwareInspectionFailureDetail"),
+            shell.Replace.Inspection.Loading.Detail);
         Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, shell.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
         Assert.NotEmpty(shell.Replace.OutputLayout.Current.CoverageSegments);
     }

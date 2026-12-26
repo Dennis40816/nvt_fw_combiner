@@ -85,8 +85,10 @@ public sealed class InspectionStatusDisclosureTests
             ContentControl card = Card(active.Loading);
             Button collapse = ActionButton(active.Loading.CollapseCommand);
             Button reopen = ActionButton(active.Loading.ExpandCommand);
-            string diagnostic = active.Loading.Detail;
-            string otherDiagnostic = other.Loading.Detail;
+            string diagnostic = Assert.IsType<string>(active.Loading.HiddenDetail);
+            string otherDiagnostic = Assert.IsType<string>(other.Loading.HiddenDetail);
+            Assert.Equal(nameof(IOException), diagnostic);
+            Assert.Equal(nameof(UnauthorizedAccessException), otherDiagnostic);
             Assert.Same(active.Loading, card.Content);
             Assert.True(card.IsEffectivelyVisible);
             Button retry = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
@@ -119,7 +121,7 @@ public sealed class InspectionStatusDisclosureTests
             Assert.True(active.Loading.IsVisible);
             Assert.True(active.Loading.CanRetry);
             Assert.Equal(WorkflowInspectionAttemptState.Failed, active.State);
-            Assert.Equal(diagnostic, active.Loading.Detail);
+            Assert.Equal(diagnostic, active.Loading.HiddenDetail);
             Assert.True(reopen.IsEffectivelyVisible);
             Assert.True(reopen.IsFocused);
             Assert.Equal(44, reopen.Bounds.Width);
@@ -148,8 +150,11 @@ public sealed class InspectionStatusDisclosureTests
 
             Assert.True(card.IsEffectivelyVisible);
             Assert.False(reopen.IsEffectivelyVisible);
-            Assert.Equal(diagnostic, active.Loading.Detail);
-            Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == diagnostic);
+            Assert.Equal(diagnostic, active.Loading.HiddenDetail);
+            Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.Text == active.Loading.Title && Equals(ToolTip.GetTip(text), diagnostic));
+            Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), text =>
+                text.IsEffectivelyVisible && text.Text == shell.Text.Get("FirmwareInspectionFailureDetail"));
             Press(window, Key.Tab);
             Assert.True(retry.IsFocused);
             Press(window, Key.Enter);
@@ -167,7 +172,7 @@ public sealed class InspectionStatusDisclosureTests
             Assert.False(card.IsEffectivelyVisible);
             Assert.False(reopen.IsEffectivelyVisible);
             Assert.Equal(WorkflowInspectionAttemptState.Failed, other.State);
-            Assert.Equal(otherDiagnostic, other.Loading.Detail);
+            Assert.Equal(otherDiagnostic, other.Loading.HiddenDetail);
 
             _ = await active.StartAsync(shell.Text,
                 static (_, _, _) => Task.FromResult(new WorkflowInspectionOperationResult(false, nameof(InvalidDataException))),
@@ -176,7 +181,7 @@ public sealed class InspectionStatusDisclosureTests
             Assert.True(card.IsEffectivelyVisible);
             Assert.True(retry.IsEffectivelyVisible);
             Assert.False(reopen.IsEffectivelyVisible);
-            Assert.NotEqual(diagnostic, active.Loading.Detail);
+            Assert.Equal(nameof(InvalidDataException), active.Loading.HiddenDetail);
         }
         finally
         {

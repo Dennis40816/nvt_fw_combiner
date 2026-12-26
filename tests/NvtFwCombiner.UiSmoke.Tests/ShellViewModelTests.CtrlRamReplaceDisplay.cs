@@ -406,7 +406,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("0 / 8 targets selected", viewModel.Replace.ReplaceSelectionCountLabel);
         Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, static segment => segment.IsChanged);
         Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
-        Assert.Equal(viewModel.Text.Format("CtrlRamNotReady", "NT51927", "DP/CtrlRAM"),
+        Assert.Equal(viewModel.Text.Format("ReplaceSelectionBaseMissing", viewModel.Replace.ReplaceBaseSlot.Title),
             viewModel.Replace.ReplaceSelectionStatusLabel);
         Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionBaseMissing").Split('\n')[0]);
         Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionCtrlRamMissing").Split('\n')[0]);

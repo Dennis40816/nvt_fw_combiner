@@ -13,12 +13,12 @@ public sealed class ApprovedBuildMessageTests
     [InlineData(true, "AB_FORMAT_CONFIGURATION_INVALID", CapabilityReadinessDimension.Configuration, CapabilityReadinessNextAction.ReviewConfiguration, "Event Buffer Format 設定無效或無法讀取。\n請到「設定」檢查並儲存。")]
     [InlineData(false, "capability.readiness.authoring-unavailable", CapabilityReadinessDimension.Authoring, CapabilityReadinessNextAction.SelectAvailableRoute, "The selected workflow is unavailable.\nChoose another workflow.")]
     [InlineData(true, "capability.readiness.authoring-unavailable", CapabilityReadinessDimension.Authoring, CapabilityReadinessNextAction.SelectAvailableRoute, "所選工作流程目前無法使用。\n請選擇其他工作流程。")]
-    [InlineData(false, "capability.readiness.execution-not-admitted", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "The selected workflow cannot run.\nReview the Build status or choose another workflow.")]
-    [InlineData(true, "capability.readiness.execution-not-admitted", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "所選工作流程無法執行。\n請查看 Build 狀態或選擇其他工作流程。")]
-    [InlineData(false, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "An Input is blocking Build.\nReview the Input cards and their next steps.")]
-    [InlineData(true, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "有輸入阻擋 Build。\n請查看輸入卡及其處理指示。")]
-    [InlineData(false, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "Build prerequisites are not ready.\nCheck the workflow selection and required Inputs.")]
-    [InlineData(true, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "Build 所需條件尚未就緒。\n請確認工作流程選擇及必要輸入。")]
+    [InlineData(false, "capability.readiness.execution-not-admitted", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "The selected workflow cannot run\nChoose another workflow.")]
+    [InlineData(true, "capability.readiness.execution-not-admitted", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "所選工作流程無法執行\n請選擇其他工作流程。")]
+    [InlineData(false, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "An Input is blocking Build\nSelect a compatible BIN.")]
+    [InlineData(true, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "有輸入阻擋 Build\n請改選相容的 BIN。")]
+    [InlineData(false, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "A required Input is missing\nSelect the required BIN.")]
+    [InlineData(true, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "缺少必要輸入\n請選擇所需的 BIN。")]
     [InlineData(false, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "A required external tool is not ready.\nSelect Refresh under System activity in Message Center.")]
     [InlineData(true, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "必要的外部工具尚未就緒。\n請在訊息中心的「系統活動」按「重新整理」。")]
     [InlineData(false, "capability.readiness.runtime-snapshot-stale", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "External tool status is not current.\nSelect Refresh under System activity in Message Center.")]
@@ -39,14 +39,10 @@ public sealed class ApprovedBuildMessageTests
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(availability, [], text, false, string.Empty);
 
         Assert.Equal(expected, text.FormatCapabilityActionBlocker(blocker));
-        // Only the English card of these two blockers keeps the producer reason.
-        bool keepsReason = !chinese && code is CapabilityActionReadinessIssueCodes.InputBlocked or
-            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
-        ArgumentNullException.ThrowIfNull(expected);
-        string[] lines = expected.Split('\n');
-        Assert.Equal(keepsReason ? lines[0] : expected, card.Summary);
-        Assert.Equal(keepsReason ? blocker.Message + Environment.NewLine + lines[1] : string.Empty, card.Action);
-        Assert.Equal(keepsReason, card.VisibleText.Contains(blocker.Message, StringComparison.Ordinal));
+        Assert.Equal(expected, card.Summary);
+        Assert.Empty(card.Action);
+        Assert.DoesNotContain(blocker.Message, card.VisibleText, StringComparison.Ordinal);
+        Assert.Equal(blocker.Code + Environment.NewLine + blocker.Message, card.DiagnosticTooltip);
         Assert.Equal(code, card.DiagnosticCode);
         Assert.True(card.IsError);
         Assert.True(card.IsBuildStatus);
@@ -62,9 +58,8 @@ public sealed class ApprovedBuildMessageTests
                 Assert.Same(next, second);
             });
         Assert.Equal(1, card.AdditionalBlockerCount);
-        Assert.Equal(text.FormatAdditionalBuildBlockers(1,
-            keepsReason ? expected + Environment.NewLine + next.Message : expected), card.AdditionalBlockerText);
-        Assert.Equal(keepsReason, card.AdditionalBlockerText.Contains(next.Message, StringComparison.Ordinal));
+        Assert.Equal(text.FormatAdditionalBuildBlockers(1, expected), card.AdditionalBlockerText);
+        Assert.DoesNotContain(next.Message, card.AdditionalBlockerText, StringComparison.Ordinal);
         Assert.DoesNotContain(blocker.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.DoesNotContain(next.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.Equal("first", blocker.SubjectId);
@@ -100,12 +95,12 @@ public sealed class ApprovedBuildMessageTests
     [Theory]
     [InlineData(false, false, 0, 0, 0, "AB Code is unavailable for this IC; select another IC or workflow.")]
     [InlineData(true, false, 0, 0, 0, "此 IC 無法使用 AB Code，請選擇其他 IC 或工作流程。")]
-    [InlineData(false, true, 3, 1, 0, "An input is blocking Build; review Issues and select compatible BINs.")]
-    [InlineData(true, true, 3, 1, 0, "有輸入阻擋 Build，請查看「問題」並選擇相容的 BIN。")]
+    [InlineData(false, true, 3, 1, 0, "An Input is blocking Build")]
+    [InlineData(true, true, 3, 1, 0, "有輸入阻擋 Build")]
     [InlineData(false, true, 1, 0, 0, "Required inputs are missing; select the BINs for the empty input cards.")]
     [InlineData(true, true, 1, 0, 0, "缺少必要輸入，請為空白輸入卡選擇所需 BIN。")]
-    [InlineData(false, true, 3, 0, 2, "Inputs have warnings; review the highlighted files before Build.")]
-    [InlineData(true, true, 3, 0, 2, "輸入有警告，請在 Build 前確認標示的檔案。")]
+    [InlineData(false, true, 3, 0, 2, "Inputs have warnings")]
+    [InlineData(true, true, 3, 0, 2, "輸入有警告")]
     public void AbReadinessSentenceKeepsCounts(bool chinese, bool supported,
         int selected, int blocking, int warnings, string expected)
     {
@@ -113,9 +108,11 @@ public sealed class ApprovedBuildMessageTests
         string message = ShellTextResources.For(language).GetAbMergeReadinessStatus(
             "NT51929", supported, selected, 3, blocking, warnings);
 
-        Assert.Equal(expected, message.Split(Environment.NewLine)[0]);
+        string[] lines = message.ReplaceLineEndings("\n").Split('\n');
+        Assert.Equal(expected, lines[0]);
+        Assert.Equal(blocking > 0 || warnings > 0 ? 3 : 2, lines.Length);
         string fact = !supported ? "NT51929" : warnings > 0 ? $"{warnings}" : $"{selected}/3";
-        Assert.Contains(fact, message.Split(Environment.NewLine)[1], StringComparison.Ordinal);
+        Assert.Contains(fact, lines[1], StringComparison.Ordinal);
     }
 
     /// <summary>Replace readiness uses the approved blocked sentence and preserves the ready branch.</summary>

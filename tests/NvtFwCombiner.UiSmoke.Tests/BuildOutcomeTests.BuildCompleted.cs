@@ -427,6 +427,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal(viewModel.Text.FileRevealFailedTitle, viewModel.Reports.ShellToastTitle);
         Assert.Equal(viewModel.Text.FormatFileRevealFailedDetail("missing.bin"), viewModel.Reports.ReportToastText);
         Assert.DoesNotContain("firmware", viewModel.Reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal(@"C:\firmware\missing.bin", viewModel.Reports.ReportToast.Diagnostic);
     }
 
     /// <summary>A successful rail reveal forwards the exact path and retains it for later use.</summary>
