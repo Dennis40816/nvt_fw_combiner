@@ -116,13 +116,7 @@ public sealed partial class AuthoringSessionState
             AuthoringSlotInspectionLease[] leases =
             [
                 .. orderedSelections.Select(selection => new AuthoringSlotInspectionLease(
-                    _publicationIdentity,
-                    snapshot.ResolutionToken,
-                    snapshot.AuthoringRevision,
-                    snapshot.SelectedRouteId,
-                    snapshot.CapabilityFingerprint,
-                    snapshot.CompilationFingerprint,
-                    snapshot.ExactCapability,
+                    _sessionIdentity, snapshot.PublicationIdentity, snapshot.ExactCapability,
                     discoveryTransition,
                     selection.Key,
                     selection.Value)),
@@ -197,40 +191,18 @@ public sealed partial class AuthoringSessionState
             }
 
             AuthoringCapabilityRoute route = routes[0];
-            bool axesMatch = StringComparer.Ordinal.Equals(
-                    route.Identity.IcId,
-                    _current.SelectedIc) &&
-                StringComparer.Ordinal.Equals(
-                    route.Identity.IcCountVariant,
-                    _current.SelectedIcCount);
-            bool sameRouteAndCapability = StringComparer.Ordinal.Equals(
-                    route.Identity.RouteId,
-                    _current.SelectedRouteId) &&
-                StringComparer.Ordinal.Equals(
-                    route.CapabilityFingerprint,
-                    _current.CapabilityFingerprint);
-            bool exactCurrentMatches = _current.CompilationFingerprint is not null &&
-                sameRouteAndCapability &&
-                StringComparer.Ordinal.Equals(
-                    route.CompilationFingerprint,
-                    _current.CompilationFingerprint) &&
-                ReferenceEquals(route.ExactCapability, currentRoute.ExactCapability);
-            bool unresolvedDiscoveryMatches = _current.CompilationFingerprint is null &&
-                route.CompilationFingerprint is null &&
-                sameRouteAndCapability;
-            ReviewedDiscoveryTransition? transition = currentRoute.DiscoveryTransition;
-            bool reviewedExactTransition = _current.CompilationFingerprint is null &&
-                route.CompilationFingerprint is not null &&
-                transition is not null &&
+            CapabilityPublicationIdentity target = CapabilityPublicationIdentity.From(
+                route, catalog.ResolutionToken, _current.AuthoringRevision);
+            bool samePublication = target == _current.PublicationIdentity &&
+                ReferenceEquals(route.ExactCapability, _current.ExactCapability);
+            bool reviewedTransition = _current.CompilationFingerprint is null &&
+                target.CompilationFingerprint is not null &&
+                currentRoute.DiscoveryTransition is { } transition &&
                 transition.Matches(route.DiscoveryTransition) &&
-                transition.Allows(
-                    route.Identity.RouteId,
-                    route.CapabilityFingerprint);
-            bool routeMatches = axesMatch &&
-                (exactCurrentMatches || unresolvedDiscoveryMatches || reviewedExactTransition);
-            if (!routeMatches || captured.Any(lease =>
-                    !InspectionLeaseMatches(lease, _current) ||
-                    !InspectionCompletionMatchesLease(lease, catalog, route)))
+                transition.Allows(target.RouteId, target.CapabilityFingerprint) &&
+                captured.All(lease => transition.Matches(lease.DiscoveryTransition));
+            if ((!samePublication && !reviewedTransition) ||
+                captured.Any(lease => !InspectionLeaseMatches(lease, _current)))
             {
                 return Failure(
                     AuthoringSessionIssueCodes.StaleInspection,
@@ -241,16 +213,11 @@ public sealed partial class AuthoringSessionState
             foreach (AuthoringSlotInspectionLease lease in captured)
             {
                 if (!statuses.TryGetValue(lease.DefinitionId, out AuthoringInputSlotStatus? status) ||
-                    !StringComparer.Ordinal.Equals(status.SlotId, lease.DefinitionId) ||
-                    status.ResolutionToken != catalog.ResolutionToken ||
-                    status.AuthoringRevision != _current.AuthoringRevision ||
-                    !StringComparer.Ordinal.Equals(status.RouteId, route.Identity.RouteId) ||
-                    !StringComparer.Ordinal.Equals(status.CapabilityFingerprint, route.CapabilityFingerprint) ||
-                    !StringComparer.Ordinal.Equals(status.CompilationFingerprint, route.CompilationFingerprint) ||
-                    !StringComparer.Ordinal.Equals(status.SelectedPathHint, lease.SelectedPath) ||
-                    (route.CompilationFingerprint is not null && !status.IsTerminal) ||
-                    (route.CompilationFingerprint is null &&
-                        status.Readiness != ResolvedChildReadiness.Blocked))
+                    status.SlotId != lease.DefinitionId || status.SelectedPathHint != lease.SelectedPath ||
+                    status.PublicationIdentity != target ||
+                    (target.CompilationFingerprint is null
+                        ? status.Readiness != ResolvedChildReadiness.Blocked
+                        : !status.IsTerminal))
                 {
                     return Failure(
                         AuthoringSessionIssueCodes.StaleInspection,
@@ -259,106 +226,82 @@ public sealed partial class AuthoringSessionState
                 }
             }
 
-            string resultReference = FormattableString.Invariant(
-                $"inspection-batch:{_current.AuthoringRevision.Value}:{route.CompilationFingerprint ?? "pre-compilation"}");
-            AuthoringInputSlotStatus[] orderedStatuses =
-            [
-                .. statuses.Values.OrderBy(static status => status.SlotId, StringComparer.Ordinal),
-            ];
-            Dictionary<string, AuthoringSlotState> currentSlots = _current.Slots.ToDictionary(
-                static slot => slot.DefinitionId,
-                StringComparer.Ordinal);
-            AuthoringSlotState[] slots =
-            [
-                .. route.SlotDefinitions.Select(definition =>
-                {
-                    if (!statuses.TryGetValue(
-                            definition.DefinitionId,
-                            out AuthoringInputSlotStatus? status))
-                    {
-                        return currentSlots.GetValueOrDefault(definition.DefinitionId) ??
-                            new AuthoringSlotState(
-                                definition.DefinitionId,
-                                null,
-                                null,
-                                AuthoringSlotLifecycle.Empty);
-                    }
-
-                    AuthoringSlotLifecycle lifecycle = status.InspectionLifecycle ??
-                        AuthoringSlotLifecycle.Error;
-                    string issueId = status.InspectionIssueCode ??
-                        status.SelectionReadiness.IssueCode ??
-                        InputSelectionReadinessIssueCodes.SelectionNotApplicable;
-                    return new AuthoringSlotState(
-                        definition.DefinitionId,
-                        status.SelectedPathHint,
-                        status.FileStamp,
-                        lifecycle,
-                        lifecycle == AuthoringSlotLifecycle.Error
-                            ? new AuthoringSlotIssueReference(
-                                AuthoringDerivedResultKind.Inspection,
-                                resultReference,
-                                issueId)
-                            : null);
-                }),
-            ];
-            AuthoringDerivedPublication[] publications = route.CompilationFingerprint is not null
-                    ? [new AuthoringDerivedPublication(
-                        AuthoringDerivedResultKind.Inspection,
-                        resultReference,
-                        route.CompilationFingerprint)]
-                    : [];
-            FirmwareArtifactPayload[] acceptedArtifacts =
-                CompiledAuthoringWorkflowService.AcceptedArtifacts(orderedStatuses);
-            metadataInspection ??= route.ExactCapability is null ||
-                route.CompilationFingerprint is null
-                    ? null
-                    : FirmwareMetadataInspector.Inspect(
-                        new MetadataInspectionRequest(
-                            route.ExactCapability.MetadataPlan,
-                            _current.AuthoringRevision.Value,
-                            acceptedArtifacts));
-            if (metadataInspection is not null &&
-                (route.ExactCapability is null ||
-                 !MetadataInspectionPublicationGate.IsCurrent(
-                     metadataInspection,
-                     route.ExactCapability.MetadataPlan,
-                     _current.AuthoringRevision.Value,
-                     acceptedArtifacts)))
-            {
-                return Failure(
-                    AuthoringSessionIssueCodes.StaleInspection,
-                    "The metadata inspection does not match the complete current input batch.",
-                    _current.SelectedRouteId);
-            }
-
-            IReadOnlyList<InputSelectionMemberReadiness> selectionReadiness =
-                route.ExactCapability is null
-                    ? _current.InputSelectionReadiness
-                    :
-                    [
-                        .. InputSelectionReadinessResolver.Resolve(
-                                _current.AuthoringRevision,
-                                route.ExactCapability.CompiledComposition.V2Details.InputContract
-                                    .SelectionGroups,
-                                orderedStatuses.Select(static status => status.SlotId))
-                            .Groups.SelectMany(static group => group.Members),
-                    ];
-            ActiveSessionSnapshot snapshot = CreateSnapshot(
-                catalog,
-                route,
-                _current.AuthoringRevision,
-                slots,
-                _current.DraftState,
-                _current.DraftCapabilityFingerprint,
-                publications,
-                orderedStatuses,
-                selectionReadiness,
-                metadataInspection);
-            _catalog = catalog;
-            Volatile.Write(ref _current, snapshot);
-            return new AuthoringSessionTransitionResult(snapshot, null);
+            return PublishInspectionBatch(catalog, route, _current.AuthoringRevision, _current.DraftState,
+                _current.DraftCapabilityFingerprint, statuses, metadataInspection);
         }
+    }
+
+    private AuthoringSessionTransitionResult PublishInspectionBatch(
+        AuthoringCapabilityCatalogSnapshot catalog,
+        AuthoringCapabilityRoute route,
+        AuthoringRevision revision,
+        AuthoringDraftState? draft,
+        string? draftCapabilityFingerprint,
+        IReadOnlyDictionary<string, AuthoringInputSlotStatus> statuses,
+        MetadataInspectionSnapshot? metadataInspection = null)
+    {
+        string resultReference = FormattableString.Invariant(
+            $"inspection-batch:{revision.Value}:{route.CompilationFingerprint ?? "pre-compilation"}");
+        AuthoringInputSlotStatus[] orderedStatuses =
+        [
+            .. statuses.Values.OrderBy(static status => status.SlotId, StringComparer.Ordinal),
+        ];
+        AuthoringSlotState[] slots =
+        [
+            .. route.SlotDefinitions.Select(definition =>
+            {
+                if (!statuses.TryGetValue(definition.DefinitionId, out AuthoringInputSlotStatus? status))
+                {
+                    return _current?.Slots.FirstOrDefault(slot => slot.DefinitionId == definition.DefinitionId) ??
+                        new AuthoringSlotState(definition.DefinitionId, null, null, AuthoringSlotLifecycle.Empty);
+                }
+
+                AuthoringSlotLifecycle lifecycle = status.InspectionLifecycle ?? AuthoringSlotLifecycle.Error;
+                string issueId = status.InspectionIssueCode ?? status.SelectionReadiness.IssueCode ??
+                    InputSelectionReadinessIssueCodes.SelectionNotApplicable;
+                return new AuthoringSlotState(
+                    definition.DefinitionId, status.SelectedPathHint, status.FileStamp, lifecycle,
+                    lifecycle == AuthoringSlotLifecycle.Error
+                        ? new AuthoringSlotIssueReference(AuthoringDerivedResultKind.Inspection, resultReference, issueId)
+                        : null);
+            }),
+        ];
+        AuthoringDerivedPublication[] publications = route.CompilationFingerprint is null
+            ? []
+            : [new AuthoringDerivedPublication(
+                AuthoringDerivedResultKind.Inspection, resultReference, route.CompilationFingerprint)];
+        FirmwareArtifactPayload[] acceptedArtifacts = CompiledAuthoringWorkflowService.AcceptedArtifacts(orderedStatuses);
+        if (metadataInspection is null && route.ExactCapability is { } exact)
+        {
+            metadataInspection = FirmwareMetadataInspector.Inspect(
+                new MetadataInspectionRequest(exact.MetadataPlan, revision.Value, acceptedArtifacts));
+        }
+        if (metadataInspection is not null &&
+            (route.ExactCapability is null ||
+                !MetadataInspectionPublicationGate.IsCurrent(
+                    metadataInspection, route.ExactCapability.MetadataPlan, revision.Value, acceptedArtifacts)))
+        {
+            return Failure(
+                AuthoringSessionIssueCodes.StaleInspection,
+                "The metadata inspection does not match the complete current input batch.",
+                _current?.SelectedRouteId);
+        }
+
+        IReadOnlyList<InputSelectionMemberReadiness> selectionReadiness = route.ExactCapability is null
+            ? _current!.InputSelectionReadiness
+            :
+            [
+                .. InputSelectionReadinessResolver.Resolve(
+                    revision, route.ExactCapability.CompiledComposition.V2Details.InputContract.SelectionGroups,
+                    orderedStatuses.Select(static status => status.SlotId))
+                    .Groups.SelectMany(static group => group.Members),
+            ];
+        ActiveSessionSnapshot snapshot = CreateSnapshot(
+            catalog, route, revision, slots, draft, draftCapabilityFingerprint, publications,
+            orderedStatuses, selectionReadiness, metadataInspection);
+        _catalog = catalog;
+        Volatile.Write(ref _current, snapshot);
+        return new AuthoringSessionTransitionResult(snapshot, null);
     }
 
     private AuthoringSlotInspectionBatchStartResult InspectionBatchFailure(
@@ -385,43 +328,13 @@ public sealed partial class AuthoringSessionState
         AuthoringSlotInspectionLease lease,
         ActiveSessionSnapshot snapshot)
     {
-        return ReferenceEquals(lease.SessionIdentity, _publicationIdentity) &&
+        return ReferenceEquals(lease.SessionIdentity, _sessionIdentity) &&
             lease.PublicationIdentity == snapshot.PublicationIdentity &&
             snapshot.Slots.Any(slot =>
                 StringComparer.Ordinal.Equals(slot.DefinitionId, lease.DefinitionId) &&
                 StringComparer.Ordinal.Equals(slot.SelectedPath, lease.SelectedPath) &&
                 slot.Lifecycle == AuthoringSlotLifecycle.Checking &&
                 slot.FileStamp is null);
-    }
-
-    private static bool InspectionCompletionMatchesLease(
-        AuthoringSlotInspectionLease lease,
-        AuthoringCapabilityCatalogSnapshot catalog,
-        AuthoringCapabilityRoute route)
-    {
-        if (lease.ResolutionToken != catalog.ResolutionToken)
-        {
-            return false;
-        }
-
-        bool sameRouteAndCapability = StringComparer.Ordinal.Equals(
-                lease.SelectedRouteId,
-                route.Identity.RouteId) &&
-            StringComparer.Ordinal.Equals(
-                lease.CapabilityFingerprint,
-                route.CapabilityFingerprint);
-        return lease.CompilationFingerprint is not null
-            ? sameRouteAndCapability &&
-                StringComparer.Ordinal.Equals(
-                    lease.CompilationFingerprint,
-                    route.CompilationFingerprint)
-            : route.CompilationFingerprint is null
-                ? sameRouteAndCapability
-                : lease.DiscoveryTransition is { } transition &&
-                    transition.Matches(route.DiscoveryTransition) &&
-                    transition.Allows(
-                        route.Identity.RouteId,
-                        route.CapabilityFingerprint);
     }
 
     private static AuthoringDraftState? ClearGeneralDraftStamp(

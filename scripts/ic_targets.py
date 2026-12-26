@@ -300,7 +300,7 @@ class Target:
         standard, ab = data["standard-merge"], data.get("ab-merge")
         custom = data.get("customized-merge")  # an IC may have none
         self.customized = custom is not None
-        merges ={"standard-merge": standard} | ({"ab-merge": ab} if ab else {})
+        merges = {"standard-merge": standard} | ({"ab-merge": ab} if ab else {})
         self.merge_inputs: dict[str, dict[str, bool]] = {  # file -> required
             function: {name: need == "required" for name, need in flow["inputs"].items()}
             for function, flow in merges.items()
@@ -1099,13 +1099,15 @@ class Family:
             )
             record[group] = [item for item, _ in order]
 
+    def _merge_profile_id(self, function: str, ic: str) -> str:
+        suffix = self.compat["alias-suffix"] if self.target.chips[ic].alias_of else ""
+        return _fill(self.compat["id-templates"]["profile"][function], ic=ic.lower()) + suffix
+
     def _profile(self, function: str, ic: str, shape: str = "") -> str:
-        templates = self.compat["id-templates"]["profile"]
-        chip = self.target.chips[ic]
-        if shape:
-            return _fill(templates["ctrlram"], ic=ic.lower(), fw=chip.fw[shape], shape=shape)
-        suffix = self.compat["alias-suffix"] if chip.alias_of else ""
-        return _fill(templates[function], ic=ic.lower()) + suffix
+        if not shape:
+            return self._merge_profile_id(function, ic)
+        template, fw = self.compat["id-templates"]["profile"]["ctrlram"], self.target.chips[ic].fw[shape]
+        return _fill(template, ic=ic.lower(), fw=fw, shape=shape)
 
     def map_variant(
         self, function: str, ic: str, shape: str = "", fw: str = "", view: str = ""
@@ -1423,10 +1425,6 @@ class Family:
         codes = self.shared["diff-slot-check"]
         region = next(copy.region for copy in self.target.copies if copy.source == "diffdlm")
         minimum = active * stride
-        # some of today's checks ask for the whole DiffDLM region, not only the active slots
-        if self.compat.get("diff-source-minimum") == "region":
-            row = next(row for row in self._tp_rows(layout.shape) if row.name == region)
-            minimum = row.end - row.start
         return [
             {
                 "input": "ctrlram-source",
@@ -1910,7 +1908,7 @@ class Family:
         return [self._customized_rule()] if self.target.customized else []
 
     def _customized_rule(self) -> dict[str, Any]:
-        rule =self.shared["customized-merge"]
+        rule = self.shared["customized-merge"]
         layout = self.logical_output["layout"]
         # "when" is one condition here, not a list: kept as today's file writes it
         cases = [{"when": _present("ic-count"), "use": layout}]

@@ -35,10 +35,10 @@ public sealed partial class GeneralWorkflowTests
         GeneralMergeDraftState draft = Assert.IsType<GeneralMergeDraftState>(host.Shell.Merge.CurrentIssueSession!.DraftState);
         GeneralMappingDraftRow row = Assert.Single(draft.Mappings.Rows);
         Assert.Equal(selected.MappingId, row.MappingId);
-        Assert.Equal(CompositionAddressSpaceIds.OutputImage, row.TargetAddressSpaceId);
         Assert.Equal(new ByteRange(2, 4), row.TargetRange);
         Assert.Equal(selected.MappingId, Assert.Single(host.Shell.Merge.CurrentIssueSession.Slots).DefinitionId);
-        _ = Assert.Single(host.Shell.Merge.GeneralMergeAdmission!.OccupancySegments);
+        Assert.Equal(CompositionAddressSpaceIds.OutputImage,
+            Assert.Single(host.Shell.Merge.GeneralMergeAdmission!.OccupancySegments).TargetAddressSpaceId);
         string output = workspace.PathFor("output.bin");
 
         await host.Shell.Merge.RequestBuildOutputDeliveryAsync();

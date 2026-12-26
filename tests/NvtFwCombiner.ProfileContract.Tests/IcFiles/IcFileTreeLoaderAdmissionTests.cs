@@ -195,7 +195,7 @@ public sealed class IcFileTreeLoaderAdmissionTests
     [Fact]
     public void UnknownGroupLocationMemberIsRejected()
     {
-        IcFileError error = Reject("ic/nt51950.yaml", "id: \"version-info\"", VersionReference,
+        IcFileError error = Reject("parts/nt51950.facts.yaml", "id: \"version-info\"", VersionReference,
             ExplicitVersionGroup("missing-member"), IcFileErrorCode.DanglingReference);
 
         Assert.Equal("missing-member", error.Subject);
@@ -218,13 +218,13 @@ public sealed class IcFileTreeLoaderAdmissionTests
     [Fact]
     public void WrongGroupLocatorKindIsRejected()
     {
-        IcFileError error = Reject("ic/nt51950.yaml", "id: \"version-info\"", VersionReference,
+        IcFileError error = Reject("parts/nt51950.facts.yaml", "id: \"version-info\"", VersionReference,
             "        definition: \"field-version-info-dp-tp\"\n" +
             "        at:\n          space: \"dp-ab-input\"\n          start: \"0x5016\"\n          end: \"0x5019\"",
             IcFileErrorCode.InvalidField);
 
         Assert.Equal("at", error.Subject);
-        Assert.Equal("ic/nt51950.yaml", error.SourcePath);
+        Assert.Equal("parts/nt51950.facts.yaml", error.SourcePath);
     }
 
     /// <summary>Verifies an unknown bank reference is rejected.</summary>
@@ -271,7 +271,7 @@ public sealed class IcFileTreeLoaderAdmissionTests
     [Fact]
     public void NonUniquePlacedMarkerIsRejected()
     {
-        _ = Reject("ic/nt51950.yaml", "id: \"nt51950-fwconfig-backup-envelope\"",
+        _ = Reject("parts/nt51950.facts.yaml", "id: \"nt51950-fwconfig-backup-envelope\"",
             "match: \"unique\"", "match: \"lowest\"", IcFileErrorCode.InvalidField);
     }
 
@@ -307,7 +307,7 @@ public sealed class IcFileTreeLoaderAdmissionTests
     [Fact]
     public void ReversedInputCountIsRejected()
     {
-        _ = Reject("ic/nt51917.yaml", "max-length: \"0x7FFFFFFF\"",
+        _ = Reject("parts/nt51927.facts.yaml", "max-length: \"0x7FFFFFFF\"",
             "min: 1", "min: 2\n          max: 1", IcFileErrorCode.InvalidField);
     }
 

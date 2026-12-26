@@ -171,9 +171,7 @@ public sealed class OutputConfirmationLabelTests
         CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         string source = workspace.Write("source.bin", [0xA5, 0x5A]);
         var mappings = new GeneralMappingDraftState([
-            new GeneralMappingDraftRow("copy", ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(source), new ByteRange(0, 2), CompositionAddressSpaceIds.OutputImage,
-                new ByteRange(0, 2), OverlapPolicy.Reject, 1, "confirmation")]);
+            new GeneralMappingDraftRow("copy", source, new ByteRange(0, 2), new ByteRange(0, 2), 1, "confirmation")]);
         GeneralAuthoringSessionPreparation prepared = await host.GeneralAuthoring.PrepareMergeSessionAsync(
             new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(16), mappings), TestContext.Current.CancellationToken);

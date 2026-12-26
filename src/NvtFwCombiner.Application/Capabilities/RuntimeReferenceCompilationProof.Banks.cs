@@ -109,8 +109,6 @@ public sealed partial class RuntimeReferenceCompilationProof
                         expected.AllowedReadRanges.SequenceEqual(invocation.AllowedReadRanges) && expected.AllowedWriteRanges.SequenceEqual(invocation.AllowedWriteRanges) &&
                         expected.AllowedWriteRangeSections.SequenceEqual(invocation.AllowedWriteRangeSections) &&
                         expected.OutputAssertions.SequenceEqual(invocation.OutputAssertions) && ReferenceEquals(expected.ProtocolPlan, invocation.ProtocolPlan) &&
-                        expected.StagedSourceBindings.Select(binding => (Bind(binding.SourceSpaceId), binding.SourceRange, binding.FirmwareRange))
-                            .SequenceEqual(invocation.StagedSourceBindings.Select(static binding => ((string?)binding.SourceSpaceId, binding.SourceRange, binding.FirmwareRange))) &&
                         expected.StagedArtifactBindings.Select(binding => (binding.ArtifactId, Bind(binding.SourceSpaceId), binding.SourceRange))
                             .SequenceEqual(invocation.StagedArtifactBindings.Select(static binding => (binding.ArtifactId, (string?)binding.SourceSpaceId, binding.SourceRange))));
                 }
@@ -180,10 +178,6 @@ public sealed partial class RuntimeReferenceCompilationProof
                 expected.AllowedWriteRangeSections.SequenceEqual(actual.AllowedWriteRangeSections) &&
                 expected.OutputAssertions.SequenceEqual(actual.OutputAssertions) &&
                 ReferenceEquals(expected.ProtocolPlan, actual.ProtocolPlan) &&
-                expected.StagedSourceBindings.Select(binding => (composition.Plan.OutputSpaceId,
-                        binding.SourceRange, binding.FirmwareRange))
-                    .SequenceEqual(actual.StagedSourceBindings.Select(static binding =>
-                        (binding.SourceSpaceId, binding.SourceRange, binding.FirmwareRange))) &&
                 expected.StagedArtifactBindings.Select(binding => (binding.ArtifactId,
                         composition.Plan.OutputSpaceId, binding.SourceRange))
                     .SequenceEqual(actual.StagedArtifactBindings.Select(static binding =>

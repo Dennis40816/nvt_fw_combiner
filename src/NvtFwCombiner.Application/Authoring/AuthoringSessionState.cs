@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
@@ -11,7 +12,7 @@ namespace NvtFwCombiner.Application.Authoring;
 public sealed partial class AuthoringSessionState
 {
     private readonly Lock _transitionLock = new();
-    private readonly object _publicationIdentity = new();
+    private readonly object _sessionIdentity = new();
     // Protected by _transitionLock; identifies the latest request, not an input revision.
     private object? _generalMergePreparationIdentity;
     private AuthoringCapabilityCatalogSnapshot? _catalog;
@@ -296,10 +297,7 @@ public sealed partial class AuthoringSessionState
 
             AuthoringDraftState? immutableDraft =
                 draftState?.CreateImmutableSnapshot();
-            if (_current.DraftState is null
-                    ? immutableDraft is null
-                    : immutableDraft is not null &&
-                        _current.DraftState.HasSameValue(immutableDraft))
+            if (HasSameDraft(_current.DraftState, immutableDraft))
             {
                 return new AuthoringSessionTransitionResult(_current, null);
             }
@@ -329,19 +327,15 @@ public sealed partial class AuthoringSessionState
             ActiveSessionSnapshot snapshot = _current ??
                 throw new InvalidOperationException(
                     "An authoring session must be active before work begins.");
-            return new AuthoringPublicationLease(
-                _publicationIdentity,
-                kind,
-                snapshot.ResolutionToken,
-                snapshot.AuthoringRevision,
-                snapshot.SelectedRouteId,
-                snapshot.CapabilityFingerprint,
-                snapshot.Slots.Select(static slot =>
-                    new AuthoringSlotPublicationIdentity(
-                        slot.DefinitionId,
-                        slot.SelectedPath,
-                        slot.FileStamp)),
-                compilationFingerprint);
+            return compilationFingerprint is not null && !CapabilityRouteIdentity.IsSha256(compilationFingerprint)
+                ? throw new ArgumentException(
+                    "Compilation fingerprint must be a lowercase SHA-256 value.",
+                    nameof(compilationFingerprint))
+                : new AuthoringPublicationLease(
+                    _sessionIdentity, kind,
+                    snapshot.PublicationIdentity with { CompilationFingerprint = compilationFingerprint },
+                    snapshot.Slots.Select(static slot =>
+                        new AuthoringSlotPublicationIdentity(slot.DefinitionId, slot.SelectedPath, slot.FileStamp)));
         }
     }
 
@@ -352,7 +346,7 @@ public sealed partial class AuthoringSessionState
         lock (_transitionLock)
         {
             return _current is not null &&
-                LeaseMatches(lease, _current, _publicationIdentity);
+                LeaseMatches(lease, _current);
         }
     }
 
@@ -376,7 +370,7 @@ public sealed partial class AuthoringSessionState
             }
 
             if (_current is null ||
-                !LeaseMatches(lease, _current, _publicationIdentity))
+                !LeaseMatches(lease, _current))
             {
                 return PublicationFailure(
                     AuthoringSessionIssueCodes.StalePublication,
@@ -430,11 +424,7 @@ public sealed partial class AuthoringSessionState
 
         ActiveSessionSnapshot? previous = _current;
         AuthoringDraftState? draftState = ProjectDraft(route, previous);
-        AuthoringRevision revision = previous is null
-            ? _emptySessionRevision
-            : IsSameSelection(previous, route) && previous.CapabilityFingerprint == route.CapabilityFingerprint
-                ? previous.AuthoringRevision
-                : previous.AuthoringRevision.Next();
+        AuthoringRevision revision = SelectionRevision(route);
         ActiveSessionSnapshot snapshot = CreateSnapshot(
             catalog, route, revision, ProjectSlots(route, previous), draftState,
             draftState is null ? null : route.CapabilityFingerprint, []);
@@ -470,6 +460,20 @@ public sealed partial class AuthoringSessionState
                         AuthoringSessionIssueCodes.InvalidPublication,
                         "Matching fingerprints cannot replace the retained exact compilation instance.",
                         route.Identity.RouteId);
+    }
+
+    private AuthoringRevision SelectionRevision(AuthoringCapabilityRoute route)
+    {
+        return _current is null
+            ? _emptySessionRevision
+            : IsSameSelection(_current, route) && _current.CapabilityFingerprint == route.CapabilityFingerprint
+                ? _current.AuthoringRevision
+                : _current.AuthoringRevision.Next();
+    }
+
+    private static bool HasSameDraft(AuthoringDraftState? current, AuthoringDraftState? next)
+    {
+        return current is null ? next is null : next is not null && current.HasSameValue(next);
     }
 
     private static bool IsSameSelection(ActiveSessionSnapshot previous, AuthoringCapabilityRoute route)
@@ -553,29 +557,17 @@ public sealed partial class AuthoringSessionState
         IEnumerable<AuthoringDerivedPublication> publications,
         IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses = null,
         IEnumerable<InputSelectionMemberReadiness>? inputSelectionReadiness = null,
-        MetadataInspectionSnapshot? metadataInspection = null)
+        MetadataInspectionSnapshot? metadataInspection = null,
+        IReadOnlyList<InputArtifactBinding>? acceptedInputs = null)
     {
         return new ActiveSessionSnapshot(
-            catalog.WorkflowId,
-            catalog.ResolutionToken,
-            revision,
-            route.Identity.RouteId,
-            route.CapabilityFingerprint,
-            route.ExecutionAdmitted,
-            route.Identity.IcId,
-            route.Identity.IcCountVariant,
-            route.Identity.MapVariant,
-            catalog.IcChoices,
-            catalog.GetIcCountChoices(route.Identity.IcId),
-            slots,
-            draftState,
-            draftCapabilityFingerprint,
-            publications,
-            route.CompilationFingerprint,
-            route.ExactCapability,
+            catalog.WorkflowId, CapabilityPublicationIdentity.From(route, catalog.ResolutionToken, revision),
+            route.ExecutionAdmitted, route.Identity.IcId, route.Identity.IcCountVariant, route.Identity.MapVariant,
+            catalog.IcChoices, catalog.GetIcCountChoices(route.Identity.IcId),
+            slots, draftState, draftCapabilityFingerprint, publications, route.ExactCapability,
             inputSlotStatuses,
             inputSelectionReadiness,
-            metadataInspection);
+            metadataInspection, acceptedInputs);
     }
 
     // A copy of the current snapshot is made in one of three ways. Each one states which derived data survives.
@@ -614,7 +606,7 @@ public sealed partial class AuthoringSessionState
     {
         return CopySnapshot(current, current.AuthoringRevision, current.Slots, current.DraftState,
             current.DraftCapabilityFingerprint, publications, current.InputSlotStatuses,
-            inputSelectionReadiness ?? current.InputSelectionReadiness, current.MetadataInspection);
+            inputSelectionReadiness ?? current.InputSelectionReadiness, current.MetadataInspection, current.PublishedInputs);
     }
 
     private static ActiveSessionSnapshot CopySnapshot(
@@ -626,66 +618,37 @@ public sealed partial class AuthoringSessionState
         IEnumerable<AuthoringDerivedPublication> publications,
         IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses,
         IEnumerable<InputSelectionMemberReadiness> inputSelectionReadiness,
-        MetadataInspectionSnapshot? metadataInspection)
+        MetadataInspectionSnapshot? metadataInspection,
+        IReadOnlyList<InputArtifactBinding>? acceptedInputs = null)
     {
         return new ActiveSessionSnapshot(
-            current.WorkflowId,
-            current.ResolutionToken,
-            revision,
-            current.SelectedRouteId,
-            current.CapabilityFingerprint,
-            current.ExecutionAdmitted,
-            current.SelectedIc,
-            current.SelectedIcCount,
-            current.SelectedMapVariant,
-            current.IcChoices,
-            current.IcCountChoices,
-            slots,
-            draftState,
-            draftCapabilityFingerprint,
-            publications,
-            current.CompilationFingerprint,
-            current.ExactCapability,
-            inputSlotStatuses,
-            inputSelectionReadiness,
-            metadataInspection);
+            current.WorkflowId, current.PublicationIdentity with { AuthoringRevision = revision },
+            current.ExecutionAdmitted, current.SelectedIc, current.SelectedIcCount, current.SelectedMapVariant,
+            current.IcChoices, current.IcCountChoices,
+            slots, draftState, draftCapabilityFingerprint, publications, current.ExactCapability,
+            inputSlotStatuses, inputSelectionReadiness, metadataInspection, acceptedInputs);
     }
 
-    private static bool LeaseMatches(
-        AuthoringPublicationLease lease,
-        ActiveSessionSnapshot snapshot,
-        object publicationIdentity)
+    private bool LeaseMatches(AuthoringPublicationLease lease, ActiveSessionSnapshot snapshot)
     {
-        if (!ReferenceEquals(lease.SessionIdentity, publicationIdentity) ||
-            lease.ResolutionToken != snapshot.ResolutionToken ||
-            lease.AuthoringRevision != snapshot.AuthoringRevision ||
-            !StringComparer.Ordinal.Equals(
-                lease.SelectedRouteId,
-                snapshot.SelectedRouteId) ||
-            !StringComparer.Ordinal.Equals(
-                lease.CapabilityFingerprint,
-                snapshot.CapabilityFingerprint) ||
-            (lease.CompilationFingerprint is not null &&
-                snapshot.CompilationFingerprint is not null &&
-                !StringComparer.Ordinal.Equals(
-                    lease.CompilationFingerprint,
-                    snapshot.CompilationFingerprint)) ||
-            lease.Slots.Count != snapshot.Slots.Count)
+        // Derived work can be unbound or name a compilation before the selection has one.
+        CapabilityPublicationIdentity expected = lease.PublicationIdentity;
+        if (lease.CompilationFingerprint is null || snapshot.CompilationFingerprint is null)
+        {
+            expected = expected with { CompilationFingerprint = snapshot.CompilationFingerprint };
+        }
+
+        if (!ReferenceEquals(lease.SessionIdentity, _sessionIdentity) ||
+            expected != snapshot.PublicationIdentity || lease.Slots.Count != snapshot.Slots.Count)
         {
             return false;
         }
 
-        var currentSlots = snapshot.Slots.ToDictionary(
-            static slot => slot.DefinitionId,
-            StringComparer.Ordinal);
+        Dictionary<string, AuthoringSlotState> slots = snapshot.Slots.ToDictionary(
+            static slot => slot.DefinitionId, StringComparer.Ordinal);
         return lease.Slots.All(captured =>
-            currentSlots.TryGetValue(
-                captured.DefinitionId,
-                out AuthoringSlotState? current) &&
-            StringComparer.Ordinal.Equals(
-                captured.SelectedPath,
-                current.SelectedPath) &&
-            captured.FileStamp == current.FileStamp);
+            slots.TryGetValue(captured.DefinitionId, out AuthoringSlotState? current) &&
+            captured.SelectedPath == current.SelectedPath && captured.FileStamp == current.FileStamp);
     }
 
     private AuthoringSessionTransitionResult Failure(

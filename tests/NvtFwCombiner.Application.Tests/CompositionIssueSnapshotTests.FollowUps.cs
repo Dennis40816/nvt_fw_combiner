@@ -105,11 +105,12 @@ public sealed partial class CompositionIssueSnapshotTests
         ResolvedCapability capability = AuthoringInputSlotInspectionTestSupport.CreateCapability(ExperienceIds.StandardMerge);
         CapabilityRouteIdentity route = capability.Identity;
         string slotId = AuthoringInputSlotInspectionTestSupport.SourceSlot;
-        ActiveSessionSnapshot session = new(route.WorkflowId, capability.ResolutionToken, Identity.Revision, route.RouteId,
-            capability.CapabilityFingerprint, true, route.IcId, route.IcCountVariant, route.MapVariant,
+        ActiveSessionSnapshot session = new(route.WorkflowId,
+            CapabilityPublicationIdentity.From(capability, Identity.Revision),
+            true, route.IcId, route.IcCountVariant, route.MapVariant,
             [route.IcId], [route.IcCountVariant], [new AuthoringSlotState(slotId, "input.bin", null, AuthoringSlotLifecycle.Error,
                 new AuthoringSlotIssueReference(AuthoringDerivedResultKind.Inspection, "inspection-1", "unclassified"))],
-            null, null, [], capability.CompiledComposition.CompilationFingerprint, compiledSession ? capability : null);
+            null, null, [], compiledSession ? capability : null);
         CompositionIssueSnapshotIdentity identity = new(route.WorkflowId, route.RouteId, session.AuthoringRevision,
             session.ResolutionToken, CompositionIssueStage.Authoring);
 
@@ -195,6 +196,11 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssueOccurrence occurrence = Assert.Single(snapshot.Occurrences);
         Assert.Same(issue, Assert.IsType<CompositionIssueGeneralDetail>(Assert.Single(occurrence.Details)).Issue);
         Assert.Equal(issue.ToCompositionIssue().Severity, occurrence.Severity);
+        Assert.Equal(
+            [
+                new CompositionIssueLocation("output-image", mappingId: "a", regionId: "general-output"),
+                new CompositionIssueLocation("output-image", mappingId: "b", regionId: "general-output"),
+            ], occurrence.Locations);
         Assert.Equal([occurrence.OccurrenceId], Assert.Single(snapshot.Groups).Members);
         Assert.True(availability.IsAvailable);
         Assert.False(admission.IsAdmitted);
@@ -249,12 +255,10 @@ public sealed partial class CompositionIssueSnapshotTests
     private static GeneralAuthoringAdmissionResult OwnerGeneralAdmission()
     {
         GeneralMappingDraftState draft = new([
-            new GeneralMappingDraftRow("a", ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File("first.bin", FileStamp.FromBytes([1, 2, 3, 4])),
-                new ByteRange(0, 4), CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 4), OverlapPolicy.Reject, 1, "First."),
-            new GeneralMappingDraftRow("b", ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File("second.bin", FileStamp.FromBytes([5, 6, 7, 8])),
-                new ByteRange(0, 4), CompositionAddressSpaceIds.OutputImage, new ByteRange(2, 4), OverlapPolicy.Reject, 1, "Second.")]);
+            GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("a", "first.bin", "0", "0", "4",
+                reason: "First.", acceptedFileStamp: FileStamp.FromBytes([1, 2, 3, 4])).Mapping!,
+            GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("b", "second.bin", "0", "2", "4",
+                reason: "Second.", acceptedFileStamp: FileStamp.FromBytes([5, 6, 7, 8])).Mapping!]);
         return GeneralAuthoringAdmissionUseCase.Resolve(draft, 8, GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy("synthetic", draft));
     }
 }

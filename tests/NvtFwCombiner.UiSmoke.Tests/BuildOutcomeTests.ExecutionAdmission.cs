@@ -153,12 +153,9 @@ public sealed partial class BuildOutcomeTests
         [
             new GeneralMappingDraftRow(
                 "admission-map",
-                ExplicitMappingOperationKind.CopyRange,
-                GeneralMappingSource.File(replacementPath),
+                replacementPath,
                 new ByteRange(0, 2),
-                CompositionAddressSpaceIds.OutputImage,
                 new ByteRange(AdmissionTargetStart, 2),
-                OverlapPolicy.Reject,
                 alignment: 1,
                 "UI execution admission fixture."),
         ]);

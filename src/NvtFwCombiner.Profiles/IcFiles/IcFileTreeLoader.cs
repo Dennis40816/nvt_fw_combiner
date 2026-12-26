@@ -73,13 +73,7 @@ internal static partial class IcFileTreeLoader
                     throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidDocument, new SourceMark(1, 1), path));
                 }
 
-                IcFileResult<YamlNode> parsed = RestrictedYamlReader.Read(content);
-                if (parsed is IcFileResult<YamlNode>.Failure failure)
-                {
-                    throw new IcBindingException(failure.Error with { Mark = failure.Error.Mark with { SourcePath = path } });
-                }
-
-                YamlMapping document = Map(WithSource(Value(parsed), path));
+                YamlMapping document = Map(Value(RestrictedYamlReader.Read(content, path)));
                 if (!schemas.TryGetValue(schemaText, out JsonDocument? schema))
                 {
                     schema = ReadSourceSchema(schemaText, text);
@@ -116,10 +110,13 @@ internal static partial class IcFileTreeLoader
             CheckRuleContracts(rule);
         }
         ImmutableDictionary<string, IcFacts>.Builder ics = ImmutableDictionary.CreateBuilder<string, IcFacts>(StringComparer.Ordinal);
+        ImmutableDictionary<string, YamlMapping> definitions = ReadDefinitions(documents);
+        (string Kind, string Id)[]? aliasDeclarations = null;
         foreach ((string path, YamlMapping document) in documents.Where(static pair => pair.Key.StartsWith("ic/", StringComparison.Ordinal)))
         {
-            IcFacts facts = BindIc(path, document, documents);
-            CheckLinks(facts, document, documents, rules, invocations);
+            (IcFacts facts, ImmutableDictionary<string, YamlNode> layouts) =
+                BindIc(path, document, documents, definitions, ref aliasDeclarations);
+            CheckLinks(facts, document, documents, layouts, rules, invocations);
             CheckViewContracts(facts, rules);
             ics.Add(path, facts);
         }
@@ -193,30 +190,45 @@ internal static partial class IcFileTreeLoader
             : [new IdDeclaration(kind, Text(document, kind), document.Mark)];
     }
 
-    private static IcFacts BindIc(string path, YamlMapping document, ImmutableDictionary<string, YamlMapping> documents)
+    private static (IcFacts Facts, ImmutableDictionary<string, YamlNode> Layouts) BindIc(
+        string path, YamlMapping document, ImmutableDictionary<string, YamlMapping> documents,
+        ImmutableDictionary<string, YamlMapping> definitions, ref (string Kind, string Id)[]? aliasDeclarations)
     {
-        CheckVersionDeclarations(document, documents);
-        ImmutableDictionary<string, YamlMapping> definitions = ReadDefinitions(documents);
+        CheckVersionDeclarations(document, definitions);
         IcTopology? topology = Optional(document, "topology") is { } node
             ? new IcTopology(Text(node, "kind"), Integer(Required(node, "min-count")),
                 Optional(node, "max-count") is { } max ? Integer(max) : null) : null;
-        return topology is { MaximumCount: { } maximum } && topology.MinimumCount > maximum
-            ? throw Error(Required(document, "topology"), IcFileErrorCode.InvalidField, "topology")
-            : new IcFacts(path, Strings(document, "ic"), topology,
-                Items(document, "layouts").Select(layout => BindViewLayout(ExpandLayout(layout, documents, document), definitions, document, documents))
-                    .ToImmutableDictionary(static layout => layout.Id, StringComparer.Ordinal),
-                IcRuleBinder.Bindings(document))
-            {
-                Sizes = [.. Items(document, "sizes").Select(Hex)],
-                ReadViews = ReadViews(document),
-                MetadataFamilies = IcMetadataEnvelopeAdmission.Read(document),
-                Disclosure = IcDisclosureAdmission.Read(document),
-                DisclosurePostbuild = IcDisclosureAdmission.ReadPostbuild(document),
-                IdentityAliases = ReadIdentityAliases(document, documents),
-            };
+        if (topology is { MaximumCount: { } maximum } && topology.MinimumCount > maximum)
+        {
+            throw Error(Required(document, "topology"), IcFileErrorCode.InvalidField, "topology");
+        }
+
+        ImmutableArray<string> ids = Strings(document, "ic");
+        List<YamlNode> expandedLayouts = [];
+        ImmutableDictionary<string, IcLayout>.Builder layouts = ImmutableDictionary.CreateBuilder<string, IcLayout>(StringComparer.Ordinal);
+        foreach (YamlNode layout in Items(document, "layouts"))
+        {
+            YamlMapping expanded = ExpandLayout(layout, documents, document, definitions);
+            expandedLayouts.Add(expanded);
+            IcLayout bound = BindViewLayout(expanded, definitions, document);
+            layouts.Add(bound.Id, bound);
+        }
+
+        IcFacts facts = new(path, ids, topology, layouts.ToImmutable(), IcRuleBinder.Bindings(document))
+        {
+            Sizes = [.. Items(document, "sizes").Select(Hex)],
+            ReadViews = ReadViews(document),
+            MetadataFamilies = IcMetadataEnvelopeAdmission.Read(document),
+            Disclosure = IcDisclosureAdmission.Read(document),
+            DisclosurePostbuild = IcDisclosureAdmission.ReadPostbuild(document),
+            IdentityAliases = ReadIdentityAliases(document, aliasDeclarations ??=
+                [.. documents.Values.SelectMany(static source => AliasDeclarations(source, "document"))]),
+        };
+        return (facts, Index(expandedLayouts));
     }
 
-    private static YamlMapping ExpandLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> documents, YamlNode document)
+    private static YamlMapping ExpandLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> documents, YamlNode document,
+        ImmutableDictionary<string, YamlMapping> definitions)
     {
         Dictionary<string, ImmutableArray<YamlNode>.Builder> groups = new(StringComparer.Ordinal);
         string[] names = ["regions", "fields", "inputs", "integrity", "checks", "extents"];
@@ -262,7 +274,7 @@ internal static partial class IcFileTreeLoader
             entries.Add(new YamlEntry(new YamlScalar(YamlScalarKind.String, group, node.Mark), new YamlSequence(values.ToImmutable(), node.Mark)));
         }
 
-        return ExpandVersionInfo(new YamlMapping(entries.ToImmutable(), node.Mark), document, documents);
+        return ExpandVersionInfo(new YamlMapping(entries.ToImmutable(), node.Mark), document, definitions);
     }
 
     private static IcLayout BindLayout(YamlNode node, ImmutableDictionary<string, YamlMapping> definitions)

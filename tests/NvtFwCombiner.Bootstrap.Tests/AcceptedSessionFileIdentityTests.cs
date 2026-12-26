@@ -307,10 +307,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
                 "NT51926",
                 new GeneralMergeDraftState(new GeneralMergeOutputInitializer(0x40000),
                     new GeneralMappingDraftState([
-                        new GeneralMappingDraftRow("mapping-1", ExplicitMappingOperationKind.CopyRange,
-                            GeneralMappingSource.File(paths["mapping-1"]), new ByteRange(0, 2),
-                            CompositionAddressSpaceIds.OutputImage, new ByteRange(0x3E020, 2),
-                            OverlapPolicy.Reject, 1, "Accepted source identity fixture."),
+                        new GeneralMappingDraftRow("mapping-1", paths["mapping-1"], new ByteRange(0, 2),
+                            new ByteRange(0x3E020, 2), 1, "Accepted source identity fixture."),
                     ])),
                 TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
@@ -488,10 +486,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         ];
         return new ActiveSessionSnapshot(
             accepted.WorkflowId,
-            accepted.ResolutionToken,
-            accepted.AuthoringRevision,
-            accepted.SelectedRouteId,
-            accepted.CapabilityFingerprint,
+            accepted.PublicationIdentity,
             accepted.ExecutionAdmitted,
             accepted.SelectedIc,
             accepted.SelectedIcCount,
@@ -502,7 +497,6 @@ public sealed partial class AcceptedSessionFileIdentityTests
             accepted.DraftState,
             accepted.DraftCapabilityFingerprint,
             accepted.DerivedPublications,
-            accepted.CompilationFingerprint,
             accepted.ExactCapability,
             statuses,
             accepted.InputSelectionReadiness,

@@ -69,7 +69,7 @@ Density 是 current head 的欄位數、重複資料與狀態分支描述，不�
 [merge-vm]: ../../../src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.cs
 [replace-vm]: ../../../src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.cs
 [bank-vm]: ../../../src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.CtrlRamBanks.cs
-[mapping-vm]: ../../../src/NvtFwCombiner.Presentation.Avalonia/ViewModels/GeneralMappingRowViewModel.cs
+[mapping-vm]: ../../../src/NvtFwCombiner.Presentation.Avalonia/ViewModels/GeneralMergeMappingViewModel.cs
 [visibility]: ../../../src/NvtFwCombiner.Presentation.Avalonia/WorkflowModeDisplayConverters.cs
 [replace-cli]: ../../../src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.cs
 [output]: ../../../src/NvtFwCombiner.Presentation.Avalonia/Views/OutputDeliveryConfirmationModal.axaml

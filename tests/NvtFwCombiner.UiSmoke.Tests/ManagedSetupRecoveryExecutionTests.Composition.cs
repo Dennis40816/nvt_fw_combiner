@@ -44,6 +44,13 @@ public sealed partial class DistributionLauncherLayoutTests
         Recovery.ManagedSetupRecoveryDiagnosis diagnosis = await entry.Recovery.DiagnoseAsync(token);
         Assert.NotNull(diagnosis.Plan);
         Assert.Equal(Recovery.ManagedSetupRecoveryAction.RemoveIncompleteInstallation, diagnosis.Plan.Action);
+        using (LauncherWindow window = new(entry, host.ManagedRoot, static _ => { }))
+        {
+            _ = await WaitForActionAsync(window, window.Show);
+            Assert.True(window.FindControl<TextBlock>("RecoveryIntroText")!.IsVisible);
+            Assert.Equal(string.Empty, window.FindControl<TextBlock>("OutcomeText")!.Text);
+            window.Close();
+        }
         ManagedDistributionLauncherRecoveryExecutionResult result = await entry.Recovery.ExecuteAsync(
             diagnosis.Plan, diagnosis.Plan.Action, TimeSpan.FromSeconds(5), token);
 
@@ -74,7 +81,9 @@ public sealed partial class DistributionLauncherLayoutTests
 
         _ = await WaitForActionAsync(window, () => primary.RaiseEvent(new(Button.ClickEvent)));
 
-        Assert.Equal(nameof(Recovery.ManagedSetupRecoveryExecutionOutcome.LifetimeActive),
+        Assert.Equal("Recovery stopped", window.FindControl<TextBlock>("RecoveryStatusText")!.Text);
+        Assert.False(window.FindControl<Grid>("OperationProgressPanel")!.IsVisible);
+        Assert.Equal("Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
             window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.Null(exit);
         window.FindControl<Button>("CancelButton")!.RaiseEvent(new(Button.ClickEvent));
@@ -151,6 +160,7 @@ public sealed partial class DistributionLauncherLayoutTests
             .VerifyAsync(host.ManagedRoot, expected, TestContext.Current.CancellationToken);
         Assert.True(launcher.IsVerified, launcher.Issue.ToString());
         Assert.False(File.Exists(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(host.ManagedRoot)));
+        await ExecutableImageRelease.WaitAsync(host.ManagedRoot, cancellationToken: TestContext.Current.CancellationToken);
     }
 
     private static async Task<Button> WaitForActionAsync(LauncherWindow window, Action start)

@@ -12,7 +12,7 @@ public sealed class IcMetadataFactAdmissionTests
     [Fact]
     public void IncompleteBackupMarkerIdentifiesTheBytesField()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51917.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51927.facts.yaml",
             "bytes: \"004e5654\"", "bytes: \"004e565\"");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
@@ -51,7 +51,7 @@ public sealed class IcMetadataFactAdmissionTests
     [Fact]
     public void DefinitionIdentityOnAGroupFailsClosed()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51926.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51926.facts.yaml",
             "definition: \"field-version-info-empty\"", "definition: \"field-version-info-empty\"\n        definition-id: \"unused\"");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);

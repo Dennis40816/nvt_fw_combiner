@@ -16,9 +16,16 @@ public sealed partial class ApplicationBoundaryTests
         string destination = ReadText(
             "src/NvtFwCombiner.Infrastructure/Files/ProtectedCompositionDestinationProvider.cs");
 
+        string session = ReadText("src/NvtFwCombiner.Application/Authoring/ActiveSessionSnapshot.cs");
+        string general = ReadText("src/NvtFwCombiner.Application/Authoring/AuthoringSessionState.GeneralMergePreparation.cs");
         AssertContainsAll(application, "CompositionRunService", "AcceptedInspection = inspected?.Inspection",
-            "InputArtifactBinding[] CreateBindings(", "InputArtifactBinding[] CreateGeneralBindings(");
-        AssertDoesNotContainAny(application, "Path.GetFullPath(planned.ArtifactId)");
+            "InputArtifactBinding[] CreateBindings(", "CompiledSlotId = slotId");
+        Assert.Equal(1, CountOccurrences(session, "AcceptedSessionExecutionInputs.CreateBindings("));
+        AssertContainsAll(general, "AcceptedSessionExecutionInputs.CreateCompiledBinding(",
+            "planned.AddressSpaceId, row.SourceReference", "selectionId: row.MappingId", "acceptedInputs: bindings.AsReadOnly()");
+        AssertDoesNotContainAny(application + general, "Path.GetFullPath(planned.ArtifactId)",
+            "CreateGeneralBindings(", "AcceptedArtifactReader");
+        Assert.Equal(1, CountOccurrences(application, "CompositionRunRequest request = new("));
         AssertContainsAll(execution,
             "internal sealed class CompositionExecutionExperience : ICompositionExecution",
             "AcceptedSessionExecutionInputs.Create(", "AcceptedSessionCompositionExecution.ExecuteAsync", "GetAcceptedAbMergeTopologySelection",

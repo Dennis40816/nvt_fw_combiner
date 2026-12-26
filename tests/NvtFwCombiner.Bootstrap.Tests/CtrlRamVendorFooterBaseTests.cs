@@ -133,6 +133,15 @@ public sealed class CtrlRamVendorFooterBaseTests
         byte[] reference = [.. payload, .. VendorFooterBuilder.Build(payload, 4, "sha256", RunTime.AddDays(-1).DateTime).Bytes];
         byte[] original = [.. reference];
         ActiveSessionSnapshot accepted = Prepare(workspace, reference);
+        CompositionOutputBundleProposal proposal = (await BootstrapTestHost.Services.CompositionOutputNaming.PrepareBundleProposalAsync(
+            accepted, TestContext.Current.CancellationToken)).Proposal!;
+        CompositionOutputInputSummary confirmed = Assert.Single(proposal.Confirmation!.Inputs,
+            static input => input.BindingId == CompositionAddressSpaceIds.ReferenceBase);
+        Assert.Equal(original.LongLength, confirmed.SizeBytes);
+        Assert.Equal(TestSha256.Compute(original), confirmed.Sha256);
+        Assert.Equal(FileStamp.FromBytes(payload), confirmed.Inspection!.PayloadStamp);
+        Assert.Equal(original, Assert.Single(proposal.Admission.Sources,
+            static input => input.Summary.BindingId == CompositionAddressSpaceIds.ReferenceBase).Bytes.ToArray());
         byte[] expectedPayload = ExpectedPayload(payload);
         byte[] expected = [.. expectedPayload, 0x20, 0x26, 0x12, 0x15, 0x12, 0x34, 0x56, 4,
             .. SHA256.HashData(expectedPayload).AsSpan(0, 4), 0, 0, 0, 0];
@@ -143,6 +152,11 @@ public sealed class CtrlRamVendorFooterBaseTests
         Assert.Equal(expected, result.OutputBytes.ToArray());
         Assert.Equal(payload, result.InspectionSnapshot!.ReferenceBytes.ToArray());
         Assert.Equal(expectedPayload, result.InspectionSnapshot.OutputBytes.ToArray());
+        InputArtifactSummary reported = Assert.Single(result.Report.Inputs,
+            static input => input.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
+        Assert.Equal(confirmed.BindingId, reported.ArtifactId);
+        Assert.Equal(confirmed.SizeBytes, reported.Size);
+        Assert.Equal(confirmed.Sha256, reported.Sha256);
         Assert.Equal(FileStamp.FromBytes(reference), accepted.InputSlotStatuses.Single(
             static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase).FileStamp);
         Assert.Equal(reference.LongLength, CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(

@@ -10,9 +10,8 @@ internal static partial class IcFileTreeLoader
     // The source tree owns spelling history. Product identities are restored only
     // at comparison boundaries; executable plans retain their declared IC ids.
     private static ImmutableDictionary<string, string> ReadIdentityAliases(
-        YamlNode document, ImmutableDictionary<string, YamlMapping> documents)
+        YamlNode document, (string Kind, string Id)[] declared)
     {
-        (string Kind, string Id)[] declared = [.. documents.Values.SelectMany(static node => AliasDeclarations(node, "document"))];
         ImmutableDictionary<string, string>.Builder aliases = ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
         HashSet<string> previous = new(StringComparer.Ordinal);
         foreach (YamlNode alias in Items(document, "aliases"))

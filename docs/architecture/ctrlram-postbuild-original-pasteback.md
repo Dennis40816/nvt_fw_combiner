@@ -363,9 +363,10 @@ The owner-approved conditional invariant is recorded in
 
 The new Infrastructure test
 `Nt51929AbSameContentControlsPreserveRealToolStrategyEvidence` uses the production
-`StagedExternalProcessorHost` with the compiled-postbuild adapter, staged replacement sources, profile command
-plan and host write audit. It does not modify the catalog or add a byte-execution
-path. Windows is required; other platforms explicitly skip the real-tool test.
+`StagedExternalProcessorHost` with the compiled-postbuild adapter, profile command
+plan and host write audit. It writes the replacement into the input image before
+the run. It does not modify the catalog or add a byte-execution path. Windows is
+required; other platforms explicitly skip the real-tool test.
 
 ### Controlled input and evidence
 
@@ -380,8 +381,8 @@ path. Windows is required; other platforms explicitly skip the real-tool test.
   `ed6b58289cc780f73d36b831f5424cef44ad93187ba7518d36df6a77ad0c76bf`;
   existing two-command `NT51932BASED_NORMAL_MODE CRC8` single-IC plan.
 - Normal control replacement: typed flash-map region `normal`, whose range
-  contains `0x21B90`; toggle the first source byte with `0x5A`, supplied through
-  `ExternalProcessorStagedSource`. Assert that it reaches the resulting output.
+  contains `0x21B90`; toggle the first source byte with `0x5A` and write it into
+  the input image. Assert that the output keeps it.
 - Compare complete outputs. Differences are classified only against the three
   address words, declared CRC words `[0x7100,0x7104)` / `[0x7118,0x711C)`, and
   their exact counterparts in the `[0x27EF0,0x280F0)` header copy. The whole copy
@@ -394,6 +395,8 @@ SHA-256 is `389cbb65b2f3d67b32a1e1926be5f30a927a2a9c83f5ffedc8acf5c240315348`.
 Each command retains full pre/post snapshots, exact argv, exit status, stdout,
 stderr, hashes, field values and complete changed ranges. Restored B is saved
 separately. These BIN files are private experiment artifacts, not Git fixtures.
+That run and its hashes date from before 2026-12-24, when the replacement was
+supplied through `ExternalProcessorStagedSource`, a mechanism since removed.
 
 ### Observations and limitations
 

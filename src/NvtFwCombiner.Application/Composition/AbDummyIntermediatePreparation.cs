@@ -20,19 +20,19 @@ internal static class AbDummyIntermediatePreparation
         CancellationToken cancellationToken)
     {
         DateTimeOffset namingInstant = preparedNamingInstant ?? clock.UtcNow;
-        InputArtifactBinding[] bindings =
-            AcceptedSessionExecutionInputs.CreateBindings(capability.CompiledComposition, admitted.Session);
+        // Dummy uses the accepted TP captures. InspectionFor rechecks them under its own compilation.
+        IReadOnlyList<string> required = capability.CompiledComposition.Plan.RequiredInputAddressSpaceIds;
         CompositionRunRequest request = new(
             CompositionRunIdentity.Create("ab-dummy-intermediate", false, namingInstant, Guid.NewGuid()),
             capability.CompiledComposition,
-            bindings,
+            admitted.Session.AcceptedInputs.Where(binding => required.Contains(binding.AddressSpaceId)),
             capability.CompiledComposition.V2Details.OutputNamingRequirement.FileNameTemplate,
             abMergeTopologySelection: topology,
             resolvedCapability: capability)
         {
             NamingInstant = namingInstant,
         };
-        CompositionRunService service = new(admitted.Reader, clock, null, admitted.Processor);
+        CompositionRunService service = new(clock, admitted.Processor);
         // The service refuses only at commit, so this in-memory preview always completes with a report.
         var result = (CompositionRunResult)await service.PreviewOrBuildAsync(request, build: false, cancellationToken).ConfigureAwait(false);
         return !result.Succeeded

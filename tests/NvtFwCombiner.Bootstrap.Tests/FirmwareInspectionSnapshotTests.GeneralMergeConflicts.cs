@@ -84,6 +84,68 @@ public sealed partial class FirmwareInspectionSnapshotTests
             result.DeliveryArtifacts.Select(static file => (file.Role, file.Sha256)));
     }
 
+    /// <summary>Row order selects the shared capture even when execution visits the second address space first.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SharedSourceKeepsRowOrderForConfirmationAndSpaceOrderForExecution(bool conflict)
+    {
+        IsolatedBootstrapTestHost host = CreateLoadedHost();
+        using var workspace = TempWorkspace.Create("customized-merge-row-order");
+        string source = workspace.Write("source.bin", [1, 2]);
+        GeneralAuthoringExperience authoring = CreateConflictingCaptureAuthoring(host, workspace, conflict);
+        GeneralAuthoringSessionPreparation prepared = await authoring.PrepareMergeSessionAsync(
+            new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
+            GeneralTestDraftFactory.CreateMergeDraft("4",
+            [
+                GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("tail", source, "1", "3", "1"),
+                GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState("head", source, "0", "0", "1"),
+            ]), TestContext.Current.CancellationToken);
+        Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
+        ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(prepared.AcceptedSession);
+        CompositionOutputBundleProposal proposal = (await host.Services.CompositionOutputNaming.PrepareBundleProposalAsync(
+            session, TestContext.Current.CancellationToken)).Proposal!;
+        string first = TestSha256.Compute([1, 2]);
+        string second = conflict ? TestSha256.Compute([1, 3]) : first;
+        Assert.Equal([("tail-input", "source", first), ("head-input", "source", second)],
+            proposal.Confirmation!.Inputs.Select(static input => (input.BindingId, input.SlotId, input.Sha256)));
+        Assert.Equal(conflict ? [("tail-input", first), ("head-input", second)] : [("tail-input", first)],
+            proposal.Sources.Select(static input => (input.BindingId, input.Sha256)));
+
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.Services.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(session, new RunDestination.Bundle(proposal.CreateIntent(workspace.Root, "bundle"))),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
+
+        Assert.Equal(!conflict, result.Succeeded);
+        Assert.Equal(conflict ? ["tail-input"] : ["head-input", "tail-input"],
+            result.Report.Inputs.Select(static input => input.AddressSpaceId));
+        Assert.All(result.Report.Inputs, input =>
+        {
+            Assert.Equal(input.AddressSpaceId, input.ArtifactId);
+            Assert.Equal(first, input.Sha256);
+            Assert.Equal("source.bin", input.OriginalFileName);
+        });
+        if (conflict)
+        {
+            Assert.Equal([(CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch, "head-input"),
+                (GeneralSelectedFileWarningCodes.Changed, "tail")],
+                result.Report.Issues.Select(static issue => (issue.Code, issue.OperationId)));
+            Assert.True(result.OutputBytes.IsEmpty);
+            Assert.False(Directory.Exists(workspace.PathFor("bundle")));
+        }
+        else
+        {
+            Assert.Empty(result.Report.Issues);
+            Assert.Equal<byte>([1, 0xFF, 0xFF, 2], result.OutputBytes.ToArray());
+            CompositionOutputBundleDeliverySummary bundle = Assert.IsType<CompositionOutputBundleDeliverySummary>(result.Report.BundleDelivery);
+            CompositionOutputBundleDeliveredArtifactSummary copy = Assert.Single(bundle.Artifacts, static file => file.Role == "source");
+            Assert.Equal("tail-input", copy.BindingId);
+            byte[] delivered = await File.ReadAllBytesAsync(Path.Combine(bundle.ResolvedDirectory, copy.DeliveredFileName),
+                TestContext.Current.CancellationToken);
+            Assert.Equal<byte>([1, 2], delivered);
+        }
+    }
+
     /// <summary>The real CLI handler reports the same typed conflict for Preview and Build.</summary>
     [Theory]
     [InlineData(false, false, false, false)]

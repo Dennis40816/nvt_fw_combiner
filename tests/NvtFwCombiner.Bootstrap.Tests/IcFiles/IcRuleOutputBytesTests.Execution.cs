@@ -48,19 +48,24 @@ public sealed partial class IcRuleOutputBytesTests
                 pair => product.Bytes[pair.Key], StringComparer.Ordinal);
         }
         Assert.Empty(NeutralPlanComparison.Compare(plan, composition.Plan));
+        if (changeTp)
+        {
+            // The frozen refusal exercises a reopened artifact against the original accepted stamp.
+            int index = Array.FindIndex(bindings, static binding => binding.AddressSpaceId == CompositionAddressSpaceIds.TpInput);
+            InputArtifactBinding accepted = bindings[index];
+            bindings[index] = AcceptedSessionExecutionInputs.CreateCompiledBinding(
+                composition, accepted.AddressSpaceId, accepted.ArtifactId, accepted.AcceptedContentStamp);
+            string tp = product.Paths[CompositionAddressSpaceIds.TpInput];
+            byte[] changed = [.. artifacts[tp]];
+            changed[0] ^= 1;
+            artifacts = new Dictionary<string, byte[]>(artifacts, StringComparer.Ordinal) { [tp] = changed };
+        }
         CompositionRunRequest request = new(runId, composition, bindings,
             composition.V2Details.OutputNamingRequirement.FileNameTemplate,
             icNumberSelection: product.Number is { } number ? IcNumberSelection.FromToken(number) : null,
             abMergeTopologySelection: product.Topology,
             outputNamingInspection: naming?.Inspection, outputNamingAdmission: naming?.Admission,
             resolvedCapability: product.Session?.ExactCapability);
-        if (changeTp)
-        {
-            string tp = product.Paths[CompositionAddressSpaceIds.TpInput];
-            byte[] changed = [.. artifacts[tp]];
-            changed[0] ^= 1;
-            artifacts = new Dictionary<string, byte[]>(artifacts, StringComparer.Ordinal) { [tp] = changed };
-        }
         bool external = composition.Plan.OrderedOperations.Any(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
         ExternalProcessorEnvironmentLease? lease = external ? ExternalProcessorEnvironmentTestSupport.AcquireCurrent() : null;
         IExternalProcessor? processor = lease?.Processor;

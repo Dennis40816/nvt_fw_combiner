@@ -86,23 +86,10 @@ internal static partial class AcceptedSessionCompositionExecution
         string currentPrefix = current?.Sha256[..12] ?? string.Empty;
         string code = current is null ? GeneralSelectedFileWarningCodes.Unavailable : GeneralSelectedFileWarningCodes.Changed;
         string message = current is null
-            ? $"Selected row '{binding.BindingId}' file '{fileName}' could not be verified on disk. Build uses the accepted bytes. Check the file and select it again to use its current content."
-            : $"Selected row '{binding.BindingId}' file '{fileName}' changed on disk (accepted SHA-256 {acceptedPrefix}, current {currentPrefix}). Build uses the accepted bytes. Select the file again to use its current content.";
-        return new CompositionIssue(code, message, binding.BindingId, CompositionIssueSeverity.Warning,
-            arguments: [binding.BindingId, fileName, acceptedPrefix, currentPrefix]);
-    }
-
-    internal static InputArtifactBinding[] CreateGeneralSelectionCheckBindings(
-        IReadOnlyList<InputArtifactBinding> bindings, IReadOnlyList<InputArtifactBinding> plannedBindings)
-    {
-        Dictionary<string, InputArtifactBinding> bySpace = bindings.ToDictionary(
-            static binding => binding.AddressSpaceId, StringComparer.Ordinal);
-        return [.. plannedBindings.Select(row =>
-        {
-            InputArtifactBinding accepted = bySpace[row.AddressSpaceId];
-            return new InputArtifactBinding(accepted.AddressSpaceId, row.BindingId, accepted.ArtifactId,
-                accepted.OriginalFileName, accepted.ArtifactClass, accepted.AcceptedContentStamp);
-        })];
+            ? $"Selected row '{binding.SelectionId}' file '{fileName}' could not be verified on disk. Build uses the accepted bytes. Check the file and select it again to use its current content."
+            : $"Selected row '{binding.SelectionId}' file '{fileName}' changed on disk (accepted SHA-256 {acceptedPrefix}, current {currentPrefix}). Build uses the accepted bytes. Select the file again to use its current content.";
+        return new CompositionIssue(code, message, binding.SelectionId, CompositionIssueSeverity.Warning,
+            arguments: [binding.SelectionId, fileName, acceptedPrefix, currentPrefix]);
     }
 }
 

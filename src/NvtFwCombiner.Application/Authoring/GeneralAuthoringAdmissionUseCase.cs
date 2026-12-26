@@ -19,10 +19,10 @@ public static class GeneralAuthoringAdmissionUseCase
         GeneralInputResource[] resources =
         [
             .. mappingDraft.Rows
-                .Where(static row => row.Source.AcceptedFileStamp is not null)
+                .Where(static row => row.AcceptedFileStamp is not null)
                 .Select(static row => new GeneralInputResource(
                     row.MappingId,
-                    row.Source.AcceptedFileStamp!.Value.AcceptedLength)),
+                    row.AcceptedFileStamp!.Value.AcceptedLength)),
         ];
         return GeneralAuthoringAdmission.Evaluate(
             mappingDraft,
@@ -50,7 +50,7 @@ public static class GeneralAuthoringAdmissionUseCase
             .. mappingDraft.Rows
                 .Select(row => new GeneralInputResource(
                     row.MappingId,
-                    row.Source.AcceptedFileStamp?.AcceptedLength ??
+                    row.AcceptedFileStamp?.AcceptedLength ??
                         observedFileLengths.GetValueOrDefault(row.MappingId))),
         ];
         return GeneralAuthoringAdmission.Evaluate(

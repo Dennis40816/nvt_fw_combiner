@@ -12,8 +12,8 @@ public sealed class IcMetadataSchemaFactTests
     /// <summary>Valid owner declarations admit; a wrong type at each new fact is rejected.</summary>
     [Theory]
     [InlineData("definitions/firmware-config-general-parameters.yaml", "fields/0/source-name")]
-    [InlineData("ic/nt51923.yaml", "layouts/1/fields/1/definition-id")]
-    [InlineData("ic/nt51929.yaml", "layouts/0/fields/1/at/within")]
+    [InlineData("parts/nt51923.facts.yaml", "fact-sets/0/fields/6/definition-id")]
+    [InlineData("parts/nt51929.facts.yaml", "fact-sets/0/fields/1/at/within")]
     [InlineData("definitions/nt51927-type927-tp-fw-header.yaml", "semantics/23/logical-index")]
     [InlineData("definitions/field-common-fw-version-from-nt51923-fwconfig-backup-envelope.yaml", "target")]
     [InlineData("definitions/field-nt51950-partial-family-ab-event-buffer.yaml", "format-policy/0/variants")]
@@ -46,6 +46,7 @@ public sealed class IcMetadataSchemaFactTests
         {
             "definitions" => "definition",
             "ic" => "ic",
+            "parts" => "part",
             _ => throw new InvalidOperationException("Unexpected test source kind."),
         };
         IcFileSource schemaSource = Assert.Single(sources, source => source.Path == $"schema/{schemaName}.schema.json");

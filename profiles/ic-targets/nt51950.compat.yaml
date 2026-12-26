@@ -83,7 +83,6 @@ gap-ids:
   single: [gap-prefix-offset00000, gap-a000, gap-a120, gap-a180, gap-fwconfig-to-nf, gap-offset2d50c-to-diff, gap-inactive-diff-record-to-fwconfig-backup, gap-fwconfig-backup-to-end-flag]
   cascade: [gap-prefix-offset00000, gap-a000, gap-a120, gap-a180, gap-fwconfig-to-nf, gap-offset2d50c-to-diff, gap-inactive-diff-record-to-fwconfig-backup, gap-fwconfig-backup-to-end-flag]
 full-flash-tail: full-flash-tail       # the unused end of the full flash
-diff-source-minimum: region            # a cascade DiffDLM file must fill the whole region
 # a reference of these lengths is accepted on the full-flash view
 reference-lengths: ["0x40000", "0x80000", "0x100000"]
 smallest-reference: [standard-merge, ab-merge]   # these layouts list the smallest reference

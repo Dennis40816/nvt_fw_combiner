@@ -20,14 +20,15 @@ internal sealed record IcContractProjection(
 internal static partial class IcContractProjector
 {
     internal static IcContractProjection Project(IcRuleSelection selection, IcCompiledRulePlan compiled,
-        ImmutableArray<IcResolvedInput> resolvedInputs = default, string? compiledMemberId = null)
+        ImmutableArray<IcResolvedInput> resolvedInputs = default, string? compiledMemberId = null,
+        bool ldcVersionNamingEnabled = true)
     {
         ArgumentNullException.ThrowIfNull(selection);
         ArgumentNullException.ThrowIfNull(compiled);
         List<IcFileError> missing = [];
         IcFileResult<CompiledInputContract> inputs = Capture(selection, () => ProjectInputs(selection, compiled, resolvedInputs));
         IcFileResult<CompiledRegionAccessContract> access = Capture(selection, () => ProjectAccess(selection, compiled.SourceEnvelope));
-        IcFileResult<CompiledOutputNamingRequirement> naming = Capture(selection, () => ProjectNaming(selection, compiled, compiledMemberId));
+        IcFileResult<CompiledOutputNamingRequirement> naming = ProjectNaming(selection, compiled, compiledMemberId, ldcVersionNamingEnabled);
         IcFileResult<FirmwareMapGeometry?> memory = Capture(selection, () => ProjectMemory(selection));
         IcFileResult<CompositionContextFacts> context = ProjectContext(selection);
         missing.Add(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark,

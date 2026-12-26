@@ -137,12 +137,15 @@ public sealed class CompiledOutputNamingRequirement
     /// <summary>Stable canonical rule id for TP-firmware naming.</summary>
     public const string TpFirmwareV1RuleId = "tp-firmware-v1";
 
+    private const string AbFlashCodePrefix = "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}";
+    private const string NormalFlashCodePrefix = "{ic}_FlashCode_D{dp-version}T{tp-version}";
+    private const string DateSuffix = "_{date}.bin";
+
     /// <summary>Canonical template for the AB Code v1 execution-path renderer.</summary>
-    public const string AbCodeV1Template = "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin";
+    public const string AbCodeV1Template = AbFlashCodePrefix + DateSuffix;
 
     /// <summary>Canonical normal FlashCode name rendered from DPCMI and FirmwareConfig facts.</summary>
-    public const string NormalFlashCodeV1Template =
-        "{ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin";
+    public const string NormalFlashCodeV1Template = NormalFlashCodePrefix + DateSuffix;
 
     /// <summary>Canonical TP-firmware name rendered from FirmwareConfig facts.</summary>
     public const string TpFirmwareV1Template =
@@ -159,6 +162,7 @@ public sealed class CompiledOutputNamingRequirement
     private static readonly char[] WindowsInvalidFileNameCharacters = ['<', '>', '"', '|', '?', '*'];
 
     private readonly string[] _requiredTokenIds;
+    private readonly (string BindingId, string TokenId, string MissingValue, string Template)? _ldcVersionPart;
 
     internal CompiledOutputNamingRequirement(
         string fileNameTemplate,
@@ -183,7 +187,8 @@ public sealed class CompiledOutputNamingRequirement
         IEnumerable<string> requiredTokenIds,
         string? ruleId,
         CompiledOutputArtifactType outputArtifactType,
-        IEnumerable<CompiledOutputTokenRequirement>? tokenRequirements)
+        IEnumerable<CompiledOutputTokenRequirement>? tokenRequirements,
+        bool ldcVersionNamingEnabled = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileNameTemplate);
         DomainInvariant.Reject(
@@ -249,10 +254,32 @@ public sealed class CompiledOutputNamingRequirement
                 _requiredTokenIds,
                 tokenRequirements);
         TokenRequirements = Array.AsReadOnly(tokenRequirementsSnapshot);
+        if (ldcVersionNamingEnabled && (IsAbFlashCode || RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1))
+        {
+            const string TokenId = "ldc-version";
+            string prefix = IsAbFlashCode ? AbFlashCodePrefix : NormalFlashCodePrefix;
+            _ldcVersionPart = ("ldc-version-display", TokenId, "xx", prefix + "L{" + TokenId + "}" + DateSuffix);
+        }
     }
 
     /// <summary>Unrendered profile filename template.</summary>
     public string FileNameTemplate { get; }
+
+    /// <summary>Optional primary name when inspection supplies an authorized LDC source.</summary>
+    /// <remarks>A method, so the part derived from the rule does not enter the serialized requirement.</remarks>
+    public (string BindingId, string TokenId, string MissingValue, string Template)? FindLdcVersionPart()
+    {
+        return _ldcVersionPart;
+    }
+
+    /// <summary>Inspection admission depends on selected inputs even when LDC naming is disabled.</summary>
+    public bool RequiresAcceptedInspection(IEnumerable<string> inputSpaceIds)
+    {
+        ArgumentNullException.ThrowIfNull(inputSpaceIds);
+        return RendererKind is CompiledOutputNameRendererKind.NormalFlashCodeV1 or CompiledOutputNameRendererKind.TpFirmwareV1 ||
+            (RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
+                inputSpaceIds.Contains(CompositionAddressSpaceIds.LdcInput, StringComparer.Ordinal));
+    }
 
     /// <summary>Whether a later runtime may accept an owner-approved filename override.</summary>
     public bool AllowOverride { get; }

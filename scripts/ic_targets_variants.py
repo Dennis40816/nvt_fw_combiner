@@ -152,10 +152,10 @@ class VariantFamily(Family):
         return "{shape}" in self.compat["id-templates"]["map-variant"][self._views()[0]]
 
     def _profile(self, function: str, ic: str, shape: str = "", fw: str = "") -> str:
-        templates = self.compat["id-templates"]["profile"]
-        if shape:
-            return _fill(templates["ctrlram"], ic=ic.lower(), fw=fw, shape=self._word(shape))
-        return _fill(templates[function], ic=ic.lower())
+        if not shape:
+            return self._merge_profile_id(function, ic)
+        template = self.compat["id-templates"]["profile"]["ctrlram"]
+        return _fill(template, ic=ic.lower(), fw=fw, shape=self._word(shape))
 
     def _rule_id(self, ic: str, case: Case, view: str) -> str:
         profile = self._profile("ctrlram-replace", ic, case.shape, case.fw)

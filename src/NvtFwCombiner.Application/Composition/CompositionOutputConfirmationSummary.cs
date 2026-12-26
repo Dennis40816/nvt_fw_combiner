@@ -51,26 +51,25 @@ public sealed record CompositionOutputConfirmationSummary(
 internal static class CompositionOutputConfirmationProjector
 {
     internal static CompositionOutputConfirmationSummary Create(ActiveSessionSnapshot session,
-        IReadOnlyList<CompositionOutputBundleSourceSummary> logicalSources, bool hasGeneratedInputs,
+        bool hasGeneratedInputs,
         AbMergeFormatSelection? format, CompositionIssueSnapshot? issues)
     {
         ResolvedCapability capability = session.ExactCapability ??
             throw new InvalidOperationException("Confirmation requires an exact accepted capability.");
         CompiledComposition compiled = capability.CompiledComposition;
         List<CompositionOutputInputSummary> inputs = [];
-        foreach (CompositionOutputBundleSourceSummary candidate in logicalSources)
+        foreach (InputArtifactBinding binding in session.ListedInputs)
         {
-            AuthoringInputSlotStatus? status = session.InputSlotStatuses.SingleOrDefault(input =>
-                input.AddressSpaceId == candidate.BindingId);
-            IReadOnlyList<long> expected = status?.Inspection?.ExpectedOuterLengths ?? [];
-            inputs.Add(new(candidate.BindingId, candidate.SlotId,
-                candidate.OriginalFileName, candidate.Size,
+            AuthoringInputSlotStatus? status = binding.Status;
+            FileStamp stamp = binding.AcceptedContentStamp!.Value;
+            IReadOnlyList<long> expected = binding.AcceptedInspection?.ExpectedOuterLengths ?? [];
+            inputs.Add(new(binding.AddressSpaceId, binding.BundleSlotId, binding.OriginalFileName!, stamp.AcceptedLength,
                 Array.AsReadOnly(expected.ToArray()),
-                AbMergeAuthoringExperience.ProjectEventBufferFormat(candidate.BindingId, format),
+                AbMergeAuthoringExperience.ProjectEventBufferFormat(binding.AddressSpaceId, format),
                 status?.InspectionLifecycle, status?.InspectionIssueCode)
             {
-                Sha256 = candidate.Sha256,
-                Inspection = status?.Inspection,
+                Sha256 = stamp.Sha256,
+                Inspection = binding.AcceptedInspection,
                 InspectionAdvisories = Array.AsReadOnly(status?.InspectionAdvisories.ToArray() ?? []),
             });
         }

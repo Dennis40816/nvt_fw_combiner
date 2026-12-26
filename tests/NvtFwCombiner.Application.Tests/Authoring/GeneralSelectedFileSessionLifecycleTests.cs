@@ -58,7 +58,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         Assert.Equal(currentStamp, Assert.Single(session.CurrentSnapshot.Slots).FileStamp);
         GeneralMappingDraftRow row = Assert.Single(
             Assert.IsType<GeneralMergeDraftState>(session.CurrentSnapshot.DraftState).Mappings.Rows);
-        Assert.Equal(currentStamp, row.Source.AcceptedFileStamp);
+        Assert.Equal(currentStamp, row.AcceptedFileStamp);
         Assert.Equal(4, row.SourceRange.Length);
         Assert.Equal(4, row.TargetRange.Length);
     }
@@ -422,8 +422,8 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         GeneralMappingDraftRow pendingRow = Assert.Single(
             Assert.IsType<GeneralMergeDraftState>(
                 reload.Snapshot.DraftState).Mappings.Rows);
-        Assert.Null(pendingRow.Source.AcceptedFileStamp);
-        Assert.Equal(@"C:\firmware\replacement.bin", pendingRow.Source.Reference);
+        Assert.Null(pendingRow.AcceptedFileStamp);
+        Assert.Equal(@"C:\firmware\replacement.bin", pendingRow.SourceReference);
         Assert.Equal(4, pendingRow.SourceRange.Length);
         Assert.Equal(
             AuthoringSlotLifecycle.Checking,
@@ -449,8 +449,8 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         GeneralMappingDraftRow acceptedRow = Assert.Single(
             Assert.IsType<GeneralMergeDraftState>(
                 accepted.Snapshot.DraftState).Mappings.Rows);
-        Assert.Equal(mutatedStamp, acceptedRow.Source.AcceptedFileStamp);
-        Assert.Equal(@"C:\firmware\replacement.bin", acceptedRow.Source.Reference);
+        Assert.Equal(mutatedStamp, acceptedRow.AcceptedFileStamp);
+        Assert.Equal(@"C:\firmware\replacement.bin", acceptedRow.SourceReference);
         Assert.Equal(4, acceptedRow.SourceRange.Length);
     }
 
@@ -479,7 +479,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
             Assert.IsType<GeneralMergeDraftState>(
                 session.CurrentSnapshot!.DraftState).Mappings.Rows);
         Assert.Equal("different-mapping", unchanged.MappingId);
-        Assert.Null(unchanged.Source.AcceptedFileStamp);
+        Assert.Null(unchanged.AcceptedFileStamp);
     }
 
     /// <summary>One refused row leaves the live session and its leases exactly as they were.</summary>
@@ -731,12 +731,9 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
             [
                 new GeneralMappingDraftRow(
                     mappingId,
-                    ExplicitMappingOperationKind.CopyRange,
-                    GeneralMappingSource.File(@"C:\firmware\source.bin"),
+                    @"C:\firmware\source.bin",
                     new ByteRange(0, length),
-                    CompositionAddressSpaceIds.OutputImage,
                     new ByteRange(0x100, length),
-                    OverlapPolicy.Reject,
                     alignment: 1,
                     "Copy selected General file."),
             ]));

@@ -71,8 +71,8 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         GeneralMergeAuthoringPlan plan = Assert.IsType<GeneralMergeAuthoringPlan>(actual.Plan);
         CompiledComposition compiled = plan.Capability.CompiledComposition;
         StoredGeneralMergeExpectations.Equal(expected, "issueCodes", actual.Issues.Select(static issue => issue.Code).ToArray());
-        StoredGeneralMergeExpectations.Equal(expected, "admissionJsonSha256", StoredGeneralMergeExpectations.HashJson(actual.Admission));
-        StoredGeneralMergeExpectations.Equal(expected, "mappingDraftJsonSha256", StoredGeneralMergeExpectations.HashJson(plan.MappingDraft));
+        StoredGeneralMergeExpectations.Equal(expected, "admissionJsonSha256", HashV2Admission(Assert.IsType<GeneralAuthoringAdmissionResult>(actual.Admission)));
+        StoredGeneralMergeExpectations.Equal(expected, "mappingDraftJsonSha256", StoredGeneralMergeExpectations.HashJson(V2Draft(plan.MappingDraft)));
         StoredGeneralMergeExpectations.Equal(expected, "inputResourcesJsonSha256", StoredGeneralMergeExpectations.HashJson(plan.InputResources));
         StoredGeneralMergeExpectations.Equal(expected, "rulePlanFingerprint", CompiledComposition.FingerprintRulePlan(compiled.Plan));
         StoredGeneralMergeExpectations.Equal(expected, "eligibility", compiled.Eligibility.ToString());
@@ -86,7 +86,8 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         CapabilityRouteIdentity identity = new(icId, ExperienceIds.GeneralMerge, "not-applicable", "generic");
         Assert.Equal(source.ReadDynamicRoute(identity).Require().CapabilityFingerprint, compiled.CapabilityFingerprint);
         Assert.NotEqual(expected["capabilityFingerprint"]!.GetValue<string>(), compiled.CapabilityFingerprint);
-        (_, IReadOnlyList<AddressSpace> spaces, _) = BuiltInGeneralAuthoringPlanner.CreateGeneralMergeMappings(actual.Admission!);
+        IEnumerable<AddressSpace> spaces = compiled.Plan.AddressSpaces.Where(
+            static space => space.Mutability == AddressSpaceMutability.Immutable);
         CompositionExecutionResult execution = await IcRuleGoldenExecutionTests.ExecutePlanAsync(
             compiled.Plan, GeneralMergeExecutionInput(spaces), null, "stored-general-merge-draft");
         StoredGeneralMergeExpectations.Equal(expected, "executionStatus", execution.Status.ToString());
@@ -106,7 +107,7 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         GeneralMergeAuthoringPlanResult result = fixture.IcGeneral.PlanGeneralMerge("NT51925", draft,
             new Dictionary<string, long>(StringComparer.Ordinal) { ["first"] = 8 }, null);
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CompiledComposition>.Refused>(
-            fixture.Ic.CompileLogicalOutput(BuiltInFirmwareSourceFixture.Request("NT51925"))).Refusal;
+            fixture.Ic.CompileLogicalOutput("NT51925", BuiltInFirmwareSourceFixture.Request())).Refusal;
 
         Assert.Null(result.Plan);
         Assert.Equal(CompositionPlanningIssueCodes.GeneralMergeMemberNotAdmitted, Assert.Single(result.Issues).Code);
@@ -129,7 +130,51 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         StoredGeneralMergeExpectations.Equal(expected, "planIsNull", actual.Plan is null);
         StoredGeneralMergeExpectations.Equal(expected, "issueCodesInOrder", actual.Issues.Select(static issue => issue.Code).ToArray());
         StoredGeneralMergeExpectations.Equal(expected, "issuesJsonSha256", StoredGeneralMergeExpectations.HashJson(actual.Issues));
-        StoredGeneralMergeExpectations.Equal(expected, "admissionJsonSha256", StoredGeneralMergeExpectations.HashJson(actual.Admission));
+        StoredGeneralMergeExpectations.Equal(expected, "admissionJsonSha256", HashV2Admission(Assert.IsType<GeneralAuthoringAdmissionResult>(actual.Admission)));
+    }
+
+    // Stored V2 hashes include the original JSON property order and the file-only source tag.
+    private static string HashV2Admission(GeneralAuthoringAdmissionResult admission)
+    {
+        return StoredGeneralMergeExpectations.HashJson(new
+        {
+            admission.EffectiveLimits,
+            Draft = V2Draft(admission.Draft),
+            admission.TrustedParentId,
+            admission.SavedRuleId,
+            admission.SavedRule,
+            admission.OccupancySegments,
+            admission.InputResources,
+            admission.Issues,
+            admission.IsAdmitted,
+        });
+    }
+
+    private static object V2Draft(GeneralMappingDraftState draft)
+    {
+        return new
+        {
+            Rows = draft.Rows.Select(static (row, index) =>
+            {
+                ExplicitMapping copy = row.ToGeneralMergeMapping(index, row.MappingId + "-input");
+                return new
+                {
+                    row.MappingId,
+                    copy.OperationKind,
+                    Source = new { Kind = 0, Reference = row.SourceReference, row.AcceptedFileStamp },
+                    row.SourceRange,
+                    TargetAddressSpaceId = copy.TargetSpaceId,
+                    TargetRegionId = GeneralMergeIds.OutputRegionId,
+                    row.TargetRange,
+                    copy.OverlapPolicy,
+                    row.Alignment,
+                    row.Reason,
+                    row.Provenance,
+                    row.FileRangePreset,
+                };
+            }),
+            draft.DraftKind,
+        };
     }
 
     private static CompositionExecutionInput GeneralMergeExecutionInput(IEnumerable<AddressSpace> spaces)
@@ -147,9 +192,8 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
 
     private static GeneralMappingDraftRow Row(string id, long sourceStart, long targetStart, long length)
     {
-        return new GeneralMappingDraftRow(id, ExplicitMappingOperationKind.CopyRange,
-            GeneralMappingSource.File("source.bin"), new ByteRange(sourceStart, length),
-            CompositionAddressSpaceIds.OutputImage, new ByteRange(targetStart, length), OverlapPolicy.Reject,
-            1, "Synthetic Customized Merge source parity", targetRegionId: GeneralMergeIds.OutputRegionId);
+        return new GeneralMappingDraftRow(id, "source.bin", new ByteRange(sourceStart, length),
+            new ByteRange(targetStart, length),
+            1, "Synthetic Customized Merge source parity");
     }
 }

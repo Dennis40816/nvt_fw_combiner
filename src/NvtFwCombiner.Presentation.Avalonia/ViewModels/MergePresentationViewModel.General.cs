@@ -133,7 +133,7 @@ internal sealed partial class MergePresentationViewModel
             ? current : ResolveGeneralMergeDefaults(icId);
         _preparedGeneralMergeAdmission = null;
         IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
-        if (states.Count > 0 && states.All(static state => state.Mapping?.Source.AcceptedFileStamp is not null) &&
+        if (states.Count > 0 && states.All(static state => state.Mapping?.AcceptedFileStamp is not null) &&
             _compositionServices.GeneralAuthoring.PrepareMergeDraft(defaults.Length, defaults.FillByte, states).Draft is { } draft)
         {
             _preparedGeneralMergeAdmission = (icId, _compositionServices.GeneralAuthoring.GetMergeAdmission(icId, draft));
@@ -284,16 +284,16 @@ internal sealed partial class MergePresentationViewModel
 
     private void GeneralMergeMappingPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_isApplyingGeneralMergePreparation || ((GeneralMappingRowViewModel)sender!).IsZeroPaddingChange(e.PropertyName) ||
+        if (_isApplyingGeneralMergePreparation || ((GeneralMergeMappingViewModel)sender!).IsZeroPaddingChange(e.PropertyName) ||
             e.PropertyName is not (
-                nameof(GeneralMappingRowViewModel.FilePath) or
-                nameof(GeneralMappingRowViewModel.SourceStartAddress) or
-                nameof(GeneralMappingRowViewModel.TargetStartAddress) or
-                nameof(GeneralMappingRowViewModel.Length)))
+                nameof(GeneralMergeMappingViewModel.FilePath) or
+                nameof(GeneralMergeMappingViewModel.SourceStartAddress) or
+                nameof(GeneralMergeMappingViewModel.TargetStartAddress) or
+                nameof(GeneralMergeMappingViewModel.Length)))
         {
             return;
         }
-        if (e.PropertyName == nameof(GeneralMappingRowViewModel.FilePath) &&
+        if (e.PropertyName == nameof(GeneralMergeMappingViewModel.FilePath) &&
             sender is GeneralMergeMappingViewModel { SlotName: not null } selected)
         {
             ShareSlotFile(selected);

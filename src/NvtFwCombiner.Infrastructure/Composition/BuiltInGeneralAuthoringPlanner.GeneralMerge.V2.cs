@@ -1,13 +1,12 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class BuiltInGeneralAuthoringPlanner
 {
-    private const string GeneralMergeV2CandidateInputLengthUnsupported =
-        "customized-merge.v2-candidate.input-length-unsupported";
     private const string GeneralMergeV2CandidateCompilationUnexpected =
         "customized-merge.v2-candidate.compilation-unexpected";
     private const string GeneralMergeLegacyPlanInvalid = "profile.plan.invalid";
@@ -56,16 +55,6 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
             return new(null, admission, admission.ToCompositionIssues());
         }
 
-        (IReadOnlyList<ExplicitMapping> mappings, IReadOnlyList<AddressSpace> spaces,
-            IReadOnlyList<InputArtifactBinding> bindings) = CreateGeneralMergeMappings(admission);
-        if (spaces.Any(static space => space.Length > int.MaxValue))
-        {
-            return new(null, admission, [new CompositionIssue(
-                GeneralMergeV2CandidateInputLengthUnsupported,
-                "The Customized Merge V2 candidate accepts source inputs up to the supported in-memory composition size.",
-                "source")]);
-        }
-
         CapabilityRouteIdentity identity = new(
             icId,
             ExperienceIds.GeneralMerge,
@@ -95,8 +84,9 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
                     admission, []);
         }
 
-        BuiltInFirmwareSourceResult<CompiledComposition> compile = firmwareSource.CompileLogicalOutput(
-            new BuiltInGeneralMergeContractRequest(icId, draft.OutputInitializer, [.. spaces], [.. mappings]));
+        (V2LogicalOutputCompileRequest request, IReadOnlyList<InputArtifactBinding> bindings) =
+            CreateGeneralMergeMappings(draft.OutputInitializer, admission);
+        BuiltInFirmwareSourceResult<CompiledComposition> compile = firmwareSource.CompileLogicalOutput(icId, request);
         try
         {
             return compile is not BuiltInFirmwareSourceResult<CompiledComposition>.Available available

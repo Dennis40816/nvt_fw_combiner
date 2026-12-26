@@ -7,16 +7,9 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal partial interface IBuiltInFirmwareSource
 {
-    BuiltInFirmwareSourceResult<CompiledComposition> CompileLogicalOutput(
-        BuiltInGeneralMergeContractRequest request);
-}
+    BuiltInFirmwareSourceResult<BuiltInGeneralMergeContractComponents> ReadGeneralMergeContracts(
+        string icId, V2LogicalOutputCompileRequest request);
 
-internal sealed partial record BuiltInGeneralMergeContractRequest
-{
-    internal V2LogicalOutputCompileRequest ToLogicalOutputRequest()
-    {
-        return new V2LogicalOutputCompileRequest(Initializer,
-            Sources.Select(static source => new V2ExplicitMappingInputBinding(
-                source.AddressSpaceId, "source", source.Length)), Mappings);
-    }
+    BuiltInFirmwareSourceResult<CompiledComposition> CompileLogicalOutput(
+        string icId, V2LogicalOutputCompileRequest request);
 }

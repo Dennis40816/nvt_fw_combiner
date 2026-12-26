@@ -21,12 +21,11 @@ public static partial class CompositionEngine
         }
 
         byte[] processorInput = ReadSlice(targetBuffer, operation.TargetRange);
-        List<ExternalProcessorStagedSource> stagedSources = BuildStagedSources(operation, input);
         List<ExternalProcessorStagedArtifact> stagedArtifacts = BuildStagedArtifacts(operation, input, mutableBuffers);
         CompositionExternalProcessorResult processorResult;
         try
         {
-            processorResult = await externalProcessor(operation, processorInput, stagedSources, stagedArtifacts, cancellationToken)
+            processorResult = await externalProcessor(operation, processorInput, stagedArtifacts, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -89,27 +88,6 @@ public static partial class CompositionEngine
         }
 
         return null;
-    }
-
-    private static List<ExternalProcessorStagedSource> BuildStagedSources(
-        CompositionOperation operation,
-        Dictionary<string, byte[]> input)
-    {
-        ExternalProcessorInvocation invocation = operation.ExternalProcessorInvocation!;
-        if (invocation.StagedSourceBindings.Count == 0)
-        {
-            return [];
-        }
-
-        List<ExternalProcessorStagedSource> stagedSources = [];
-        foreach (ExternalProcessorStagedSourceBinding binding in invocation.StagedSourceBindings)
-        {
-            byte[] sourceBuffer = input[binding.SourceSpaceId];
-            byte[] sourceBytes = ReadSlice(sourceBuffer, binding.SourceRange);
-            stagedSources.Add(new ExternalProcessorStagedSource(binding.FirmwareRange, sourceBytes));
-        }
-
-        return stagedSources;
     }
 
     private static List<ExternalProcessorStagedArtifact> BuildStagedArtifacts(

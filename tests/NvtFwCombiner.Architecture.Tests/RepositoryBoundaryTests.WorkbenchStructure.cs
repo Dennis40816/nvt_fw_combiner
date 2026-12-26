@@ -307,7 +307,7 @@ public sealed partial class RepositoryBoundaryTests
         string mergeDisplay = ReadText(
             "src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.cs");
         string runner = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
+            "src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs");
 
         Assert.Contains(
             "public static class GeneralAuthoringAdmissionUseCase",
@@ -331,7 +331,7 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("File.Exists", mergeMapping, StringComparison.Ordinal);
         Assert.DoesNotContain("FileInfo", mergeMapping, StringComparison.Ordinal);
         Assert.Contains(
-            "generalExecution: (plan.Admission, draft.Mappings)",
+            "plan.Admission.Draft.HasSameCompilationInputs(draft.Mappings)",
             mergeRun,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -342,25 +342,27 @@ public sealed partial class RepositoryBoundaryTests
             "AdmitGeneralMappingDraft(",
             mergeDisplay,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "(GeneralAuthoringAdmissionResult Admission, GeneralMappingDraftState Draft)? generalExecution",
-            runner,
-            StringComparison.Ordinal);
+        AssertContainsAll(runner,
+            "generalAdmission: capability.GeneralExecutionPlan?.Admission.ToSummary()",
+            "AcceptedGeneralMappingDraft = (session.DraftState as GeneralMergeDraftState)?.Mappings");
     }
 
-    /// <summary>Verifies General Merge workbench target-region ids stay Bootstrap-owned.</summary>
+    /// <summary>Verifies authoring issue locations and Saved Rule validation share the Application output region.</summary>
     [Fact]
-    public void GeneralMergeWorkbenchIdsStayBootstrapOwned()
+    public void GeneralMergeWorkbenchIdsStayApplicationOwned()
     {
         string ids = ReadText("src/NvtFwCombiner.Application/Composition/GeneralMergeIds.cs");
         string mapping = ReadText("src/NvtFwCombiner.Infrastructure/Composition/BuiltInGeneralAuthoringPlanner.GeneralMerge.Mapping.cs");
         string authoring = ReadText(
             "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringMappingUseCase.cs");
+        string locations = ReadText(
+            "src/NvtFwCombiner.Application/Composition/CompositionIssueSnapshotProjector.cs");
         string savedRuleV2 = ReadText(
             "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2GeneralMergeDraftLoader.cs");
 
         Assert.Contains("public const string OutputRegionId = \"general-output\";", ids, StringComparison.Ordinal);
-        Assert.Contains("GeneralMergeIds.OutputRegionId", authoring, StringComparison.Ordinal);
+        Assert.Contains("GeneralMergeIds.OutputRegionId", locations, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"general-output\"", locations, StringComparison.Ordinal);
         Assert.Contains("GeneralMergeIds.OutputRegionId", savedRuleV2, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", mapping, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", authoring, StringComparison.Ordinal);

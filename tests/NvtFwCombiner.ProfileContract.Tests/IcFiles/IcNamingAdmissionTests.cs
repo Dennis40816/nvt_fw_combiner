@@ -125,7 +125,7 @@ public sealed class IcNamingAdmissionTests
     [Fact]
     public void BindingWithoutOutputNamingPurposeIsRejected()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51950.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51950.facts.yaml",
             "uses: [\"validation\", \"output-naming\", \"display\", \"version\"]",
             "uses: [\"validation\", \"display\", \"version\"]");
 

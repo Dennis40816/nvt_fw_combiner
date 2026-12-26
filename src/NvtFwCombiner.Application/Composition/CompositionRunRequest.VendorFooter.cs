@@ -6,12 +6,18 @@ namespace NvtFwCombiner.Application.Composition;
 
 public sealed partial class CompositionRunRequest
 {
-    internal VendorFooterDefinition? VendorFooter { get; private set; }
+    private VendorFooterDefinition? _vendorFooter;
+
+    internal VendorFooterDefinition? VendorFooter
+    {
+        get => _vendorFooter;
+        init => _vendorFooter = value;
+    }
 
     internal CompositionRunRequest WithVendorFooter(VendorFooterDefinition footer)
     {
         CompositionRunRequest request = (CompositionRunRequest)MemberwiseClone();
-        request.VendorFooter = footer;
+        request._vendorFooter = footer;
         return request;
     }
 }

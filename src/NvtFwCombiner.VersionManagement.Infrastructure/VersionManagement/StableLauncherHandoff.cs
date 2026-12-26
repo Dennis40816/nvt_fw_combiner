@@ -13,6 +13,7 @@ public sealed class StableLauncherHandoff :
     IImmutableBootstrapLeaseHandoff
 {
     private readonly CoreHandoff _handoff;
+    private readonly string _statePath;
 
     /// <summary>Creates a launcher handoff for one exact managed root.</summary>
     /// <param name="managedRoot">Stable launcher-owned root.</param>
@@ -28,9 +29,10 @@ public sealed class StableLauncherHandoff :
         {
             throw new ArgumentException("Managed root must be an absolute path.", nameof(managedRoot));
         }
+        _statePath = statePath ?? JsonVersionManagerStateStore.GetDefaultPath();
         _handoff = new(Product, ManagedImmutableBootstrapIdentity.MaximumExecutableBytes, MaximumBootstrapIdentityCharacters,
             InheritedManagedProcessLifetime.JobNamePrefix, managedRoot,
-            statePath ?? JsonVersionManagerStateStore.GetDefaultPath(),
+            _statePath,
             ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget,
             expectedIdentity);
     }
@@ -56,6 +58,16 @@ public sealed class StableLauncherHandoff :
     {
         ArgumentNullException.ThrowIfNull(expectedIdentity);
         ArgumentNullException.ThrowIfNull(ownedLease);
-        return _handoff.StartAsync(managedRoot, expectedIdentity, ownedLease, cancellationToken);
+        CoreHandoff handoff;
+        try
+        {
+            handoff = new StableLauncherHandoff(managedRoot, _statePath)._handoff;
+        }
+        catch (ArgumentException)
+        {
+            // Core must consume the lease and return its typed refusal for an invalid root.
+            handoff = _handoff;
+        }
+        return handoff.StartAsync(managedRoot, expectedIdentity, ownedLease, cancellationToken);
     }
 }
