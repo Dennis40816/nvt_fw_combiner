@@ -60,6 +60,8 @@ internal sealed class IssueListItem
     public bool HasMessage => Message is not null;
     public string Chevron => HasMessage ? "⌄" : "›";
     public IReadOnlyList<string> LocationChips { get; }
+    // One chip beside a located message repeats line two. Otherwise the chips are what names the inputs.
+    public bool ShowsLocationChips => LocationChips.Count > (Message?.LocationText is null ? 0 : 1);
     public int OccurrenceCount { get; }
     public bool IsRepeated => OccurrenceCount > 1;
     public string Multiplicity => IssueListTextResources.Multiplicity(OccurrenceCount);

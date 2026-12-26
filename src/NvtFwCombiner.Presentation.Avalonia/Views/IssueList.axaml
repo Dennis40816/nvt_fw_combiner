@@ -82,7 +82,7 @@
                 </DataTemplate>
               </ContentControl.ContentTemplate>
             </ContentControl>
-            <ItemsControl ItemsSource="{Binding LocationChips}" IsVisible="{Binding !HasMessage}">
+            <ItemsControl ItemsSource="{Binding LocationChips}" IsVisible="{Binding ShowsLocationChips}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
