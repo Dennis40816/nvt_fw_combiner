@@ -159,6 +159,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 13. The package updates its bundled tools and uses embedded IC definitions
 
 - Before → After: AB Merge and DP/CtrlRAM Replace used Combiner 1.13.0. The package now bundles Windows x64 Combiner 1.14.0 and the Nvt.Core license. NFC reads embedded IC definitions instead of editable definition files beside the application. Unused flash-map reference documents are no longer included.
+- The release manifest now lists both NT51925 DP/CtrlRAM Replace processors and the NT51950 and NT51951 AB Merge processors. The earlier entries are unchanged.
 - Affected: The Windows x64 package, AB Merge and DP/CtrlRAM Replace.
 - Support status: Updating the bundled tool does not add supported ICs.
 - Compatibility: The compared firmware output bytes are preserved. The 1.2.0 and 1.2.1 updaters reject the additional license file, so install the complete 1.3.0 package. The new updater accepts both license locations and either `MIT` or `LicenseRef-Proprietary` in a package manifest; this package still declares `MIT`.

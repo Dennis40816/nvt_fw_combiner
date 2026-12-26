@@ -11,6 +11,8 @@ import unittest
 
 from jsonschema import Draft202012Validator
 
+from scripts.check_ic_files import HERE, load_documents
+
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests/scripts/fixtures/release-manifest-compat"
@@ -62,7 +64,12 @@ $ReleaseRoot = (Get-Location).Path
 $SourceIdentity = 'urn:msp-fw3:nvt-fw-combiner:source'
 $SbomName = "$PackageName.spdx.json"; $ProvenanceName = "$PackageName.provenance.json"
 $WorkerHash = 'a' * 64; $ProfileDigest = 'b' * 64; $SchemaDigest = 'c' * 64
-$IcReceiptDigest = 'd' * 64; $ApprovedProcessorIds = @('nfc.crc32-mpeg2.calculate-v1')
+$IcReceiptDigest = 'd' * 64
+$processorAssignment = $ast.Find({ param($node)
+    $node -is [Management.Automation.Language.AssignmentStatementAst] -and
+    $node.Left.Extent.Text -ceq '$ApprovedProcessorIds'
+}, $true)
+. ([scriptblock]::Create($processorAssignment.Extent.Text))
 $payloads = [ordered]@{
     'NvtFwCombiner.exe' = 'application'
     'THIRD-PARTY-NOTICES.txt' = 'notices'
@@ -123,6 +130,19 @@ class ReleaseManifestCompatibilityTests(unittest.TestCase):
             self.assertIs(schema["additionalProperties"], False)
             Draft202012Validator.check_schema(schema)
             yield source["tag"], Draft202012Validator(schema)
+
+    def test_approved_processor_ids_cover_the_crc_worker_and_every_ic_invocation(self):
+        expected = {"nfc.crc32-mpeg2.calculate-v1"} | {
+            run["invocation"]
+            for path, tool in load_documents(HERE).items()
+            if path.startswith("tools/")
+            for run in tool["invocations"]
+            if "invocation" in run
+        }
+        for item in self.documents:
+            manifest = item["manifest"]
+            with self.subTest(schema=manifest["schemaVersion"]):
+                self.assertEqual(sorted(expected), manifest["approvedProcessorIds"])
 
     def test_installed_closed_schemas_require_profiles_and_reject_the_core_license(self):
         self.assertEqual(["1.1", "1.2"],
