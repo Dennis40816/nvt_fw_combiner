@@ -82,19 +82,19 @@ internal sealed partial class MergeIssueProjection : ObservableObject
         Func<string, string?>? locationName = null,
         Func<CompositionIssueLocation, IssueHexRangeViewModel?>? hexRange = null,
         GeneralAuthoringAdmissionResult? general = null, Func<string, string?>? fileName = null, string? selectedTopology = null,
-        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace = null)
+        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace = null, string? selectedIc = null)
     {
         string? selected = _selectedKey;
-        PresentSnapshot(publication as CompositionIssueSnapshot, text, locationName, hexRange, general, fileName);
+        PresentSnapshot(publication as CompositionIssueSnapshot, text, locationName, hexRange, general, fileName, selectedIc);
         if (publication is PreCompilationDiagnostics diagnostics)
         {
-            PresentPreCompilation(diagnostics, selected, text, locationName ?? (static _ => null), selectedTopology, inputForSpace);
+            PresentPreCompilation(diagnostics, selected, text, locationName ?? (static _ => null), selectedTopology, inputForSpace, selectedIc);
         }
     }
 
     private void PresentSnapshot(CompositionIssueSnapshot? snapshot, ShellTextResources text, Func<string, string?>? locationName,
         Func<CompositionIssueLocation, IssueHexRangeViewModel?>? hexRange,
-        GeneralAuthoringAdmissionResult? general, Func<string, string?>? fileName)
+        GeneralAuthoringAdmissionResult? general, Func<string, string?>? fileName, string? selectedIc)
     {
         CloseHex();
         if (Snapshot?.Identity != snapshot?.Identity)
@@ -116,7 +116,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 _keys.Add(group.Key, key);
             }
             _rows.Add(key, members);
-            IssueListItem item = MergeIssueText.Format(key, members, text, locationName, general, fileName);
+            IssueListItem item = MergeIssueText.Format(key, members, text, locationName, general, fileName, selectedIc);
             item.HexLocations = [.. members.SelectMany(static member => member.Locations).Distinct()
                 .Select(location => hexRange?.Invoke(location)).OfType<IssueHexRangeViewModel>()
                 .Select(HexLocation)];
@@ -135,27 +135,18 @@ internal sealed partial class MergeIssueProjection : ObservableObject
 
     private void PresentPreCompilation(PreCompilationDiagnostics diagnostics, string? selected, ShellTextResources text,
         Func<string, string?> locationName, string? selectedTopology,
-        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace)
+        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace, string? selectedIc)
     {
         Dictionary<object, string> previous = _findingKeys;
         _findingKeys = [];
         List<IssueListItem> items = [];
-        (string FileName, FirmwareInspectionSnapshot? Inspection)[] inspected = [.. diagnostics.Inputs.Select(static input =>
-            (input.FileName, input.Inspection))];
         foreach (PreCompilationRefusal refusal in diagnostics.Refusals)
         {
             CompositionIssue issue = refusal.Issue;
-            CompiledInputArtifactInspectionFinding[] findings = [.. refusal.Findings.Select(static item => item.Finding)];
-            IssueListItem item = MergeIssueText.Format(FindingKey(refusal.Key), issue, text, locationName,
-                refusal.AffectedSlotIds?.Select(id => locationName(id) ?? id), refusal.IsInputRefusal,
-                // A finding carries the refusal's operation id, which can name the other TP; the slot names its file.
-                locations: findings.Select(static finding => finding.ToLocation(finding.Identity.SlotId)));
+            IssueListItem item = MergeIssueText.Format(FindingKey(refusal.Key), refusal, diagnostics.Inputs, text,
+                locationName, selectedIc, selectedTopology, inputForSpace);
             item.HexLocations = [.. refusal.Findings.Select(item => HexRange(item.Input.FileName, item.Finding.ToLocation(),
                 item.Input.Inspection!, text)).OfType<IssueHexRangeViewModel>().Select(HexLocation)];
-            if (item.Message is { } message)
-            {
-                item.Message = MergeIssueText.FindingMessage(message, issue, inspected, findings, text, selectedTopology, inputForSpace);
-            }
             if (issue.Code == "AB_FORMAT_PRIMARY_INVALID")
             {
                 PreCompilationFinding? primary = refusal.Findings is [{ } first, ..] ? first : null;
@@ -168,7 +159,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 if (finding?.VersionComplement is { } facts)
                 {
                     (prefix, value, suffix) = (text.FormatInvariant("AbPrimaryValuePrefix", facts.Version, facts.ExpectedComplement),
-                        facts.Complement.ToString("X2", CultureInfo.InvariantCulture), text.UseOriginalEnglishText ? "." : null);
+                        facts.Complement.ToString("X2", CultureInfo.InvariantCulture), null);
                     string rangeLabel = FormattableString.Invariant($"0x{Math.Min(facts.VersionAddress, facts.ComplementAddress):X}–0x{Math.Max(facts.VersionAddress, facts.ComplementAddress):X}");
                     location = $"{fileName} · {rangeLabel}";
                     long start = Math.Min(facts.VersionAddress, facts.ComplementAddress) / 16 * 16;
@@ -193,12 +184,13 @@ internal sealed partial class MergeIssueProjection : ObservableObject
         foreach ((DiagnosticInput input, CompiledInputArtifactInspectionFinding finding) in diagnostics.Findings)
         {
             IssueListItem item = MergeIssueText.Format(FindingKey(finding.Identity), finding, text, locationName);
-            if (item.Message is { ValueSentence: not null } message)
+            if (item.Message is { } message)
             {
                 item.Message = message with
                 {
-                    LocationText = input.FileName + (finding.Identity.SourceRange is { } source
-                        ? " · " + MergeIssueText.SourceRange(source, text) : string.Empty),
+                    LocationText = finding.Identity.SourceRange is { } source
+                        ? input.FileName + " · " + MergeIssueText.SourceRange(source, text)
+                        : text.Format("MergeIssueFileFacts", text.FileLabel, input.FileName),
                 };
             }
             if (HexRange(input.FileName, finding.ToLocation(), input.Inspection!, text) is { } range)
@@ -230,16 +222,19 @@ internal sealed partial class MergeIssueProjection : ObservableObject
     }
 
     internal static IReadOnlyList<OutputConfirmationWarningRow> FormatWarningRows(
-        CompositionIssueSnapshot snapshot, ShellTextResources text, Func<string, string?>? locationName)
+        CompositionIssueSnapshot snapshot, ShellTextResources text, Func<string, string?>? locationName,
+        Func<string, string?>? fileName = null)
     {
-        MergeIssueProjection projection = new();
-        projection.Present(snapshot, text, locationName);
-        // Keep the list's group sentence, but show each occurrence so rows and the badge count agree.
-        return [.. (projection.Model?.Issues ?? []).Where(static item => item.Severity == IssueListSeverity.Warning)
-            .SelectMany(item => projection._rows[item.Key].Select(occurrence => new OutputConfirmationWarningRow(
-                string.Join(" · ", MergeIssueText.LocationChips([occurrence], text, locationName)),
-                occurrence.Details.OfType<CompositionIssueSelectedFileDetail>().FirstOrDefault() is { } selected
-                    ? text.FormatGeneralSelectedFileWarning(selected.Issue) : item.Sentence)))];
+        // Keep one row per occurrence, in list order, with only that input's facts.
+        return [.. snapshot.ListedGroups.Where(static group => group.Key.Severity == CompositionIssueSeverity.Warning)
+            .SelectMany(static group => group.Members).Select(id =>
+            {
+                CompositionIssueOccurrence occurrence = snapshot.Occurrences.Single(item => item.OccurrenceId == id);
+                IssueMessage message = MergeIssueText.OccurrenceMessage(occurrence, text, locationName, fileName);
+                string facts = message.FactLine;
+                return new OutputConfirmationWarningRow(message.Headline,
+                    facts.Length == 0 ? message.Action : facts + Environment.NewLine + message.Action, message.Code);
+            })];
     }
 
     /// <summary>An error stays on its own surface until the list carries an error for that input.</summary>

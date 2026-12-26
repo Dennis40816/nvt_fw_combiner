@@ -44,12 +44,32 @@ public sealed class OutputLayoutProblemRowTests
         [
             "range one · Alpha and Zeta",
             "range two · Alpha and Zeta",
-            "Plain · Conflict",
-            "standalone · Conflict",
+            "Plain · first",
+            "standalone · second",
         ], rows.Select(row => row.Detail));
         Assert.Equal(["root", "z"], rows[0].OpenPath);
         Assert.Equal(["root", "z2"], rows[1].OpenPath);
         Assert.Equal(["root", "plain"], rows[2].OpenPath);
+        Assert.Equal(OutputLayoutPanelText.NodeRange(40, 50) + Environment.NewLine + text.Get("InputIssueCheckBin"), rows[2].Tooltip);
         Assert.Equal(["standalone"], rows[3].OpenPath);
+    }
+
+    /// <summary>A node with no fact of its own shows its label, not a message that still needs a file name.</summary>
+    [Fact]
+    public void ProblemBelowANodeUsesTheNodeLabel()
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        IReadOnlyList<OutputLayoutNodeViewModel> nodes = Models(
+        [
+            Node("root", MemoryLayoutNodeKind.Input, 0, 10, children:
+            [
+                Node("group", MemoryLayoutNodeKind.Region, 0, 10, name: "Group", children:
+                [Node("leaf", MemoryLayoutNodeKind.Region, 0, 10, name: "Leaf")]),
+            ]),
+        ], text, new Dictionary<string, IReadOnlyList<MemoryRegionFact>> { ["leaf"] = [new("Problem", "inner")] });
+
+        OutputLayoutProblemRow row = Assert.Single(OutputLayoutProblemRow.Create(nodes, text));
+
+        Assert.Equal("Group · " + text.Get("OutputLayoutConflict"), row.Detail);
     }
 }

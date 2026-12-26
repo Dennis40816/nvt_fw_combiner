@@ -12,7 +12,7 @@ internal sealed partial class ReportReviewViewModel
 
     private static ReportHexDiffRangeViewModel CreateHexDiffRange(
         OutputDifferenceProjectionItem item, ReportDifferenceDetailRead difference,
-        string outputSpaceId, long outputSize, ShellLanguage language)
+        string outputSpaceId, long outputSize, ShellLanguage language, string sourceName)
     {
         ReportHexDiffRangeDescriptor descriptor = item.Range;
         OutputDifferenceReplaySegment? replay = null;
@@ -31,7 +31,8 @@ internal sealed partial class ReportReviewViewModel
             }
         }
 
-        return new(descriptor, CreateOutputDifferenceLine(item, difference, language), outputSpaceId, language, replay);
+        return new(descriptor, CreateOutputDifferenceLine(item, difference, language), outputSpaceId, language,
+            sourceName, replay);
     }
 
     private static OutputDifferenceReplaySegment? ParseHexDiffReplay(JsonElement difference)

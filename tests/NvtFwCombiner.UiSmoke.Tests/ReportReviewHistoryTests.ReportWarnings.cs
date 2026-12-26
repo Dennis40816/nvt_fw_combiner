@@ -5,6 +5,27 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class ReportReviewHistoryTests
 {
+    /// <summary>Report issues use the script name or the recorded input and final output lengths from the audit.</summary>
+    [Theory]
+    [InlineData("composition.script.sequence-refused", "Failed", "finish.py")]
+    [InlineData("composition.script.output-length-changed", "Ran", "Mapping: 16 bytes · Script output: 20 bytes")]
+    public void ReportScriptFactsUseRecordedAudit(string code, string disposition, string fact)
+    {
+        JsonNode root = JsonNode.Parse(ReportJsonSamples.CtrlRamWarning(issueCode: code, severity: "error"))!;
+        root["UserScripts"] = new JsonObject
+        {
+            ["Audit"] = new JsonArray(new JsonObject
+            {
+                ["Disposition"] = disposition,
+                ["Script"] = new JsonObject { ["Name"] = "finish.py" },
+                ["OriginalLength"] = 16,
+                ["ResultLength"] = 20,
+            }),
+        };
+        ReportReviewViewModel report = ReportReviewViewModel.FromJson(root.ToJsonString(), "script.json");
+        Assert.StartsWith(fact + " · No output was published.\n", report.PrimaryIssue.Detail, StringComparison.Ordinal);
+    }
+
     /// <summary>Durable envelope facts survive report projection while older reports keep a specific fallback.</summary>
     [Theory]
     [InlineData(false)]
@@ -13,6 +34,11 @@ public sealed partial class ReportReviewHistoryTests
     {
         JsonNode root = JsonNode.Parse(ReportJsonSamples.CtrlRamWarning(
             issueCode: "DP_NONSTANDARD_SIZE_WARNING", message: "DP length advisory."))!;
+        root["Inputs"] = new JsonArray(new JsonObject
+        {
+            ["AddressSpaceId"] = "dp-ab-input",
+            ["OriginalFileName"] = "panel.bin",
+        });
         root["SourceEnvelope"] = new JsonObject
         {
             ["SourceSlotId"] = "dp-ab-input",
@@ -23,9 +49,15 @@ public sealed partial class ReportReviewHistoryTests
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         ReportReviewViewModel report = ReportReviewViewModel.FromJson(root.ToJsonString(), "dp-report.json", language: language);
         ReportLineViewModel issue = Assert.Single(report.Issues);
+        Assert.StartsWith("panel.bin · ", issue.Detail, StringComparison.Ordinal);
         Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), issue.Detail, StringComparison.Ordinal);
         Assert.Contains("524,288 / 1,048,576\u00a0" + (chinese ? "位元組" : "bytes"), issue.Detail, StringComparison.Ordinal);
         Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", report.SummaryIssueDescriptions, StringComparison.Ordinal);
+
+        root["SourceEnvelope"]!["ActualSourceLength"] = 0x40001;
+        root["SourceEnvelope"]!["ActualOutputLength"] = 0x80000;
+        ReportReviewViewModel extended = ReportReviewViewModel.FromJson(root.ToJsonString(), "longer-tp.json", language: language);
+        Assert.Contains("262,145\u00a0" + (chinese ? "位元組" : "bytes"), Assert.Single(extended.Issues).Detail, StringComparison.Ordinal);
 
         Assert.True(root.AsObject().Remove("SourceEnvelope"));
         ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(root.ToJsonString(), "old-dp-report.json", language: language);

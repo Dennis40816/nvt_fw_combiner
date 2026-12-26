@@ -12,7 +12,10 @@ internal static class FirmwareMismatchNoticeProjection
             ? FirmwareIcMismatchText.Create(session)
             : session.IsFirmwareNumberMismatchModalOpen
                 ? new ToastModel(
-                    text.FirmwareNumberMismatchTitle, text.FirmwareNumberMismatchDetail, new ToastActions(
+                    text.FirmwareNumberMismatchTitle,
+                    text.Format("FirmwareNumberMismatchDetail", session.FirmwareNumberMismatchFileName,
+                        session.FirmwareNumberMismatchDetectedChipCount, session.FirmwareNumberMismatchCurrentNumber),
+                    new ToastActions(
                         text.FileLabel, session.FirmwareNumberMismatchFileName,
                         text.FirmwareNumberMismatchCurrentLabel, session.FirmwareNumberMismatchCurrentNumber,
                         text.FirmwareNumberMismatchDetectedLabel, session.FirmwareNumberMismatchDetectedNumber,

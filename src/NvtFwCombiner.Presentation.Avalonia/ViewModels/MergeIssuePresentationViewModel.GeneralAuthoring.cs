@@ -16,6 +16,8 @@ internal enum RuleFileAction
 internal sealed partial class MergeIssuePresentationViewModel
 {
     public string? RuleIssueCode { get; private set; }
+    private string? RuleLocation { get; set; }
+    public string? RuleIssueTooltip => RuleLocation is null ? RuleIssueCode : RuleIssueCode + Environment.NewLine + RuleLocation;
     private Func<ShellTextResources, string>? _ruleMessage;
     private string? InitializerCode { get; set; }
     public string RuleIssueMessage => _ruleMessage?.Invoke(Text) ?? string.Empty;
@@ -31,22 +33,24 @@ internal sealed partial class MergeIssuePresentationViewModel
 
     public bool HasGeneralMergeInitializerIssue => !string.IsNullOrEmpty(GeneralMergeInitializerIssueMessage);
 
-    internal void SetRuleMessage(string? code, Func<ShellTextResources, string>? message)
+    internal void SetRuleMessage(string? code, Func<ShellTextResources, string>? message, string? location = null)
     {
         RuleIssueCode = code;
+        RuleLocation = location;
         _ruleMessage = message;
         NotifyRuleMessage();
     }
 
     internal void SetRuleActionFailure(RuleFileAction action, string? path)
     {
-        SetRuleMessage("saved-rule.action.failed", text => text.GetRuleActionFailure(action, path));
+        SetRuleMessage("saved-rule.action.failed", text => text.GetRuleActionFailure(action, path), path);
     }
 
     private void NotifyRuleMessage()
     {
         OnPropertyChanged(nameof(RuleIssueMessage));
         OnPropertyChanged(nameof(RuleIssueCode));
+        OnPropertyChanged(nameof(RuleIssueTooltip));
         OnPropertyChanged(nameof(HasRuleIssue));
     }
 
@@ -54,15 +58,6 @@ internal sealed partial class MergeIssuePresentationViewModel
     {
         NotifyRuleMessage();
         OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
-        foreach (GeneralMergeMappingViewModel mapping in _merge?.GeneralMergeMappings ?? [])
-        {
-            if (mapping.NeedsSlotFile) { ApplyMissingSlot(mapping); }
-        }
-    }
-
-    private void ApplyMissingSlot(GeneralMergeMappingViewModel mapping)
-    {
-        mapping.ApplyAuthoringIssue(Text.Format("RuleMissingBin", mapping.SlotName));
     }
 
     /// <summary>Keeps why a preparation refused this draft's fill byte, so Issues can say it.</summary>
@@ -87,13 +82,8 @@ internal sealed partial class MergeIssuePresentationViewModel
         SetRuleMessage(null, null);
         foreach (GeneralMergeMappingViewModel mapping in _merge?.GeneralMergeMappings ?? [])
         {
-            if (mapping.NeedsSlotFile)
-            {
-                ApplyMissingSlot(mapping);
-                continue;
-            }
-            mapping.ApplyAuthoringIssue(preparation?.DraftIssues.FirstOrDefault(issue =>
-                StringComparer.Ordinal.Equals(issue.OperationId, mapping.MappingId))?.Message);
+            mapping.HasAuthoringIssue = mapping.NeedsSlotFile || preparation?.DraftIssues.Any(issue =>
+                issue.Code == CompositionPlanningIssueCodes.GeneralMergeRangeInvalid && issue.OperationId == mapping.MappingId) == true;
         }
     }
 }

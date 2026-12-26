@@ -27,6 +27,7 @@ internal sealed partial class ShellTextResources
     public string PreloadRunningDetail => Get(nameof(PreloadRunningDetail));
     public string PreloadSucceededDetail => Get(nameof(PreloadSucceededDetail));
     public string PreloadFailedDetail => Get("NeedsAttentionLabel");
+    public string PreloadRetryHint => Get(nameof(PreloadRetryHint));
     public string PreloadSkippedDetail => Get(nameof(PreloadSkippedDetail));
     public string PreloadCancelledDetail => Get(nameof(PreloadCancelledDetail));
     public string SkipPreloadLabel => Get(nameof(SkipPreloadLabel));

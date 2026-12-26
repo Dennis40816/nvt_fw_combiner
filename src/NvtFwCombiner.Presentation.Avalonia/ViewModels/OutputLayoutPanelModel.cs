@@ -58,15 +58,18 @@ internal sealed class OutputLayoutPanelModel
             ? UiCompositionRunner.FormatMemoryRange(new(0, output.Capacity)).Label
             : context.Pending is null ? string.Empty : context.Notice!.Title;
         OutputLayoutNotice? notice = context.Notice;
-        if (notice?.Kind != OutputLayoutNoticeKind.Unavailable && admission is { IsAdmitted: false } &&
-            availability is not null && conflicts.Count == 0 && context.Pending?.Severity != MemoryDiagnosticSeverity.Error)
+        IssueMessage? blocker = null;
+        if (notice?.Kind != OutputLayoutNoticeKind.Unavailable &&
+            admission is { IsAdmitted: false, Issues.Count: > 0 } && availability is not null)
         {
             // A rejected draft may still have an accepted session with no availability blockers.
-            var blocker = IssueCardViewModel.FromBuildAvailability(availability, slots, text, false, string.Empty, admission);
-            notice = new(OutputLayoutNoticeKind.Blocked, blocker.Subject,
-                string.Join(Environment.NewLine, new[] { blocker.Summary, string.Join(" · ", admission.Issues.SelectMany(static issue => issue.MappingIds).Distinct(StringComparer.Ordinal)) }
-                    .Where(static line => line.Length > 0)),
-                [.. admission.Issues.Select(static issue => new CompositionIssueGeneralDetail(issue))]);
+            blocker = MergeIssueText.GeneralBlocker(admission, text,
+                id => mappingNumbers?.TryGetValue(id, out int number) == true ? MergeIssueText.Mapping(number, text) : null);
+            if (conflicts.Count == 0 && context.Pending?.Severity != MemoryDiagnosticSeverity.Error)
+            {
+                notice = new(OutputLayoutNoticeKind.Blocked, text.BuildBlockedTitle, blocker.Tooltip,
+                    [.. admission.Issues.Select(static issue => new CompositionIssueGeneralDetail(issue))]);
+            }
         }
 
         (int slotErrors, long listedErrors) = MergeIssuePresentationViewModel.CountInputErrors(slots, issues);
@@ -81,6 +84,7 @@ internal sealed class OutputLayoutPanelModel
             blockingInputIssueCount: listedErrors,
             blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots), admission: admission, inputSlots: slots)
         {
+            MappingBlocker = blocker,
             // Only a file without its inspection result hides the map; a finished, statusless slot keeps it.
             AwaitingInspection = merge && slots.Any(static slot => slot.HasFile && ((slot.CurrentInspectionProjection is null &&
                 !slot.HasInputInspectionStatus) || FirmwareInspectionProjection.RequiresLayoutWithdrawal(slot))),
@@ -210,6 +214,7 @@ internal sealed class OutputLayoutPanelModel
     /// <summary>Issues error count of the same publication; zero without an Issues list.</summary>
     public long BlockingInputIssueCount { get; }
     public OutputLayoutNotice? Notice { get; }
+    internal IssueMessage? MappingBlocker { get; private init; }
     internal bool AwaitingInspection { get; private init; }
     internal bool CanShowMap => Notice is null && BlockingInputIssueCount == 0 && !AwaitingInspection;
     public string? SharedInputHint { get; }

@@ -49,7 +49,7 @@ internal sealed class VendorSettingViewModel(VendorOptionsViewModel owner, strin
             : IsToggle ? text.Capability(capability.TitleKey) : Id;
         CanChange = capability.IsAvailable && setting.CanChange;
         Reason = (!capability.IsAvailable ? capability.Reason : setting.Reason) is { } reason
-            ? text.Message(reason) : null;
+            ? text.Message(reason, owner.SelectedVendor?.Vendor?.DisplayName, Label) : null;
         IsVisible = !footer || Id != VendorFooterOptionIds.Method ||
             (owner.ShowsBaseFooter && owner.RecalculateFooter) ||
             capability.Settings.OfType<VendorToggleSetting>().Any(static toggle =>

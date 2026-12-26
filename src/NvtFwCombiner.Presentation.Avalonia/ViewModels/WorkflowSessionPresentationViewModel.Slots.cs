@@ -14,21 +14,23 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
     internal bool HasSelectedInputs(ShellPage page)
     {
-        return page switch
+        return SelectedInputFileNames(page).Any();
+    }
+
+    internal IEnumerable<string> SelectedInputFileNames(ShellPage page)
+    {
+        IEnumerable<FirmwareSlotViewModel> slots = page switch
         {
-            ShellPage.Merge =>
-                _merge.MergeDpSlot.HasFile ||
-                _merge.MergeTpSlot.HasFile ||
-                _merge.MergeLdcSlot.HasFile ||
-                _merge.AbMergeSlotsByAddressSpace.Values.Any(static slot => slot.HasFile) ||
-                _merge.MergeSlots.Any(static slot => slot.HasFile) ||
-                _merge.GeneralMergeMappings.Any(static mapping => mapping.HasFile),
-            ShellPage.Replace =>
-                _replace.ReplaceBaseSlot.HasFile ||
-                _replace.ReplaceSlots.Any(static slot => slot.HasFile),
-            ShellPage.Home or ShellPage.HexEditor => false,
-            _ => false,
+            ShellPage.Merge => _merge.MergeSlots.Concat(_merge.AbMergeSlotsByAddressSpace.Values)
+                .Concat(_merge.StandardMergeSlots),
+            ShellPage.Replace => _replace.ReplaceSlots.Append(_replace.ReplaceBaseSlot),
+            ShellPage.Home or ShellPage.HexEditor => [],
+            _ => [],
         };
+        IEnumerable<string> names = slots.Where(static slot => slot.HasFile).Select(static slot => slot.DisplayName);
+        return page == ShellPage.Merge
+            ? names.Concat(_merge.GeneralMergeMappings.Where(static row => row.HasFile).Select(static row => Path.GetFileName(row.FilePath!)))
+            : names;
     }
 
     internal void ClearSelectedInputs(ShellPage page)

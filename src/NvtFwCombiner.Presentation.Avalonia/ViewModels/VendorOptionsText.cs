@@ -32,7 +32,7 @@ internal sealed class VendorOptionsText(ShellLanguage language)
         return _text.Format("VendorUnverified", method);
     }
 
-    internal string Message(UiPortMessage? message)
+    internal string Message(UiPortMessage? message, string? vendor = null, string? setting = null)
     {
         return message is null ? string.Empty : message.Code switch
         {
@@ -42,7 +42,8 @@ internal sealed class VendorOptionsText(ShellLanguage language)
             "vendor-options.unknown-choice" => _text.Get("VendorUnknownChoice"),
             "vendor-options.unknown-vendor" => _text.Get("VendorUnknownVendor"),
             "vendor-options.unknown-setting" => _text.Get("VendorUnknownSetting"),
-            _ => _text.Get("VendorProblem"),
+            _ => _text.Format("VendorProblem", vendor is null ? string.Empty :
+                "\n" + vendor + (setting is null ? string.Empty : " · " + setting)),
         };
     }
 }

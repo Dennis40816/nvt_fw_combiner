@@ -75,9 +75,13 @@ public sealed class OutputLayoutIntegratedBehaviorTests
         Assert.False(host.Shell.Merge.CanBuildMerge);
         Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
         Assert.Equal(
-            host.Shell.Merge.Text.Get("MappingSourceOutOfBounds") + Environment.NewLine + string.Join(" · ", issue.MappingIds),
+            string.Join(Environment.NewLine, host.Shell.Text.Get("MappingSourceOutOfBounds"),
+                "Source 1 · source.bin: Source range: [0x2, 0x6). Input length: 4 bytes",
+                host.Shell.Text.Get("MappingSourceOutOfBoundsAction")),
             host.Model.Notice.Reason);
         Assert.Equal(host.Shell.MergeBuildBlockerCard.Subject, host.Model.Notice.Title);
+        Assert.Equal(issue.Code, host.Shell.MergeBuildBlockerCard.DiagnosticCode);
+        Assert.Equal(host.Model.Notice.Reason, host.Shell.MergeBuildBlockerCard.VisibleText);
         Assert.False(host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!.IsEffectivelyVisible);
         mapping.SourceStartAddress = "0x0"; await host.SettleAsync();
         Assert.Null(host.Model.Notice);
@@ -306,6 +310,10 @@ public sealed class OutputLayoutIntegratedBehaviorTests
             Assert.Contains(source.Problems, fact => fact.Label == "Overlap" && fact.Value == "0x08000–0x0FFFF · 32 KiB");
             Assert.Contains(source.Problems, fact => fact.Label == "With" && fact.Value.Contains("Source", StringComparison.Ordinal));
         });
+        string message = host.Shell.MergeBuildBlockerCard.VisibleText;
+        Assert.All(sources, source => Assert.Contains(source.DisplayName, message, StringComparison.Ordinal));
+        Assert.Contains("[0x8000, 0x10000)", message, StringComparison.Ordinal);
+        Assert.EndsWith(host.Shell.Text.Get("MappingTargetIntersectionAction"), message, StringComparison.Ordinal);
         TextBlock problemText = Assert.Single(host.Panel.FindControl<StackPanel>("LayoutProblems")!.GetVisualDescendants()
             .OfType<TextBlock>(), text => text.Text?.Contains("0x08000–0x0FFFF", StringComparison.Ordinal) == true);
         Assert.Equal(FontFeatureCollection.Parse("-calt,-liga"), problemText.FontFeatures);

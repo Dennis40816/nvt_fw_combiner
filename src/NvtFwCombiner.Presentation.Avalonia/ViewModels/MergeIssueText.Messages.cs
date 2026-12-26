@@ -18,42 +18,57 @@ internal static partial class MergeIssueText
             : null;
     }
 
-    internal static IssueMessage? CompilationMessage(CompositionIssue issue, string headline, ShellTextResources text)
+    private static IssueMessage CompilationMessage(PreCompilationRefusal refusal, IReadOnlyList<DiagnosticInput> inputs,
+        ShellTextResources text, string? input, string? selectedIc)
     {
-        // This card carries the default byte in its action, so it is formatted here and not looked up by key.
+        CompositionIssue issue = refusal.Issue;
+        IssueMessage? inputMessage = refusal.IsInputRefusal ? InputMessage(issue.Code, issue.Severity, text, input,
+            CompiledInputArtifactInspectionNextAction.None, null) : null;
+        string headline = AuthoringIssueText.FindPublished(text.Language, issue) ??
+            inputMessage?.Headline ?? AbMergeIssueText.Sentence(issue.Code, text.Language);
         if (issue.Code == CompositionPlanningIssueCodes.MergeFillDisabled && issue.Arguments is [{ } fill])
         {
             return new(headline, null, null, null, null, null,
                 text.FormatInvariant("MergeFillByteDisabledAction", fill), issue.Code);
         }
-        if (VendorFooterMessage(issue.Code, headline, text) is { } footer)
-        {
-            return footer;
-        }
+        if (VendorFooterMessage(issue.Code, headline, text) is { } footer) { return footer; }
 
-        string? key = AbMergeIssueText.Key(issue.Code);
-        string? action = key is null ? null : text.Find(key + "Action");
-        if (action is null)
+        string? key = issue.Code == "STANDARD_LDC_DP_TOO_SHORT" ? "StandardLdcDpTooShort" : AbMergeIssueText.Key(issue.Code);
+        string action = inputMessage?.Action ?? (key is null ? null : text.Find(key + "Action")) ??
+            text.Get(issue.Severity == CompositionIssueSeverity.Error ? "MergeIssueInputErrorAction" : "MergeIssueInputWarningAction");
+        bool namesIc = key is "AbFormatMapUnavailable" or "AbFormatRouteUnavailable" or "AbFormatNotDeclared" or "AbFormatFeatureDisabled"
+            && !string.IsNullOrWhiteSpace(selectedIc);
+        List<string> files = [];
+        foreach (DiagnosticInput source in inputs)
         {
-            key = issue.Code == "STANDARD_LDC_DP_TOO_SHORT" ? "StandardLdcDpTooShort"
-                : headline == text.Get("MergeIssueInputError") ? "MergeIssueInputError"
-                : headline == text.Get("MergeIssueInputWarning") ? "MergeIssueInputWarning" : null;
-            action = key is null ? null : text.Get(key + "Action");
+            if (source.Inspection is not { } inspection) { continue; }
+            bool include = key switch
+            {
+                "AbFormatMapUnavailable" or "AbFormatRouteUnavailable" or "AbFormatRouteMismatch" or "AbTpSourceGeometryInvalid" =>
+                    source.SlotId is CompositionAddressSpaceIds.TpAInput or CompositionAddressSpaceIds.TpBInput,
+                "AbFormatInputInvalid" => true,
+                null => source.SlotId == issue.OperationId ||
+                    (refusal.AffectedSlotIds?.Contains(source.SlotId) ?? inspection.AuthoringCompilationIssues.Contains(issue)),
+                _ => false,
+            };
+            if (include) { files.Add(source.FileName); }
         }
-        return action is null ? null : new(headline, null, null, null, null, null, action, issue.Code);
+        // One value alone carries its label. Several values on one line are read as they are.
+        string? facts = namesIc
+            ? files.Count == 0 ? text.Format("ReportContextFacts", selectedIc) : string.Join(" · ", [text.Get("IcLabel") + " " + selectedIc, .. files])
+            : files.Count > 1 ? string.Join(" · ", files) : text.FileFact(files.SingleOrDefault()) ?? inputMessage?.ValuePrefix;
+        return new(headline, facts, null, null, null, null, action, issue.Code);
     }
 
-    internal static IssueMessage FindingMessage(IssueMessage message, CompositionIssue issue,
-        (string FileName, FirmwareInspectionSnapshot? Inspection)[] inputs,
-        CompiledInputArtifactInspectionFinding[] findings, ShellTextResources text, string? selectedTopology,
-        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace)
+    private static IssueMessage FindingMessage(IssueMessage message, PreCompilationRefusal refusal, ShellTextResources text,
+        string? selectedTopology, Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace)
     {
+        CompositionIssue issue = refusal.Issue;
         List<string> facts = [];
         List<string> places = [];
-        foreach (CompiledInputArtifactInspectionFinding finding in findings)
+        foreach ((DiagnosticInput input, CompiledInputArtifactInspectionFinding finding) in refusal.Findings)
         {
-            (string fileName, FirmwareInspectionSnapshot? inspection) = inputs.FirstOrDefault(input =>
-                input.Inspection?.AuthoringCompilationFindings.Contains(finding) == true);
+            (string fileName, FirmwareInspectionSnapshot? inspection) = (input.FileName, input.Inspection);
             if (finding.Identity.SourceRange is not { } range || inspection?.Capture is not { } capture ||
                 capture.FileStamp != inspection.FileStamp || range.Length != 1 || range.EndExclusive > capture.Bytes.Length)
             {
@@ -81,7 +96,7 @@ internal static partial class MergeIssueText
             dp.Inspection?.Capture is { } dpCapture && dpCapture.FileStamp == dp.Inspection.FileStamp)
         {
             facts.Add(text.FormatInvariant("StandardLdcDpFacts", ic, end, dpCapture.Bytes.Length));
-            places.Add(dp.FileName);
+            places.Add(text.Format("MergeIssueFileFacts", text.FileLabel, dp.FileName));
         }
         return message with
         {
@@ -90,79 +105,93 @@ internal static partial class MergeIssueText
         };
     }
 
-    private static IssueMessage? OccurrenceMessage(CompositionIssueOccurrence[] members, string headline,
-        ShellTextResources text, GeneralAuthoringAdmissionResult? general, Func<string, string?>? locationName, Func<string, string?>? fileName)
+    internal static IssueMessage OccurrenceMessage(CompositionIssueOccurrence occurrence, ShellTextResources text,
+        Func<string, string?>? locationName, Func<string, string?>? fileName,
+        GeneralAuthoringAdmissionResult? general = null, string? selectedIc = null)
     {
-        CompositionIssueOccurrence first = members[0];
-        CompositionIssueDetail detail = first.Details.FirstOrDefault(static item =>
-            item is not CompositionIssueBlockerDetail) ?? first.Details[0];
-        string code = first.OccurrenceId.Cause.Code;
-        // Input lengths do not explain an INX Footer refusal, but its file still has to be named.
-        if (detail is CompositionIssueInputDetail && VendorFooterMessage(code, headline, text) is { } footer)
-        {
-            string files = string.Join(Environment.NewLine, members.Select(Place).Where(static place => place.Length > 0).Distinct());
-            return footer with { LocationText = files.Length == 0 ? null : files };
-        }
-        string? key = detail switch
-        {
-            CompositionIssueGeneralDetail item => GeneralKey(item.Issue.Code),
-            CompositionIssueNamingDetail => "MergeIssueOutputName",
-            CompositionIssueSystemDetail => "MergeIssueSystemDiagnostic",
-            CompositionIssueTpSvnDetail => "MergeIssueTpSvn",
-            CompositionIssueInputDetail input when text.GetInputIssueHelp(code, first.Severity,
-                input.Inspection?.DiagnosticEvidence, input.Inspection) is null =>
-                first.Severity == CompositionIssueSeverity.Error ? "MergeIssueInputError" : "MergeIssueInputWarning",
-            _ => null,
-        };
-        // This range error belongs to a later wording pass.
-        if (key is null or "MappingTargetOutOfBounds") { return null; }
-        if (detail is CompositionIssueSystemDetail system) { return SystemMessage(system.Diagnostic, text); }
-        List<string> facts = [];
-        List<string> places = [];
-        foreach (CompositionIssueOccurrence member in members)
-        {
-            foreach (CompositionIssueDetail item in member.Details)
-            {
-                string? fact = item switch
-                {
-                    CompositionIssueGeneralDetail admission => GeneralFacts(admission.Issue, general, text, locationName),
-                    CompositionIssueInputDetail input => InputFacts(input.Inspection, text),
-                    CompositionIssueTpSvnDetail svn => SvnFacts(svn.Observation, text),
-                    _ => null,
-                };
-                if (string.IsNullOrEmpty(fact)) { continue; }
-                string place = Place(member);
-                facts.Add(members.Length > 1 && place.Length > 0 ? text.FormatInvariant("MergeIssueFileFacts", place, fact) : fact);
-                if (item is CompositionIssueInputDetail && place.Length > 0)
-                {
-                    places.Add(place);
-                }
-                if (item is CompositionIssueTpSvnDetail) { places.Add(place); }
-            }
-        }
-        return new(headline, facts.Count == 0 ? null : string.Join(Environment.NewLine, facts), null, null,
-            places.Count == 0 ? null : string.Join(Environment.NewLine, places), null,
-            detail is CompositionIssueInputDetail inputDetail && InputAction(inputDetail.NextAction, text) is { Length: > 0 } action
-                ? action : text.Get(key + "Action"), code);
+        IssueMessage message = UnlabeledMessage(occurrence, text, locationName, fileName, general, selectedIc);
+        // A file name alone takes its label. A line that joins it with other facts does not.
+        bool loneFile = message is { LocationText: not null, ValueSentence: null, ValuePrefix: null } &&
+            occurrence.Locations.Any(location => (location.SlotId ?? location.AddressSpaceId) is { } slot &&
+                fileName?.Invoke(slot) == message.LocationText);
+        return loneFile ? message with { LocationText = text.FileFact(message.LocationText) } : message;
+    }
 
-        string Place(CompositionIssueOccurrence member)
+    private static IssueMessage UnlabeledMessage(CompositionIssueOccurrence occurrence, ShellTextResources text,
+        Func<string, string?>? locationName, Func<string, string?>? fileName,
+        GeneralAuthoringAdmissionResult? general, string? selectedIc)
+    {
+        CompositionIssueDetail detail = occurrence.Details.FirstOrDefault(static item =>
+            item is not CompositionIssueBlockerDetail) ?? occurrence.Details[0];
+        string code = occurrence.OccurrenceId.Cause.Code;
+        if (detail is CompositionIssueSystemDetail system) { return SystemMessage(system.Diagnostic, text); }
+        if (detail is CompositionIssueSelectedFileDetail selected)
         {
-            return string.Join(" · ", member.Locations.Select(location =>
-            {
-                string? file = location.SlotId is { } slot ? fileName?.Invoke(slot) : null;
-                return file is null ? Location(location, text, locationName)
-                    : file + (location.SourceRange is { } source
-                        ? " · " + SourceRange(source, text) : string.Empty);
-            }));
+            return new(text.FormatGeneralSelectedFileWarning(selected.Issue), null, null, null,
+                selected.Issue.Arguments[1], null, text.Get("SelectedFileAction"), code);
+        }
+        if (detail is CompositionIssueGeneralDetail admission)
+        {
+            string key = GeneralKey(admission.Issue.Code);
+            return new(text.Get(key), GeneralFacts(admission.Issue, general, text, locationName, selectedIc),
+                null, null, null, null, text.Get(key + "Action"), code);
+        }
+
+        string place = string.Join(" · ", occurrence.Locations.Select(location => Location(location, text, locationName, fileName))
+            .Where(static part => part.Length > 0).Distinct());
+        string? locationText = place.Length == 0 ? null : place;
+        // The naming reference carries the field even when the occurrence navigates to the input.
+        string[] fields = [.. occurrence.References.Where(static reference =>
+            reference.Detail is CompositionIssueNamingDetail naming && reference.Cause.SubjectId.Length > 0 &&
+            reference.Cause.SubjectId != naming.Issue.OperationId).Select(static reference => reference.Cause.SubjectId)];
+        string? field = fields.Length == 0 ? null : text.Format("MergeIssueOutputNameFacts", string.Join(" · ", fields));
+        switch (detail)
+        {
+            case CompositionIssueInputDetail input:
+                IssueMessage message = InputMessage(code, occurrence.Severity, text, locationName?.Invoke(occurrence.OccurrenceId.Cause.SubjectId),
+                    input.NextAction, input.Inspection?.DiagnosticEvidence, input.Inspection);
+                return message with { LocationText = locationText, ValuePrefix = field ?? message.ValuePrefix };
+            case CompositionIssueNamingDetail:
+                return new(text.Get("MergeIssueOutputName"), field, null, null, locationText, null,
+                    text.Get("MergeIssueOutputNameAction"), code);
+            case CompositionIssueTpSvnDetail svn:
+                return new(SvnHeadline(svn.Observation, text), SvnFacts(svn.Observation, text), null, null, locationText, null,
+                    text.Get("MergeIssueTpSvnAction"), code);
+            case CompositionIssueBlockerDetail blocker:
+                string[] lines = text.FormatCapabilityActionBlocker(blocker.Blocker).Split('\n', 2);
+                return new(lines[0].TrimEnd(), null, null, null, locationText, null, lines[1], code);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(occurrence));
         }
     }
 
+    internal static IssueMessage GeneralBlocker(GeneralAuthoringAdmissionResult admission,
+        ShellTextResources text, Func<string, string?> locationName, string? selectedIc = null)
+    {
+        GeneralAuthoringAdmissionIssue issue = admission.Issues[0];
+        string key = GeneralKey(issue.Code);
+        string? Source(string id)
+        {
+            string? label = locationName(id);
+            string? file = Path.GetFileName(admission.Draft.Rows.FirstOrDefault(row => row.MappingId == id)?.SourceReference);
+            return label is null ? file : file is null ? label : $"{label} · {file}";
+        }
+        string Facts(GeneralAuthoringAdmissionIssue item)
+        {
+            return GeneralFacts(item, admission, text, item.Intersection is null ? locationName : Source, selectedIc)
+                ?? string.Join(" · ", item.MappingIds.Select(Source).OfType<string>());
+        }
+        string detail = string.Join(Environment.NewLine, admission.Issues.Skip(1)
+            .Select(other => $"{text.Get(GeneralKey(other.Code))} {Facts(other)}"));
+        return new(text.Get(key), Facts(issue), null, null, null, null, text.Get(key + "Action"), issue.Code) { Detail = detail };
+    }
+
     private static string? GeneralFacts(GeneralAuthoringAdmissionIssue issue, GeneralAuthoringAdmissionResult? admission,
-        ShellTextResources text, Func<string, string?>? locationName)
+        ShellTextResources text, Func<string, string?>? locationName, string? selectedIc)
     {
         string Names(IEnumerable<string> ids)
         {
-            return string.Join(" · ", ids.Select(id => locationName?.Invoke(id) ?? id));
+            return string.Join(" · ", ids.Select(id => locationName?.Invoke(id)).OfType<string>());
         }
         if (issue.Intersection is { } intersection)
         {
@@ -170,9 +199,23 @@ internal static partial class MergeIssueText
         }
         if (admission is null) { return null; }
         GeneralResourceLimits? limits = admission.EffectiveLimits;
-        GeneralMappingDraftRow? row = admission.Draft.Rows.FirstOrDefault(candidate => issue.MappingIds.Contains(candidate.MappingId));
+        GeneralMappingDraftRow? row = admission.Draft.Rows.FirstOrDefault(candidate =>
+            issue.MappingIds.Contains(candidate.MappingId) || candidate.MappingId == issue.SlotId);
         GeneralInputResource? resource = admission.InputResources.FirstOrDefault(input => input.SlotId == issue.SlotId);
-        string name = row is null ? Names(issue.MappingIds) : Names([row.MappingId]) + " · " + Path.GetFileName(row.SourceReference);
+        string name = row is null ? Names(issue.MappingIds) : string.Join(" · ",
+            new[] { locationName?.Invoke(row.MappingId), Path.GetFileName(row.SourceReference) }.OfType<string>());
+        if (issue.Code == GeneralAuthoringIssueCodes.EffectiveLimitsEmpty)
+        {
+            return selectedIc is null ? null : text.Format("ReportContextFacts", selectedIc);
+        }
+        if (row is not null)
+        {
+            if (issue.Code is GeneralAuthoringIssueCodes.InputResourceMissing or GeneralAuthoringIssueCodes.InputResourceDuplicate) { return name; }
+            if (GeneralKey(issue.Code) is "MappingTargetOutOfBounds" or "MergeIssueMappingRefused")
+            {
+                return name + " · " + text.Get("OutputLabel") + " " + AuthoringByteRangeCodec.FormatHalfOpenRange(row.TargetRange);
+            }
+        }
         string? fact = issue.Code switch
         {
             GeneralAuthoringIssueCodes.MappingCountExceeded when limits is not null =>
@@ -181,6 +224,8 @@ internal static partial class MergeIssueText
                 text.FormatInvariant("MappingTotalWriteFacts", admission.Draft.Rows.Sum(static mapping => (decimal)mapping.TargetRange.Length), limits.MaximumTotalWriteBytes),
             GeneralAuthoringIssueCodes.FileSizeExceeded when resource is not null && limits is not null =>
                 text.FormatInvariant("MappingFileSizeFacts", resource.LengthBytes, limits.MaximumFileBytes),
+            GeneralAuthoringIssueCodes.TargetOutOfBounds when row is not null =>
+                AuthoringByteRangeCodec.FormatHalfOpenRange(row.TargetRange),
             GeneralAuthoringIssueCodes.SourceOutOfBounds when row is not null && resource is not null =>
                 text.FormatInvariant("MappingSourceFacts", AuthoringByteRangeCodec.FormatHalfOpenRange(row.SourceRange), resource.LengthBytes),
             GeneralAuthoringIssueCodes.TrustedParentSlotMissing when limits is not null =>
@@ -215,7 +260,7 @@ internal static partial class MergeIssueText
             : text.FormatInvariant("MergeIssueTpSvnFlagsFacts", observation.FlagByte, observation.UndefinedFlagBits);
     }
 
-    private static IssueMessage SystemMessage(ActionableSystemDiagnostic diagnostic, ShellTextResources text)
+    internal static IssueMessage SystemMessage(ActionableSystemDiagnostic diagnostic, ShellTextResources text)
     {
         string localized = text.FindSystemDiagnosticMessage(diagnostic, forBuildStatus: true) ?? text.Get("MergeIssueSystemDiagnostic");
         // The shared localized diagnostic holds a problem sentence followed by its remedy, on one or two lines.

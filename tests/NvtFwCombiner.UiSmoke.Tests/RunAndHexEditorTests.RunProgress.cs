@@ -769,7 +769,7 @@ public sealed partial class RunAndHexEditorTests
             _failure = failure;
             Reports = new ReportPresentationViewModel(GetReportText, static () => { });
             BuildResult = new BuildResultViewModel(new UnusedFileRevealService(),
-                () => Reports.SetShellToast(_text.FileRevealFailedTitle, _text.FileRevealFailedDetail));
+                _ => Reports.SetShellToast(_text.FileRevealFailedTitle, _text.FileRevealFailedDetail));
             RunSession = new CompositionRunPresentationViewModel(
                 ShellLanguage.English,
                 new CompositionRunStateBindings(

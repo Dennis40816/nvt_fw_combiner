@@ -17,9 +17,11 @@ internal sealed partial class MainWindowViewModel
         return true;
     }
 
-    internal void NotifyFileRevealFailed()
+    internal void NotifyFileRevealFailed(string? filePath)
     {
-        Reports.SetShellToast(Text.FileRevealFailedTitle, Text.FileRevealFailedDetail);
+        string fileName = string.IsNullOrWhiteSpace(filePath) ? string.Empty : Path.GetFileName(filePath);
+        Reports.SetShellToast(Text.FileRevealFailedTitle, Text.FormatFileRevealFailedDetail(fileName),
+            reportLoadFailureReason: null, diagnostic: filePath);
     }
 
     private void BuildResult_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)

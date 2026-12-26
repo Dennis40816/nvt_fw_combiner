@@ -63,7 +63,10 @@ public sealed partial class CtrlRamIssueTests
             }
             Assert.Equal(list.Model.ErrorCount, host.Model.ErrorCount);
             Assert.Null(host.Model.Notice);
-            Assert.Equal(host.Shell.Replace.ReplaceReadinessStatus, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+            string blocked = host.Shell.Text.FormatBlockedByInputIssues(list.Model.ErrorCount);
+            Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
+            Assert.Equal(string.Join(Environment.NewLine, blocked, host.Shell.Text.FileFact("invalid-length-base.bin"), host.Shell.Text.Get("MemoryReviewIssues")),
+                host.Shell.Replace.ReplaceReadinessStatus);
             Assert.False(host.Shell.Replace.CanBuildReplace);
         }
     }
@@ -103,7 +106,9 @@ public sealed partial class CtrlRamIssueTests
             string blocked = useChinese ? $"有 {count} 個輸入問題阻擋 Build"
                 : normalUnreadable ? "Blocked by 2 input issues" : "Blocked by 1 input issue";
             Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
-            Assert.Equal(blocked, host.Shell.Replace.ReplaceReadinessStatus);
+            string names = normalUnreadable ? "missing-normal.bin, missing-vn.bin" : "missing-vn.bin";
+            Assert.Equal(string.Join(Environment.NewLine, blocked, host.Shell.Text.FileFact(names), host.Shell.Text.Get("MemoryReviewIssues")),
+                host.Shell.Replace.ReplaceReadinessStatus);
             Assert.Null(host.Model.Layout);
             Assert.Null(host.Model.Context.Pending);
             Assert.Null(host.Model.Notice);
@@ -165,7 +170,9 @@ public sealed partial class CtrlRamIssueTests
             Assert.Equal(key, host.Shell.Replace.Issues.Projection.SelectedKey);
             Button row = Assert.Single(list.GetVisualDescendants().OfType<Button>(), button => (button.CommandParameter as string) == key);
             Assert.Contains("selected", row.Classes);
-            Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), text =>
+            Assert.Contains(CompositionIssueCodes.InputAddressSpaceLengthMismatch,
+                Assert.IsType<string>(ToolTip.GetTip(row)), StringComparison.Ordinal);
+            Assert.DoesNotContain(row.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
         }
     }

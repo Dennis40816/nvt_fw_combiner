@@ -20,7 +20,7 @@ public sealed class PlainFlowMessageTests
         {
             shell.SelectedLanguage = language == ShellLanguage.English ? "English" : "Traditional Chinese";
             ShellTextResources text = shell.Text;
-            Assert.Equal(text.Format("CtrlRamNotReady", "NT51927", "DP/CtrlRAM"),
+            Assert.Equal(text.Format("ReplaceSelectionBaseMissing", shell.Replace.ReplaceBaseSlot.Title),
                 shell.Replace.ReplaceReadinessStatus);
             Assert.Equal(text.Get("ReplaceSelectionIncomplete"), shell.Replace.ReplaceSelectionRunHint);
             ReportLineViewModel empty = Assert.Single(shell.Replace.ReplaceSelectionRows);
@@ -53,9 +53,9 @@ public sealed class PlainFlowMessageTests
         Assert.Equal(2, text.Get("ReplaceModeMissing").Split('\n').Length);
         Assert.Equal(text.Get("ReplaceLayoutSlotUnavailable"), text.ReplaceLayoutSlotUnavailable);
         Assert.Equal(2, text.ReplaceLayoutSlotUnavailable.Split('\n').Length);
-        var editor = new CtrlRamFirmwareVersionEditorViewModel(null, "", null, null, text);
+        CtrlRamFirmwareVersionEditorViewModel editor = new(null, "", null, null, text, "base.bin");
         Assert.False(editor.CanEdit);
-        Assert.Equal(text.Get("CtrlRamFirmwareVersionEditUnavailableDetail"), editor.Detail);
+        Assert.Equal(text.Format("CtrlRamFirmwareVersionEditUnavailableDetail", "base.bin"), editor.Detail);
         Assert.Equal(3, editor.Detail.Split('\n').Length);
         Assert.True(editor.TryCreateDraft(out _));
     }
@@ -76,7 +76,7 @@ public sealed class PlainFlowMessageTests
             ShellTextResources text = ShellTextResources.For(language);
             var words = new VendorOptionsText(language);
             string message = words.Message(new UiPortMessage(code, []));
-            Assert.Equal(text.Get(key), message);
+            Assert.Equal(text.Format(key, string.Empty), message);
             Assert.Equal(lines, message.Split('\n').Length);
             Assert.DoesNotContain(code, message, StringComparison.Ordinal);
             Assert.Empty(words.Message(null));

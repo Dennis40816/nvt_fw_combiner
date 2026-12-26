@@ -12,10 +12,10 @@ internal static partial class CompiledOutputNameResolver
         IReadOnlyList<OutputNameTokenValue> tokens)
     {
         List<CompositionIssue> issues = [];
-        if (dpA.ParserId == "compiled-profile-dummy-dp;fill=0xFF")
+        if (dpA.SourceAddressSpaceId is null)
         {
             issues.Add(new CompositionIssue("output-naming.dummy-dp",
-                "Dummy DP: non-TP output regions are filled with 0xFF.", severity: CompositionIssueSeverity.Info));
+                $"Dummy DP: non-TP output regions are filled with 0x{composition.Plan.OutputInitialization.FillByte:X2}.", severity: CompositionIssueSeverity.Info));
         }
         List<CompositionOutputNameIssueCause> causes = [];
         foreach (OutputNameTokenValue value in tokens.Where(static token => token.Value is null))

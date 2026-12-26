@@ -67,11 +67,12 @@ public sealed class FirmwareDropProcessSmokeTests
             Assert.Equal(acceptedFacts, slot.FirmwareFacts);
             Assert.True(viewModel.Merge.PreviewMergeCommand.CanExecute(null));
             Assert.True(viewModel.Reports.HasReportToast);
-            Assert.Equal("File not selected", viewModel.Reports.ShellToastTitle);
-            Assert.Equal("Drop one local file at a time.", viewModel.Reports.ReportToastText);
+            Assert.Equal("Only one local file can be dropped at a time.", viewModel.Reports.ShellToastTitle);
+            string facts = itemCount == 2 ? "Files: first.bin, second.bin" + Environment.NewLine : string.Empty;
+            Assert.Equal(facts + "Drop a single local file again.", viewModel.Reports.ReportToastText);
             var chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
-            Assert.Equal("未選取檔案", chinese.FileDropRejectedTitle);
-            Assert.Equal("一次拖放一個本機檔案。", chinese.FileDropRejectedDetail);
+            Assert.Equal("一次只能拖放一個本機檔案。", chinese.FileDropRejectedTitle);
+            Assert.Equal("請重新拖放一個本機檔案。", chinese.FileDropRejectedDetail);
         }
         finally
         {

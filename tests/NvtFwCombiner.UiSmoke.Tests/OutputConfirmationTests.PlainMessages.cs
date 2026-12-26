@@ -28,7 +28,7 @@ public sealed partial class OutputConfirmationTests
             foreach (string key in keys)
             {
                 string headline = text.Get(key).Split('\n')[0];
-                Assert.False(headline.EndsWith('.') || headline.EndsWith('。'), key);
+                Assert.True(headline.EndsWith('.') || headline.EndsWith('。'), key);
             }
             Assert.Contains(text.OutputDeliveryConfirmLabel, text.FormatScriptOutputLengthWarning(8, 9), StringComparison.Ordinal);
             Assert.Contains("IC", text.Get("RuleSelectIc"), StringComparison.Ordinal);
@@ -61,7 +61,8 @@ public sealed partial class OutputConfirmationTests
 
             Assert.False(vm.CanConfirm);
             Assert.Equal(chinese ? "組合資料夾名稱" : "Bundle folder name", text.OutputDeliveryFolderNameLabel);
-            Assert.Equal(text.Format(key, workspace.Root, "release", chinese
+            Assert.DoesNotContain(workspace.Root, vm.ValidationMessage, StringComparison.Ordinal);
+            Assert.Equal(text.Format(key, Path.GetFileName(workspace.Root), "release", chinese
                 ? $"「{vm.DeliveryOutputFileName}」，「release」"
                 : $"“{vm.DeliveryOutputFileName}”, “release”"),
                 vm.ValidationMessage);

@@ -342,7 +342,8 @@ public sealed partial class RunReportsListTests
             Assert.Equal(unknown, reports.LoadedReport.IsOutcomeUnknown);
             Assert.Equal(issue.Title, reports.LoadedReport.PrimaryIssue.Title);
             Assert.Equal(issue.CodeBlock, reports.LoadedReport.PrimaryIssue.CodeBlock);
-            Assert.Equal(reports.Text.Format("ReportLoadHint", "unreadable.json"), reports.LoadedReport.PrimaryIssue.Detail);
+            Assert.Equal(reports.Text.Format("ReportSourceFacts", "unreadable.json") + "\n" + reports.Text.Get("ReportLoadHint"),
+                reports.LoadedReport.PrimaryIssue.Detail);
             Assert.Equal(string.Empty, reports.LoadedReportJson);
         }
         reports.LoadReportJson(ReportJsonSamples.Succeeded(), "later.json");

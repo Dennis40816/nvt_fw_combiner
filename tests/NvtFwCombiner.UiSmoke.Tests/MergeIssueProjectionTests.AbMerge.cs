@@ -8,20 +8,20 @@ public sealed partial class MergeIssueProjectionTests
 {
     /// <summary>Less common admission and authoring refusals reuse the same bilingual, range-free issue list.</summary>
     [Theory]
-    [InlineData("AB_TP_SOURCE_GEOMETRY_INVALID", "The TP inputs do not share a compatible source layout. Select complete, compatible BINs.", "TP 輸入沒有相容的來源配置，請選擇完整且相容的 BIN。", null)]
-    [InlineData("AB_FORMAT_NOT_DECLARED", "AB format rules are unavailable for this IC", "此 IC 沒有可用的 AB 格式規則", "AbFormatNotDeclared")]
-    [InlineData("AB_FORMAT_CONFIGURATION_INVALID", "The Event Buffer Format configuration is invalid", "Event Buffer Format 設定無效", "AbFormatConfigurationInvalid")]
-    [InlineData("AB_FORMAT_PRIMARY_INVALID", "The TP FWConfig cannot be read", "無法讀取 TP 的 FWConfig", "AbPrimaryUnreadableNoInput")]
-    [InlineData("AB_FORMAT_TOPOLOGY_REQUIRED", "The AB topology has not been selected", "尚未選擇 AB 拓撲", "AbFormatTopologyRequired")]
-    [InlineData("AB_FORMAT_TOPOLOGY_UNEXPECTED", "This IC does not accept a topology selection", "此 IC 不接受拓撲選項", "AbFormatTopologyUnexpected")]
-    [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "No unique AB layout matches the format and topology", "沒有唯一的 AB 配置符合格式與拓撲", "AbFormatMapUnavailable")]
-    [InlineData("AB_FORMAT_INPUT_INVALID", "The selected inputs do not match the AB input mode. Select the required inputs again.", "所選輸入與 AB 輸入模式不符，請重新選擇所需輸入。", null)]
-    [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "The detected AB format has no unique output route", "偵測到的 AB 格式沒有唯一的輸出路徑", "AbFormatRouteUnavailable")]
-    [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The compiled AB layout differs from the admitted format", "編譯的 AB 配置與通過檢查的格式不同", "AbFormatRouteMismatch")]
+    [InlineData("AB_TP_SOURCE_GEOMETRY_INVALID", "The two TP BINs have incompatible layouts.", "兩個 TP BIN 的配置不相容。", "AbTpSourceGeometryInvalid")]
+    [InlineData("AB_FORMAT_NOT_DECLARED", "This IC has no AB format rules.", "這顆 IC 沒有可用的 AB 格式規則。", "AbFormatNotDeclared")]
+    [InlineData("AB_FORMAT_CONFIGURATION_INVALID", "The Event Buffer Format configuration is invalid.", "Event Buffer Format 設定無效。", "AbFormatConfigurationInvalid")]
+    [InlineData("AB_FORMAT_PRIMARY_INVALID", "The TP FWConfig cannot be read.", "無法讀取 TP 的 FWConfig。", "AbPrimaryUnreadableNoInput")]
+    [InlineData("AB_FORMAT_TOPOLOGY_REQUIRED", "The AB topology has not been selected.", "尚未選擇 AB 拓撲。", "AbFormatTopologyRequired")]
+    [InlineData("AB_FORMAT_TOPOLOGY_UNEXPECTED", "This IC does not accept a topology selection.", "此 IC 不接受拓撲選項。", "AbFormatTopologyUnexpected")]
+    [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "No single AB layout matches this format and IC Count", "無法依這個格式和 IC 數量選出唯一的 AB 配置", "AbFormatMapUnavailable")]
+    [InlineData("AB_FORMAT_INPUT_INVALID", "The inputs do not match the AB mode.", "輸入與 AB 模式不符。", "AbFormatInputInvalid")]
+    [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "Cannot build this AB format.", "目前無法輸出這個 AB 格式。", "AbFormatRouteUnavailable")]
+    [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The inspection result is out of date.", "檢查結果已過期。", "AbFormatRouteMismatch")]
     [InlineData("AB_FORMAT_PUBLICATION_STALE", "The AB profile changed during inspection", "AB profile 在檢查期間已變更", "AbFormatPublicationStale")]
-    [InlineData("upstream.compiler.refusal", "Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.", "Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。", null)]
+    [InlineData("upstream.compiler.refusal", "These inputs cannot be merged.", "這些輸入無法合併。", "MergeCompilationRefused")]
     public void AbPreCompilationRefusalsShareLocalizedRowsAndCardPlacement(
-        string code, string english, string chinese, string? resourceKey)
+        string code, string english, string chinese, string resourceKey)
     {
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {
@@ -33,15 +33,17 @@ public sealed partial class MergeIssueProjectionTests
             IssueListItem item = Assert.Single(projection.Model!.Issues);
             Assert.Equal(IssueListSeverity.Error, item.Severity);
             Assert.Equal(sentence, item.Sentence);
-            if (resourceKey is not null)
+            IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
+            Assert.Equal(text.Get(resourceKey), message.Headline);
+            Assert.Equal(text.Get(code switch
             {
-                IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
-                Assert.Equal(text.Get(resourceKey), message.Headline);
-                Assert.Equal(text.Get(code == "AB_FORMAT_PRIMARY_INVALID" ? "AbPrimaryAction" : resourceKey + "Action"), message.Action);
-                Assert.Null(message.ValueSentence);
-                Assert.Null(message.LocationText);
-                Assert.Equal(code, message.Code);
-            }
+                "AB_FORMAT_PRIMARY_INVALID" => "AbPrimaryAction",
+                "upstream.compiler.refusal" => "MergeIssueInputErrorAction",
+                _ => resourceKey + "Action",
+            }), message.Action);
+            Assert.Null(message.ValueSentence);
+            Assert.Null(message.LocationText);
+            Assert.Equal(code, message.Code);
             Assert.Equal(code, Assert.Single(item.DetailLines));
             Assert.Empty(item.LocationChips);
             Assert.Empty(item.HexLocations);
@@ -92,12 +94,16 @@ public sealed partial class MergeIssueProjectionTests
     [InlineData("replace-base")]
     public void NonAbAuthoringIssuesRetainTheirExistingCard(string slotId)
     {
-        FirmwareSlotViewModel slot = new(slotId, "Input", "Select BIN", FirmwareSlotKind.Tp);
+        FirmwareSlotViewModel slot = new(slotId, "Input", "Select BIN", FirmwareSlotKind.Tp) { FilePath = @"C:\data\input.bin" };
         CompositionIssue issue = new("compilation.refused", "Original diagnostic.", slotId);
-        FirmwareInspectionProjection.ApplyAuthoringIssues(slot, [issue], ShellTextResources.For(ShellLanguage.English));
+        CompositionIssue second = new("compilation.rejected", "Another diagnostic.", slotId);
+        FirmwareInspectionProjection.ApplyAuthoringIssues(slot, [issue, second], ShellTextResources.For(ShellLanguage.English));
         Assert.True(slot.BlocksBuild);
-        Assert.Equal([issue], slot.InputAuthoringIssues);
+        Assert.Equal([issue, second], slot.InputAuthoringIssues);
         Assert.DoesNotContain(issue.Code, slot.InputInspectionStatus, StringComparison.Ordinal);
-        Assert.Contains(issue.Message, slot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.Equal("Input failed inspection.", slot.InputInspectionStatus);
+        Assert.DoesNotContain(issue.Message, slot.SemanticStateText, StringComparison.Ordinal);
+        Assert.Equal(issue.Message + Environment.NewLine + second.Message, slot.IssueCard!.DiagnosticCode);
+        Assert.Equal($"Input failed inspection.{Environment.NewLine}input.bin{Environment.NewLine}Select another compatible BIN.", slot.SemanticStateText);
     }
 }

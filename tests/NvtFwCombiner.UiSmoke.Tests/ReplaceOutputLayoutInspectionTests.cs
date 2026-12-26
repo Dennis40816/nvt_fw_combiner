@@ -52,7 +52,7 @@ public sealed class ReplaceOutputLayoutInspectionTests
         IssueListItem issue = Assert.Single(model.Issues);
         Assert.Equal(IssueListSeverity.Error, issue.Severity);
         Assert.Equal("input.reference.unrecognized", Assert.Single(issue.DetailLines));
-        Assert.Equal(chinese ? "所選輸入不符合要求" : "The selected input does not meet the requirements", issue.Sentence);
+        Assert.Equal(chinese ? $"{reference.Title} 未通過檢查" : $"{reference.Title} failed inspection", issue.Sentence);
         Assert.Equal(chinese ? "請選擇相容的 BIN。" : "Select a compatible BIN.", issue.Message!.Action);
         Assert.Equal(1, model.ErrorCount);
         Assert.Null(host.Model.Notice);
@@ -62,7 +62,8 @@ public sealed class ReplaceOutputLayoutInspectionTests
         TextBlock issues = host.Panel.FindControl<TextBlock>("LayoutIssues")!;
         Assert.True(issues.IsEffectivelyVisible);
         Assert.Equal(chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue", issues.Text);
-        Assert.Equal(issues.Text, host.Shell.Replace.ReplaceReadinessStatus);
+        Assert.Equal(string.Join(Environment.NewLine, issues.Text, host.Shell.Text.FileFact("one-byte-reference.bin"), host.Shell.Text.Get("MemoryReviewIssues")),
+            host.Shell.Replace.ReplaceReadinessStatus);
         Assert.False(host.Panel.FindControl<NvtFwCombiner.Presentation.Avalonia.Views.OutputLayoutRowList>("LayoutTree")!.IsVisible);
         Assert.False(host.Shell.Replace.CanBuildReplace);
         Assert.All(host.Shell.Replace.ReplaceSlots.Where(slot => slot.SlotId != CompositionSlotIds.ReplaceBase),

@@ -29,8 +29,9 @@ public sealed class CtrlRamInputFeedbackTests
         Assert.Contains(card.Summary, slot.SemanticStateAutomationText, StringComparison.Ordinal);
         Assert.DoesNotContain(code, card.Summary, StringComparison.Ordinal);
         Assert.Equal(code, card.DiagnosticCode);
-        Assert.Contains($"source [0x0, 0x{accepted:X})", card.Summary, StringComparison.Ordinal);
-        Assert.Contains($"source [0x{accepted:X}, 0x{actual:X})", card.Summary, StringComparison.Ordinal);
+        Assert.Contains($"[0x0, 0x{accepted:X})", card.Summary, StringComparison.Ordinal);
+        Assert.Contains($"[0x{accepted:X}, 0x{actual:X})", card.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("source ", card.Summary, StringComparison.Ordinal);
         Assert.Equal(3, card.VisibleText.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Length);
         Assert.Contains(slot.DisplayName, card.Summary, StringComparison.Ordinal);
         Assert.False(slot.BlocksBuild);

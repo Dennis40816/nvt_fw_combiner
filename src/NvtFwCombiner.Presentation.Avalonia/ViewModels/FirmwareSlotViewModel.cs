@@ -104,7 +104,9 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
 
     public bool IsGuidanceVisible => !HasFile;
 
-    public string DisplayName => HasFile ? Path.GetFileName(FilePath!) : EmptyDisplayName;
+    internal string? FileName => HasFile ? Path.GetFileName(FilePath) : null;
+
+    public string DisplayName => FileName ?? EmptyDisplayName;
 
     /// <summary>Filename plus a Presentation-owned linked-selection marker when the picker is delegated.</summary>
     public string DisplayNameWithSelectionContext => _isSelectionLinked

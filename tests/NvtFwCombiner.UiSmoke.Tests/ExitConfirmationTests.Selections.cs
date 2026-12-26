@@ -86,6 +86,11 @@ public sealed partial class ExitConfirmationTests
             window.Close();
             Dispatcher.UIThread.RunJobs();
             Assert.True(shell.Navigation.IsExitConfirmationOpen);
+            Assert.Contains(category == "report-pending" ? "pending.json" : "selected.bin",
+                shell.Navigation.ConfirmationDetail, StringComparison.Ordinal);
+            Assert.DoesNotContain(path, shell.Navigation.ConfirmationDetail, StringComparison.Ordinal);
+            Assert.Equal(category == "hex-dirty",
+                shell.Navigation.ConfirmationDetail.Contains(shell.Text.Get("ExitUnsavedHexFact"), StringComparison.Ordinal));
             Assert.True(window.IsEnabled);
             shell.Navigation.CancelNavigationClearCommand.Execute(null);
             Assert.Equal(page, shell.SelectedPage);
