@@ -430,7 +430,8 @@ class TypeLookup:
 
 
 class BindingGuard:
-    def __init__(self, sources, support_names, moved_types, destinations, extra_facts=(), project_sources=(), converted_paths=(), *, files=(), roots=()):
+    def __init__(self, sources, before_sources, support_names, moved_types, destinations,
+                 extra_facts, project_sources, converted_paths, *, files, roots):
         all_sources = dict(project_sources)
         all_sources.update(sources)
         self.facts = type_facts(all_sources)
@@ -440,8 +441,6 @@ class BindingGuard:
         self.global_imports = imported_namespaces(all_sources, global_only=True)
         self.sources = all_sources
         self.bases = declaring_bases(all_sources)
-        before_sources = dict(source for file in files for source in file.base_sources)
-        before_sources.update((file.old_path, file.before) for file in files if file.status != "A")
         origins = {(file.old_path, member.start) for file in files
                    for member in member_spans(file.before, code_lines(file.before), True)
                    if member.name in moved_types and (file.new_path in converted_paths or

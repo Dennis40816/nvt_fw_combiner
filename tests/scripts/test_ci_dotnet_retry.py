@@ -1325,6 +1325,17 @@ class CiDotnetRetryTests(unittest.TestCase):
                 ):
                     MODULE.finalize_ci_dotnet_evidence(downloads)
 
+    def test_retry_validation_reads_each_attempt_once(self):
+        with self.shard("theory") as (root, _, _, _, manifest, error):
+            self.assertIsNone(error)
+            row = manifest["projects"][0]
+            first = root / "upload" / row["trx"]
+            second = root / "upload" / row["retry"]["trx"]
+            with patch.object(MODULE.ET, "parse", wraps=MODULE.ET.parse) as parse:
+                recovered = MODULE.require_ci_retry_results(first, second)
+            self.assertEqual(("Probe.Tests.Case1",), recovered)
+            self.assertEqual([first, second], [call.args[0] for call in parse.call_args_list])
+
     def test_unrelated_passing_definition_cannot_block_retry(self):
         with self.shard("recover") as (root, _, _, _, manifest, _):
             first = root / "upload" / manifest["projects"][0]["trx"]

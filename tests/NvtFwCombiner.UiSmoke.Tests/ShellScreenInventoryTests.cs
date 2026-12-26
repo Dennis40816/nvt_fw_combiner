@@ -202,11 +202,12 @@ public sealed class ShellScreenInventoryTests
                 if (button is ToggleButton selector)
                 {
                     Assert.True(selector.IsChecked);
-                    Assert.Null(selector.FocusAdorner);
+                    // The navigation rail shares the Settings rail focus ring; the activity filter pills add a ring adorner.
+                    bool isNavigation = selector.Classes.Contains("settingsNavItem");
+                    Assert.Equal(isNavigation, selector.FocusAdorner is null);
                     ContentPresenter presenter = Assert.Single(selector.GetVisualDescendants().OfType<ContentPresenter>(),
                         item => item.Name == "PART_ContentPresenter");
-                    // The navigation rail shares the Settings rail focus ring; the activity filter pills keep their own.
-                    string focusKey = selector.Classes.Contains("settingsNavItem") ? "NfcAccentBrush" : "NfcAccentBorderStrongBrush";
+                    string focusKey = isNavigation ? "NfcAccentBrush" : "NfcAccentBorderStrongBrush";
                     Assert.True(window.TryFindResource(focusKey, window.ActualThemeVariant, out object? focusBrush));
                     Assert.Equal(focusBrush, presenter.BorderBrush);
                     Assert.True(presenter.Bounds.Width > 0 && presenter.Bounds.Height > 0);

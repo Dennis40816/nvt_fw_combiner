@@ -3504,18 +3504,31 @@ def approved_platform_skip_identities(
     return Counter(canonical_vstest_identity(identity) for identity in identities)
 
 
+@dataclass(frozen=True)
+class TrxReport:
+    path: Path
+    document: ET.ElementTree
+
+
+def read_trx(path: Path | TrxReport) -> TrxReport:
+    if isinstance(path, TrxReport):
+        return path
+    try:
+        return TrxReport(path, ET.parse(path))
+    except ET.ParseError as error:
+        raise RuntimeError(f"TRX result is invalid XML: {path}") from error
+
+
 def parse_trx_test_outcomes(
-    path: Path,
+    path: Path | TrxReport,
     *,
     preserve_case_identity: bool = False,
     failed_results: list[TrxTestFailure] | None = None,
 ) -> dict[str, Counter[str]]:
     """Read outcomes and optionally carry failed ErrorInfo through the same identities."""
 
-    try:
-        document = ET.parse(path)
-    except ET.ParseError as error:
-        raise RuntimeError(f"TRX result is invalid XML: {path}") from error
+    report = read_trx(path)
+    path, document = report.path, report.document
     results = document.findall(".//{*}UnitTestResult")
     if not results:
         raise RuntimeError(f"TRX result has no test identities: {path}")
@@ -3556,7 +3569,7 @@ def parse_trx_test_outcomes(
 def require_discovered_test_results(
     project: CiDotnetProject,
     discovery_report: Path,
-    trx_report: Path,
+    trx_report: Path | TrxReport,
     counters: dict[str, int],
     producer_platform: str,
     *,
@@ -5742,11 +5755,10 @@ def publish_ci_dotnet_artifact(
             )
 
 
-def parse_trx_counters(path: Path) -> dict[str, int]:
-    try:
-        counters = ET.parse(path).find(".//{*}Counters")
-    except ET.ParseError as error:
-        raise RuntimeError(f"TRX result is invalid XML: {path}") from error
+def parse_trx_counters(path: Path | TrxReport) -> dict[str, int]:
+    report = read_trx(path)
+    path = report.path
+    counters = report.document.find(".//{*}Counters")
     if counters is None:
         raise RuntimeError(f"TRX result has no counters: {path}")
     names = ("total", "executed", "passed", "failed")
@@ -5950,13 +5962,10 @@ def collect_ci_project_evidence(
     )
     normalize_ci_dotnet_coverage_reports(json_report, cobertura_report)
 
-    counters = parse_trx_counters(trx_report)
+    report = read_trx(trx_report)
+    counters = parse_trx_counters(report)
     require_discovered_test_results(
-        project,
-        discovery_report,
-        trx_report,
-        counters,
-        producer_platform,
+        project, discovery_report, report, counters, producer_platform,
         allow_failed=allow_failed,
         approved_skips=approved_skips,
     )
@@ -6447,14 +6456,13 @@ def _ci_result_identity_or_none(test_name: str) -> str | None:
 
 
 def ci_trx_method_identities(
-    trx: Path,
+    document: ET.ElementTree,
+    failed: Counter[str],
     *,
     selected_fqns: set[str] | None = None,
 ) -> dict[str, str]:
     """Resolve a completed TRX's case names to safe, unique TestMethod FQNs."""
 
-    outcomes = parse_trx_test_outcomes(trx, preserve_case_identity=True)
-    document = ET.parse(trx)
     summary = document.find(".//{*}ResultSummary")
     if summary is None or summary.get("outcome") not in {
         "Completed",
@@ -6491,7 +6499,7 @@ def ci_trx_method_identities(
                 r"\[xUnit\.net \d{2}:\d{2}:\d{2}(?:\.\d+)?\]\s+(.+) \[FAIL\]",
                 (info.findtext("{*}Text") or "").strip(),
             )
-            if notification is None or notification[1] not in outcomes["Failed"]:
+            if notification is None or notification[1] not in failed:
                 raise RuntimeError("CI retry cannot hide a test-platform error")
         elif severity in {"Aborted", "Timeout"}:
             raise RuntimeError("CI retry cannot hide a test-platform error")
@@ -6546,14 +6554,15 @@ def ci_trx_method_identities(
     return identities
 
 
-def ci_retry_selection(trx: Path) -> tuple[str, tuple[str, ...], Counter[str]]:
+def ci_retry_selection(trx: Path | TrxReport) -> tuple[str, tuple[str, ...], Counter[str]]:
     """Select only failed FQNs; theory cases of the same FQN run together."""
 
-    failed = parse_trx_test_outcomes(trx, preserve_case_identity=True)["Failed"]
+    report = read_trx(trx)
+    failed = parse_trx_test_outcomes(report, preserve_case_identity=True)["Failed"]
     if not failed:
         raise RuntimeError("CI retry requires failed test identities")
     identities = ci_trx_method_identities(
-        trx, selected_fqns={canonical_vstest_identity(identity) for identity in failed}
+        report.document, failed, selected_fqns={canonical_vstest_identity(identity) for identity in failed}
     )
     if any(identity not in identities for identity in failed):
         raise RuntimeError("CI retry result has no unique TRX TestMethod definition")
@@ -6573,12 +6582,19 @@ def require_ci_retry_results(
     """Require the exact failed-FQN selection to pass; no missing or extra cases."""
 
     _, names, selected = ci_retry_selection(first_trx)
-    retry = parse_trx_test_outcomes(retry_trx, preserve_case_identity=True)
-    retry_identities = ci_trx_method_identities(retry_trx)
+    return require_ci_retry_cases(names, selected, retry_trx, allow_failed=allow_failed)
+
+
+def require_ci_retry_cases(
+    names: tuple[str, ...], selected: Counter[str], retry_trx: Path, *, allow_failed: bool = False,
+) -> tuple[str, ...]:
+    report = read_trx(retry_trx)
+    retry = parse_trx_test_outcomes(report, preserve_case_identity=True)
+    retry_identities = ci_trx_method_identities(report.document, retry["Failed"])
     observed = retry["Passed"] + retry["Failed"] + retry["NotExecuted"]
     if observed != selected or set(retry_identities.values()) != set(names):
         raise RuntimeError("CI retry executed missing or extra test identities")
-    counters = parse_trx_counters(retry_trx)
+    counters = parse_trx_counters(report)
     expected = {
         "total": sum(selected.values()),
         "passed": sum(retry["Passed"].values()),
@@ -7176,6 +7192,140 @@ def require_ci_project_evidence_paths(
     )
 
 
+class CiDotnetPartitions:
+    """Collect discovery across shards before checking the complete partition."""
+
+    def __init__(self) -> None:
+        self.complete: dict[str, Counter[str]] = {}
+        self.selected: dict[str, Counter[str]] = {}
+        self.ui_unfiltered: VstestDiscoveryListing | None = None
+        self.ui_listings: dict[int, VstestDiscoveryListing] = {}
+        self.ui_trx: dict[int, Path] = {}
+
+    def record(
+        self, shard: str, project: CiDotnetProject, artifact_root: Path,
+        discovery: Path, trx: Path, expected_paths: set[str],
+    ) -> Counter[str] | None:
+        if ci_dotnet_filter(shard) is None:
+            return None
+        partition_root = PurePosixPath("shards", shard, "results", project.name, "attempt-1")
+        partition_paths = tuple(
+            (partition_root / name).as_posix()
+            for name in ("unfiltered-tests.txt", "unfiltered-fqn.txt")
+        )
+        unfiltered, names = (
+            resolve_ci_evidence_file(artifact_root, path) for path in partition_paths
+        )
+        if shard in CI_UI_PARTS:
+            complete = parse_vstest_discovery(unfiltered)
+            self.ui_unfiltered = VstestDiscoveryListing(unfiltered, names)
+            filtered_fqn = (partition_root / "discovered-fqn.txt").as_posix()
+            part = CI_UI_PARTS[shard]
+            self.ui_listings[part.index] = VstestDiscoveryListing(
+                discovery, resolve_ci_evidence_file(artifact_root, filtered_fqn),
+            )
+            self.ui_trx[part.index] = trx
+            require_partition_binding(
+                set(complete), parse_vstest_fully_qualified_listing(names),
+                description=f"{project.name} CI complete discovery",
+            )
+            expected_paths.add(filtered_fqn)
+        else:
+            complete = require_ci_bootstrap_discovery(shard, discovery, unfiltered, names)
+        previous = self.complete.setdefault(project.name, complete)
+        if complete != previous:
+            raise RuntimeError(f"{project.name} CI shards disagree on the complete discovery")
+        selected = parse_vstest_discovery(discovery)
+        self.selected.setdefault(project.name, Counter()).update(selected)
+        approved_skips = ci_partition_approved_skips(project, complete, selected)
+        expected_paths.update(partition_paths)
+        return approved_skips
+
+    def require_complete(self) -> None:
+        for name, complete in self.complete.items():
+            if self.selected[name] != complete:
+                raise RuntimeError(f"{name} CI shards do not cover every discovered test exactly once")
+        if self.ui_unfiltered is not None:
+            project = CI_DOTNET_SHARDS[next(iter(CI_UI_PARTS))][0]
+            inventory = require_exact_partition(
+                DOTNET_TEST_PARTITIONS[project.name], self.ui_unfiltered, self.ui_listings, project=project,
+            )
+            for number, trx in self.ui_trx.items():
+                require_trx_case_bindings(
+                    trx, inventory.part_fully_qualified[number - 1],
+                    description=f"{project.name} CI part {number}",
+                )
+
+
+@dataclass(frozen=True)
+class CiValidatedProject:
+    shard: str
+    project: CiDotnetProject
+    json_report: Path
+    cobertura_report: Path
+    counters: dict[str, int]
+
+
+def require_ci_project_evidence(
+    shard: str, project: CiDotnetProject, row: object, artifact_root: Path,
+    seen_row_paths: set[str], expected_paths: set[str], partitions: CiDotnetPartitions,
+    shard_flaky: list[dict[str, str]],
+) -> CiValidatedProject:
+    if not isinstance(row, dict):
+        raise RuntimeError(f"{shard} .NET CI project row is invalid")
+    require_manifest_keys(row, {
+        "relativePath", "total", "passed", "failed", "skipped", "testAssemblySha256",
+        "discovery", "trx", "coverageJson", "coverageCobertura", "attemptLog", "retry",
+    }, project.name)
+    if row.get("relativePath") != project.relative_path:
+        raise RuntimeError(f"{project.name} .NET CI project identity changed")
+    assembly_hash = row.get("testAssemblySha256")
+    if not isinstance(assembly_hash, str) or re.fullmatch(r"[0-9a-f]{64}", assembly_hash) is None:
+        raise RuntimeError(f"{project.name} captured test assembly hash changed")
+    discovery, trx, json_report, cobertura_report = require_ci_project_evidence_paths(
+        row, shard, project, artifact_root, seen_row_paths,
+    )
+    attempt_log = f"shards/{shard}/results/{project.name}/attempt-1/attempt.log"
+    if row["attemptLog"] != attempt_log:
+        raise RuntimeError(f"{project.name} attempt log path changed")
+    resolve_ci_evidence_file(artifact_root, attempt_log)
+    expected_paths.add(attempt_log)
+    report = read_trx(trx)
+    counters = parse_trx_counters(report)
+    if {name: row[name] for name in ("total", "passed", "failed", "skipped")} != counters:
+        raise RuntimeError(f"{project.name} manifest/TRX counters changed")
+    approved_skips = partitions.record(shard, project, artifact_root, discovery, trx, expected_paths)
+    require_discovered_test_results(
+        project, discovery, report, counters, CI_DOTNET_PRODUCER_PLATFORM,
+        allow_failed=True, approved_skips=approved_skips,
+    )
+    retry = row["retry"]
+    if counters["failed"]:
+        require_ci_retry_project(project)
+        if not isinstance(retry, dict):
+            raise RuntimeError(f"{project.name} failed tests have no retry evidence")
+        require_manifest_keys(retry, {"filter", "trx", "log"}, project.name)
+        test_filter, names, selected = ci_retry_selection(report)
+        retry_root = f"shards/{shard}/results/{project.name}/attempt-2"
+        if retry != {
+            "filter": test_filter,
+            "trx": f"{retry_root}/test-results.trx",
+            "log": f"{retry_root}/attempt.log",
+        }:
+            raise RuntimeError(f"{project.name} retry filter or evidence paths changed")
+        retry_trx = resolve_ci_evidence_file(artifact_root, retry["trx"])
+        resolve_ci_evidence_file(artifact_root, retry["log"])
+        recovered = require_ci_retry_cases(names, selected, retry_trx)
+        expected_paths.update((retry["trx"], retry["log"]))
+        shard_flaky.extend(
+            {"project": project.relative_path, "fullyQualifiedName": name} for name in recovered
+        )
+        counters = {**counters, "passed": counters["passed"] + counters["failed"], "failed": 0}
+    elif retry is not None:
+        raise RuntimeError(f"{project.name} retried without failed tests")
+    return CiValidatedProject(shard, project, json_report, cobertura_report, counters)
+
+
 def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     """Validate the complete build/test evidence set and publish canonical coverage."""
 
@@ -7329,14 +7479,9 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     }
     if actual_build_files != build_files:
         raise RuntimeError("build .NET CI artifact contains missing or extra files")
-    coverage_sources: list[tuple[str, CiDotnetProject, Path, Path]] = []
-    project_counters: list[dict[str, int]] = []
+    validated: list[CiValidatedProject] = []
     all_flaky: list[dict[str, str]] = []
-    partition_complete: dict[str, Counter[str]] = {}
-    partition_selected: dict[str, Counter[str]] = {}
-    ui_unfiltered: VstestDiscoveryListing | None = None
-    ui_listings: dict[int, VstestDiscoveryListing] = {}
-    ui_trx: dict[int, Path] = {}
+    partitions = CiDotnetPartitions()
 
     for shard, projects in CI_DOTNET_SHARDS.items():
         artifact_root = artifact_roots[shard]
@@ -7384,149 +7529,10 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
         seen_row_paths: set[str] = set()
         shard_flaky: list[dict[str, str]] = []
         for project, row in zip(projects, rows, strict=True):
-            if not isinstance(row, dict):
-                raise RuntimeError(f"{shard} .NET CI project row is invalid")
-            require_manifest_keys(
-                row,
-                {
-                    "relativePath",
-                    "total",
-                    "passed",
-                    "failed",
-                    "skipped",
-                    "testAssemblySha256",
-                    "discovery",
-                    "trx",
-                    "coverageJson",
-                    "coverageCobertura",
-                    "attemptLog",
-                    "retry",
-                },
-                project.name,
-            )
-            if row.get("relativePath") != project.relative_path:
-                raise RuntimeError(f"{project.name} .NET CI project identity changed")
-            test_assembly_sha256 = row.get("testAssemblySha256")
-            if (
-                not isinstance(test_assembly_sha256, str)
-                or re.fullmatch(r"[0-9a-f]{64}", test_assembly_sha256) is None
-            ):
-                raise RuntimeError(
-                    f"{project.name} captured test assembly hash changed"
-                )
-            discovery, trx, json_report, cobertura_report = (
-                require_ci_project_evidence_paths(
-                    row,
-                    shard,
-                    project,
-                    artifact_root,
-                    seen_row_paths,
-                )
-            )
-            evidence_paths = {
-                row["discovery"],
-                row["trx"],
-                row["coverageJson"],
-                row["coverageCobertura"],
-            }
-            expected_paths.update(evidence_paths)
-            attempt_log = f"shards/{shard}/results/{project.name}/attempt-1/attempt.log"
-            if row["attemptLog"] != attempt_log:
-                raise RuntimeError(f"{project.name} attempt log path changed")
-            resolve_ci_evidence_file(artifact_root, attempt_log)
-            expected_paths.add(attempt_log)
-            counters = parse_trx_counters(trx)
-            manifest_counters = {
-                name: row.get(name) for name in ("total", "passed", "failed", "skipped")
-            }
-            if manifest_counters != counters:
-                raise RuntimeError(f"{project.name} manifest/TRX counters changed")
-            approved_skips = None
-            if ci_dotnet_filter(shard) is not None:
-                partition_root = PurePosixPath(
-                    "shards", shard, "results", project.name, "attempt-1",
-                )
-                partition_paths = tuple(
-                    (partition_root / name).as_posix()
-                    for name in ("unfiltered-tests.txt", "unfiltered-fqn.txt")
-                )
-                unfiltered, names = (
-                    resolve_ci_evidence_file(artifact_root, path) for path in partition_paths
-                )
-                if shard in CI_UI_PARTS:
-                    complete = parse_vstest_discovery(unfiltered)
-                    ui_unfiltered = VstestDiscoveryListing(unfiltered, names)
-                    filtered_fqn = (partition_root / "discovered-fqn.txt").as_posix()
-                    part = CI_UI_PARTS[shard]
-                    ui_listings[part.index] = VstestDiscoveryListing(
-                        discovery, resolve_ci_evidence_file(artifact_root, filtered_fqn),
-                    )
-                    ui_trx[part.index] = trx
-                    require_partition_binding(
-                        set(complete), parse_vstest_fully_qualified_listing(names),
-                        description=f"{project.name} CI complete discovery",
-                    )
-                    expected_paths.add(filtered_fqn)
-                else:
-                    complete = require_ci_bootstrap_discovery(shard, discovery, unfiltered, names)
-                previous = partition_complete.setdefault(project.name, complete)
-                if complete != previous:
-                    raise RuntimeError(f"{project.name} CI shards disagree on the complete discovery")
-                selected = parse_vstest_discovery(discovery)
-                partition_selected.setdefault(project.name, Counter()).update(selected)
-                approved_skips = ci_partition_approved_skips(project, complete, selected)
-                expected_paths.update(partition_paths)
-            require_discovered_test_results(
-                project,
-                discovery,
-                trx,
-                counters,
-                CI_DOTNET_PRODUCER_PLATFORM,
-                allow_failed=True,
-                approved_skips=approved_skips,
-            )
-            retry = row["retry"]
-            if counters["failed"]:
-                require_ci_retry_project(project)
-                if not isinstance(retry, dict):
-                    raise RuntimeError(
-                        f"{project.name} failed tests have no retry evidence"
-                    )
-                require_manifest_keys(retry, {"filter", "trx", "log"}, project.name)
-                test_filter, _, _ = ci_retry_selection(trx)
-                retry_root = f"shards/{shard}/results/{project.name}/attempt-2"
-                if retry != {
-                    "filter": test_filter,
-                    "trx": f"{retry_root}/test-results.trx",
-                    "log": f"{retry_root}/attempt.log",
-                }:
-                    raise RuntimeError(
-                        f"{project.name} retry filter or evidence paths changed"
-                    )
-                retry_trx = resolve_ci_evidence_file(artifact_root, retry["trx"])
-                resolve_ci_evidence_file(artifact_root, retry["log"])
-                recovered = require_ci_retry_results(trx, retry_trx)
-                expected_paths.update((retry["trx"], retry["log"]))
-                shard_flaky.extend(
-                    {"project": project.relative_path, "fullyQualifiedName": name}
-                    for name in recovered
-                )
-                counters = {
-                    **counters,
-                    "passed": counters["passed"] + counters["failed"],
-                    "failed": 0,
-                }
-            elif retry is not None:
-                raise RuntimeError(f"{project.name} retried without failed tests")
-            project_counters.append(counters)
-            coverage_sources.append(
-                (
-                    shard,
-                    project,
-                    json_report,
-                    cobertura_report,
-                )
-            )
+            validated.append(require_ci_project_evidence(
+                shard, project, row, artifact_root, seen_row_paths, expected_paths, partitions, shard_flaky,
+            ))
+        expected_paths.update(seen_row_paths)
         shard_files = validate_manifest_files(
             manifest,
             artifact_root,
@@ -7551,19 +7557,7 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
             raise RuntimeError(f"{shard} flaky list disagrees with attempt evidence")
         all_flaky.extend(shard_flaky)
 
-    for name, complete in partition_complete.items():
-        if partition_selected[name] != complete:
-            raise RuntimeError(f"{name} CI shards do not cover every discovered test exactly once")
-    if ui_unfiltered is not None:
-        project = CI_DOTNET_SHARDS[next(iter(CI_UI_PARTS))][0]
-        inventory = require_exact_partition(
-            DOTNET_TEST_PARTITIONS[project.name], ui_unfiltered, ui_listings, project=project,
-        )
-        for number, trx in ui_trx.items():
-            require_trx_case_bindings(
-                trx, inventory.part_fully_qualified[number - 1],
-                description=f"{project.name} CI part {number}",
-            )
+    partitions.require_complete()
     if any(result != "success" for result in job_results.values()):
         raise RuntimeError(f".NET CI producer jobs did not all succeed: {job_results}")
 
@@ -7571,24 +7565,25 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     require_ci_flaky_bug_records(all_flaky)
 
     coverage_root = reset_coverage_directory("dotnet")
-    for shard, project, json_report, cobertura_report in coverage_sources:
-        destination = coverage_root / project.name / shard
+    totals: Counter[str] = Counter()
+    for evidence in validated:
+        destination = coverage_root / evidence.project.name / evidence.shard
         destination.mkdir(parents=True)
-        shutil.copyfile(json_report, destination / "coverage.json")
-        shutil.copyfile(cobertura_report, destination / "coverage.cobertura.xml")
+        shutil.copyfile(evidence.json_report, destination / "coverage.json")
+        shutil.copyfile(evidence.cobertura_report, destination / "coverage.cobertura.xml")
+        totals.update(evidence.counters)
     verify_coverage("dotnet", coverage_root)
     projects = flatten_ci_dotnet_projects()
     golden_counters = next(
-        counters
-        for (_, project, _, _), counters in zip(coverage_sources, project_counters, strict=True)
-        if project.name == "NvtFwCombiner.GoldenRegression.Tests"
+        evidence.counters for evidence in validated
+        if evidence.project.name == "NvtFwCombiner.GoldenRegression.Tests"
     )
     print(
         ".NET CI evidence: "
         f"{len(projects)} projects, "
-        f"{sum(counters['passed'] for counters in project_counters)} active tests, "
-        f"{sum(counters['skipped'] for counters in project_counters)} excluded skips, "
-        f"{sum(counters['total'] for counters in project_counters)} discovered, "
+        f"{totals['passed']} active tests, "
+        f"{totals['skipped']} excluded skips, "
+        f"{totals['total']} discovered, "
         f"GoldenRegression {golden_counters['passed']}/{golden_counters['total']}."
     )
 
