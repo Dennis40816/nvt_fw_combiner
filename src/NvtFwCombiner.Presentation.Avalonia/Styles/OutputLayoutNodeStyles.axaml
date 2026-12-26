@@ -10,6 +10,7 @@
   </Style>
   <Style Selector="Button.layoutNodeRow.open TextBlock.layoutNodeName">
     <Setter Property="FontSize" Value="14.5" />
+    <Setter Property="LineHeight" Value="20" />
   </Style>
   <Style Selector="TextBlock.layoutNodeAddress, TextBlock.layoutNodeLength">
     <Setter Property="FontFamily" Value="{DynamicResource NfcTechnicalFontFamily}" />

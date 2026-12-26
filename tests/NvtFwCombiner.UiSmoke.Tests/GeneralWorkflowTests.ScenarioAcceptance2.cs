@@ -30,6 +30,10 @@ public sealed partial class GeneralWorkflowTests
         Assert.False(host.Shell.Merge.PreviewMergeCommand.CanExecute(null));
         Assert.Null(mapping.AcceptedFileStamp);
         Assert.Equal(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, mapping.InspectionIssue!.Code);
+        Assert.Equal(WorkflowInspectionAttemptState.Failed, host.Shell.Merge.Inspection.State);
+        Assert.True(host.Shell.Merge.Inspection.Loading.IsVisible);
+        Assert.True(host.Shell.Merge.Inspection.Loading.CanRetry);
+        Assert.Equal(mapping.InspectionIssue.Code, host.Shell.Merge.Inspection.Loading.HiddenDetail);
         Assert.Equal(mapping.MappingId, mapping.InspectionIssue.DefinitionId);
         Assert.True(mapping.HasIssue);
         Assert.Equal($"This file could not be read.\nFile: {mapping.DisplayName}\nCheck read access and select the file again.", mapping.IssueMessage);

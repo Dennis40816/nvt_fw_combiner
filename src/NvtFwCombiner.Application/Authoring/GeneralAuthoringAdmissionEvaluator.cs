@@ -83,6 +83,15 @@ public sealed record GeneralAuthoringAdmissionResult
     /// <summary>Whether compilation may proceed.</summary>
     public bool IsAdmitted => EffectiveLimits is not null && Issues.Count == 0;
 
+    /// <summary>Whether two draft ranges overlap. A layout then draws every row of <see cref="Draft"/>.</summary>
+    public bool HasOverlap => Issues.Any(static issue => issue.Intersection is not null);
+
+    /// <summary>The draft row a layout draws for this mapping, or null while it keeps the accepted row.</summary>
+    public GeneralMappingDraftRow? OverlapRow(string mappingId)
+    {
+        return HasOverlap ? Draft.Rows.FirstOrDefault(row => row.MappingId == mappingId) : null;
+    }
+
     /// <summary>Projects all typed blockers into shared composition report issues.</summary>
     public IReadOnlyList<CompositionIssue> ToCompositionIssues()
     {

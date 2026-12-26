@@ -9,6 +9,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Reactive;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.MemoryLayout;
@@ -21,6 +22,25 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Hand-built display trees exercise shared bars, rows and interaction.</summary>
 public sealed class OutputLayoutTreeTests
 {
+    /// <summary>The opened row leaves room for the shaped name above the address.</summary>
+    [AvaloniaFact]
+    public void OpenRowFitsTheFullHeightOfTheSourceName()
+    {
+        MemoryLayoutNode source = OutputLayoutTreeTestHost.Node("Source 1 · display.bin",
+            MemoryLayoutNodeKind.Input, 0, 0x10000, MemoryArtifactKind.Other);
+        using var host = new OutputLayoutTreeTestHost(nodes: [source]);
+        host.Tree.OpenPath = [source.Id];
+        host.Layout();
+
+        Button row = host.Row("0");
+        Assert.Contains("open", row.Classes);
+        TextBlock name = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.Classes.Contains("layoutNodeName"));
+        TextLine line = Assert.Single(name.TextLayout.TextLines);
+        double textHeight = line.TextRuns.OfType<ShapedTextRun>().Max(static run => run.Size.Height);
+        Assert.InRange(textHeight, 1, line.Height);
+    }
+
     /// <summary>Every node gets a bar segment; unassigned gaps have no row.</summary>
     [AvaloniaFact]
     public void EveryVisibleLevelHasOneBarAndRowsForAssignedNodes()
