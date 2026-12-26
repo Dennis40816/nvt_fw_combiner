@@ -77,12 +77,12 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         }
     }
 
-    internal async Task NotifyReportSaveFailedWhenAllowedAsync(string? destinationName = null, string? diagnostic = null)
+    internal async Task NotifyReportSaveFailedWhenAllowedAsync(string? destinationName, Exception failure)
     {
         if (WindowPublication is null ||
             await WindowPublication.WaitToPublishAsync(static () => true, CancellationToken.None))
         {
-            NotifyReportSaveFailed(destinationName, diagnostic);
+            NotifyReportSaveFailed(destinationName, failure);
         }
     }
 
@@ -386,9 +386,11 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     }
 
     /// <summary>Reports a failed save without replacing the loaded report or its history.</summary>
-    public void NotifyReportSaveFailed(string? destinationName = null, string? diagnostic = null)
+    public void NotifyReportSaveFailed(string? destinationName = null, Exception? failure = null)
     {
-        SetShellToast(Text.ReportToastTitle, Text.FormatReportSaveFailedToast(destinationName), reportLoadFailureReason: null, diagnostic);
+        string message = failure is ProtectedFileOverwriteException
+            ? Text.Format("ReportSaveProtectedDestinationToast", destinationName) : Text.FormatReportSaveFailedToast(destinationName);
+        SetShellToast(Text.ReportToastTitle, message, reportLoadFailureReason: null, failure?.Message);
     }
 
     public void LoadRunErrorReport(
@@ -401,7 +403,8 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         string compositionKind = "Merge",
         string modeId = ExperienceIds.StandardMerge,
         string experienceId = ExperienceIds.StandardMerge,
-        string issueCode = CompositionPlanningIssueCodes.UiRunFailed)
+        string issueCode = CompositionPlanningIssueCodes.UiRunFailed,
+        string? rulePath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
         ArgumentNullException.ThrowIfNull(profileId);
@@ -458,6 +461,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
 
         string json = JsonSerializer.Serialize(report, RunErrorReportJsonOptions);
         LoadedReport = ReportReviewViewModel.FromJson(json, Text.Format("ReportRunErrorSource", action), language: Text.Language);
+        LoadedReport.ProtectedPaths = [.. slotPaths.Values.Append(rulePath).OfType<string>()];
         LoadedReportJson = json;
         CaptureLoadedReportInHistory();
         SetReportToast(Text.Format("ReportRunFailedToast", action));

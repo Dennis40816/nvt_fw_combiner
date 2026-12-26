@@ -61,9 +61,9 @@ internal static partial class MergeCliCommandHandler
             {
                 return UsageError;
             }
-            UserScriptIdentity[] allSkips = [.. skipped, .. ruleSkips];
+            UserScriptRunPreparationRequest request = new(skippedScripts: skipped, ruleSkips: ruleSkips);
             UserScriptRunPreparationResult preparation = await scriptPreparation.PrepareRunAsync(
-                new(skippedScripts: allSkips), cancellationToken).ConfigureAwait(false);
+                request, cancellationToken).ConfigureAwait(false);
             if (preparation is UserScriptRunPreparationResult.Refused refused)
             {
                 await CliCompositionRunSupport.PrintIssuesAsync(error, [new CompositionIssue(
@@ -71,18 +71,16 @@ internal static partial class MergeCliCommandHandler
                     .ConfigureAwait(false);
                 return CompositionFailed;
             }
-            ImmutableArray<UserScriptSequenceStep> configuredGlobals = preparation switch
-            {
-                UserScriptRunPreparationResult.Ready r => r.Preparation.Globals,
-                UserScriptRunPreparationResult.ConfirmationRequired c => c.Preparation.Globals,
-                _ => [],
-            };
-            if (await ReportUnmatchedSkipAsync(skipped, configuredGlobals, error).ConfigureAwait(false))
+            UserScriptRunPreparation scriptPlan = preparation.Prepared!;
+            if (await ReportUnmatchedSkipAsync(skipped, scriptPlan.Globals, error).ConfigureAwait(false))
             {
                 return UsageError;
             }
-            if (await ReportChangedRuleSkipAsync(ruleSkips, configuredGlobals, error).ConfigureAwait(false))
+            if (scriptPlan.FirstChangedScript is { } changed)
             {
+                await error.WriteLineAsync(
+                    $"error: The rule skips global script '{changed.Name}', but its content here has changed (SHA-256 {changed.Sha256}). " +
+                    "Open the rule in the app, choose the script in Build settings and save the rule.").ConfigureAwait(false);
                 return CompositionFailed;
             }
             if (preparation is UserScriptRunPreparationResult.ConfirmationRequired confirmation)
@@ -96,11 +94,11 @@ internal static partial class MergeCliCommandHandler
                     return CompositionFailed;
                 }
                 scripts = new(confirmation.Preparation.Revision, confirmation.Confirmation.Confirmations.Select(static item => item.Sha256!),
-                    allSkips);
+                    request.SkippedScripts);
             }
-            else if (preparation is UserScriptRunPreparationResult.Ready ready && !configuredGlobals.IsEmpty)
+            else if (preparation is UserScriptRunPreparationResult.Ready ready && !scriptPlan.Globals.IsEmpty)
             {
-                scripts = new(ready.Preparation.Revision, skippedScripts: allSkips);
+                scripts = new(ready.Preparation.Revision, skippedScripts: request.SkippedScripts);
             }
         }
         CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(

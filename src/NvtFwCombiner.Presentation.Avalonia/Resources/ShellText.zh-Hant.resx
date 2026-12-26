@@ -4387,7 +4387,11 @@ Runtime 選擇：已儲存
   <data name="ScriptConsentSummary" xml:space="preserve"><value>允許這次執行 {0} 支全域腳本（可存取檔案與網路）</value></data>
   <data name="ScriptConsentPartial" xml:space="preserve"><value>允許這次執行 {1} 支全域腳本中的 {0} 支（可存取檔案與網路）</value></data>
   <data name="ScriptConsentNone" xml:space="preserve"><value>這次 Build 不會執行全域腳本</value></data>
+  <data name="ScriptChoiceRequired" xml:space="preserve"><value>請逐一選擇要執行或略過已變更的腳本</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>這次 Build 要執行</value></data>
+  <data name="ScriptSkippedContentChanged" xml:space="preserve"><value>規則略過的腳本內容已變更。
+腳本：{0}。
+請勾選以執行這個版本，或取消勾選以略過。</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>指令碼變更了輸出長度。</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>未發布輸出。
 請重新 Build 並確認長度變更。</value></data>
@@ -4664,6 +4668,9 @@ Runtime 選擇：已儲存
   <data name="ReportInputSizeFacts" xml:space="preserve">
     <value>{0} · {1}</value>
   </data>
+  <data name="ReportSaveProtectedDestinationToast" xml:space="preserve"><value>無法儲存報告。
+「{0}」是這次執行的檔案，無法覆寫。
+請選擇其他檔案。</value></data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
     <value>無法儲存報告。
 目的地：{0}。

@@ -49,6 +49,55 @@ public sealed partial class GeneralWorkflowTests
         return await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
     }
 
+    /// <summary>A report keeps its own inputs and output protected after a different rule opens.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ReportSavePreservesTheFilesOfTheOriginalBuild(bool reopenHistory, bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        MainWindowViewModel shell = CreateRulePage();
+        shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+        byte[] original = Encoding.UTF8.GetBytes(RuleJson);
+        string rule = workspace.Write("layout.json", original);
+        string input = workspace.Write("left.bin", [1, 2, 3]);
+        string output = workspace.PathFor("output.bin");
+        Assert.True(await shell.Merge.OpenRuleAsync(rule));
+        await BindRuleRowAsync(shell, 0, input);
+        await BindRuleRowAsync(shell, 1, workspace.Write("right.bin", [4, 5, 6]));
+        byte[] built = await BuildRulePageAsync(shell, output);
+        ReportPresentationViewModel reports = shell.Reports;
+        string json = reports.LoadedReportJson;
+        ReportHistoryEntryViewModel entry = reports.ReportHistoryEntries[0];
+        Assert.True(await shell.Merge.OpenRuleAsync(workspace.Write("another.json", original)));
+        if (reopenHistory)
+        {
+            reports.LoadReportJson(ReportJsonSamples.Succeeded(), "other.json");
+            await reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
+        }
+
+        Assert.Equal(json, reports.LoadedReportJson);
+        foreach (string path in new[] { rule, input, output })
+        {
+            await RunReportsListTests.SaveLocalReportAsync(reports, path);
+            string name = Path.GetFileName(path);
+            string message = chinese
+                ? $"無法儲存報告。\n「{name}」是這次執行的檔案，無法覆寫。\n請選擇其他檔案。"
+                : $"The report could not be saved.\n{name} belongs to this run and cannot be overwritten.\nChoose another file.";
+            Assert.Equal(message, reports.ReportToastText);
+            Assert.Contains(message, reports.ReportToast.AccessibleName, StringComparison.Ordinal);
+        }
+        Assert.Equal(original, await File.ReadAllBytesAsync(rule, TestContext.Current.CancellationToken));
+        byte[] inputBytes = await File.ReadAllBytesAsync(input, TestContext.Current.CancellationToken);
+        Assert.Equal<byte>([1, 2, 3], inputBytes);
+        Assert.Equal(built, await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
+        string report = workspace.PathFor("report.json");
+        await RunReportsListTests.SaveLocalReportAsync(reports, report);
+        Assert.Equal(json, await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken));
+    }
+
     /// <summary>Incomplete rules cannot run. Complete rules use the manual execution path.</summary>
     [AvaloniaFact]
     public async Task SavedRuleRequiresEverySlotAndBuildsTheSameImageAsManualRows()

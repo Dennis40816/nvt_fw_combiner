@@ -70,7 +70,14 @@ public enum LocalFileWriteMode
 }
 
 /// <summary>Controls local-file publication and whether its parent must already exist.</summary>
-public readonly record struct LocalFileWriteOptions(LocalFileWriteMode Mode, bool RequireExistingParent);
+public readonly record struct LocalFileWriteOptions(LocalFileWriteMode Mode, bool RequireExistingParent)
+{
+    /// <summary>Files the destination must not alias before any directory creation or staging.</summary>
+    public IReadOnlyList<string>? ProtectedPaths { get; init; }
+}
+
+/// <summary>The destination identifies a file protected by the write request.</summary>
+public sealed class ProtectedFileOverwriteException(string message) : IOException(message);
 
 /// <summary>Classifies failures reported by atomic local-file writes.</summary>
 /// <remarks>

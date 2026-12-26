@@ -198,8 +198,10 @@ internal sealed partial class ReportPresentationViewModel
         }
         try
         {
-            return ReportReviewViewModel.FromJsonCancellable(snapshot.ReportJson, snapshot.ReviewSourceName,
+            ReportReviewViewModel report = ReportReviewViewModel.FromJsonCancellable(snapshot.ReportJson, snapshot.ReviewSourceName,
                 snapshot.OutputArtifactPath, language, cancellationToken);
+            report.ProtectedPaths = snapshot.ProtectedPaths;
+            return report;
         }
         catch (Exception exception) when (IsReportMaterializationException(exception))
         {
@@ -277,6 +279,7 @@ internal sealed partial class ReportPresentationViewModel
             return;
         }
 
+        report.ProtectedPaths = snapshot.ProtectedPaths;
         LoadedReport = report;
         LoadedReportJson = snapshot.ReportJson;
         _beforeOpen();
@@ -511,7 +514,8 @@ internal sealed partial class ReportPresentationViewModel
                 report.CompositionKind,
                 report.IsOutcomeUnknown ? null : report.IssueCount,
                 report.IsOutcomeUnknown ? null : report.HasPrimaryIssue,
-                report.IsOutcomeUnknown ? null : report.HasWarnings));
+                report.IsOutcomeUnknown ? null : report.HasWarnings))
+        { ProtectedPaths = report.ProtectedPaths };
     }
 
     internal static ReportHistorySnapshot OmitDerivableReportHistoryMetadata(

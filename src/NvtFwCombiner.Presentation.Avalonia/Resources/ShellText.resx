@@ -4387,7 +4387,11 @@ Approve only scripts you trust.</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptConsentPartial" xml:space="preserve"><value>Allow {0} of {1} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptConsentNone" xml:space="preserve"><value>No global script will run for this Build</value></data>
+  <data name="ScriptChoiceRequired" xml:space="preserve"><value>Choose whether to run or skip each changed script</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
+  <data name="ScriptSkippedContentChanged" xml:space="preserve"><value>A script skipped by the rule has changed.
+Script: {0}.
+Check it to run this version or clear it to skip it.</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length.</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published.
 Retry Build and confirm the length change.</value></data>
@@ -4664,6 +4668,9 @@ Load the original report file.</value>
   <data name="ReportInputSizeFacts" xml:space="preserve">
     <value>{0} · {1}</value>
   </data>
+  <data name="ReportSaveProtectedDestinationToast" xml:space="preserve"><value>The report could not be saved.
+{0} belongs to this run and cannot be overwritten.
+Choose another file.</value></data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
     <value>The report could not be saved.
 Destination: {0}.

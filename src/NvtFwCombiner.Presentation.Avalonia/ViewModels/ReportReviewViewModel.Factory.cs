@@ -159,10 +159,13 @@ internal sealed partial class ReportReviewViewModel
             cancellationToken: cancellationToken);
     }
 
+    internal IReadOnlyList<string> ProtectedPaths { get; set; } = [];
+
     internal ReportReviewViewModel Relocalize(ShellLanguage language, CancellationToken cancellationToken)
     {
         return new(_report, SourceName, language, ReportJsonUtf8ByteCount, OutputArtifactPath, InspectionSnapshot,
-            _failure, IsEmpty, cancellationToken);
+            _failure, IsEmpty, cancellationToken)
+        { ProtectedPaths = ProtectedPaths };
     }
 
     private static ReportReviewViewModel Unknown(string sourceName, long bytes, ShellLanguage language)
