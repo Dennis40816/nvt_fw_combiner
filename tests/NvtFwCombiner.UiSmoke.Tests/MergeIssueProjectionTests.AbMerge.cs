@@ -8,18 +8,18 @@ public sealed partial class MergeIssueProjectionTests
 {
     /// <summary>Less common admission and authoring refusals reuse the same bilingual, range-free issue list.</summary>
     [Theory]
-    [InlineData("AB_TP_SOURCE_GEOMETRY_INVALID", "The two TP BINs have incompatible layouts", "兩個 TP BIN 的配置不相容", "AbTpSourceGeometryInvalid")]
-    [InlineData("AB_FORMAT_NOT_DECLARED", "This IC has no AB format rules", "這顆 IC 沒有可用的 AB 格式規則", "AbFormatNotDeclared")]
-    [InlineData("AB_FORMAT_CONFIGURATION_INVALID", "The Event Buffer Format configuration is invalid", "Event Buffer Format 設定無效", "AbFormatConfigurationInvalid")]
-    [InlineData("AB_FORMAT_PRIMARY_INVALID", "The TP FWConfig cannot be read", "無法讀取 TP 的 FWConfig", "AbPrimaryUnreadableNoInput")]
-    [InlineData("AB_FORMAT_TOPOLOGY_REQUIRED", "The AB topology has not been selected", "尚未選擇 AB 拓撲", "AbFormatTopologyRequired")]
-    [InlineData("AB_FORMAT_TOPOLOGY_UNEXPECTED", "This IC does not accept a topology selection", "此 IC 不接受拓撲選項", "AbFormatTopologyUnexpected")]
+    [InlineData("AB_TP_SOURCE_GEOMETRY_INVALID", "The two TP BINs have incompatible layouts.", "兩個 TP BIN 的配置不相容。", "AbTpSourceGeometryInvalid")]
+    [InlineData("AB_FORMAT_NOT_DECLARED", "This IC has no AB format rules.", "這顆 IC 沒有可用的 AB 格式規則。", "AbFormatNotDeclared")]
+    [InlineData("AB_FORMAT_CONFIGURATION_INVALID", "The Event Buffer Format configuration is invalid.", "Event Buffer Format 設定無效。", "AbFormatConfigurationInvalid")]
+    [InlineData("AB_FORMAT_PRIMARY_INVALID", "The TP FWConfig cannot be read.", "無法讀取 TP 的 FWConfig。", "AbPrimaryUnreadableNoInput")]
+    [InlineData("AB_FORMAT_TOPOLOGY_REQUIRED", "The AB topology has not been selected.", "尚未選擇 AB 拓撲。", "AbFormatTopologyRequired")]
+    [InlineData("AB_FORMAT_TOPOLOGY_UNEXPECTED", "This IC does not accept a topology selection.", "此 IC 不接受拓撲選項。", "AbFormatTopologyUnexpected")]
     [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "No single AB layout matches this format and IC Count", "無法依這個格式和 IC 數量選出唯一的 AB 配置", "AbFormatMapUnavailable")]
-    [InlineData("AB_FORMAT_INPUT_INVALID", "The inputs do not match the AB mode", "輸入與 AB 模式不符", "AbFormatInputInvalid")]
-    [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "Cannot build this AB format", "目前無法輸出這個 AB 格式", "AbFormatRouteUnavailable")]
-    [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The inspection result is out of date", "檢查結果已過期", "AbFormatRouteMismatch")]
+    [InlineData("AB_FORMAT_INPUT_INVALID", "The inputs do not match the AB mode.", "輸入與 AB 模式不符。", "AbFormatInputInvalid")]
+    [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "Cannot build this AB format.", "目前無法輸出這個 AB 格式。", "AbFormatRouteUnavailable")]
+    [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The inspection result is out of date.", "檢查結果已過期", "AbFormatRouteMismatch")]
     [InlineData("AB_FORMAT_PUBLICATION_STALE", "The AB profile changed during inspection", "AB profile 在檢查期間已變更", "AbFormatPublicationStale")]
-    [InlineData("upstream.compiler.refusal", "These inputs cannot be merged", "這些輸入無法合併", "MergeCompilationRefused")]
+    [InlineData("upstream.compiler.refusal", "These inputs cannot be merged.", "這些輸入無法合併", "MergeCompilationRefused")]
     public void AbPreCompilationRefusalsShareLocalizedRowsAndCardPlacement(
         string code, string english, string chinese, string resourceKey)
     {

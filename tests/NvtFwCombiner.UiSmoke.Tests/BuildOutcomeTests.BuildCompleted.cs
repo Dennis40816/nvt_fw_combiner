@@ -158,7 +158,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal("panel.bin" + Environment.NewLine + viewModel.Text.Get("ReportUnknownIssueHint"),
             viewModel.Reports.LoadedReport.PrimaryIssue.Detail);
         Assert.EndsWith("No exact CtrlRAM route.", Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
-        Assert.Equal("Build did not finish\nAn error report is available.\nOpen Run reports to review the cause.", viewModel.Reports.ReportToastText);
+        Assert.Equal("Build did not finish\nError report: available\nOpen Run reports to review the cause.", viewModel.Reports.ReportToastText);
         Assert.Equal("No output generated", viewModel.Reports.LoadedReport.OutcomeDetail);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
     }

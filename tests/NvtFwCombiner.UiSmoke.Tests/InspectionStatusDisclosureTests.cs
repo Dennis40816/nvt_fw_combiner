@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia;
+using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -94,6 +95,10 @@ public sealed class InspectionStatusDisclosureTests
             Button retry = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
                 button => ReferenceEquals(button.Command, active.Loading.RetryCommand));
             Assert.True(retry.IsEffectivelyVisible);
+            // The failure code is not written on the card, so the card copies it.
+            Button copy = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
+                button => ReportCopyAction.GetText(button) == diagnostic);
+            Assert.True(copy.IsEffectivelyVisible);
             Assert.Equal(chinese ? "收合檢查狀態" : "Collapse inspection status", AutomationProperties.GetName(collapse));
             Assert.Equal(chinese ? "開啟檢查狀態" : "Open inspection status", AutomationProperties.GetName(reopen));
             Assert.True(collapse.IsEffectivelyVisible);

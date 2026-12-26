@@ -130,8 +130,8 @@ public sealed partial class SupportMatrixInteractionTests
     /// <summary>Catalog notices keep reload issue codes on hover in either display mode.</summary>
     [AvaloniaTheory]
     [InlineData(CanonicalSupportMatrixCatalogState.Loading, "Loading Support Matrix")]
-    [InlineData(CanonicalSupportMatrixCatalogState.Current, "The Support Matrix is empty")]
-    [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, "The Support Matrix is unavailable")]
+    [InlineData(CanonicalSupportMatrixCatalogState.Current, "The Support Matrix is empty.")]
+    [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, "The Support Matrix is unavailable.")]
     [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, "The Support Matrix could not be refreshed.")]
     public async Task CatalogNoticeTechnicalCodesStayOnHover(
         CanonicalSupportMatrixCatalogState state, string title)

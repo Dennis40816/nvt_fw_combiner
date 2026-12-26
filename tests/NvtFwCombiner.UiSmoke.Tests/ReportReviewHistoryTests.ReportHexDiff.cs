@@ -219,7 +219,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.False(range.HasReplay);
         Assert.Equal(ShellTextResources.Neutral.Format("ReportHexDiffMissingReplay", range.DisplayRange,
             "historical report"), range.ReplayCoverage);
-        Assert.Equal($"This range cannot be replayed\nhistorical report: {range.DisplayRange}\nLoad a report with complete range bytes.",
+        Assert.Equal($"This range cannot be replayed.\nhistorical report: {range.DisplayRange}\nLoad a report with complete range bytes.",
             report.HexDiff.AvailabilityDetail);
         Assert.Empty(report.HexDiff.ViewportSnapshot.Rows);
     }

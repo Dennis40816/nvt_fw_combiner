@@ -22,7 +22,7 @@ public sealed class TpSvnFactPresentationTests
     [InlineData(new byte[] { 0xC3, 0x80, 0x13, 0x30 }, "C3 80 13 30", "LOCAL_BUILD, DIFF_EXIST", "801330",
         "The TP SVN stamp contains undefined flag bits\ninput.bin · Undefined bits 0x03\nGenerate the TP BIN again with a valid SVN stamp.")]
     [InlineData(new byte[] { 0x00, 0x00, 0x00, 0x00 }, "00 00 00 00", "none", "000000",
-        "The TP SVN stamp is missing\ninput.bin · All four stamp bytes are 00.\nGenerate the TP BIN again with a valid SVN stamp.")]
+        "The TP SVN stamp is missing.\ninput.bin · All four stamp bytes are 00.\nGenerate the TP BIN again with a valid SVN stamp.")]
     [InlineData(new byte[] { 0xC2, 0x1A, 0x2B, 0x3C }, "C2 1A 2B 3C", "LOCAL_BUILD, DIFF_EXIST", "not BCD",
         "The TP SVN stamp contains undefined flag bits\ninput.bin · Undefined bits 0x02\nGenerate the TP BIN again with a valid SVN stamp.")]
     public void StandardTpCardShowsRawBytesAndAnAlwaysPresentNote(
@@ -66,7 +66,7 @@ public sealed class TpSvnFactPresentationTests
         FirmwareSlotFactNote unstamped = UiCompositionRunner.CreateTpSvnFact(Stamp([0, 0, 0, 0]), text, fileName: "input.bin").Note!;
 
         Assert.Equal("TP SVN 戳記含有未定義的旗標位元\ninput.bin · 未定義的位元 0x03\n請重新產生具有有效 SVN 戳記的 TP BIN。", Assert.Single(undefined.Warnings).Text);
-        Assert.Equal("TP SVN 戳記尚未寫入\ninput.bin · 四個戳記位元組皆為 00。\n請重新產生具有有效 SVN 戳記的 TP BIN。", Assert.Single(unstamped.Warnings).Text);
+        Assert.Equal("TP SVN 戳記尚未寫入。\ninput.bin · 四個戳記位元組皆為 00。\n請重新產生具有有效 SVN 戳記的 TP BIN。", Assert.Single(unstamped.Warnings).Text);
         Assert.Equal(["Flags:", "Revision:"], undefined.Rows.Select(static row => row.Label));
         Assert.Equal("none", unstamped.Rows[0].Value);
     }
@@ -115,8 +115,8 @@ public sealed class TpSvnFactPresentationTests
 
     /// <summary>An AB Reference shows each bank code's stamp after Event Buffer Version (A)/(B).</summary>
     [Theory]
-    [InlineData(false, "The TP SVN stamp is missing\ninput.bin · All four stamp bytes are 00.\nGenerate the TP BIN again with a valid SVN stamp.")]
-    [InlineData(true, "TP SVN 戳記尚未寫入\ninput.bin · 四個戳記位元組皆為 00。\n請重新產生具有有效 SVN 戳記的 TP BIN。")]
+    [InlineData(false, "The TP SVN stamp is missing.\ninput.bin · All four stamp bytes are 00.\nGenerate the TP BIN again with a valid SVN stamp.")]
+    [InlineData(true, "TP SVN 戳記尚未寫入。\ninput.bin · 四個戳記位元組皆為 00。\n請重新產生具有有效 SVN 戳記的 TP BIN。")]
     public void AbReferenceShowsBothBankStampsAfterEventBuffer(bool chinese, string warning)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);

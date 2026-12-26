@@ -200,7 +200,7 @@ public sealed class LocalStateSaveNoticeTests
             window.UpdateLayout();
 
             Assert.True(host.IsEffectivelyVisible);
-            Assert.Equal(chinese ? "寫入遭拒" : "Write access denied", notice.Title);
+            Assert.Equal(chinese ? "寫入遭拒" : "Write access denied.", notice.Title);
             Assert.Equal(
                 Detail(shell.Text.LocalStateSaveAccessDeniedReason,
                     (chinese ? "檔案：" : "File: ") + Path.GetFileName(files.PreferencesPath)),

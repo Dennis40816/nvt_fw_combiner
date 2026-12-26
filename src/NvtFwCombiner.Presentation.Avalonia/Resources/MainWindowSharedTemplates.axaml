@@ -52,6 +52,16 @@
           IsVisible="{Binding IsRunning}"
           Value="{Binding Progress}" />
       <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+        <!-- A failure code is copied, not written on the card. -->
+        <Button
+            Classes="semanticAction secondary iconButton"
+            behaviors:ReportCopyAction.Text="{Binding HiddenDetail}"
+            IsVisible="{Binding HiddenDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
+            AutomationProperties.AutomationId="ForegroundLoading.CopyDiagnostic"
+            AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}"
+            ToolTip.Tip="{Binding HiddenDetail}">
+          <Path Data="{StaticResource NfcCopyIconGeometry}" Stroke="{DynamicResource NfcTextBrush}" StrokeThickness="1.5" Width="16" Height="16" />
+        </Button>
         <Button
             Classes="semanticAction secondary"
             Command="{Binding CancelCommand}"

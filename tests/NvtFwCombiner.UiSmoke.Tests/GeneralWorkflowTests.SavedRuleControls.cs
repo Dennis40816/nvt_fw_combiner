@@ -40,9 +40,9 @@ public sealed partial class GeneralWorkflowTests
                 string headline = message.Split('\n')[0];
                 Assert.Equal(action switch
                 {
-                    "Open" => language == "English" ? "The rule could not be opened" : "無法開啟規則",
-                    "Save" => language == "English" ? "The rule could not be saved" : "無法儲存規則",
-                    _ => language == "English" ? "The rule could not be saved as a new file" : "無法將規則另存新檔",
+                    "Open" => language == "English" ? "The rule could not be opened." : "無法開啟規則",
+                    "Save" => language == "English" ? "The rule could not be saved." : "無法儲存規則",
+                    _ => language == "English" ? "The rule could not be saved as a new file." : "無法將規則另存新檔。",
                 }, headline);
                 Assert.Contains(shell.Text.Get(action switch
                 {

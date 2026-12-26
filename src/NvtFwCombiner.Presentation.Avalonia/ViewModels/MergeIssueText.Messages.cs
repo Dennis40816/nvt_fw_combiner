@@ -95,7 +95,7 @@ internal static partial class MergeIssueText
             dp.Inspection?.Capture is { } dpCapture && dpCapture.FileStamp == dp.Inspection.FileStamp)
         {
             facts.Add(text.FormatInvariant("StandardLdcDpFacts", ic, end, dpCapture.Bytes.Length));
-            places.Add(dp.FileName);
+            places.Add(text.Format("MergeIssueFileFacts", text.FileLabel, dp.FileName));
         }
         return message with
         {

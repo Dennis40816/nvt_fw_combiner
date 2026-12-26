@@ -38,7 +38,7 @@
     <value>{0} 個輸入錯誤 · </value>
   </data>
   <data name="AbFormatConfigurationInvalid" xml:space="preserve">
-    <value>Event Buffer Format 設定無效</value>
+    <value>Event Buffer Format 設定無效。</value>
   </data>
   <data name="AbFormatConfigurationInvalidAction" xml:space="preserve">
     <value>請先儲存有效的 Event Buffer Format 設定。</value>
@@ -47,13 +47,13 @@
     <value>Event Buffer Format 是 {0:X2}</value>
   </data>
   <data name="AbFormatFeatureDisabled" xml:space="preserve">
-    <value>這顆 IC 已關閉 Event Buffer Format，無法使用 AB Merge</value>
+    <value>這顆 IC 已關閉 Event Buffer Format，無法使用 AB Merge。</value>
   </data>
   <data name="AbFormatFeatureDisabledAction" xml:space="preserve">
     <value>請改選其他 IC。</value>
   </data>
   <data name="AbFormatInputInvalid" xml:space="preserve">
-    <value>輸入與 AB 模式不符</value>
+    <value>輸入與 AB 模式不符。</value>
   </data>
   <data name="AbFormatInputInvalidAction" xml:space="preserve">
     <value>請重新選擇所需的輸入。</value>
@@ -71,7 +71,7 @@
     <value>請選擇格式相同的 TP 輸入。</value>
   </data>
   <data name="AbFormatNotDeclared" xml:space="preserve">
-    <value>這顆 IC 沒有可用的 AB 格式規則</value>
+    <value>這顆 IC 沒有可用的 AB 格式規則。</value>
   </data>
   <data name="AbFormatNotDeclaredAction" xml:space="preserve">
     <value>請改選其他 IC。</value>
@@ -86,37 +86,37 @@
     <value>請重新檢查輸入。</value>
   </data>
   <data name="AbFormatRouteMismatch" xml:space="preserve">
-    <value>檢查結果已過期</value>
+    <value>檢查結果已過期。</value>
   </data>
   <data name="AbFormatRouteMismatchAction" xml:space="preserve">
     <value>請重新選取 TP BIN。</value>
   </data>
   <data name="AbFormatRouteUnavailable" xml:space="preserve">
-    <value>目前無法輸出這個 AB 格式</value>
+    <value>目前無法輸出這個 AB 格式。</value>
   </data>
   <data name="AbFormatRouteUnavailableAction" xml:space="preserve">
     <value>請改選其他 TP BIN。</value>
   </data>
   <data name="AbFormatTopologyRequired" xml:space="preserve">
-    <value>尚未選擇 AB 拓撲</value>
+    <value>尚未選擇 AB 拓撲。</value>
   </data>
   <data name="AbFormatTopologyRequiredAction" xml:space="preserve">
     <value>請先選擇 AB 拓撲。</value>
   </data>
   <data name="AbFormatTopologyUnexpected" xml:space="preserve">
-    <value>此 IC 不接受拓撲選項</value>
+    <value>此 IC 不接受拓撲選項。</value>
   </data>
   <data name="AbFormatTopologyUnexpectedAction" xml:space="preserve">
     <value>請確認所選 IC。</value>
   </data>
   <data name="AbInputBlocked" xml:space="preserve">
-    <value>有輸入阻擋 Build
-{0}
+    <value>有輸入阻擋 Build。
+狀態：{0}
 請為標示的輸入改選相容的 BIN。</value>
   </data>
   <data name="AbInputWarnings" xml:space="preserve">
-    <value>輸入有警告
-{0}
+    <value>輸入有警告。
+狀態：{0}
 請在 Build 前確認標示的檔案。</value>
   </data>
   <data name="AbInputsMissing" xml:space="preserve">
@@ -132,7 +132,7 @@
     <value>IC 數量是 {0}</value>
   </data>
   <data name="AbPrimaryUnreadableNoInput" xml:space="preserve">
-    <value>無法讀取 TP 的 FWConfig</value>
+    <value>無法讀取 TP 的 FWConfig。</value>
   </data>
   <data name="AbReady" xml:space="preserve">
     <value>Ready：Build 會驗證目前 AB inputs 並產生一份 report。</value>
@@ -177,19 +177,19 @@
     <value>Bank B 的 Touch payload；relocation 由 compiled plan 定義。必要 prefix：{0}。</value>
   </data>
   <data name="AbTpSourceGeometryInvalid" xml:space="preserve">
-    <value>兩個 TP BIN 的配置不相容</value>
+    <value>兩個 TP BIN 的配置不相容。</value>
   </data>
   <data name="AbTpSourceGeometryInvalidAction" xml:space="preserve">
     <value>請選擇完整且相容的 BIN。</value>
   </data>
   <data name="AbTpTopologyMismatch" xml:space="preserve">
-    <value>TPA 與 TPB 的 IC 數量不同</value>
+    <value>TPA 與 TPB 的 IC 數量不同。</value>
   </data>
   <data name="AbTpTopologyMismatchAction" xml:space="preserve">
     <value>請選擇 IC 數量相同的 TP 輸入。</value>
   </data>
   <data name="AbTpTopologySelectionMismatch" xml:space="preserve">
-    <value>所選拓撲與 TP IC 數量不符</value>
+    <value>所選拓撲與 TP IC 數量不符。</value>
   </data>
   <data name="AbTpTopologySelectionMismatchAction" xml:space="preserve">
     <value>請確認拓撲或 TP 輸入。</value>
@@ -346,18 +346,18 @@
 請選擇其他工作流程。</value>
   </data>
   <data name="BuildBlockerExecutionNotAdmitted" xml:space="preserve">
-    <value>所選工作流程無法執行
+    <value>所選工作流程無法執行。
 請選擇其他工作流程。</value>
   </data>
   <data name="BuildBlockerInputBlocked" xml:space="preserve">
-    <value>有輸入阻擋 Build
+    <value>有輸入阻擋 Build。
 請改選相容的 BIN。</value>
   </data>
   <data name="BuildBlockerInputPending" xml:space="preserve">
-    <value>缺少必要輸入
+    <value>缺少必要輸入。
 請選擇所需的 BIN。</value>
   </data>
-  <data name="BuildBlockerChecking" xml:space="preserve"><value>正在檢查輸入
+  <data name="BuildBlockerChecking" xml:space="preserve"><value>正在檢查輸入。
 請等候檢查完成。</value></data>
   <data name="BuildBlockerInvalidEventBufferFormat" xml:space="preserve">
     <value>Event Buffer Format 設定無效或無法讀取。
@@ -376,7 +376,7 @@
 請在訊息中心的「系統活動」按「重新整理」。</value>
   </data>
   <data name="BuildBlockerUnknown" xml:space="preserve">
-    <value>目前的輸入組合無法 Build</value>
+    <value>目前的輸入組合無法 Build。</value>
   </data>
   <data name="BuildCompletedTitle" xml:space="preserve">
     <value>Build 完成</value>
@@ -443,7 +443,7 @@
 請按「重試」。</value>
   </data>
   <data name="CatalogLoadingFailedTitle" xml:space="preserve">
-    <value>無法載入功能目錄</value>
+    <value>無法載入功能目錄。</value>
   </data>
   <data name="CatalogLoadingTitle" xml:space="preserve">
     <value>正在準備功能</value>
@@ -629,8 +629,8 @@
     <value>設定新版本</value>
   </data>
   <data name="CtrlRamFirmwareVersionEditUnavailableDetail" xml:space="preserve">
-    <value>無法編輯韌體版本
-{0} · 讀不到版本
+    <value>無法編輯韌體版本。
+檔案：{0} · 版本：讀不到
 請保留原始版本。</value>
   </data>
   <data name="CtrlRamFirmwareVersionInvalidByteDetail" xml:space="preserve">
@@ -660,8 +660,8 @@
     <value>實色標示已選取的 CtrlRAM 區域；斜線表示資料仍保留自基礎韌體。</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
-    <value>DP/CtrlRAM Replace 尚未就緒
-{0} · {1}
+    <value>DP/CtrlRAM Replace 尚未就緒。
+IC：{0} · 模式：{1}
 請確認 Base 與 CtrlRAM BIN。</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
@@ -1023,7 +1023,7 @@ Event Buffer Format 設定已儲存。
     <value>{0}
 請選「取消」或「離開」。來源檔案會保留。</value>
   </data>
-  <data name="ExitUnsavedHexFact" xml:space="preserve"><value>十六進位編輯器未儲存的修改會遺失。</value></data>
+  <data name="ExitUnsavedHexFact" xml:space="preserve"><value>十六進位編輯器的修改：未儲存</value></data>
   <data name="ExitTitle" xml:space="preserve">
     <value>離開會停止進行中的工作</value>
   </data>
@@ -1058,7 +1058,7 @@ Event Buffer Format 設定已儲存。
     <value>請重新拖放一個本機檔案。</value>
   </data>
   <data name="FileDropRejectedTitle" xml:space="preserve">
-    <value>一次只能拖放一個本機檔案</value>
+    <value>一次只能拖放一個本機檔案。</value>
   </data>
   <data name="FileLabel" xml:space="preserve">
     <value>檔案</value>
@@ -1068,7 +1068,7 @@ Event Buffer Format 設定已儲存。
 請確認檔案是否已移動或刪除。</value>
   </data>
   <data name="FileRevealFailedTitle" xml:space="preserve">
-    <value>無法在檔案總管顯示 BIN</value>
+    <value>無法在檔案總管顯示 BIN。</value>
   </data>
   <data name="FirmwareBinFileType" xml:space="preserve">
     <value>Firmware BIN</value>
@@ -1098,7 +1098,7 @@ Event Buffer Format 設定已儲存。
     <value>取消檢查</value>
   </data>
   <data name="FirmwareInspectionFailedTitle" xml:space="preserve">
-    <value>檢查未完成</value>
+    <value>檢查未完成。</value>
   </data>
   <data name="FirmwareInspectionFailureDetail" xml:space="preserve">
     <value>請按「重試」。</value>
@@ -1140,7 +1140,7 @@ Event Buffer Format 設定已儲存。
   </data>
   <data name="FirmwareSlotPendingFactDetail" xml:space="preserve">
     <value>此 IC 無法使用自訂 Merge。
-IC {0}
+IC：{0}
 請改選其他 IC。</value>
   </data>
   <data name="FirmwareSlotUnknownFactDetail" xml:space="preserve">
@@ -1152,7 +1152,7 @@ IC {0}
   <data name="GeneralMergeMapped" xml:space="preserve">
     <value>{0}：自訂 Merge 會將 {1} 筆來源 BIN 檔案對應寫入空白輸出映像。</value>
   </data>
-  <data name="GeneralMergeBlocked" xml:space="preserve"><value>映射問題阻擋 Build
+  <data name="GeneralMergeBlocked" xml:space="preserve"><value>映射問題阻擋 Build。
 問題數量：{0}
 請檢查有問題的映射。</value></data>
   <data name="GeneralMergeMappingDetail" xml:space="preserve">
@@ -1216,7 +1216,7 @@ IC {0}
     <value>搜尋 ASCII</value>
   </data>
   <data name="HexEditorAsciiSearchNotFoundDetail" xml:space="preserve">
-    <value>找不到指定的 ASCII 文字
+    <value>找不到指定的 ASCII 文字。
 搜尋文字：{0}；記憶體內 BIN：{1:N0} 位元組。
 請輸入其他 ASCII 文字。</value>
   </data>
@@ -1299,7 +1299,7 @@ IC {0}
     <value>編輯位元組</value>
   </data>
   <data name="HexEditorFileOperationFailedDetail" xml:space="preserve">
-    <value>無法完成十六進位操作
+    <value>無法完成十六進位操作。
 請重試編輯。</value>
   </data>
   <data name="HexEditorFillGuidance" xml:space="preserve">
@@ -1321,7 +1321,7 @@ IC {0}
     <value>A5 5A 或 FF</value>
   </data>
   <data name="HexEditorInputExceedsRangeDetail" xml:space="preserve">
-    <value>輸入的位元組超出選取範圍
+    <value>輸入的位元組超出選取範圍。
 選取範圍：{0} 至 {1}，包含兩端。
 請減少輸入的位元組。</value>
   </data>
@@ -1344,37 +1344,37 @@ IC {0}
     <value>允許範圍：1 至 {0:N0} 位元組</value>
   </data>
   <data name="HexEditorInvalidAddressDetail" xml:space="preserve">
-    <value>位址格式無效
+    <value>位址格式無效。
 起始：{0}；結束：{1}；記憶體內 BIN：{2:N0} 位元組。
 請輸入帶有 0x 前綴的十六進位位址，例如 0x10。</value>
   </data>
   <data name="HexEditorInvalidAsciiSearchDetail" xml:space="preserve">
-    <value>搜尋文字含有不支援的字元
+    <value>搜尋文字含有不支援的字元。
 可接受的格式：可列印的 ASCII 文字。
 請在搜尋 ASCII 中輸入可列印的 ASCII 文字。</value>
   </data>
   <data name="HexEditorDocumentFullDetail" xml:space="preserve">
-    <value>BIN 已達大小上限
+    <value>BIN 已達大小上限。
 指定數量：{0:#,0.############################}；剩餘空間：{1:N0} 位⁠元⁠組；記憶體內 BIN：{2:N0} 位⁠元⁠組。
 請復原一次插入，或開啟較小的 BIN。</value>
   </data>
   <data name="HexEditorInsertExceedsRoomDetail" xml:space="preserve">
-    <value>記憶體內 BIN 的剩餘空間不足
+    <value>記憶體內 BIN 的剩餘空間不足。
 指定數量：{0:#,0.############################}；剩餘空間：{1:N0} 位⁠元⁠組；記憶體內 BIN：{2:N0} 位⁠元⁠組。
 請輸入 1 至 {1:N0} 的整數。</value>
   </data>
   <data name="HexEditorInvalidByteCountDetail" xml:space="preserve">
-    <value>無法插入指定數量的位元組
+    <value>無法插入指定數量的位元組。
 指定數量：{0:#,0.############################}；單次插入上限：{1:N0}；記憶體內 BIN：{2:N0} 位⁠元⁠組。
 請輸入 1 至 {1:N0} 的整數。</value>
   </data>
   <data name="HexEditorInvalidByteDetail" xml:space="preserve">
-    <value>位元組值無效
+    <value>位元組值無效。
 輸入值：{0}。
 請輸入一個十六進位位元組，例如 A5。</value>
   </data>
   <data name="HexEditorInvalidRangeDetail" xml:space="preserve">
-    <value>選取範圍無效
+    <value>選取範圍無效。
 起始：{0}；結束：{1}；記憶體內 BIN：{2:N0} 位元組。
 請將結束設在起始或其後，且位於 BIN 範圍內。</value>
   </data>
@@ -1382,12 +1382,12 @@ IC {0}
     <value>套用修改後會列在這裡，方便快速跳轉。</value>
   </data>
   <data name="HexEditorNothingToRedoDetail" xml:space="preserve">
-    <value>沒有可重做的變更
+    <value>沒有可重做的變更。
 重做記錄：{0} 筆變更。
 請先選擇復原，再使用重做。</value>
   </data>
   <data name="HexEditorNothingToUndoDetail" xml:space="preserve">
-    <value>沒有可復原的變更
+    <value>沒有可復原的變更。
 復原記錄：{0} 筆變更。
 請先編輯，再使用復原。</value>
   </data>
@@ -1560,17 +1560,17 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>尚未執行</value>
   </data>
   <data name="InitializerCapacityInvalid" xml:space="preserve">
-    <value>輸出長度無效
+    <value>輸出長度無效。
 輸入的輸出長度：「{0}」。必須是大於零的位元組數。
 請輸入正數的輸出長度。</value>
   </data>
   <data name="InitializerCapacityUnsupported" xml:space="preserve">
-    <value>輸出長度過大
+    <value>輸出長度過大。
 輸入的輸出長度：「{0}」。上限：{1} 位元組（0x{1:X}）。
 請輸入較小的輸出長度。</value>
   </data>
   <data name="InitializerFillByteInvalid" xml:space="preserve">
-    <value>填充值無效
+    <value>填充值無效。
 輸入的填充值：「{0}」。必須是介於 0x00 到 0xFF 的單一位元組。
 請輸入有效的填充值。</value>
   </data>
@@ -1645,7 +1645,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請選擇不含 INX Footer 的 BIN，或確認 IC profile 是最新版本。</value>
   </data>
   <data name="InputIssueFooterNotCheckedFacts" xml:space="preserve">
-    <value>無法算出此檔案 INX Footer 應有的值。</value>
+    <value>INX Footer：無法算出應有的值</value>
   </data>
   <data name="InputIssueFooterValueMismatch" xml:space="preserve">
     <value>INX Footer 值與檔案內容不符。</value>
@@ -1654,7 +1654,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請選擇 INX Footer 正確的 BIN，或不含 INX Footer 的 BIN。</value>
   </data>
   <data name="InputIssueFooterValueMismatchFacts" xml:space="preserve">
-    <value>INX Footer（檔案最後 16 位元組）記錄的值，與依前面資料算出的值不同。</value>
+    <value>INX Footer（檔案最後 16 位元組）：與依前面資料算出的值不同</value>
   </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>第一個未通過的來源區段</value>
@@ -1714,7 +1714,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請選擇 IC 數量有效的 BIN。</value>
   </data>
   <data name="InputIssueTpChipCountRequiredFacts" xml:space="preserve">
-    <value>FWConfig Chip_Num（位⁠移 0x17）：⁠0。</value>
+    <value>FWConfig Chip_Num（位⁠移 0x17）：⁠0</value>
   </data>
   <data name="InputIssueTpChipCountUnreadable" xml:space="preserve">
     <value>無法讀取 TP 韌體的 IC 數量。</value>
@@ -1723,7 +1723,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請選擇韌體設定有效的 BIN。</value>
   </data>
   <data name="InputIssueTpChipCountUnreadableFacts" xml:space="preserve">
-    <value>請檢查 canonical NVT FWConfig Backup 與其有效性。</value>
+    <value>NVT FWConfig Backup：無法確認有效</value>
   </data>
   <data name="InputIssueUniformValue" xml:space="preserve">
     <value>{0} 範圍全部為同一個 byte 值。</value>
@@ -1863,37 +1863,37 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>載入中</value>
   </data>
   <data name="LocalStateSaveAccessDeniedReason" xml:space="preserve">
-    <value>寫入遭拒
+    <value>寫入遭拒。
 {0}
 請允許寫入本機狀態資料夾。</value>
   </data>
   <data name="LocalStateSaveFileInUseReason" xml:space="preserve">
-    <value>檔案使用中
+    <value>檔案使用中。
 {0}
 請關閉正在使用此檔案的程式。</value>
   </data>
   <data name="LocalStateSaveRedirectedReason" xml:space="preserve">
-    <value>本機狀態資料夾遭重新導向
+    <value>本機狀態資料夾遭重新導向。
 作業系統重新導向了本機狀態資料夾。
 請直接啟動本程式。</value>
   </data>
   <data name="LocalStateSaveStorageFullReason" xml:space="preserve">
-    <value>磁碟空間不足
+    <value>磁碟空間不足。
 {0}
 請釋放磁碟空間。</value>
   </data>
   <data name="LocalStateSaveTooLargeReason" xml:space="preserve">
-    <value>報告超過歷史紀錄大小上限
+    <value>報告超過歷史紀錄大小上限。
 {0}：最新報告超過歷史紀錄大小上限。
 請將報告另存為獨立檔案。</value>
   </data>
   <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
-    <value>無法儲存本機狀態
+    <value>無法儲存本機狀態。
 {0}
 請選取「重試」。</value>
   </data>
   <data name="MappingCountExceeded" xml:space="preserve">
-    <value>映射數量超過此 IC 的上限</value>
+    <value>映射數量超過此 IC 的上限。</value>
   </data>
   <data name="MappingCountExceededAction" xml:space="preserve">
     <value>請移除一個映射。</value>
@@ -1902,21 +1902,21 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>映射數量：{0:N0}。上限：{1:N0}</value>
   </data>
   <data name="MappingFileSizeExceeded" xml:space="preserve">
-    <value>所選檔案超過允許的大小</value>
+    <value>所選檔案超過允許的大小。</value>
   </data>
   <data name="MappingFileSizeExceededAction" xml:space="preserve">
     <value>請改選較小的檔案。</value>
   </data>
   <data name="MappingInvalidRange" xml:space="preserve">
     <value>映射範圍無效。
-{0} · 來源起點 {1} · 輸出起點 {2} · 長度 {3}
+{0} · 來源起點：{1} · 輸出起點：{2} · 長度：{3}
 請檢查兩個起點，並輸入大於零的長度。</value>
   </data>
   <data name="MappingFileSizeFacts" xml:space="preserve">
     <value>輸入長度：{0:N0} 位元組。上限：{1:N0} 位元組</value>
   </data>
   <data name="MappingInputDuplicate" xml:space="preserve">
-    <value>同一個輸入被重複使用</value>
+    <value>同一個輸入被重複使用。</value>
   </data>
   <data name="MappingInputDuplicateAction" xml:space="preserve">
     <value>請移除重複的項目。</value>
@@ -1931,7 +1931,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>{0}：重疊的輸出範圍 {1}</value>
   </data>
   <data name="MappingLimitsEmpty" xml:space="preserve">
-    <value>這顆 IC 沒有可用的檔案大小上限</value>
+    <value>這顆 IC 沒有可用的檔案大小上限。</value>
   </data>
   <data name="MappingLimitsEmptyAction" xml:space="preserve">
     <value>請改選其他 IC。</value>
@@ -1949,13 +1949,13 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>輸入長度：{0:N0} 位元組。允許長度：{1}</value>
   </data>
   <data name="MappingSlotLengthRejected" xml:space="preserve">
-    <value>所選檔案的長度不符合此輸入位置的要求</value>
+    <value>所選檔案的長度不符合此輸入位置的要求。</value>
   </data>
   <data name="MappingSlotLengthRejectedAction" xml:space="preserve">
     <value>請改選其他檔案。</value>
   </data>
   <data name="MappingSlotMissing" xml:space="preserve">
-    <value>此 IC 沒有對應所選檔案的輸入位置</value>
+    <value>此 IC 沒有對應所選檔案的輸入位置。</value>
   </data>
   <data name="MappingSlotMissingAction" xml:space="preserve">
     <value>請移除該檔案或改選其他 IC。</value>
@@ -2098,9 +2098,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
 請重新選取輸入以更新預覽。</value>
   </data>
   <data name="MemoryLayoutUnavailableTitle" xml:space="preserve">
-    <value>無法顯示輸出配置</value>
+    <value>無法顯示輸出配置。</value>
   </data>
-  <data name="MemoryLayoutInputBlocked" xml:space="preserve"><value>輸入未通過檢查，暫時無法顯示配置</value></data>
+  <data name="MemoryLayoutInputBlocked" xml:space="preserve"><value>輸入未通過檢查，暫時無法顯示配置。</value></data>
   <data name="MemoryMappingConflict" xml:space="preserve">
     <value>兩個以上的對應範圍重疊。
 輸出範圍：{0} [0x{1:X}, 0x{2:X})。對應：{3}。
@@ -2134,7 +2134,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>輸出範圍將還原基礎韌體的資料。</value>
   </data>
   <data name="MemoryReviewInput" xml:space="preserve">
-    <value>{0} 未通過檢查</value>
+    <value>{0} 未通過檢查。</value>
   </data>
   <data name="MemoryReselectInput" xml:space="preserve"><value>請重新選取 BIN。</value></data>
   <data name="MemorySectionContextDetail" xml:space="preserve">
@@ -2234,7 +2234,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>旗標位元組：{0:X2}；未定義的位元 {1:X2} 必須為零</value>
   </data>
   <data name="MergeIssueTpSvnNotStamped" xml:space="preserve">
-    <value>TP SVN 戳記尚未寫入</value>
+    <value>TP SVN 戳記尚未寫入。</value>
   </data>
   <data name="MergeIssueTpSvnNotStampedFacts" xml:space="preserve">
     <value>四個戳記位元組皆為 00。應有有效的 SVN 戳記</value>
@@ -2243,37 +2243,37 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>TP SVN 戳記含有未定義的旗標位元</value>
   </data>
   <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
-    <value>輸出目的地無效
+    <value>輸出目的地無效。
 資料夾：{1}
 請選擇其他目的地。</value>
   </data>
   <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
-    <value>組合資料夾名稱無效
+    <value>組合資料夾名稱無效。
 輸入的資料夾名稱：「{1}」。
 請輸入不含 / 或 \ 的單一資料夾名稱。</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
-    <value>檔案或資料夾名稱無效
+    <value>檔案或資料夾名稱無效。
 輸入的名稱：{2}。
 請輸入不含資料夾路徑或特殊字元的名稱。</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
-    <value>檔案或資料夾名稱是 Windows 保留名稱
+    <value>檔案或資料夾名稱是 Windows 保留名稱。
 輸入的名稱：{2}。
 請輸入其他名稱。</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
-    <value>無法使用目的地資料夾
+    <value>無法使用目的地資料夾。
 上層資料夾：{0}
 請選擇其他上層資料夾。</value>
   </data>
   <data name="OutputDeliveryPathTooLong" xml:space="preserve">
-    <value>目的地名稱或路徑過長
+    <value>目的地名稱或路徑過長。
 資料夾：{0} · {1}
 請縮短資料夾名稱。</value>
   </data>
   <data name="OutputDeliveryProtectedAlias" xml:space="preserve">
-    <value>目的地與輸入檔案衝突
+    <value>目的地與輸入檔案衝突。
 組合資料夾：{1}
 請選擇其他上層資料夾。</value>
   </data>
@@ -2281,10 +2281,10 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>IC：{0}。LDC 資料結束於 {1}。DP 長度：{2:N0} 位元組（0x{2:X}）</value>
   </data>
   <data name="StandardLdcDpTooShort" xml:space="preserve">
-    <value>DP 檔案太短，放不下 LDC 資料</value>
+    <value>DP 檔案太短，放不下 LDC 資料。</value>
   </data>
   <data name="MergeCompilationRefused" xml:space="preserve">
-    <value>這些輸入無法合併</value>
+    <value>這些輸入無法合併。</value>
   </data>
   <data name="MergeDpSlotDescription" xml:space="preserve">
     <value>Standard Merge 的 Display payload</value>
@@ -2299,13 +2299,13 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請確認 {0}</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
-    <value>此映射無法通過檢查</value>
+    <value>此映射無法通過檢查。</value>
   </data>
   <data name="MergeIssueOperation" xml:space="preserve">
     <value>作業：</value>
   </data>
   <data name="MergeIssueOutputName" xml:space="preserve">
-    <value>輸出檔名有欄位缺少資料</value>
+    <value>輸出檔名有欄位缺少資料。</value>
   </data>
   <data name="MergeIssueOutputNameFacts" xml:space="preserve">
     <value>欄位：{0}</value>
@@ -2366,7 +2366,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
 請選「留在此頁」或「清除並繼續」。</value>
   </data>
   <data name="NavigationClearTitle" xml:space="preserve">
-    <value>離開會清除已選檔案</value>
+    <value>離開會清除已選檔案。</value>
   </data>
   <data name="NeedsAttentionLabel" xml:space="preserve">
     <value>需要處理</value>
@@ -2462,7 +2462,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>TP 韌體（TPFW）</value>
   </data>
   <data name="OutputDeliveryAdditionalUnavailable" xml:space="preserve">
-    <value>無法單獨匯出 A code
+    <value>無法單獨匯出 A code。
 IC：{0}。
 請匯出主要輸出，不另存純 A code 檔案。</value>
   </data>
@@ -2476,7 +2476,7 @@ IC：{0}。
     <value>選擇上層資料夾</value>
   </data>
   <data name="OutputDeliveryDestinationRequired" xml:space="preserve">
-    <value>組合輸出目的地尚未填妥
+    <value>組合輸出目的地尚未填妥。
 上層資料夾或組合資料夾名稱是空的。
 請填妥組合輸出目的地。</value>
   </data>
@@ -2502,7 +2502,7 @@ IC：{0}。
     <value>組合資料夾名稱</value>
   </data>
   <data name="OutputDeliveryNameRestored" xml:space="preserve">
-    <value>編輯的名稱未套用
+    <value>編輯的名稱未套用。
 {0}：輸入「{1}」；已還原為「{2}」。
 請輸入其他名稱。</value>
   </data>
@@ -2525,7 +2525,7 @@ IC：{0}。
     <value>{0} 個輸入來源</value>
   </data>
   <data name="OutputDeliveryStaleAcceptedSession" xml:space="preserve">
-    <value>開啟建置設定後，輸入已變更
+    <value>開啟建置設定後，輸入已變更。
 請關閉建置設定後重新建置。</value>
   </data>
   <data name="OutputDeliverySummary" xml:space="preserve">
@@ -2547,12 +2547,12 @@ IC：{0}。
     <value>完成編輯填充位元組</value>
   </data>
   <data name="OutputFillByteValidation" xml:space="preserve">
-    <value>填充值不完整或無效
+    <value>填充值不完整或無效。
 輸入的十六進位數字：「{0}」。必須是 00 到 FF 的兩位數字。
 請輸入兩位有效的十六進位數字。</value>
   </data>
   <data name="OutputFillByteFix" xml:space="preserve">
-    <value>填充值無效
+    <value>填充值無效。
 輸入的十六進位數字：「{0}」。必須是 00 到 FF 的兩位數字。
 請修正填充值。</value>
   </data>
@@ -2725,13 +2725,13 @@ IC：{0}。模式：{1}。
     <value>基底快閃記憶體映像</value>
   </data>
   <data name="ReportCheckBase" xml:space="preserve">
-    <value>無法辨識 Base 韌體類型</value>
+    <value>無法辨識 Base 韌體類型。</value>
   </data>
   <data name="ReportCheckBaseHint" xml:space="preserve">
     <value>請選擇相容且完整的 FlashCode 或 TP FW 作為 Base。</value>
   </data>
   <data name="ReportCheckIcAndRoles" xml:space="preserve">
-    <value>不支援所選的替換流程</value>
+    <value>不支援所選的替換流程。</value>
   </data>
   <data name="ReportCheckIcAndRolesHint" xml:space="preserve">
     <value>請選擇支援的替換流程。</value>
@@ -2758,7 +2758,7 @@ IC：{0}。模式：{1}。
     <value>請選擇「儲存報告」。</value>
   </data>
   <data name="ReportCopyFailedTitle" xml:space="preserve">
-    <value>無法複製報告文字</value>
+    <value>無法複製報告文字。</value>
   </data>
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
     <value>{0} 預期 / {1} 待審查</value>
@@ -2830,8 +2830,8 @@ IC：{0}。模式：{1}。
     <value>建置後處理已更新 {0}。</value>
   </data>
   <data name="ReportDifferencePreservedReason" xml:space="preserve">
-    <value>不應變更的區域有變更
-{0}，{1} 位元組
+    <value>不應變更的區域有變更。
+範圍：{0} · 變更位元組：{1}
 請在「差異」確認此範圍。</value>
   </data>
   <data name="ReportDifferenceReason" xml:space="preserve">
@@ -2866,8 +2866,8 @@ IC：{0}。模式：{1}。
     <value>非預期範圍</value>
   </data>
   <data name="ReportDifferenceUnknownReason" xml:space="preserve">
-    <value>變更原因未記錄
-{0}，{1} 位元組
+    <value>變更原因未記錄。
+範圍：{0} · 變更位元組：{1}
 請在「差異」確認此範圍。</value>
   </data>
   <data name="ReportEmptyDetail" xml:space="preserve">
@@ -2880,7 +2880,7 @@ IC：{0}。模式：{1}。
     <value>報告檔案</value>
   </data>
   <data name="ReportFixInputSize" xml:space="preserve">
-    <value>輸入 BIN 不符合所需大小</value>
+    <value>輸入 BIN 不符合所需大小。</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
     <value>請選擇大小符合所需範圍的 BIN，再重試 Build。</value>
@@ -2942,8 +2942,8 @@ IC：{0}。模式：{1}。
   <data name="ReportGeneratedToast" xml:space="preserve">
     <value>{0} 報告已備妥，請到「執行報告」查看</value>
   </data>
-  <data name="ReportRunFailedToast" xml:space="preserve"><value>{0} 未完成
-已產生錯誤報告。
+  <data name="ReportRunFailedToast" xml:space="preserve"><value>{0} 未完成。
+錯誤報告：已產生
 請到「執行報告」查看原因。</value></data>
   <data name="ReportRunErrorSource" xml:space="preserve"><value>{0} 錯誤報告</value></data>
   <data name="ReportHasIssues" xml:space="preserve">
@@ -2959,7 +2959,7 @@ IC：{0}。模式：{1}。
     <value>報告範圍已保留完整變更前／輸出位元組與對齊前後文。</value>
   </data>
   <data name="ReportHexDiffInvalidRange" xml:space="preserve">
-    <value>無法顯示十六進位差異
+    <value>無法顯示十六進位差異。
 報告：{1}，輸出大小 {0} 位元組
 請載入輸出大小與範圍有效的報告。</value>
   </data>
@@ -2979,7 +2979,7 @@ IC：{0}。模式：{1}。
     <value>位址 {0}，輸出 {1}，原始值 0x{2:X2}，{3}。</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
-    <value>目前的位元組與報告不符
+    <value>目前的位元組與報告不符。
 大小：報告 {0} 位⁠元⁠組、本次 {1} 位⁠元⁠組
 請查看報告保留的範圍。</value>
   </data>
@@ -2997,7 +2997,7 @@ IC：{0}。模式：{1}。
     <value>{0} 儲存在本機</value>
   </data>
   <data name="ReportHistoryStorageWarning" xml:space="preserve">
-    <value>報告歷史紀錄佔用了較多本機儲存空間
+    <value>報告歷史紀錄佔用了較多本機儲存空間。
 已儲存：{0}；警告門檻：{1}。
 請選擇「清除全部」釋放空間。</value>
   </data>
@@ -3044,22 +3044,22 @@ IC：{0}。模式：{1}。
     <value>無法讀取報告。</value>
   </data>
   <data name="ReportIssueToast" xml:space="preserve">
-    <value>無法載入報告
+    <value>無法載入報告。
 來源：{0}；已建立錯誤紀錄。
 請在「執行報告」中開啟該錯誤紀錄。</value>
   </data>
   <data name="ReportLoadError" xml:space="preserve">
-    <value>無法讀取報告</value>
+    <value>無法讀取報告。</value>
   </data>
   <data name="ReportLoadFailedLabel" xml:space="preserve">
     <value>載入失敗</value>
   </data>
   <data name="ReportLoadFailedStatus" xml:space="preserve">
-    <value>無法載入報告</value>
+    <value>無法載入報告。</value>
   </data>
   <data name="ReportLoadFailedToast" xml:space="preserve">
-    <value>無法載入報告
-未開啟報告檔。
+    <value>無法載入報告。
+報告檔：未開啟
 請按「載入報告」重新選檔。</value>
   </data>
   <data name="ReportLoadMore" xml:space="preserve">
@@ -3174,20 +3174,20 @@ IC：{0}。模式：{1}。
     <value>實際呼叫 {0}</value>
   </data>
   <data name="ReportSaveFailedToast" xml:space="preserve">
-    <value>無法儲存報告
-未取得目的地檔名。
+    <value>無法儲存報告。
+目的地檔名：未取得
 請按「儲存報告」重試。</value>
   </data>
   <data name="ReportSavedToast" xml:space="preserve">
     <value>報告已儲存：{0}</value>
   </data>
   <data name="ReportSavedWithCleanupWarning" xml:space="preserve">
-    <value>報告已儲存，取代時若中斷可能造成檔案不完整
+    <value>報告已儲存，取代時若中斷可能造成檔案不完整。
 目的地：{0}
 請另存本機副本。</value>
   </data>
   <data name="ReportSelectCtrlRam" xml:space="preserve">
-    <value>尚未選擇 CtrlRAM 替換 BIN</value>
+    <value>尚未選擇 CtrlRAM 替換 BIN。</value>
   </data>
   <data name="ReportSelectCtrlRamHint" xml:space="preserve">
     <value>請在可用的替換欄位選擇 CtrlRAM BIN。</value>
@@ -3202,14 +3202,14 @@ IC：{0}。模式：{1}。
     <value>來源未知</value>
   </data>
   <data name="ReportStartWithIssue" xml:space="preserve">
-    <value>執行已遭阻擋</value>
+    <value>執行已遭阻擋。</value>
   </data>
   <data name="ReportStartupArguments" xml:space="preserve">
     <value>啟動參數</value>
   </data>
-  <data name="ReportStartupFailed" xml:space="preserve"><value>啟動參數無法使用</value></data>
+  <data name="ReportStartupFailed" xml:space="preserve"><value>啟動參數無法使用。</value></data>
   <data name="ReportStartupHint" xml:space="preserve"><value>請修正啟動參數，或按「載入報告」。</value></data>
-  <data name="ReportStartupInputFailed" xml:space="preserve"><value>無法載入啟動時指定的輸入檔</value></data>
+  <data name="ReportStartupInputFailed" xml:space="preserve"><value>無法載入啟動時指定的輸入檔。</value></data>
   <data name="ReportStartupInputHint" xml:space="preserve"><value>請按「瀏覽」選擇輸入檔。</value></data>
   <data name="ReportStartupSource" xml:space="preserve">
     <value>未載入報告。</value>
@@ -3491,16 +3491,16 @@ IC：{0}。模式：{1}。
   </data>
   <data name="SelectedFileInspectionFailed" xml:space="preserve">
     <value>無法讀取此檔案。
-{0}
+檔案：{0}
 請確認讀取權限後重新選取。</value>
   </data>
   <data name="SelectedFileSnapshotRequired" xml:space="preserve">
     <value>此檔案尚未檢查。
-{0}
+檔案：{0}
 請重新選取檔案。</value>
   </data>
   <data name="SelectedFileUnavailable" xml:space="preserve">
-    <value>無法再讀取輸入檔</value>
+    <value>無法再讀取輸入檔。</value>
   </data>
   <data name="SelectedFileAction" xml:space="preserve">
     <value>Build 仍使用先前的內容。如要更新，請重新選取檔案。</value>
@@ -3872,7 +3872,7 @@ IC：{0}。模式：{1}。
 請到「訊息中心 &gt; 系統活動」按「重新整理」。</value>
   </data>
   <data name="SupportMatrixColdStartTitle" xml:space="preserve">
-    <value>支援矩陣無法使用</value>
+    <value>支援矩陣無法使用。</value>
   </data>
   <data name="SupportMatrixCtrlRamReplace" xml:space="preserve">
     <value>DP/CtrlRAM Replace</value>
@@ -3888,7 +3888,7 @@ IC：{0}。模式：{1}。
 請檢查目錄來源。</value>
   </data>
   <data name="SupportMatrixEmptyTitle" xml:space="preserve">
-    <value>支援矩陣沒有項目</value>
+    <value>支援矩陣沒有項目。</value>
   </data>
   <data name="SupportMatrixEvidenceLabel" xml:space="preserve">
     <value>證據</value>
@@ -4087,13 +4087,13 @@ Runtime 選擇已儲存。
     <value>單 IC</value>
   </data>
   <data name="TpChipCountRequired" xml:space="preserve">
-    <value>TP IC 數量必須是正整數</value>
+    <value>TP IC 數量必須是正整數。</value>
   </data>
   <data name="TpChipCountRequiredAction" xml:space="preserve">
     <value>請在 TP 的 FWConfig 中將 Chip_Num 設為正整數。</value>
   </data>
   <data name="TpChipCountUnreadable" xml:space="preserve">
-    <value>無法讀取 TP IC 數量</value>
+    <value>無法讀取 TP IC 數量。</value>
   </data>
   <data name="TpChipCountUnreadableAction" xml:space="preserve">
     <value>請選擇具有有效 FWConfig Backup 的 BIN。</value>
@@ -4450,27 +4450,27 @@ Runtime 選擇已儲存。
   <data name="OutputLayoutBytesLabel" xml:space="preserve">
     <value>位元組</value>
   </data>
-  <data name="AbPrimaryMismatch" xml:space="preserve"><value>{0} 的 FW 版本與反碼對不上</value></data>
-  <data name="AbPrimaryUnreadable" xml:space="preserve"><value>無法讀取 {0} 的 FWConfig</value></data>
+  <data name="AbPrimaryMismatch" xml:space="preserve"><value>{0} 的 FW 版本與反碼對不上。</value></data>
+  <data name="AbPrimaryUnreadable" xml:space="preserve"><value>無法讀取 {0} 的 FWConfig。</value></data>
   <data name="AbPrimaryValuePrefix" xml:space="preserve"><value>版本是 {0:X2}，反碼應為 {1:X2}，讀到 </value></data>
   <data name="AbPrimaryAction" xml:space="preserve"><value>請確認選對 TP BIN，或重新產生這個檔案。</value></data>
   <data name="AbPrimaryVersionMark" xml:space="preserve"><value>0x{0:X}  FW 版本 {1:X2}</value></data>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  反碼 {1:X2}，應為 {2:X2}</value></data>
-  <data name="ScriptConsentWarning" xml:space="preserve"><value>全域指令碼可存取檔案、網路和其他程序
+  <data name="ScriptConsentWarning" xml:space="preserve"><value>全域指令碼可存取檔案、網路和其他程序。
 指令碼會在 Customized Merge 映射後執行，本次同意僅適用於這次 Build。
 請只同意執行可信任的指令碼。</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>允許這次執行 {0} 支全域腳本（可存取檔案與網路）</value></data>
   <data name="ScriptConsentPartial" xml:space="preserve"><value>允許這次執行 {1} 支全域腳本中的 {0} 支（可存取檔案與網路）</value></data>
   <data name="ScriptConsentNone" xml:space="preserve"><value>這次 Build 不會執行全域腳本</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>這次 Build 要執行</value></data>
-  <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>指令碼變更了輸出長度</value></data>
+  <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>指令碼變更了輸出長度。</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>未發布輸出。
 請重新 Build 並確認長度變更。</value></data>
   <data name="ReportScriptLengths" xml:space="preserve"><value>映射：{0} 位元組 · 指令碼輸出：{1} 位元組</value></data>
-  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>腳本已變更輸出長度
+  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>腳本已變更輸出長度。
 映射輸出：{0} 位元組。腳本輸出：{1} 位元組。
 請選取「{2}」以發布此輸出。</value></data>
-  <data name="ScriptRunRefused" xml:space="preserve"><value>全域指令碼未完成</value></data>
+  <data name="ScriptRunRefused" xml:space="preserve"><value>全域指令碼未完成。</value></data>
   <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>未發布輸出。
 請檢查指令碼與解譯器設定後重新 Build。</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
@@ -4530,87 +4530,87 @@ Runtime 選擇已儲存。
   <data name="MemoryEndFlagRuleMissing" xml:space="preserve"><value>規則位置未提供</value></data>
   <data name="MemoryEndFlagMatches" xml:space="preserve"><value>符合規則位置</value></data>
   <data name="MemoryEndFlagSource" xml:space="preserve"><value>來源檔位置</value></data>
-  <data name="RuleVersionTwo" xml:space="preserve"><value>不支援此已儲存規則的格式
-{0} · 格式為 2.0，需要 3.0
+  <data name="RuleVersionTwo" xml:space="preserve"><value>不支援此已儲存規則的格式。
+檔案：{0} · 格式：2.0 · 需要：3.0
 請開啟以 3.0 格式儲存的規則。</value></data>
-  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>不支援已儲存規則中的腳本
-{0} · 腳本：{1}
+  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>不支援已儲存規則中的腳本。
+檔案：{0} · 腳本：{1}
 請從規則中移除列出的腳本。</value></data>
-  <data name="RuleSelectIc" xml:space="preserve"><value>已儲存規則適用於其他 IC
-{0} · 規則 IC：{1} · 目前選取的 IC：{2}
+  <data name="RuleSelectIc" xml:space="preserve"><value>已儲存規則適用於其他 IC。
+檔案：{0} · 規則 IC：{1} · 目前選取的 IC：{2}
 請選取 {1}。</value></data>
-  <data name="RuleDestinationInput" xml:space="preserve"><value>規則儲存目的地是已選取的輸入 BIN
+  <data name="RuleDestinationInput" xml:space="preserve"><value>規則儲存目的地是已選取的輸入 BIN。
 目的地：{0}。
 請選擇其他儲存位置。</value></data>
-  <data name="RuleWriteFailed" xml:space="preserve"><value>無法儲存規則
+  <data name="RuleWriteFailed" xml:space="preserve"><value>無法儲存規則。
 目的地：{0}。
 請選擇其他儲存位置。</value></data>
-  <data name="RuleInvalid" xml:space="preserve"><value>無法使用已儲存規則
-{0}
+  <data name="RuleInvalid" xml:space="preserve"><value>無法使用已儲存規則。
+檔案：{0}
 請檢查規則檔。</value></data>
-  <data name="RuleMissingBin" xml:space="preserve"><value>缺少輸入 BIN
+  <data name="RuleMissingBin" xml:space="preserve"><value>缺少輸入 BIN。
 輸入欄位：「{0}」。尚未選取 BIN。
 請為此欄位選取 BIN。</value></data>
   <data name="OpenRule" xml:space="preserve"><value>開啟規則</value></data>
   <data name="SaveRule" xml:space="preserve"><value>儲存規則</value></data>
   <data name="RuleReplacePrompt" xml:space="preserve"><value>開啟規則會取代目前的來源。</value></data>
-  <data name="RuleRangesRequired" xml:space="preserve"><value>規則尚不能儲存
+  <data name="RuleRangesRequired" xml:space="preserve"><value>規則尚不能儲存。
 請選擇來源 BIN 並設定範圍。</value></data>
-  <data name="RuleRangesIncomplete" xml:space="preserve"><value>規則尚不能儲存
-{0}
+  <data name="RuleRangesIncomplete" xml:space="preserve"><value>規則尚不能儲存。
+未完成：{0}
 請填妥起始位址與長度。</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>已儲存的規則 (JSON)</value></data>
   <data name="LocalStatePreferencesReadFailed" xml:space="preserve">
-    <value>無法載入偏好設定
+    <value>無法載入偏好設定。
 檔案：{0}；已載入預設偏好設定。
 請在「設定」中重新設定偏好。</value>
   </data>
   <data name="LocalStateReportHistoryReadFailed" xml:space="preserve">
-    <value>無法載入報告歷史紀錄
+    <value>無法載入報告歷史紀錄。
 檔案：{0}；未載入已儲存的歷史紀錄。
 請載入原始報告檔案。</value>
   </data>
   <data name="RuleActionOpenFailed" xml:space="preserve">
-    <value>無法開啟規則
+    <value>無法開啟規則。
 檔案：{0}。
 請再次選取「開啟規則」。</value>
   </data>
   <data name="RuleActionSaveFailed" xml:space="preserve">
-    <value>無法儲存規則
+    <value>無法儲存規則。
 目的地：{0}。
 請再次選取「儲存規則」。</value>
   </data>
   <data name="RuleActionSaveAsFailed" xml:space="preserve">
-    <value>無法將規則另存新檔
+    <value>無法將規則另存新檔。
 目的地：{0}。
 請再次選取「另存新檔…」。</value>
   </data>
   <data name="RuleActionSaveAsUnavailable" xml:space="preserve">
-    <value>無法將規則另存新檔
+    <value>無法將規則另存新檔。
 請再次選取「另存新檔…」。</value>
   </data>
   <data name="RuleActionOpenUnavailable" xml:space="preserve">
-    <value>無法開啟規則
+    <value>無法開啟規則。
 請再次選取「開啟規則」。</value>
   </data>
   <data name="RuleActionSaveUnavailable" xml:space="preserve">
-    <value>無法儲存規則
+    <value>無法儲存規則。
 請再次選取「儲存規則」。</value>
   </data>
-  <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作
+  <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作。
 請重試相同的規則操作。</value></data>
   <data name="HexEditorAddressOutOfRangeDetail" xml:space="preserve">
-    <value>位址超出記憶體內 BIN 的範圍
+    <value>位址超出記憶體內 BIN 的範圍。
 起始：{0}；結束：{1}；記憶體內 BIN：{2:N0} 位元組。
 請以 0x 前綴輸入記憶體內 BIN 範圍內的位址。</value>
   </data>
   <data name="HexEditorInvalidBytesDetail" xml:space="preserve">
-    <value>位元組序列無效
+    <value>位元組序列無效。
 輸入值：{0}。
 請輸入完整的十六進位位元組配對，例如 A5 5A。</value>
   </data>
   <data name="HexEditorFileOperationFailedContextDetail" xml:space="preserve">
-    <value>無法完成十六進位操作
+    <value>無法完成十六進位操作。
 選取路徑：{0}。
 {1}</value>
   </data>
@@ -4621,21 +4621,21 @@ Runtime 選擇已儲存。
     <value>請重試另存新檔…</value>
   </data>
   <data name="HexEditorNoBinSelectedDetail" xml:space="preserve">
-    <value>尚未選取 BIN
+    <value>尚未選取 BIN。
 請選擇瀏覽以選取 BIN。</value>
   </data>
   <data name="HexEditorNoParentFolderDetail" xml:space="preserve">
-    <value>BIN 沒有可用的上層資料夾
+    <value>BIN 沒有可用的上層資料夾。
 選取路徑：{0}。
 請選取本機資料夾中的 BIN。</value>
   </data>
   <data name="HexEditorDocumentTooLargeDetail" xml:space="preserve">
-    <value>BIN 過大，無法在十六進位編輯器中開啟
+    <value>BIN 過大，無法在十六進位編輯器中開啟。
 選取的 BIN：{0}；上限：{2:N0} 位元組。
 請選取較小的 BIN。</value>
   </data>
   <data name="HexEditorInvalidOutputDestinationDetail" xml:space="preserve">
-    <value>輸出目的地無效
+    <value>輸出目的地無效。
 選取的目的地：{0}。
 請選擇有效資料夾中的 BIN 檔名。</value>
   </data>
@@ -4643,7 +4643,7 @@ Runtime 選擇已儲存。
     <value>已選擇 {0} / {1} 個目標</value>
   </data>
   <data name="HexEditorAddressOutOfRangeValueDetail" xml:space="preserve">
-    <value>位址超出記憶體內 BIN 的範圍
+    <value>位址超出記憶體內 BIN 的範圍。
 位址：{0}；記憶體內 BIN：{2:N0} 位元組。
 請以 0x 前綴輸入記憶體內 BIN 範圍內的位址。</value>
   </data>
@@ -4653,23 +4653,23 @@ Runtime 選擇已儲存。
 請選擇基底韌體 BIN。</value>
   </data>
   <data name="HexEditorNoExportDocumentDetail" xml:space="preserve">
-    <value>尚未開啟可匯出的 BIN
+    <value>尚未開啟可匯出的 BIN。
 請選擇瀏覽以開啟 BIN。</value>
   </data>
   <data name="HexEditorSourceReadOnlyDetail" xml:space="preserve">
-    <value>編輯後的 BIN 無法取代來源 BIN
+    <value>編輯後的 BIN 無法取代來源 BIN。
 來源：{1}；輸出：{0}。
 請選擇其他輸出路徑。</value>
   </data>
   <data name="VendorProblem" xml:space="preserve">
-    <value>廠商選項未套用{0}
+    <value>廠商選項未套用。{0}
 請重新開啟建置設定。</value>
   </data>
   <data name="ReplaceSelectionBuildHint" xml:space="preserve">
     <value>建置時會驗證所選輸入、詢問輸出 BIN 路徑，再記錄報告詳細資料。</value>
   </data>
   <data name="HexEditorOpenFailedDetail" xml:space="preserve">
-    <value>無法開啟 BIN
+    <value>無法開啟 BIN。
 選取的 BIN：{0}。
 請選取可讀取的 BIN。</value>
   </data>
@@ -4682,7 +4682,7 @@ Runtime 選擇已儲存。
 請為要替換的區域選擇 BIN。</value>
   </data>
   <data name="HexEditorOutputExistsDetail" xml:space="preserve">
-    <value>輸出目的地已有 BIN
+    <value>輸出目的地已有 BIN。
 輸出：{0}。
 請選擇其他輸出檔名。</value>
   </data>
@@ -4695,12 +4695,12 @@ Runtime 選擇已儲存。
     <value>已可建置</value>
   </data>
   <data name="HexEditorInvalidAddressValueDetail" xml:space="preserve">
-    <value>位址格式無效
+    <value>位址格式無效。
 位址：{0}；記憶體內 BIN：{2:N0} 位元組。
 請輸入帶有 0x 前綴的十六進位位址，例如 0x10。</value>
   </data>
   <data name="HexEditorNoOutputDestinationDetail" xml:space="preserve">
-    <value>尚未選取輸出目的地
+    <value>尚未選取輸出目的地。
 請在另存新檔…中選取目的地。</value>
   </data>
   <data name="ReplaceSelectionIncomplete" xml:space="preserve">
@@ -4708,7 +4708,7 @@ Runtime 選擇已儲存。
 請查看下方列出的缺少輸入。</value>
   </data>
   <data name="HexEditorSaveFailedDetail" xml:space="preserve">
-    <value>無法儲存編輯後的 BIN
+    <value>無法儲存編輯後的 BIN。
 輸出：{0}。
 請選擇可寫入的新輸出路徑。</value>
   </data>
@@ -4720,12 +4720,12 @@ Runtime 選擇已儲存。
     <value>待審查</value>
   </data>
   <data name="ReportHexDiffReviewRange" xml:space="preserve">
-    <value>此範圍待審查
-{0}
+    <value>此範圍待審查。
+範圍：{0}
 請在發佈前檢視變更前與輸出的位元組。</value>
   </data>
   <data name="ReportHistoryOpenFailed" xml:space="preserve">
-    <value>無法開啟已儲存的報告
+    <value>無法開啟已儲存的報告。
 來源：{0}。
 請載入原始報告檔。</value>
   </data>
@@ -4740,7 +4740,7 @@ Runtime 選擇已儲存。
     <value>{0} · {1}</value>
   </data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
-    <value>無法儲存報告
+    <value>無法儲存報告。
 目的地：{0}。
 請選擇「儲存報告」重試。</value>
   </data>
@@ -4748,7 +4748,7 @@ Runtime 選擇已儲存。
     <value>{0} 半開區間</value>
   </data>
   <data name="ReportTruncatedTitle" xml:space="preserve">
-    <value>CtrlRAM 輸入已截斷</value>
+    <value>CtrlRAM 輸入已截斷。</value>
   </data>
   <data name="ReportUnknownIssueHint" xml:space="preserve">
     <value>請將滑鼠移到這則訊息上查看原始診斷。</value>
@@ -4757,11 +4757,11 @@ Runtime 選擇已儲存。
     <value>預期</value>
   </data>
   <data name="ReportLoadFailedSourceToast" xml:space="preserve">
-    <value>無法載入報告
+    <value>無法載入報告。
 報告：{0}。
 請選擇「載入報告」並選取其他檔案。</value>
   </data>
-  <data name="ReportSourceFacts" xml:space="preserve"><value>來源：{0}。</value></data>
+  <data name="ReportSourceFacts" xml:space="preserve"><value>來源：{0}</value></data>
   <data name="ReportDiagnosticRead" xml:space="preserve">
     <value>讀取大小：{0} 位元組</value>
   </data>
@@ -4771,7 +4771,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="ReportUnknownWarning" xml:space="preserve"><value>報告中有一則無法辨識的警告</value></data>
   <data name="ReportHexDiffMissingReplay" xml:space="preserve">
-    <value>無法重現此範圍
+    <value>無法重現此範圍。
 {1}：{0}
 請載入保留完整範圍位元組的報告。</value>
   </data>

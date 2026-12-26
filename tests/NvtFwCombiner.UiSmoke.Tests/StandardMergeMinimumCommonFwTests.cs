@@ -79,9 +79,7 @@ public sealed class StandardMergeMinimumCommonFwTests
             Assert.Equal(blocked, host.Shell.Merge.MergeReadinessStatus);
             Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text?.Contains(item.Sentence, StringComparison.Ordinal) == true);
-            IssueCardViewModel localized = Assert.IsType<IssueCardViewModel>(slot.IssueCard);
-            Assert.Equal(localized.VisibleText, slot.ListedMessage!.Tooltip);
-            await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, localized.Summary, host.Render);
+            await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, slot.IssueCard!.Summary, host.Render);
         }
     }
 

@@ -75,7 +75,7 @@
                       <Button Grid.Column="1" Classes="command issueHexButton" Width="32" Height="24" Padding="0"
                               behaviors:ReportCopyAction.Text="{Binding Code}" AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}"
                               ToolTip.Tip="{Binding Code}">
-                        <Path Data="M5,3 L13,3 L13,11 L5,11 Z M3,5 L3,13 L11,13 L11,11" Stroke="{DynamicResource NfcTextBrush}" StrokeThickness="1.5" Width="16" Height="16" />
+                        <Path Data="{StaticResource NfcCopyIconGeometry}" Stroke="{DynamicResource NfcTextBrush}" StrokeThickness="1.5" Width="16" Height="16" />
                       </Button>
                     </Grid>
                   </StackPanel>

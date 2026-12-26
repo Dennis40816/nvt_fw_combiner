@@ -312,8 +312,8 @@ public sealed partial class ShellNavigationSystemTests
 
     /// <summary>Navigation warning text remains complete in both supported languages.</summary>
     [Theory]
-    [InlineData("English", "Leaving will clear the selected files", "Clear and continue")]
-    [InlineData("ChineseTraditional", "離開會清除已選檔案", "清除並繼續")]
+    [InlineData("English", "Leaving will clear the selected files.", "Clear and continue")]
+    [InlineData("ChineseTraditional", "離開會清除已選檔案。", "清除並繼續")]
     public void NavigationClearWarningIsLocalized(
         string languageName,
         string expectedTitle,

@@ -79,7 +79,7 @@ internal sealed partial class ShellTextResources
 
     internal string BlockedInputDetail => Get(nameof(BlockedInputDetail));
 
-    // A linked card uses the same message for the compact marker and the expanded details.
+    // The card details use the same message as the Issues row.
     internal IssueMessage? GetAuthoringMessage(FirmwareSlotViewModel slot)
     {
         if (slot.InputAuthoringIssues is not [{ } issue, ..])

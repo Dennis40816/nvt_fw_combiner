@@ -159,7 +159,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 if (finding?.VersionComplement is { } facts)
                 {
                     (prefix, value, suffix) = (text.FormatInvariant("AbPrimaryValuePrefix", facts.Version, facts.ExpectedComplement),
-                        facts.Complement.ToString("X2", CultureInfo.InvariantCulture), text.UseOriginalEnglishText ? "." : null);
+                        facts.Complement.ToString("X2", CultureInfo.InvariantCulture), null);
                     string rangeLabel = FormattableString.Invariant($"0x{Math.Min(facts.VersionAddress, facts.ComplementAddress):X}–0x{Math.Max(facts.VersionAddress, facts.ComplementAddress):X}");
                     location = $"{fileName} · {rangeLabel}";
                     long start = Math.Min(facts.VersionAddress, facts.ComplementAddress) / 16 * 16;
@@ -188,8 +188,9 @@ internal sealed partial class MergeIssueProjection : ObservableObject
             {
                 item.Message = message with
                 {
-                    LocationText = input.FileName + (finding.Identity.SourceRange is { } source
-                        ? " · " + MergeIssueText.SourceRange(source, text) : string.Empty),
+                    LocationText = finding.Identity.SourceRange is { } source
+                        ? input.FileName + " · " + MergeIssueText.SourceRange(source, text)
+                        : text.Format("MergeIssueFileFacts", text.FileLabel, input.FileName),
                 };
             }
             if (HexRange(input.FileName, finding.ToLocation(), input.Inspection!, text) is { } range)

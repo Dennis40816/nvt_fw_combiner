@@ -180,8 +180,8 @@ public sealed class InputMessageFormatTests
 
     /// <summary>Inspection failure identifies the file and keeps the diagnostic on hover.</summary>
     [Theory]
-    [InlineData(false, "Inspection did not finish", "Select Retry.")]
-    [InlineData(true, "檢查未完成", "請按「重試」。")]
+    [InlineData(false, "Inspection did not finish.", "Select Retry.")]
+    [InlineData(true, "檢查未完成。", "請按「重試」。")]
     public async Task InspectionFailureKeepsTypeOnHover(bool chinese, string headline, string action)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);

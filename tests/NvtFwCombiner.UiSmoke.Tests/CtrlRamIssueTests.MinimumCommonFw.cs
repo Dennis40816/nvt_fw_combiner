@@ -49,8 +49,8 @@ public sealed partial class CtrlRamIssueTests
 
     /// <summary>A DP too short for the selected LDC data is named in both UI languages.</summary>
     [Theory]
-    [InlineData(false, "The DP file is too short to hold the LDC data")]
-    [InlineData(true, "DP 檔案太短，放不下 LDC 資料")]
+    [InlineData(false, "The DP file is too short to hold the LDC data.")]
+    [InlineData(true, "DP 檔案太短，放不下 LDC 資料。")]
     public void DpTooShortForLdcShowsLocalizedRefusal(bool chinese, string sentence)
     {
         var issue = new CompositionIssue("STANDARD_LDC_DP_TOO_SHORT", "short", arguments: ["NT51951", "0x5E000"]);
