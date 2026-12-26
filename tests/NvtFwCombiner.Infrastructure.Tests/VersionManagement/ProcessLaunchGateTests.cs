@@ -70,7 +70,8 @@ public sealed class ProcessLaunchGateTests
                 ProcessInheritedHandle.Parse(
                     "NVT_VALID_TEST_HANDLE",
                     cleanupPipe.GetClientHandleAsString()),
-                new ProcessInheritedHandle("NVT_INVALID_TEST_HANDLE", new IntPtr(0x12345)),
+                // Windows ignores the two low tag bits, so 1 selects the reserved null slot.
+                new ProcessInheritedHandle("NVT_INVALID_TEST_HANDLE", new IntPtr(1)),
             ]));
         Assert.False(File.Exists(failedMarker));
         cleanupPipe.DisposeLocalCopyOfClientHandle();
