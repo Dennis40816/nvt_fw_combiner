@@ -138,6 +138,13 @@ internal sealed partial class ShellTextResources
         return string.IsNullOrEmpty(facts) ? action : facts + Environment.NewLine + action;
     }
 
+    /// <summary>Labels a fact line that holds only file names.</summary>
+    internal string? FileFact(string? names)
+    {
+        return string.IsNullOrEmpty(names) ? null : Format("MergeIssueFileFacts",
+            names.Contains(", ", StringComparison.Ordinal) ? Get("FilesLabel") : FileLabel, names);
+    }
+
     public string UtilToolsLabel => Get(nameof(UtilToolsLabel));
     public string UtilToolsHomeTitle => Get(nameof(UtilToolsHomeTitle));
     public string UtilToolsHomeDetail => Get(nameof(UtilToolsHomeDetail));

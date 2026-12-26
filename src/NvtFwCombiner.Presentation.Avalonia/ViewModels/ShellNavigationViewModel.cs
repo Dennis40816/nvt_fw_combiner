@@ -36,7 +36,8 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     public string ConfirmationTitle => IsExitConfirmationOpen ? Text.ExitTitle :
         IsHexDiscardConfirmation ? Text.HexEditorDiscardTitle :
         IsRetainedPageNavigation ? Text.LeaveEditorTitle : Text.NavigationClearTitle;
-    public string ConfirmationDetail => IsExitConfirmationOpen ? Text.Format("ExitDetail", _bindings.ConfirmationFiles(null)).TrimStart('\n') :
+    // A closed dialog keeps its text blocks, so it must not keep the file names it listed.
+    public string ConfirmationDetail => !IsNavigationClearConfirmationOpen ? string.Empty : IsExitConfirmationOpen ? Text.Format("ExitDetail", _bindings.ConfirmationFiles(null)).TrimStart('\n') :
         IsHexDiscardConfirmation ? Text.HexEditorDiscardDetail :
         IsRetainedPageNavigation ? Text.LeaveEditorDetail :
         Text.Format("NavigationClearDetail", _bindings.ConfirmationFiles(_bindings.SelectedPage()));
@@ -138,6 +139,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
 
     partial void OnIsNavigationClearConfirmationOpenChanged(bool value)
     {
+        OnPropertyChanged(nameof(ConfirmationDetail));
         _bindings.BlockingSurfaceChanged();
     }
 

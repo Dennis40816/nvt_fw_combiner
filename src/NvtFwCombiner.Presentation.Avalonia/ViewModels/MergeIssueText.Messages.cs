@@ -36,12 +36,9 @@ internal static partial class MergeIssueText
         string? key = issue.Code == "STANDARD_LDC_DP_TOO_SHORT" ? "StandardLdcDpTooShort" : AbMergeIssueText.Key(issue.Code);
         string action = inputMessage?.Action ?? (key is null ? null : text.Find(key + "Action")) ??
             text.Get(issue.Severity == CompositionIssueSeverity.Error ? "MergeIssueInputErrorAction" : "MergeIssueInputWarningAction");
-        List<string> facts = [];
-        if (key is "AbFormatMapUnavailable" or "AbFormatRouteUnavailable" or "AbFormatNotDeclared" or "AbFormatFeatureDisabled"
-            && !string.IsNullOrWhiteSpace(selectedIc))
-        {
-            facts.Add(text.Get("IcLabel") + " " + selectedIc);
-        }
+        bool namesIc = key is "AbFormatMapUnavailable" or "AbFormatRouteUnavailable" or "AbFormatNotDeclared" or "AbFormatFeatureDisabled"
+            && !string.IsNullOrWhiteSpace(selectedIc);
+        List<string> files = [];
         foreach (DiagnosticInput source in inputs)
         {
             if (source.Inspection is not { } inspection) { continue; }
@@ -54,9 +51,13 @@ internal static partial class MergeIssueText
                     (refusal.AffectedSlotIds?.Contains(source.SlotId) ?? inspection.AuthoringCompilationIssues.Contains(issue)),
                 _ => false,
             };
-            if (include) { facts.Add(source.FileName); }
+            if (include) { files.Add(source.FileName); }
         }
-        return new(headline, facts.Count == 0 ? inputMessage?.ValuePrefix : string.Join(" · ", facts), null, null, null, null, action, issue.Code);
+        // One value alone carries its label. Several values on one line are read as they are.
+        string? facts = namesIc
+            ? files.Count == 0 ? text.Format("ReportContextFacts", selectedIc) : string.Join(" · ", [text.Get("IcLabel") + " " + selectedIc, .. files])
+            : files.Count > 1 ? string.Join(" · ", files) : text.FileFact(files.SingleOrDefault()) ?? inputMessage?.ValuePrefix;
+        return new(headline, facts, null, null, null, null, action, issue.Code);
     }
 
     private static IssueMessage FindingMessage(IssueMessage message, PreCompilationRefusal refusal, ShellTextResources text,
@@ -107,6 +108,18 @@ internal static partial class MergeIssueText
     internal static IssueMessage OccurrenceMessage(CompositionIssueOccurrence occurrence, ShellTextResources text,
         Func<string, string?>? locationName, Func<string, string?>? fileName,
         GeneralAuthoringAdmissionResult? general = null, string? selectedIc = null)
+    {
+        IssueMessage message = UnlabeledMessage(occurrence, text, locationName, fileName, general, selectedIc);
+        // A file name alone takes its label. A line that joins it with other facts does not.
+        bool loneFile = message is { LocationText: not null, ValueSentence: null, ValuePrefix: null } &&
+            occurrence.Locations.Any(location => (location.SlotId ?? location.AddressSpaceId) is { } slot &&
+                fileName?.Invoke(slot) == message.LocationText);
+        return loneFile ? message with { LocationText = text.FileFact(message.LocationText) } : message;
+    }
+
+    private static IssueMessage UnlabeledMessage(CompositionIssueOccurrence occurrence, ShellTextResources text,
+        Func<string, string?>? locationName, Func<string, string?>? fileName,
+        GeneralAuthoringAdmissionResult? general, string? selectedIc)
     {
         CompositionIssueDetail detail = occurrence.Details.FirstOrDefault(static item =>
             item is not CompositionIssueBlockerDetail) ?? occurrence.Details[0];
@@ -188,7 +201,7 @@ internal static partial class MergeIssueText
             new[] { locationName?.Invoke(row.MappingId), Path.GetFileName(row.SourceReference) }.OfType<string>());
         if (issue.Code == GeneralAuthoringIssueCodes.EffectiveLimitsEmpty)
         {
-            return selectedIc is null ? null : text.Get("IcLabel") + " " + selectedIc;
+            return selectedIc is null ? null : text.Format("ReportContextFacts", selectedIc);
         }
         if (row is not null)
         {

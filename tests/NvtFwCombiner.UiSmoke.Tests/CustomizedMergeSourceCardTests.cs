@@ -82,8 +82,8 @@ public sealed class CustomizedMergeSourceCardTests
         mapping.UnavailableIc = "NT12345";
         mapping.SlotName = "right";
         mapping.HasAuthoringIssue = true;
-        Assert.Equal(chinese ? "此 IC 無法使用自訂 Merge。\nIC NT12345\n請改選其他 IC。"
-            : "Customized Merge is unavailable for this IC.\nIC NT12345\nSelect another IC.", mapping.FileSelectionAvailabilityMessage);
+        Assert.Equal(chinese ? "此 IC 無法使用自訂 Merge。\nIC：NT12345\n請改選其他 IC。"
+            : "Customized Merge is unavailable for this IC.\nIC: NT12345\nSelect another IC.", mapping.FileSelectionAvailabilityMessage);
         host.Render();
         Assert.Contains(empty.GetVisualDescendants().OfType<TextBlock>(), item =>
             item.IsEffectivelyVisible && item.Text == mapping.FileSelectionAvailabilityMessage);

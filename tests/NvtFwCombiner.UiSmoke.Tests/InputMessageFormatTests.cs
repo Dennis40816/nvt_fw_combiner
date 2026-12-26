@@ -191,7 +191,7 @@ public sealed class InputMessageFormatTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(headline, lifecycle.Loading.Title);
-        Assert.Equal(["base.bin", action], Lines(lifecycle.Loading.Detail));
+        Assert.Equal([chinese ? "檔案：base.bin" : "File: base.bin", action], Lines(lifecycle.Loading.Detail));
         Assert.Equal("IOException", lifecycle.Loading.HiddenDetail);
         Assert.DoesNotContain("IOException", lifecycle.Loading.AccessibleStatus, StringComparison.Ordinal);
     }

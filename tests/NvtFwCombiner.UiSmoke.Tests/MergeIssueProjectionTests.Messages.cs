@@ -56,7 +56,7 @@ public sealed partial class MergeIssueProjectionTests
                     firstName + " · first.bin · " + text.Get("OutputLabel") + " [0xA, 0x12)",
                 GeneralAuthoringIssueCodes.InputResourceMissing or GeneralAuthoringIssueCodes.InputResourceDuplicate =>
                     firstName + " · first.bin",
-                GeneralAuthoringIssueCodes.EffectiveLimitsEmpty => "IC NT51950",
+                GeneralAuthoringIssueCodes.EffectiveLimitsEmpty => text.FormatInvariant("ReportContextFacts", "NT51950"),
                 GeneralAuthoringIssueCodes.MappingCountExceeded => text.FormatInvariant("MappingCountFacts", 2, 1),
                 GeneralAuthoringIssueCodes.TotalWriteBytesExceeded or GeneralAuthoringIssueCodes.TotalWriteBytesOverflow =>
                     text.FormatInvariant("MappingTotalWriteFacts", 12, 8),
@@ -183,7 +183,7 @@ public sealed partial class MergeIssueProjectionTests
         IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
         Assert.Equal(text.Get("StandardLdcDpTooShort"), message.Headline);
         Assert.Equal(text.FormatInvariant("StandardLdcDpFacts", "NT51951", "0x5E000", 32), message.ValueSentence);
-        Assert.Equal("input.bin", message.LocationText);
+        Assert.Equal(text.FileFact("input.bin"), message.LocationText);
         AssertVisibleNames(Assert.Single(projection.Model!.Issues), text);
         Assert.Equal(text.Get("StandardLdcDpTooShortAction"), message.Action);
     }
@@ -217,8 +217,8 @@ public sealed partial class MergeIssueProjectionTests
     [Theory]
     [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "IC NT51950 · a.bin · b.bin")]
     [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "IC NT51950 · a.bin · b.bin")]
-    [InlineData("AB_FORMAT_NOT_DECLARED", "IC NT51950")]
-    [InlineData("AB_FORMAT_FEATURE_DISABLED", "IC NT51950")]
+    [InlineData("AB_FORMAT_NOT_DECLARED", "IC: NT51950")]
+    [InlineData("AB_FORMAT_FEATURE_DISABLED", "IC: NT51950")]
     [InlineData("AB_FORMAT_ROUTE_MISMATCH", "a.bin · b.bin")]
     [InlineData("AB_TP_SOURCE_GEOMETRY_INVALID", "a.bin · b.bin")]
     [InlineData("AB_FORMAT_INPUT_INVALID", "dp.bin · a.bin · b.bin")]

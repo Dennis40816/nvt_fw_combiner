@@ -109,7 +109,7 @@ public sealed partial class GeneralSelectedFileWarningTests
             projection.Snapshot!.Occurrences.Select(static occurrence => occurrence.OccurrenceId.Cause.Code));
         Assert.All(model.Issues, row => Assert.Equal(IssueListSeverity.Warning, row.Severity));
         Assert.Equal(chinese ? "輸入檔已變更" : "An input file changed", model.Issues[0].Sentence);
-        Assert.Equal(chinese ? "無法再讀取輸入檔" : "An input file can no longer be read.", model.Issues[1].Sentence);
+        Assert.Equal(chinese ? "無法再讀取輸入檔。" : "An input file can no longer be read.", model.Issues[1].Sentence);
         Assert.Equal(["source.bin", "unavailable.bin"], model.Issues.Select(static row => row.Message!.LocationText));
         Assert.All(model.Issues, row => Assert.Equal(chinese
             ? "Build 仍使用先前的內容。如要更新，請重新選取檔案。"

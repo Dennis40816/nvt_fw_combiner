@@ -12,8 +12,8 @@ internal sealed partial class ReplacePresentationViewModel
         : Inspection.IsRunning ? Text.FirmwareInspectionLoadingStatus
         : Issues.Projection.Model is { ErrorCount: > 0 } issues
             ? Text.FormatBlockedByInputIssues(issues.ErrorCount) + Environment.NewLine +
-                ShellTextResources.FactsAndAction(ShellTextResources.IssueFileNames(
-                    ReplaceSlots.Where(static slot => slot.IsSemanticStateError)), Text.Get("MemoryReviewIssues"))
+                ShellTextResources.FactsAndAction(Text.FileFact(ShellTextResources.IssueFileNames(
+                    ReplaceSlots.Where(static slot => slot.IsSemanticStateError))), Text.Get("MemoryReviewIssues"))
         : !IsSelectedReplaceModeSupported ? Text.GetReplaceNotSupportedStatus(SelectedIc, SelectedReplaceMode)
         : CanRunReplace() ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, true, SelectedIc)
         : BlockedReplaceStatus();

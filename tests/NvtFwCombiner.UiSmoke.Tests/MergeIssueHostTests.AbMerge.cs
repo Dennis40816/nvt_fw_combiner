@@ -69,7 +69,7 @@ public sealed partial class MergeIssueHostTests
             Assert.Equal(loadedStates, SlotStates(host));
             bool primary = code == "AB_FORMAT_PRIMARY_INVALID";
             string name = sourceId == a.SlotId ? "TPA" : "TPB";
-            string sentence = primary ? chinese ? $"{name} 的 FW 版本與反碼對不上" : $"{name} firmware version and its complement do not match"
+            string sentence = primary ? chinese ? $"{name} 的 FW 版本與反碼對不上。" : $"{name} firmware version and its complement do not match."
                 : AbBlockingSentence(code, chinese);
             MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;
             Assert.False(host.Shell.Merge.CanBuildMerge);
@@ -98,7 +98,7 @@ public sealed partial class MergeIssueHostTests
             if (primary)
             {
                 Assert.Empty(item.LocationChips);
-                Assert.Equal(chinese ? "版本是 02，反碼應為 FD，讀到 FC" : "Version is 02. The complement should be FD but is FC.", item.Message!.ValueSentence);
+                Assert.Equal(chinese ? "版本是 02，反碼應為 FD，讀到 FC" : "Version is 02. The complement should be FD but is FC", item.Message!.ValueSentence);
             }
             Assert.Equal(code == "firmware-config.chip-count-unreadable", findings.Length == 0);
             list.SelectedKey = item.Key;

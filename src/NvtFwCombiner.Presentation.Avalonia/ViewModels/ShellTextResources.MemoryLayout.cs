@@ -143,7 +143,7 @@ internal sealed partial class ShellTextResources
     public (string Label, string Detail) GetBlockingInputText(MemoryLayoutPendingDisplay pending, FirmwareSlotViewModel slot)
     {
         string input = GetInputLabel(pending.ArtifactKind, slot.Title);
-        string? file = Path.GetFileName(slot.FilePath);
+        string? file = FileFact(Path.GetFileName(slot.FilePath));
         if (pending.AvailabilityIssue == MemoryInputAvailabilityIssue.InspectionFailed)
         {
             return (FirmwareInspectionFailedTitle, FactsAndAction(file, Get("MemoryReselectInput")));

@@ -17,9 +17,9 @@ public sealed partial class MergeIssueProjectionTests
     [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "No single AB layout matches this format and IC Count", "無法依這個格式和 IC 數量選出唯一的 AB 配置", "AbFormatMapUnavailable")]
     [InlineData("AB_FORMAT_INPUT_INVALID", "The inputs do not match the AB mode.", "輸入與 AB 模式不符。", "AbFormatInputInvalid")]
     [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "Cannot build this AB format.", "目前無法輸出這個 AB 格式。", "AbFormatRouteUnavailable")]
-    [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The inspection result is out of date.", "檢查結果已過期", "AbFormatRouteMismatch")]
+    [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The inspection result is out of date.", "檢查結果已過期。", "AbFormatRouteMismatch")]
     [InlineData("AB_FORMAT_PUBLICATION_STALE", "The AB profile changed during inspection", "AB profile 在檢查期間已變更", "AbFormatPublicationStale")]
-    [InlineData("upstream.compiler.refusal", "These inputs cannot be merged.", "這些輸入無法合併", "MergeCompilationRefused")]
+    [InlineData("upstream.compiler.refusal", "These inputs cannot be merged.", "這些輸入無法合併。", "MergeCompilationRefused")]
     public void AbPreCompilationRefusalsShareLocalizedRowsAndCardPlacement(
         string code, string english, string chinese, string resourceKey)
     {

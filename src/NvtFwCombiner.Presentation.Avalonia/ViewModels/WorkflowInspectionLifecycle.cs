@@ -314,7 +314,7 @@ internal sealed class WorkflowInspectionLifecycle
         {
             Loading.Fail(
                 text.FirmwareInspectionFailedTitle,
-                ShellTextResources.FactsAndAction(_result.FileNames, text.Get("FirmwareInspectionFailureDetail")),
+                ShellTextResources.FactsAndAction(text.FileFact(_result.FileNames), text.Get("FirmwareInspectionFailureDetail")),
                 text.RetryLabel,
                 showsDetail: !_result.ShownOnInputs,
                 diagnostic: _result.FailureType);

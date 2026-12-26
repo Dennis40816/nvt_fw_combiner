@@ -18,7 +18,7 @@ public sealed class ApprovedBuildMessageTests
     [InlineData(false, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "An input is blocking Build.\nSelect a compatible BIN.")]
     [InlineData(true, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "有輸入阻擋 Build。\n請改選相容的 BIN。")]
     [InlineData(false, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "A required Input is missing.\nSelect the required BIN.")]
-    [InlineData(true, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "缺少必要輸入\n請選擇所需的 BIN。")]
+    [InlineData(true, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "缺少必要輸入。\n請選擇所需的 BIN。")]
     [InlineData(false, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "A required external tool is not ready.\nSelect Refresh under System activity in Message Center.")]
     [InlineData(true, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "必要的外部工具尚未就緒。\n請在訊息中心的「系統活動」按「重新整理」。")]
     [InlineData(false, "capability.readiness.runtime-snapshot-stale", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "External tool status is not current.\nSelect Refresh under System activity in Message Center.")]
@@ -100,7 +100,7 @@ public sealed class ApprovedBuildMessageTests
     [InlineData(false, true, 1, 0, 0, "Required inputs are missing; select the BINs for the empty input cards.")]
     [InlineData(true, true, 1, 0, 0, "缺少必要輸入，請為空白輸入卡選擇所需 BIN。")]
     [InlineData(false, true, 3, 0, 2, "Inputs have warnings.")]
-    [InlineData(true, true, 3, 0, 2, "輸入有警告")]
+    [InlineData(true, true, 3, 0, 2, "輸入有警告。")]
     public void AbReadinessSentenceKeepsCounts(bool chinese, bool supported,
         int selected, int blocking, int warnings, string expected)
     {

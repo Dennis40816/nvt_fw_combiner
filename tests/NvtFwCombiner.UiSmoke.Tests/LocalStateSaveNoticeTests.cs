@@ -200,7 +200,7 @@ public sealed class LocalStateSaveNoticeTests
             window.UpdateLayout();
 
             Assert.True(host.IsEffectivelyVisible);
-            Assert.Equal(chinese ? "寫入遭拒" : "Write access denied.", notice.Title);
+            Assert.Equal(chinese ? "寫入遭拒。" : "Write access denied.", notice.Title);
             Assert.Equal(
                 Detail(shell.Text.LocalStateSaveAccessDeniedReason,
                     (chinese ? "檔案：" : "File: ") + Path.GetFileName(files.PreferencesPath)),
@@ -303,7 +303,7 @@ public sealed class LocalStateSaveNoticeTests
             // after the history has saved: the change also saves the history again, and while that save still
             // failed it could finish after the preference failure and become the latest reason.
             shell.SelectedLanguage = "Traditional Chinese";
-            await WaitUntilAsync(() => notice.Title == "檔案使用中");
+            await WaitUntilAsync(() => notice.Title == "檔案使用中。");
             Assert.Equal(Detail(shell.Text.LocalStateSaveFileInUseReason,
                 $"檔案：{Path.GetFileName(files.PreferencesPath)}"),
                 notice.Detail);
@@ -1018,7 +1018,7 @@ public sealed class LocalStateSaveNoticeTests
                 Assert.Equal(language == ShellLanguage.English ? "Select Retry." : "請選取「重試」。", lines[2]);
             }
             Assert.Equal(3, lines.Distinct(StringComparer.Ordinal).Count());
-            Assert.DoesNotContain(language == ShellLanguage.English ? "." : "。", lines[0], StringComparison.Ordinal);
+            Assert.EndsWith(language == ShellLanguage.English ? "." : "。", lines[0], StringComparison.Ordinal);
             Assert.Equal(expected + Environment.NewLine + failure.Message, notice.DetailToolTip);
             notice.Detach();
         }
@@ -1130,7 +1130,7 @@ public sealed class LocalStateSaveNoticeTests
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.Detail), changed);
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.RetryLabel), changed);
         Assert.Equal("重試", notice.RetryLabel);
-        Assert.Equal("寫入遭拒", notice.Title);
+        Assert.Equal("寫入遭拒。", notice.Title);
         Assert.Equal(Detail(text.LocalStateSaveAccessDeniedReason, text.LocalStatePreferencesLabel),
             notice.Detail);
         Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "denied", notice.DetailToolTip);
@@ -1199,7 +1199,7 @@ public sealed class LocalStateSaveNoticeTests
             string message = text.GetLocalStateReadFailure(target, fileName);
             Assert.Equal(text.Format(key, fileName), message);
             Assert.Equal(3, message.Split('\n').Length);
-            Assert.DoesNotContain(chinese ? "。" : ".", message.Split('\n')[0], StringComparison.Ordinal);
+            Assert.EndsWith(chinese ? "。" : ".", message.Split('\n')[0], StringComparison.Ordinal);
             Assert.Contains(fileName, message, StringComparison.Ordinal);
             MessageCenterViewModel center = DebugMessageCenter();
             center.ToggleDebugActivityCommand.Execute(null);

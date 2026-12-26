@@ -246,12 +246,12 @@ public sealed class ApprovedInputMessageTests
 
     /// <summary>General mapping inspection messages preserve the typed issue and file-selection availability.</summary>
     [Theory]
-    [InlineData(false, "authoring.general.selected-file-inspection-failed", "This file could not be read.\nsource.bin\nCheck read access and select the file again.")]
-    [InlineData(true, "authoring.general.selected-file-inspection-failed", "無法讀取此檔案。\nsource.bin\n請確認讀取權限後重新選取。")]
-    [InlineData(false, "authoring.general.selected-file-snapshot-required", "This file has not been inspected.\nsource.bin\nSelect the file again.")]
-    [InlineData(true, "authoring.general.selected-file-snapshot-required", "此檔案尚未檢查。\nsource.bin\n請重新選取檔案。")]
-    [InlineData(false, GeneralAuthoringIssueCodes.FileSizeExceeded, "A selected file is larger than allowed.\nsource.bin\nSelect a smaller file.")]
-    [InlineData(true, GeneralAuthoringIssueCodes.FileSizeExceeded, "所選檔案超過允許的大小。\nsource.bin\n請改選較小的檔案。")]
+    [InlineData(false, "authoring.general.selected-file-inspection-failed", "This file could not be read.\nFile: source.bin\nCheck read access and select the file again.")]
+    [InlineData(true, "authoring.general.selected-file-inspection-failed", "無法讀取此檔案。\n檔案：source.bin\n請確認讀取權限後重新選取。")]
+    [InlineData(false, "authoring.general.selected-file-snapshot-required", "This file has not been inspected.\nFile: source.bin\nSelect the file again.")]
+    [InlineData(true, "authoring.general.selected-file-snapshot-required", "此檔案尚未檢查。\n檔案：source.bin\n請重新選取檔案。")]
+    [InlineData(false, GeneralAuthoringIssueCodes.FileSizeExceeded, "A selected file is larger than allowed.\nFile: source.bin\nSelect a smaller file.")]
+    [InlineData(true, GeneralAuthoringIssueCodes.FileSizeExceeded, "所選檔案超過允許的大小。\n檔案：source.bin\n請改選較小的檔案。")]
     public void GeneralInspectionSentencePreservesIssue(bool chinese, string code, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;

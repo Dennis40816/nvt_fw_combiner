@@ -1060,6 +1060,9 @@ Event Buffer Format 設定已儲存。
   <data name="FileDropRejectedTitle" xml:space="preserve">
     <value>一次只能拖放一個本機檔案。</value>
   </data>
+  <data name="FilesLabel" xml:space="preserve">
+    <value>檔案</value>
+  </data>
   <data name="FileLabel" xml:space="preserve">
     <value>檔案</value>
   </data>

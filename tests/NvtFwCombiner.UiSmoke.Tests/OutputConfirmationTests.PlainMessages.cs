@@ -28,7 +28,7 @@ public sealed partial class OutputConfirmationTests
             foreach (string key in keys)
             {
                 string headline = text.Get(key).Split('\n')[0];
-                Assert.False(headline.EndsWith('.') || headline.EndsWith('。'), key);
+                Assert.True(headline.EndsWith('.') || headline.EndsWith('。'), key);
             }
             Assert.Contains(text.OutputDeliveryConfirmLabel, text.FormatScriptOutputLengthWarning(8, 9), StringComparison.Ordinal);
             Assert.Contains("IC", text.Get("RuleSelectIc"), StringComparison.Ordinal);

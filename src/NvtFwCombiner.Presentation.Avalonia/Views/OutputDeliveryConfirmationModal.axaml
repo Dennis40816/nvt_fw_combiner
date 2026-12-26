@@ -465,7 +465,7 @@
       </ScrollViewer>
 
       <Panel Grid.Row="2" IsVisible="{Binding !IsScriptLengthConfirmation}">
-      <Grid x:Name="ScriptConsentSection" IsVisible="{Binding HasScripts}" Margin="22,8"
+      <Grid x:Name="ScriptConsentSection" IsVisible="{Binding HasScripts}" Margin="22,4"
             RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
         <CheckBox x:Name="ScriptConsentToggle" Content="{Binding ScriptConsentSummary}"
                   IsVisible="{Binding NeedsScriptConsent}"

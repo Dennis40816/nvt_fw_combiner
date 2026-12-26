@@ -1060,6 +1060,9 @@ Choose Cancel or Exit. Your source files will be kept.</value>
   <data name="FileDropRejectedTitle" xml:space="preserve">
     <value>Only one local file can be dropped at a time.</value>
   </data>
+  <data name="FilesLabel" xml:space="preserve">
+    <value>Files</value>
+  </data>
   <data name="FileLabel" xml:space="preserve">
     <value>File</value>
   </data>

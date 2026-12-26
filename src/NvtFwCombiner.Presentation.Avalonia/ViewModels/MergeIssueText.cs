@@ -188,8 +188,7 @@ internal static partial class MergeIssueText
     {
         if ((location.SlotId ?? location.AddressSpaceId) is { } slot && fileName?.Invoke(slot) is { } file)
         {
-            return location.SourceRange is { } range ? file + " · " + SourceRange(range, text)
-                : text.Format("MergeIssueFileFacts", text.FileLabel, file);
+            return location.SourceRange is { } range ? file + " · " + SourceRange(range, text) : file;
         }
         string[] ids = [.. new[] { location.SlotId, location.MappingId, location.OperationId, location.RegionId }
             .OfType<string>()];

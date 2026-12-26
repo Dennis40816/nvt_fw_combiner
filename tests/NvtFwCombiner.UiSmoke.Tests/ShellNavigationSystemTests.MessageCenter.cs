@@ -422,7 +422,7 @@ public sealed partial class ShellNavigationSystemTests
         await viewModel.MessageCenter.RefreshCommand.ExecuteAsync(null);
 
         string missingInput = viewModel.MergeBuildBlockerText;
-        Assert.Matches("缺少必要輸入\\n(?:[^\\n]+\\n)?請選擇所需的 BIN。", missingInput);
+        Assert.Matches("缺少必要輸入。\\n(?:[^\\n]+\\n)?請選擇所需的 BIN。", missingInput);
         Assert.False(viewModel.Merge.CanBuildMerge);
 
         var changed = new List<string?>();

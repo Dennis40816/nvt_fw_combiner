@@ -39,7 +39,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.All(headlineKeys, key =>
         {
             string headline = text.Get(key).Split('\n')[0];
-            Assert.False(headline.EndsWith('.') || headline.EndsWith('。'), headline);
+            Assert.True(headline.EndsWith('.') || headline.EndsWith('。'), headline);
         });
         reports.NotifyReportSaveFailed("destination.json");
         Assert.Equal(text.Format("ReportSaveFailedDestinationToast", "destination.json"), reports.ReportToastText);

@@ -40,8 +40,8 @@ public sealed partial class GeneralWorkflowTests
                 string headline = message.Split('\n')[0];
                 Assert.Equal(action switch
                 {
-                    "Open" => language == "English" ? "The rule could not be opened." : "無法開啟規則",
-                    "Save" => language == "English" ? "The rule could not be saved." : "無法儲存規則",
+                    "Open" => language == "English" ? "The rule could not be opened." : "無法開啟規則。",
+                    "Save" => language == "English" ? "The rule could not be saved." : "無法儲存規則。",
                     _ => language == "English" ? "The rule could not be saved as a new file." : "無法將規則另存新檔。",
                 }, headline);
                 Assert.Contains(shell.Text.Get(action switch
@@ -50,7 +50,7 @@ public sealed partial class GeneralWorkflowTests
                     "Save" => "SaveRule",
                     _ => "HexEditorSaveAsLabel",
                 }), message.Split('\n')[^1], StringComparison.Ordinal);
-                Assert.DoesNotContain(language == "English" ? "." : "。", headline, StringComparison.Ordinal);
+                Assert.EndsWith(language == "English" ? "." : "。", headline, StringComparison.Ordinal);
                 Assert.Equal("saved-rule.action.failed", shell.Merge.Issues.RuleIssueCode);
                 Assert.DoesNotContain("saved-rule", message, StringComparison.Ordinal);
             }

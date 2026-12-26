@@ -36,7 +36,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             ShellTextResources currentText = _withdrawalText!;
             var notice = new OutputLayoutNotice(OutputLayoutNoticeKind.Unavailable,
                 currentText.Get("MemoryLayoutInputBlocked"),
-                ShellTextResources.FactsAndAction(rejected, currentText.Get("MemoryReselectInput")));
+                ShellTextResources.FactsAndAction(currentText.FileFact(rejected), currentText.Get("MemoryReselectInput")));
             // Keep the Issues count only when Issues lists the block; otherwise the notice explains it as one error.
             OutputLayoutPanelModel? listed = publication.Panel is { BlockingInputIssueCount: > 0 } panel ? panel : null;
             publication = new(string.Empty, [], [], null,

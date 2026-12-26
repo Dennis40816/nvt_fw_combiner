@@ -28,7 +28,7 @@ public sealed class MemoryPendingDisplayTests
         (string label, string detail) = text.GetBlockingInputText(pending, slot);
 
         Assert.Equal(text.Format(titleKey, "DP BIN"), label);
-        Assert.Equal("panel.bin" + Environment.NewLine + text.Get(actionKey), detail);
+        Assert.Equal(text.FileFact("panel.bin") + Environment.NewLine + text.Get(actionKey), detail);
     }
 
     /// <summary>Non-terminal prerequisite errors use readiness text, not terminal BIN-health formatting.</summary>

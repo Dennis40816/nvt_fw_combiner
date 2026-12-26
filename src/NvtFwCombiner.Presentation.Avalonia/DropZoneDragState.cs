@@ -28,7 +28,7 @@ internal static class DropZoneDragState
 
         string names = string.Join(", ", items.OfType<IStorageFile>().Select(static item => item.Name));
         shell?.Reports.SetShellToast(shell.Text.FileDropRejectedTitle,
-            ShellTextResources.FactsAndAction(names, shell.Text.FileDropRejectedDetail));
+            ShellTextResources.FactsAndAction(shell.Text.FileFact(names), shell.Text.FileDropRejectedDetail));
         return null;
     }
 
