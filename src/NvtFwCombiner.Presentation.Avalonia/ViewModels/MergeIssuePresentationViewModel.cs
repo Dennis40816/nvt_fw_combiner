@@ -49,7 +49,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     internal void AcceptGeneral(ActiveSessionSnapshot? session, GeneralAuthoringAdmissionResult? admission)
     {
         _general = session is not null && admission is not null
-            ? new(Identity(session), admission) : null;
+            ? new(session.GetAuthoringIssueIdentity(), admission) : null;
     }
 
     internal void Refresh()
@@ -92,7 +92,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             Publish(null);
             return;
         }
-        CompositionIssueSnapshotIdentity identity = Identity(session);
+        CompositionIssueSnapshotIdentity identity = session.GetAuthoringIssueIdentity();
         // BuildAvailability's owner validates route, revision and publication before reusing readiness.
         CapabilityActionAvailability availability = _merge?.BuildAvailability ?? _replace!.BuildAvailability;
         if (!ReferenceEquals(session, CurrentSession) || session.WorkflowId != SelectedMode)
@@ -126,7 +126,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             return ValueTask.FromResult<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)>((null, refusal));
         }
 
-        _naming = new(Identity(session), output.OutputName);
+        _naming = new(session.GetAuthoringIssueIdentity(), output.OutputName);
         Refresh();
         // A finished General run replaces the page draft, so this session may no longer have an issue publication.
         return Projection.Snapshot is { } snapshot
@@ -221,11 +221,5 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
         {
             Refresh();
         }
-    }
-
-    private static CompositionIssueSnapshotIdentity Identity(ActiveSessionSnapshot session)
-    {
-        return new(session.WorkflowId, session.SelectedRouteId, session.AuthoringRevision,
-            session.ResolutionToken, CompositionIssueStage.Authoring);
     }
 }

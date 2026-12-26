@@ -34,7 +34,7 @@ internal sealed partial class MergeIssuePresentationViewModel
         _selectedFileSession = session;
         _selectedFileDraft = _generalDraft!();
         _selectedFiles = snapshot is { Occurrences.Count: > 0 }
-            ? new(Identity(session), [.. snapshot.Occurrences.SelectMany(static occurrence => occurrence.Details)
+            ? new(session.GetAuthoringIssueIdentity(), [.. snapshot.Occurrences.SelectMany(static occurrence => occurrence.Details)
                 .OfType<CompositionIssueSelectedFileDetail>().Select(static detail => detail.Issue)]) : null;
         Refresh();
     }
