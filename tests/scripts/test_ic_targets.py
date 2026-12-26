@@ -3,13 +3,14 @@
 
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 
 from scripts import apply_ic_plan_fingerprints as apply
 from scripts import ic_targets
-from scripts.ic_files import YamlDocument
+from scripts.ic_files import GROUP_REFS, YamlDocument
 
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -174,3 +175,65 @@ j:
 def test_reader_rejects(text, line):
     with pytest.raises(ValueError, match=f"<target>:{line}:"):
         ic_targets.parse(text)
+
+def test_the_next_generation_reads_a_changed_sibling_target(tmp_path):
+    # NT51926 shows NT51923's family documents, and one generation reads a sibling only once
+    targets = tmp_path / "ic-targets"
+    shutil.copytree(ic_targets.ROOT, targets)
+    pins = targets / "pins/nt51923.yaml"
+    document = "nt51923-nt51926-shared-facts/families/nt51923-nt51926.json"
+    old = ic_targets.read(pins)["source-content-hash"][document]
+    new = "0" * len(old)
+
+    def shown() -> str:
+        return repr(ic_targets.built_documents(IC_FILES, targets)["ic/nt51926.yaml"])
+
+    assert old in shown()
+    pins.write_text(pins.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+    after = shown()
+    assert new in after and old not in after
+
+
+def test_layout_records_are_written_once_and_keep_their_order():
+    first, second, other = {"id": "a", "end": 1}, {"id": "b", "end": 2}, {"id": "a", "end": 3}
+    built = ic_targets._share_layout_records("nt1", {
+        "ic/nt1.yaml": {"layouts": [{"id": "x", "regions": [first, second]}, {"id": "y", "regions": [other, second]}]},
+        "ic/nt2.yaml": {"layouts": [{"id": "x", "regions": [first, second]}]},
+    })
+
+    def include(fact_set: str, *ids: str) -> dict:
+        return {"file": "parts/nt1.facts.yaml", "fact-set": fact_set, "region-refs": list(ids)}
+
+    sets = {item["id"]: item["regions"] for item in built["parts/nt1.facts.yaml"]["fact-sets"]}
+    assert sets == {"records-1": [first, second], "records-2": [other]}  # one content per id in a set
+    assert built["ic/nt1.yaml"]["layouts"] == [
+        {"id": "x", "regions": [], "include": [include("records-1", "a", "b")]},
+        {"id": "y", "regions": [], "include": [include("records-2", "a"), include("records-1", "b")]},
+    ]
+    assert built["ic/nt2.yaml"]["layouts"] == built["ic/nt1.yaml"]["layouts"][:1]
+
+
+def test_a_build_writes_the_records_the_checks_read():
+    in_place = ic_targets.built_documents(IC_FILES, shared=False)
+    built = ic_targets.built_documents(IC_FILES)
+    parts = {path: document for path, document in built.items() if path not in in_place}
+    assert parts and all(path.startswith("parts/") for path in parts)
+    for path, document in in_place.items():
+        if not path.startswith("ic/"):
+            assert built[path] == document, path
+            continue
+        assert {**built[path], "layouts": len(built[path]["layouts"])} == {**document, "layouts": len(document["layouts"])}
+        for old, new in zip(document["layouts"], built[path]["layouts"]):
+            assert {k: v for k, v in new.items() if k not in GROUP_REFS and k != "include"} == {
+                k: v for k, v in old.items() if k not in GROUP_REFS and k != "include"}, (path, old["id"])
+            # read the generated parts as the loader does: the records in the layout, then each include
+            records = {group: list(new.get(group, [])) for group in GROUP_REFS}
+            for include in new.get("include", []):
+                if include["file"] not in parts:
+                    continue
+                (facts,) = (item for item in parts[include["file"]]["fact-sets"] if item["id"] == include["fact-set"])
+                for group, refs in GROUP_REFS.items():
+                    by_id = {record["id"]: record for record in facts.get(group, [])}
+                    records[group] += [by_id[name] for name in include.get(refs, [])]
+            assert records == {group: old.get(group, []) for group in GROUP_REFS}, (path, old["id"])
+            assert [i for i in new.get("include", []) if i["file"] not in parts] == old.get("include", [])

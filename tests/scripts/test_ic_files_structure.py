@@ -198,7 +198,8 @@ def test_all_same_id_bindings_require_the_exact_builtin_stage_set(checker, tree,
 ])
 def test_nt51925_cascade_mapping_matches_builtin_access(checker, tree, fault, message) -> None:
     rule = tree.rules["ctrlram-replace.nt51925"]
-    targets = rule["plans"][0]["user-mappings"][0]["allowed-regions"]
+    (plan,) = [p for p in rule["plans"] if p["id"].endswith("-fw141-cascade-tp-work-192k")]
+    targets = plan["user-mappings"][0]["allowed-regions"]
     layout = tree.layout("ic/nt51925.yaml", "nt51925-ctrlram-fw141-cascade-tp-work-192k")
     normal = next(r for r in layout["regions"] if r["id"] == "normal-slave-ctrlram")
     if fault == "missing":
@@ -210,18 +211,24 @@ def test_nt51925_cascade_mapping_matches_builtin_access(checker, tree, fault, me
     elif fault == "range":
         normal["end"] = "0x29781"
     elif fault == "no-mappings":
-        rule["plans"][0]["user-mappings"] = []
+        plan["user-mappings"] = []
     elif fault == "no-targets":
-        del rule["plans"][0]["user-mappings"][0]["allowed-regions"]
+        del plan["user-mappings"][0]["allowed-regions"]
     else:
         normal["access"] = "read-only"
     with pytest.raises(ValueError, match="^" + message + ": "):
         checker.processor_stage_checks(tree)
 
 
-@pytest.mark.parametrize(("ic", "plan"), [("nt51926", 1), ("nt51926", 3), ("nt51950", 1), ("nt51951", 1)])
-def test_single_chip_mapping_does_not_admit_diff_ctrlram(checker, tree, ic, plan) -> None:
-    targets = tree.rules["ctrlram-replace." + ic]["plans"][plan]["user-mappings"][0]["allowed-regions"]
+@pytest.mark.parametrize(("ic", "single"), [
+    ("nt51926", "-fw141-tp-work-240k-ic-count1-"),
+    ("nt51926", "-fw200-tp-work-240k-ic-count1"),
+    ("nt51950", "-fw200-single-tp-work"),
+    ("nt51951", "-fw200-single-tp-work"),
+])
+def test_single_chip_mapping_does_not_admit_diff_ctrlram(checker, tree, ic, single) -> None:
+    (plan,) = [p for p in tree.rules["ctrlram-replace." + ic]["plans"] if single in p["id"]]
+    targets = plan["user-mappings"][0]["allowed-regions"]
     assert "diff-ctrlram" not in targets
     targets.append("diff-ctrlram")
     with pytest.raises(ValueError, match="^CtrlRAM mapping targets differ from built-in access rules: ic/" + ic):
@@ -333,7 +340,7 @@ def test_every_ic_capacity_list_matches_fixed_layouts(checker, tree, file, fault
 def test_unused_declarations_fail_closed(checker, tree, fault) -> None:
     layout = tree.layout("ic/nt51951.yaml", "nt51951-ctrlram-fw200-single-tp-work")
     if fault == "unselected-fact-set":
-        tree.parts["parts/nt51951.facts.yaml"]["fact-sets"].append({"id": "unused", "regions": []})
+        tree.parts["parts/synthetic.facts.yaml"] = {"fact-sets": [{"id": "unused", "regions": []}]}
     else:
         group = {"input": "inputs", "same-name-input": "inputs", "extent": "extents", "private-slice": "regions"}[fault]
         name = "dp-input" if fault == "same-name-input" else "slice-unused" if fault == "private-slice" else "unused"
@@ -1002,12 +1009,12 @@ def run_checker(root: Path, *arguments: str) -> subprocess.CompletedProcess[str]
 
 @pytest.mark.parametrize("arguments", [(), ("--force-fallback",)])
 def test_repository_ic_files_pass_both_engines_without_writes(
-    arguments: tuple[str, ...],
+    arguments: tuple[str, ...], documents,
 ) -> None:
     before = snapshot(IC_FILES)
     result = run_checker(IC_FILES, *arguments)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "80 documents / 6 document types" in result.stdout
+    assert f"{len(documents)} documents / 6 document types" in result.stdout
     assert "120 rule/layout pairs" in result.stdout
     assert "92 canonical routeId values once; 23 exact expected IDs" in result.stdout
     assert "PASS built-in processor stages: 77 bindings; 95 rule/layout pairs" in result.stdout
@@ -1042,13 +1049,13 @@ def test_invalid_imported_file_fails_without_writes(
         )
         reason = "schema rejected"
     else:
-        path = root / "ic/nt51917.yaml"
-        body = path.read_text(encoding="utf-8")
-        assert 'file: "parts/nt51917.facts.yaml"' in body
-        path.write_text(
-            body.replace('file: "parts/nt51917.facts.yaml"', 'file: "../missing.yaml"'),
-            encoding="utf-8",
-        )
+        # No authored IC file includes a part any more, so the test brings its own.
+        path = root / "ic/synthetic.yaml"
+        path.parent.mkdir(exist_ok=True)
+        include = ['loader-version: 2', 'schema-version: 1', 'layouts:', '  -', '    id: "synthetic"',
+                   '    include:', '      -', '        file: "../missing.yaml"',
+                   '        fact-sets:', '          - "synthetic"']
+        path.write_text("".join(line + chr(10) for line in include), encoding="utf-8")
         reason = "Dangling or escaping include"
     before = snapshot(root)
     result = run_checker(root, *arguments)
@@ -1076,6 +1083,8 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "ic_files.py",
         "ic_override_fmt.py",
         "ic_targets.py",
+        "ic_targets_counts.py",
+        "ic_targets_variants.py",
         "ic_metadata_documents.py",
         "ic_files_refs.json",
         "ic_files_structure_refs.json",
