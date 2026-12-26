@@ -5,11 +5,9 @@ namespace NvtFwCombiner.Application.Authoring;
 /// <summary>One immutable General occupancy and resource-admission result.</summary>
 public sealed record GeneralAuthoringAdmissionResult
 {
-    private readonly GeneralOccupancySegment[] _occupancySegments;
-    private readonly GeneralAuthoringAdmissionIssue[] _issues;
-    private readonly GeneralInputResource[] _inputResources;
+    private readonly GeneralAuthoringAdmissionSummary _summary;
 
-    /// <summary>Creates one defensively copied admission result.</summary>
+    /// <summary>Pairs the evaluated draft with its path-free admission facts.</summary>
     public GeneralAuthoringAdmissionResult(
         GeneralMappingDraftState draft,
         string trustedParentId,
@@ -21,64 +19,34 @@ public sealed record GeneralAuthoringAdmissionResult
         SavedRuleExecutionIdentity? savedRule = null)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        ArgumentException.ThrowIfNullOrWhiteSpace(trustedParentId);
-        ArgumentNullException.ThrowIfNull(occupancySegments);
-        ArgumentNullException.ThrowIfNull(issues);
-        ArgumentNullException.ThrowIfNull(inputResources);
-        _inputResources = [.. inputResources];
-        _occupancySegments = [.. occupancySegments];
-        _issues = [.. issues];
-        if (_inputResources.Any(static resource => resource is null) ||
-            _occupancySegments.Any(static segment => segment is null) ||
-            _issues.Any(static issue => issue is null))
-        {
-            throw new ArgumentException(
-                "General admission resources, occupancy, and issues cannot contain null.");
-        }
-
         Draft = draft;
-        TrustedParentId = trustedParentId;
-        SavedRuleId = string.IsNullOrWhiteSpace(savedRuleId)
-            ? null
-            : savedRuleId;
-        if (savedRule is not null &&
-            !StringComparer.Ordinal.Equals(SavedRuleId, savedRule.RuleId))
-        {
-            throw new ArgumentException(
-                "Saved Rule id and exact execution identity must agree.",
-                nameof(savedRule));
-        }
-
-        SavedRule = savedRule;
-        EffectiveLimits = effectiveLimits;
-        OccupancySegments = Array.AsReadOnly(_occupancySegments);
-        Issues = Array.AsReadOnly(_issues);
-        InputResources = Array.AsReadOnly(_inputResources);
+        _summary = new GeneralAuthoringAdmissionSummary(
+            trustedParentId, savedRuleId, effectiveLimits, inputResources, occupancySegments, issues, savedRule);
     }
 
     /// <summary>Resolved limits used for this admission, or null after resolution failure.</summary>
-    public GeneralResourceLimits? EffectiveLimits { get; }
+    public GeneralResourceLimits? EffectiveLimits => _summary.EffectiveLimits;
 
     /// <summary>Exact immutable draft evaluated by this result.</summary>
     public GeneralMappingDraftState Draft { get; }
 
     /// <summary>Exact Parent policy used by this result.</summary>
-    public string TrustedParentId { get; }
+    public string TrustedParentId => _summary.TrustedParentId;
 
     /// <summary>Optional Saved Rule narrowing identity.</summary>
-    public string? SavedRuleId { get; }
+    public string? SavedRuleId => _summary.SavedRuleId;
 
     /// <summary>Exact content-identified Saved Rule revision, when available.</summary>
-    public SavedRuleExecutionIdentity? SavedRule { get; }
+    public SavedRuleExecutionIdentity? SavedRule => _summary.SavedRule;
 
     /// <summary>All authored writer segments in canonical target/range/id order.</summary>
-    public IReadOnlyList<GeneralOccupancySegment> OccupancySegments { get; }
+    public IReadOnlyList<GeneralOccupancySegment> OccupancySegments => _summary.OccupancySegments;
 
     /// <summary>Observed path-free whole-file resources used by compilation.</summary>
-    public IReadOnlyList<GeneralInputResource> InputResources { get; }
+    public IReadOnlyList<GeneralInputResource> InputResources => _summary.InputResources;
 
     /// <summary>All deterministic typed blockers in stable issue-id order.</summary>
-    public IReadOnlyList<GeneralAuthoringAdmissionIssue> Issues { get; }
+    public IReadOnlyList<GeneralAuthoringAdmissionIssue> Issues => _summary.Issues;
 
     /// <summary>Whether compilation may proceed.</summary>
     public bool IsAdmitted => EffectiveLimits is not null && Issues.Count == 0;
@@ -101,17 +69,10 @@ public sealed record GeneralAuthoringAdmissionResult
                 "A blocked General admission result cannot be compiled.");
     }
 
-    /// <summary>Projects path-free admission provenance for reports and Preview identity.</summary>
+    /// <summary>Returns the same path-free admission facts for reports and Preview identity.</summary>
     public GeneralAuthoringAdmissionSummary ToSummary()
     {
-        return new GeneralAuthoringAdmissionSummary(
-            TrustedParentId,
-            SavedRuleId,
-            EffectiveLimits,
-            InputResources,
-            OccupancySegments,
-            Issues,
-            SavedRule);
+        return _summary;
     }
 }
 
@@ -151,29 +112,23 @@ public static class GeneralAuthoringAdmission
                 .ThenBy(static segment => segment.MappingId, StringComparer.Ordinal),
         ];
 
-        if (resolution.EffectiveLimits is not { } effective)
+        if (resolution.EffectiveLimits is { } effective)
         {
-            return CreateResult(
-                draft,
-                trustedParent.ParentId,
-                null,
-                observedResources,
-                occupancy,
-                issues);
+            Dictionary<string, GeneralInputResource> resources = BuildResourceIndex(observedResources, issues);
+            ValidateResourceUse(draft, targetAddressSpaceCapacities, resources, effective, issues);
+            ValidateOccupancy(occupancy, issues);
         }
 
-        Dictionary<string, GeneralInputResource> resources = BuildResourceIndex(
-            observedResources,
-            issues);
-        ValidateResourceUse(draft, targetAddressSpaceCapacities, resources, effective, issues);
-        ValidateOccupancy(occupancy, issues);
-        return CreateResult(
+        return new GeneralAuthoringAdmissionResult(
             draft,
             trustedParent.ParentId,
-            effective,
+            savedRuleId: null,
+            resolution.EffectiveLimits,
             observedResources,
             occupancy,
-            issues);
+            issues.GroupBy(static issue => issue.IssueId, StringComparer.Ordinal)
+                .Select(static group => group.First())
+                .OrderBy(static issue => issue.IssueId, StringComparer.Ordinal));
     }
 
     private static Dictionary<string, GeneralInputResource> BuildResourceIndex(
@@ -369,31 +324,6 @@ public static class GeneralAuthoringAdmission
             mappingIds,
             slotId: slotId);
     }
-
-    private static GeneralAuthoringAdmissionResult CreateResult(
-        GeneralMappingDraftState draft,
-        string trustedParentId,
-        GeneralResourceLimits? effectiveLimits,
-        IEnumerable<GeneralInputResource> inputResources,
-        GeneralOccupancySegment[] occupancy,
-        IEnumerable<GeneralAuthoringAdmissionIssue> issues)
-    {
-        GeneralAuthoringAdmissionIssue[] orderedIssues =
-        [
-            .. issues
-                .GroupBy(static issue => issue.IssueId, StringComparer.Ordinal)
-                .Select(static group => group.First())
-                .OrderBy(static issue => issue.IssueId, StringComparer.Ordinal),
-        ];
-        return new GeneralAuthoringAdmissionResult(
-            draft,
-            trustedParentId,
-            savedRuleId: null,
-            effectiveLimits,
-            inputResources,
-            Array.AsReadOnly(occupancy),
-            Array.AsReadOnly(orderedIssues));
-    }
 }
 
 /// <summary>
@@ -402,11 +332,7 @@ public static class GeneralAuthoringAdmission
 /// </summary>
 public sealed partial record GeneralAuthoringAdmissionSummary
 {
-    private readonly GeneralOccupancySegment[] _occupancySegments;
-    private readonly GeneralAuthoringAdmissionIssue[] _issues;
-    private readonly GeneralInputResource[] _inputResources;
-
-    /// <summary>Creates one immutable projection from an admission result.</summary>
+    /// <summary>Captures the shared admission facts without retaining the authoring draft.</summary>
     public GeneralAuthoringAdmissionSummary(
         string trustedParentId,
         string? savedRuleId,
@@ -436,20 +362,16 @@ public sealed partial record GeneralAuthoringAdmissionSummary
         SavedRule = savedRule;
         ExecutingParent = executingParent;
         EffectiveLimits = effectiveLimits;
-        _inputResources = [.. inputResources];
-        _occupancySegments = [.. occupancySegments];
-        _issues = [.. issues];
-        if (_inputResources.Any(static resource => resource is null) ||
-            _occupancySegments.Any(static segment => segment is null) ||
-            _issues.Any(static issue => issue is null))
+        InputResources = [.. inputResources];
+        OccupancySegments = [.. occupancySegments];
+        Issues = [.. issues];
+        if (InputResources.Any(static resource => resource is null) ||
+            OccupancySegments.Any(static segment => segment is null) ||
+            Issues.Any(static issue => issue is null))
         {
             throw new ArgumentException(
                 "General admission summary collections cannot contain null.");
         }
-
-        OccupancySegments = Array.AsReadOnly(_occupancySegments);
-        Issues = Array.AsReadOnly(_issues);
-        InputResources = Array.AsReadOnly(_inputResources);
     }
 
     /// <summary>Exact Parent identity.</summary>

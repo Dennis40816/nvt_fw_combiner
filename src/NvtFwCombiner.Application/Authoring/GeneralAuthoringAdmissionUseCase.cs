@@ -16,14 +16,11 @@ public static class GeneralAuthoringAdmissionUseCase
     {
         ArgumentNullException.ThrowIfNull(mappingDraft);
         ArgumentNullException.ThrowIfNull(trustedParent);
-        GeneralInputResource[] resources =
-        [
-            .. mappingDraft.Rows
-                .Where(static row => row.AcceptedFileStamp is not null)
-                .Select(static row => new GeneralInputResource(
-                    row.MappingId,
-                    row.AcceptedFileStamp!.Value.AcceptedLength)),
-        ];
+        IEnumerable<GeneralInputResource> resources = mappingDraft.Rows
+            .Where(static row => row.AcceptedFileStamp is not null)
+            .Select(static row => new GeneralInputResource(
+                row.MappingId,
+                row.AcceptedFileStamp!.Value.AcceptedLength));
         return GeneralAuthoringAdmission.Evaluate(
             mappingDraft,
             OutputCapacities(outputCapacity),
@@ -45,14 +42,11 @@ public static class GeneralAuthoringAdmissionUseCase
         ArgumentNullException.ThrowIfNull(mappingDraft);
         ArgumentNullException.ThrowIfNull(trustedParent);
         ArgumentNullException.ThrowIfNull(observedFileLengths);
-        GeneralInputResource[] resources =
-        [
-            .. mappingDraft.Rows
-                .Select(row => new GeneralInputResource(
-                    row.MappingId,
-                    row.AcceptedFileStamp?.AcceptedLength ??
-                        observedFileLengths.GetValueOrDefault(row.MappingId))),
-        ];
+        IEnumerable<GeneralInputResource> resources = mappingDraft.Rows
+            .Select(row => new GeneralInputResource(
+                row.MappingId,
+                row.AcceptedFileStamp?.AcceptedLength ??
+                    observedFileLengths.GetValueOrDefault(row.MappingId)));
         return GeneralAuthoringAdmission.Evaluate(
             mappingDraft,
             OutputCapacities(outputCapacity),
