@@ -269,7 +269,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
         return new InputArtifactBinding(id, id, path, acceptedContentStamp: stamp)
         {
             CompiledSlotId = slotId,
-            AcceptedBytes = bytes,
+            Capture = new SelectedFileContentInspection([.. bytes]),
         };
     }
 

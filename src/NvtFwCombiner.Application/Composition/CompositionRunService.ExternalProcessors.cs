@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 
@@ -12,7 +13,10 @@ public sealed partial class CompositionRunService
         CompositionRunProgressPublisher progressPublisher,
         CancellationToken cancellationToken, DateTimeOffset? startedAtLocal = null)
     {
-        CompositionExecutionInput input = new(boundInputs.InputBytes, startedAtLocal);
+        // ReadInputsAsync has isolated reader memory and retained only immutable session or run snapshots.
+        CompositionExecutionInput input = CompositionExecutionInput.FromImmutableBuffers(
+            boundInputs.InputBytes.Select(static pair => (pair.Key, ImmutableCollectionsMarshal.AsImmutableArray(pair.Value))),
+            startedAtLocal);
         return _externalProcessor is null
             ? await CompositionEngine.ExecuteAsync(request.CompiledComposition.Plan, input, null, cancellationToken).ConfigureAwait(false)
             : await CompositionEngine.ExecuteAsync(

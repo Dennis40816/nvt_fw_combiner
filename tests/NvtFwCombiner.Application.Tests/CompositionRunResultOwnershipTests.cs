@@ -1,4 +1,6 @@
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -66,7 +68,72 @@ public sealed class CompositionRunResultOwnershipTests
         Assert.Equal(OutputByteCount, result.OutputBytes.Length);
         Assert.Equal(0x5A, result.OutputBytes.Span[0]);
         Assert.Equal(0xFF, result.OutputBytes.Span[^1]);
-        Assert.InRange(allocated, 0, ((long)OutputByteCount * 2) + (64 * 1024));
+        Assert.InRange(allocated, 0, OutputByteCount + (64 * 1024));
+    }
+
+    /// <summary>Each execution allocates the output and one before snapshot, preserving earlier results and accepted inputs.</summary>
+    [Fact]
+    public async Task PreviewAndBuildReuseAcceptedBytesAndKeepIndependentOutputs()
+    {
+        ByteRange range = new(0, OutputByteCount);
+        CompositionPlan plan = new(
+            ImageInitialization.Blank("output-image", OutputByteCount, 0),
+            [
+                new AddressSpace("source", OutputByteCount, AddressSpaceMutability.Immutable),
+                new AddressSpace("output-image", OutputByteCount, AddressSpaceMutability.Mutable),
+            ],
+            [CompositionOperation.CopyRange("copy", 10, "source", range, "output-image", range,
+                OverlapPolicy.Reject, "Copy the complete accepted input.")]);
+        CompiledComposition compiled = CompiledCompositionTestFactory.Create(plan,
+            new TestCompiledCompositionIdentity("ownership", "1.0.0", "NT-SYNTHETIC",
+                ExperienceIds.GeneralMerge, ExperienceIds.GeneralMerge, CompositionKind.Merge),
+            "ownership.bin", nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
+        CompositionRunRequestV2TestSupport.RecordingOutputWriter writer = new();
+        CompositionRunService service = new(
+            new FakeClock([StartedAtUtc, StartedAtUtc.AddSeconds(1), StartedAtUtc.AddSeconds(2), StartedAtUtc.AddSeconds(3)]),
+            processor: null, destination: new CompositionExecutionDestination(writer, null));
+        byte[] source = new byte[OutputByteCount];
+        FileStamp blank = FileStamp.FromBytes(source);
+        Array.Fill(source, (byte)0x5A);
+        SelectedFileContentInspection first = new(FileStamp.FromBytes(source), acceptedBytes: source);
+        CompositionRunResult preview = await RunAsync(first, build: false);
+        Array.Fill(source, (byte)0xA5);
+        Assert.Equal(first.FileStamp, FileStamp.FromBytes(first.AcceptedBytes!.Value.Span));
+        SelectedFileContentInspection second = new(FileStamp.FromBytes(source), acceptedBytes: source);
+        CompositionRunResult build = await RunAsync(second, build: true);
+
+        Assert.True(writer.WasCalled);
+        Assert.Equal(source, build.OutputBytes.ToArray());
+        Array.Fill(source, (byte)0x5A);
+        Assert.Equal(source, preview.OutputBytes.ToArray());
+        Assert.Equal(source, first.AcceptedBytes!.Value.ToArray());
+        Assert.Equal(second.FileStamp, FileStamp.FromBytes(second.AcceptedBytes!.Value.Span));
+
+        async Task<CompositionRunResult> RunAsync(SelectedFileContentInspection capture, bool build)
+        {
+            InputArtifactBinding binding = new("source", "source", "source.bin", "source.bin",
+                CompiledInputArtifactClass.Auxiliary, capture.FileStamp)
+            {
+                Capture = capture,
+            };
+            CompositionRunRequest request = new("ownership", compiled, [binding], "ownership.bin");
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            ValueTask<CompositionRunOutcome> run = service.PreviewOrBuildAsync(request, build, TestContext.Current.CancellationToken);
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+
+            Assert.True(run.IsCompletedSuccessfully);
+            TestContext.Current.TestOutputHelper?.WriteLine($"build={build} bytes={OutputByteCount} allocated={allocated}");
+            CompositionRunResult result = Assert.IsType<CompositionRunResult>(await run);
+            Assert.True(result.Succeeded);
+            Assert.InRange(allocated, 0L, (2L * OutputByteCount) + (OutputByteCount / 2));
+            Assert.Equal(capture.FileStamp.Sha256, result.OutputSha256);
+            MutationRunSummary mutation = Assert.Single(result.Report.Mutations);
+            Assert.Equal(range, mutation.TargetRange);
+            Assert.Equal(range.Length, mutation.ChangedByteCount);
+            Assert.Equal(blank.Sha256, mutation.BeforeSha256);
+            Assert.Equal(capture.FileStamp.Sha256, mutation.AfterSha256);
+            return result;
+        }
     }
 
     private static ValueTask<CompositionRunOutcome> PreviewAsync(int outputByteCount)

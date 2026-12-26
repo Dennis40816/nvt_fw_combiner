@@ -28,6 +28,7 @@ public sealed partial class GeneralMergePreparationTests
             session, "NT-HEADLESS", Draft("selected.bin"), TestContext.Current.CancellationToken);
         Assert.True(initial.Succeeded, string.Join(" | ", initial.Issues));
         AuthoringSlotState accepted = Assert.Single(initial.AcceptedSession!.Slots);
+        Assert.Same(capture.AcceptedByteArray, accepted.AcceptedByteArray);
         capture = new SelectedFileContentInspection(FileStamp.FromBytes([5, 6, 7, 8]),
             acceptedBytes: new ReadOnlyMemory<byte>([5, 6, 7, 8]));
         session.InvalidateDerivedPublications();
@@ -42,6 +43,7 @@ public sealed partial class GeneralMergePreparationTests
         AuthoringSlotState retained = Assert.Single(prepared.AcceptedSession!.Slots);
         Assert.Equal(accepted.FileStamp, retained.FileStamp);
         Assert.Equal(accepted.AcceptedBytes!.Value.ToArray(), retained.AcceptedBytes!.Value.ToArray());
+        Assert.Same(accepted.AcceptedByteArray, retained.AcceptedByteArray);
         Assert.Equal(["selected.bin"], inspector.Paths);
         GeneralMergeDraftState draft = Assert.IsType<GeneralMergeDraftState>(prepared.AcceptedSession.DraftState);
         Assert.Equal(edited, Assert.Single(draft.Mappings.Rows));

@@ -93,8 +93,8 @@ public sealed class GeneralSelectedFileContentTests
     {
         byte[] bytes = [0x10, 0x20, 0x30];
         var stamp = FileStamp.FromBytes(bytes);
-        var inspector = new FakeSelectedFileContentInspector(
-            new SelectedFileContentInspection(stamp, acceptedBytes: bytes));
+        SelectedFileContentInspection capture = new(stamp, acceptedBytes: bytes);
+        var inspector = new FakeSelectedFileContentInspector(capture);
         var service = new GeneralSelectedFileInspectionService(inspector);
 
         GeneralSelectedFileInspectionResult result = await service.InspectAsync(
@@ -105,6 +105,33 @@ public sealed class GeneralSelectedFileContentTests
         Assert.Equal(SelectedFileContentInspectionMode.CaptureBytes, inspector.LastMode);
         Assert.Equal(stamp, result.Inspection!.FileStamp);
         Assert.Equal(bytes, result.Inspection.AcceptedBytes!.Value.ToArray());
+        Assert.Same(capture.AcceptedByteArray, result.Inspection.AcceptedByteArray);
+    }
+
+    /// <summary>Publishing a stable read through General authoring retains the buffer and its computed identity.</summary>
+    [Fact]
+    public async Task GeneralCaptureReusesTheCompleteStableRead()
+    {
+        byte[] owned = new byte[4 * 1024 * 1024];
+        owned[^1] = 0x5A;
+        FileStamp stamp = FileStamp.FromBytes(owned);
+
+        long start = GC.GetAllocatedBytesForCurrentThread();
+        SelectedFileContentInspection capture = new(owned, stamp, "source.bin");
+        FakeSelectedFileContentInspector inspector = new(capture);
+        GeneralSelectedFileInspectionService service = new(inspector);
+        ValueTask<GeneralSelectedFileInspectionResult> pending = service.InspectAsync(
+            "mapping-1", "source.bin", TestContext.Current.CancellationToken);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+
+        Assert.True(pending.IsCompletedSuccessfully);
+        GeneralSelectedFileInspectionResult result = await pending;
+        Assert.True(result.Succeeded);
+        Assert.Equal(1, inspector.CallCount);
+        Assert.Same(capture, result.Inspection!.Content);
+        Assert.Same(owned, result.Inspection.AcceptedByteArray);
+        Assert.Equal(stamp, result.Inspection.FileStamp);
+        Assert.InRange(allocated, 0L, owned.LongLength / 2);
     }
 
     /// <summary>Typed content instability is translated by the existing Application failure owner.</summary>
