@@ -39,7 +39,7 @@ public sealed partial class CompositionIssueSnapshotTests
         AuthoringInputSlotStatus slot = Slot("a", "input.short", CompiledInputArtifactInspectionSeverity.Blocking);
         CapabilityAdmissionSnapshot admission = new(Route.RouteId, Hash, Hash, Token, Identity.Revision,
             CapabilityAuthoringAvailability.Available, true, CapabilityEvidenceStatus.Missing, CapabilityPublicationStatus.Candidate);
-        RuntimeDependencyReadinessSnapshot runtime = new(Route.RouteId, Hash, Hash, Token, Identity.Revision,
+        RuntimeDependencyReadinessSnapshot runtime = new(new(Route.RouteId, Hash, Hash, Token, Identity.Revision, []),
             1, DateTimeOffset.UnixEpoch, []);
         CapabilityActionAvailability availability = CapabilityActionReadinessResolver.Resolve(admission,
             [new CapabilityChildReadiness("a", ResolvedChildReadiness.Blocked, "input.short", "Owner's unchanged detail.")],

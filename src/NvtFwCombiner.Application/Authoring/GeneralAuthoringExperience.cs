@@ -80,11 +80,7 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
                 plan.Capability,
                 revision);
         var runtime = new RuntimeDependencyReadinessSnapshot(
-            admission.RouteId,
-            admission.CapabilityFingerprint,
-            admission.CompilationFingerprint,
-            admission.ResolutionToken,
-            admission.AuthoringRevision,
+            RuntimeDependencyReadinessRequest.FromResolvedCapability(plan.Capability, revision),
             generation: 1,
             DateTimeOffset.UnixEpoch,
             []);

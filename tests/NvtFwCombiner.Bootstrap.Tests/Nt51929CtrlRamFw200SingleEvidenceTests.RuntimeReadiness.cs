@@ -117,11 +117,7 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             cancellationToken.ThrowIfCancellationRequested();
             _observedGenerations.Add(generation);
             return ValueTask.FromResult(new RuntimeDependencyReadinessSnapshot(
-                request.RouteId,
-                request.CapabilityFingerprint,
-                request.CompilationFingerprint,
-                request.ResolutionToken,
-                request.AuthoringRevision,
+                request,
                 generation,
                 DateTimeOffset.UnixEpoch,
                 request.Dependencies.Select(dependency => IsReady
