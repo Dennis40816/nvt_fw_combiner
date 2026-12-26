@@ -1,6 +1,6 @@
 # BUG-20261226-processor-result-allocation-flaky: the processor result allocation test failed once in CI
 
-Status: open
+Status: fixing
 Severity: P3
 Found: 2026-12-26, CI run 51895415948 on nfc#1412 head `a743a76d6c9ec5925cd512a4c6904b45039837d9`,
 job `dotnet / test (core)`.
@@ -21,6 +21,10 @@ Known:
 Unknown: which assertion failed, the number of bytes read, and the cause. CI removes the test output of a
 first attempt before it uploads the evidence.
 
-Owner: PC-Commander session.
-Resolution: open. The limit and the test are unchanged. Next: read the value from a failure that keeps its
-message, together with the 2026-12-23 record.
+Seen again: 2026-12-27, one local full Application test run on the PC. The allocation assertion failed with
+1097936 bytes read, 16592 above the limit of 1081344. The test alone then passed 15 of 15 runs and the full
+project 5 of 5.
+
+Owner: PC-NFC session.
+Resolution: fixing. The test now judges the smallest of four measurements. The limit is unchanged, and a second
+full copy still fails every measurement. The root cause of the extra bytes was not found.
