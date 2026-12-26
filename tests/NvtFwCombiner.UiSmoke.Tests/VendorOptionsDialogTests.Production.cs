@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
@@ -66,6 +67,72 @@ public sealed partial class VendorOptionsDialogTests
         Assert.Null(Vm(host).VendorOptions.SelectedVendor?.Vendor);
         Assert.Empty(Vm(host).VendorOptions.Settings);
         Vm(host).CancelCommand.Execute(null);
+    }
+
+    /// <summary>The footer marks both names, but only an edit counts as an override in the bundle report.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task VendorBundleReportsOnlyUserEdits(bool rename)
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        await using MergeOutputLayoutTestHost host = await OpenAsync(workspace, null);
+        OutputDeliveryConfirmationViewModel vm = Vm(host);
+        vm.SetParentDirectory(workspace.Root);
+        vm.SetBundleEnabled(true);
+        string folder = vm.BundleFolderName;
+        string automatic = Path.GetFileNameWithoutExtension(vm.OutputFileName) + "_INX.bin";
+        VendorCombo(host).SelectedItem = vm.VendorOptions.Vendors.Single(entry => entry.Vendor?.Id == "inx");
+        vm.VendorOptions.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
+        if (rename)
+        {
+            vm.BeginOutputFileNameEdit();
+            vm.SetOutputFileName("custom.bin");
+            vm.CompleteOutputFileNameEdit();
+        }
+        string expected = rename ? "custom_INX.bin" : automatic;
+        Assert.Equal(expected, vm.DeliveryOutputFileName);
+        await vm.ConfirmBundleAsync();
+
+        Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
+        Assert.True(File.Exists(Path.Combine(workspace.Root, folder, expected)));
+        using JsonDocument report = JsonDocument.Parse(host.Shell.Reports.LoadedReportJson);
+        JsonElement naming = report.RootElement.GetProperty("OutputNaming");
+        Assert.Equal(automatic, naming.GetProperty("AutomaticFileName").GetString());
+        Assert.Equal(expected, naming.GetProperty("ActualFileName").GetString());
+        Assert.Equal(rename, naming.GetProperty("IsExplicitOverride").GetBoolean());
+    }
+
+    /// <summary>A space in the draft is inside the marked filename used for bundle validation.</summary>
+    [AvaloniaFact]
+    public async Task VendorBundleKeepsConfirmationEnabledWhileTypingASpace()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        await using MergeOutputLayoutTestHost host = await OpenAsync(workspace, null);
+        OutputDeliveryConfirmationViewModel vm = Vm(host);
+        vm.SetParentDirectory(workspace.Root);
+        vm.SetBundleEnabled(true);
+        VendorCombo(host).SelectedItem = vm.VendorOptions.Vendors.Single(entry => entry.Vendor?.Id == "inx");
+        vm.VendorOptions.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
+        host.Render();
+
+        OutputDeliveryConfirmationModal modal = Modal(host);
+        Assert.True(modal.FindControl<Button>("EditOutputFileNameButton")!.Focus());
+        host.Press(PhysicalKey.Enter);
+        host.Window.KeyTextInput("Release ");
+        host.Render();
+        Assert.Equal("Release ", vm.OutputFileName);
+        Assert.Equal("Release _INX", vm.DeliveryOutputFileName);
+        Assert.Empty(vm.ValidationMessage);
+        Assert.True(Confirm(host).IsEnabled);
+
+        host.Window.KeyTextInput("1.bin");
+        host.Render();
+        host.Press(PhysicalKey.Enter);
+        Assert.False(vm.IsOutputFileNameEditing);
+        Assert.Equal("Release 1.bin", vm.OutputFileName);
+        Assert.Equal("Release 1_INX.bin", modal.FindControl<SelectableTextBlock>("OutputFileNameDisplay")!.Text);
+        Assert.True(Confirm(host).IsEnabled, vm.ValidationMessage);
     }
 
     /// <summary>The confirmed and save-picker names match footer delivery, including a repeated output.</summary>
