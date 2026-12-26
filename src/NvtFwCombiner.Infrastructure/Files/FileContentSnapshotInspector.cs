@@ -39,10 +39,9 @@ public sealed class FileContentSnapshotInspector
     {
         BoundedReadResult result = await TranslateReadAsync(BoundedFileReader.ReadFileAsync(
             selectedPath, _allowedRoots, maximumBytes, (FileCaptureMode)mode, cancellationToken)).ConfigureAwait(false);
-        return new SelectedFileContentInspection(
+        return ISelectedFileContentInspector.FromStableRead(
             new FileStamp(result.Length, Convert.ToHexStringLower(result.Sha256!)),
-            Path.GetFileName(selectedPath),
-            acceptedBytes: result.Bytes is null ? (ReadOnlyMemory<byte>?)null : new ReadOnlyMemory<byte>(result.Bytes));
+            Path.GetFileName(selectedPath), result.Bytes);
     }
 
     private static async ValueTask<BoundedReadResult> TranslateReadAsync(ValueTask<BoundedReadResult> read)

@@ -5,6 +5,7 @@ public static partial class CompositionEngine
     private static async ValueTask<CompositionExecutionResult?> ApplyExternalProcessorAsync(
         CompositionOperation operation,
         byte[] targetBuffer,
+        ReadOnlyMemory<byte> processorInput,
         Dictionary<string, byte[]> input,
         Dictionary<string, byte[]> mutableBuffers,
         CompositionExternalProcessor? externalProcessor,
@@ -20,7 +21,6 @@ public static partial class CompositionEngine
             ]);
         }
 
-        byte[] processorInput = ReadSlice(targetBuffer, operation.TargetRange);
         List<ExternalProcessorStagedArtifact> stagedArtifacts = BuildStagedArtifacts(operation, input, mutableBuffers);
         CompositionExternalProcessorResult processorResult;
         try
@@ -63,9 +63,7 @@ public static partial class CompositionEngine
             return CompositionExecutionResult.Failed([postconditionIssue]);
         }
 
-        processorResult.OutputBytes.Span.CopyTo(targetBuffer.AsSpan(
-            (int)operation.TargetRange.Start,
-            (int)operation.TargetRange.Length));
+        processorResult.OutputBytes.Span.CopyTo(Slice(targetBuffer, operation.TargetRange));
         return null;
     }
 

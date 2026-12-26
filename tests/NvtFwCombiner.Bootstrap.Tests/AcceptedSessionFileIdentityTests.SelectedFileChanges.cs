@@ -55,7 +55,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         Assert.False(Directory.Exists(workspace.PathFor("not-created")));
     }
 
-    /// <summary>Unchanged selections pass exactly one identity-only check per binding and keep the expected output.</summary>
+    /// <summary>Unchanged selections pass exactly one identity-only check per path and keep the expected output.</summary>
     [Theory]
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
@@ -256,27 +256,46 @@ public sealed partial class AcceptedSessionFileIdentityTests
         Assert.False(Directory.Exists(workspace.PathFor("not-created")));
     }
 
-    /// <summary>One changed TP path reports both AB bindings in binding order.</summary>
-    [Fact]
-    public async Task AbBuildReportsBothBindingsOfChangedSharedTpPath()
+    /// <summary>Each Build checks the shared TP path once and reports changes for both AB bindings in order.</summary>
+    [Theory]
+    [InlineData("same-length", "input.artifact.content-snapshot-mismatch")]
+    [InlineData("grow", "input.artifact.content-snapshot-mismatch")]
+    [InlineData("delete", "input.artifact.read-failed")]
+    public async Task AbBuildReportsBothBindingsOfChangedSharedTpPath(string change, string expectedCode)
     {
+        ArgumentNullException.ThrowIfNull(change);
+        ArgumentNullException.ThrowIfNull(expectedCode);
         ReloadCatalog();
         using var workspace = TempWorkspace.Create("nfc-selected-file-shared-tp");
         Dictionary<string, string> paths = CreateAbInputs(workspace);
         paths[CompositionAddressSpaceIds.TpBInput] = paths[CompositionAddressSpaceIds.TpAInput];
         ActiveSessionSnapshot accepted = await AcceptAbSessionAsync(paths);
         CountingIdentityInspector inspector = new(workspace.Root);
+        CompositionExecutionExperience baseline = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await baseline.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("baseline.bin")))),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal([paths["dp-ab-input"], paths["tp-a-input"], paths["tp-a-input"]],
+            accepted.AcceptedInputs.Select(static binding => binding.ArtifactId));
+        Assert.Equal([paths["dp-ab-input"], paths["tp-a-input"]], inspector.Paths);
+        inspector.Paths.Clear();
+
         RecordingFileDestinations destinations = new();
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         CompositionRunProgressFeed progress = new();
-        ChangeSelectedFiles([paths[CompositionAddressSpaceIds.TpAInput]], workspace, "same-length");
+        ChangeSelectedFiles([paths[CompositionAddressSpaceIds.TpAInput]], workspace, change);
 
         CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("not-created/output.bin")))), progress,
                 TestContext.Current.CancellationToken));
 
         Assert.Equal(["tp-a-input", "tp-b-input"], refusal.Issues.Select(static issue => issue.OperationId));
-        Assert.All(refusal.Issues, static issue => Assert.Equal("input.artifact.content-snapshot-mismatch", issue.Code));
-        Assert.Equal([paths["dp-ab-input"], paths["tp-a-input"], paths["tp-a-input"]], inspector.Paths);
+        Assert.All(refusal.Issues, issue =>
+        {
+            Assert.Equal(expectedCode, issue.Code);
+            Assert.Contains($"'{issue.OperationId}'", issue.Message, StringComparison.Ordinal);
+        });
+        Assert.Equal([paths["dp-ab-input"], paths["tp-a-input"]], inspector.Paths);
         Assert.Equal(0, destinations.Calls);
         Assert.False(progress.IsAttached);
         Assert.False(Directory.Exists(workspace.PathFor("not-created")));

@@ -10,7 +10,7 @@ public static partial class CompositionEngine
         Dictionary<string, byte[]> mutableBuffers)
     {
         byte[] targetBuffer = mutableBuffers[operation.TargetSpaceId];
-        Span<byte> targetSpan = targetBuffer.AsSpan((int)operation.TargetRange.Start, (int)operation.TargetRange.Length);
+        Span<byte> targetSpan = Slice(targetBuffer, operation.TargetRange);
 
         if (operation.Kind is CompositionOperationKind.CopyRange or CompositionOperationKind.ReplaceRange)
         {
@@ -123,16 +123,12 @@ public static partial class CompositionEngine
         Dictionary<string, byte[]> mutableBuffers)
     {
         ByteRange sourceRange = operation.SourceRange!.Value;
-        if (mutableBuffers.TryGetValue(operation.SourceSpaceId!, out byte[]? mutableSource))
-        {
-            return mutableSource.AsSpan((int)sourceRange.Start, (int)sourceRange.Length);
-        }
-
-        byte[] sourceBytes = input[operation.SourceSpaceId!];
-        return sourceBytes.AsSpan((int)sourceRange.Start, (int)sourceRange.Length);
+        return Slice(mutableBuffers.TryGetValue(operation.SourceSpaceId!, out byte[]? mutableSource)
+            ? mutableSource : input[operation.SourceSpaceId!], sourceRange);
     }
 
-    private static MutationRecord CreateMutationRecord(CompositionOperation operation, byte[] before, byte[] after)
+    private static MutationRecord CreateMutationRecord(
+        CompositionOperation operation, ReadOnlySpan<byte> before, ReadOnlySpan<byte> after)
     {
         IReadOnlyList<ByteRange> changedRanges = [
             .. ByteDiff.FindChangedRanges(before, after)
@@ -152,6 +148,11 @@ public static partial class CompositionEngine
 
     private static byte[] ReadSlice(byte[] buffer, ByteRange range)
     {
-        return [.. buffer.AsSpan((int)range.Start, (int)range.Length)];
+        return Slice(buffer, range).ToArray();
+    }
+
+    private static Span<byte> Slice(byte[] buffer, ByteRange range)
+    {
+        return buffer.AsSpan(checked((int)range.Start), checked((int)range.Length));
     }
 }

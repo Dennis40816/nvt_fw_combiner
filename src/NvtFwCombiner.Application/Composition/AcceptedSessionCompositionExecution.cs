@@ -154,7 +154,7 @@ internal sealed class AcceptedSessionExecutionInputs
             }
 
             InputArtifactBinding binding = CreateCompiledBinding(
-                compiledComposition, id, path, stamp, status.SlotId, bytes, status);
+                compiledComposition, id, path, stamp, status.SlotId, new SelectedFileContentInspection(bytes), status);
             if (bindings.Any(other => ArtifactLocatorComparer.Equals(other.ArtifactId, binding.ArtifactId) &&
                 (other.AcceptedContentStamp != stamp || !other.AcceptedBytes.AsSpan().SequenceEqual(bytes))))
             {
@@ -206,13 +206,13 @@ internal sealed class AcceptedSessionExecutionInputs
         string artifactId,
         FileStamp? acceptedContentStamp = null,
         string? selectionId = null,
-        byte[]? acceptedBytes = null,
+        SelectedFileContentInspection? capture = null,
         AuthoringInputSlotStatus? inspected = null)
     {
         string slotId = ResolveSlotDefinitionId(compiledComposition.V2Details.InputContract.SpaceBindings, addressSpaceId);
         CompiledInputSlotRequirement slot = compiledComposition.V2Details.InputContract.Slots.Single(candidate =>
             candidate.SlotId == slotId);
-        string locator = acceptedBytes is null ? artifactId : Path.GetFullPath(artifactId);
+        string locator = capture?.AcceptedByteArray is null ? artifactId : Path.GetFullPath(artifactId);
         return new InputArtifactBinding(addressSpaceId, addressSpaceId, locator, Path.GetFileName(locator),
             slot.ArtifactClass, acceptedContentStamp)
         {
@@ -221,7 +221,7 @@ internal sealed class AcceptedSessionExecutionInputs
             Status = inspected,
             AcceptedInspection = inspected?.Inspection,
             InspectedComposition = inspected is null ? null : compiledComposition,
-            AcceptedBytes = acceptedBytes,
+            Capture = capture,
         };
     }
 

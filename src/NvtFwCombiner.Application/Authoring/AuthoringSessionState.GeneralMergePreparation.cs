@@ -68,20 +68,14 @@ public sealed partial class AuthoringSessionState
                 }
 
                 acceptedRows.Add(row.WithAcceptedFileStamp(inspection.FileStamp));
-                AuthoringSlotState acceptedSlot = new(
-                    row.MappingId,
-                    inspection.SelectedPathHint,
-                    inspection.FileStamp,
-                    AuthoringSlotLifecycle.Verified,
-                    acceptedBytes: inspection.AcceptedByteArray);
-                slots.Add(row.MappingId, acceptedSlot);
+                slots.Add(row.MappingId, new AuthoringSlotState(row.MappingId, inspection));
                 if (route.ExactCapability is { GeneralExecutionPlan: { } plan } capability)
                 {
                     // A retained compilation keeps row order and address spaces, but its paths can be stale.
                     InputArtifactBinding planned = plan.InputBindings[bindings.Count];
                     bindings.Add(AcceptedSessionExecutionInputs.CreateCompiledBinding(
                         capability.CompiledComposition, planned.AddressSpaceId, row.SourceReference,
-                        inspection.FileStamp, selectionId: row.MappingId, acceptedBytes: acceptedSlot.AcceptedByteArray));
+                        inspection.FileStamp, selectionId: row.MappingId, capture: inspection.Content));
                 }
             }
 
