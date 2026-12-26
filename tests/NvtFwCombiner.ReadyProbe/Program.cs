@@ -75,7 +75,7 @@ if (string.Equals(behavior, "probe-arguments-environment", StringComparison.Ordi
     await File.WriteAllLinesAsync(marker, [value, Environment.CurrentDirectory, .. args]);
     return 0;
 }
-if (behavior is "tree-grandchild" or "ready-tree-grandchild")
+if (behavior is "tree-grandchild" or "ready-tree-grandchild" or "silent-probe")
 {
     string marker = Environment.GetEnvironmentVariable("NVT_READY_PROBE_TREE_MARKER") ??
         throw new InvalidOperationException("Missing tree marker.");
@@ -83,6 +83,11 @@ if (behavior is "tree-grandchild" or "ready-tree-grandchild")
         ? marker + ".child"
         : marker;
     await File.WriteAllTextAsync(target, Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    if (behavior == "silent-probe")
+    {
+        _ = await Console.In.ReadLineAsync();
+        return 0;
+    }
     await Task.Delay(string.Equals(behavior, "ready-tree-grandchild", StringComparison.Ordinal)
         ? TimeSpan.FromSeconds(30)
         : TimeSpan.FromSeconds(3));

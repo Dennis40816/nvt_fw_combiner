@@ -16,3 +16,15 @@ returned `TerminationUnconfirmed` instead of `Unavailable` at line 882.
 The probe uses the outer handoff's cleanup observation without running
 Bootstrap writer acquisition. It passed in isolation and in the serial
 VersionManagement run (679/679). The cause remains unconfirmed.
+
+## 2026-12-26: Bootstrap cancellation probes
+
+Cause: `StartSilentProbe` used the three-second `tree-grandchild` timer. The child could exit after publishing
+its PID but before the parent requested cancellation. The manual cleanup clock does not control that timer.
+
+Correction: `BootstrapAdmissionCancellationTerminatesStartedProcess`,
+`BootstrapAdmissionPreCancellationStillTerminatesStartedProcess` and
+`BootstrapCompletionCancellationTerminatesAdmittedProcess` now hold the redirected stdin writer through the
+PID assertion. The dedicated `silent-probe` publishes its PID and waits for input or EOF. Both timed grandchild
+modes keep their original lifetimes. The admission, completion and exit assertions are unchanged.
+The corrected tests passed locally on 2026-12-26. Removing the competing exit does not establish the cause of `TerminationUnconfirmed`.

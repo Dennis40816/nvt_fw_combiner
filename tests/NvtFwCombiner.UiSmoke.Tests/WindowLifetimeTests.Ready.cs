@@ -367,19 +367,17 @@ public sealed partial class WindowLifetimeTests
         window.Show();
         await ReportControlTestHost.AwaitHistoryReadyAsync(window);
         await window.StartupWork;
-        int finalClosingEvents = 0;
+        List<bool> closingCancellations = [];
         int closedEvents = 0;
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        window.Closing += (_, _) =>
+        window.Closing += (_, args) =>
         {
-            if (window.ClosePhase != WindowClosePhase.Closing)
+            closingCancellations.Add(args.Cancel);
+            if (closingCancellations.Count == 2)
             {
-                return;
-            }
-            finalClosingEvents++;
-            if (finalClosingEvents == 1)
-            {
+                Assert.Equal(WindowClosePhase.Closing, window.ClosePhase);
                 window.Close();
+                Assert.Equal(0, closedEvents);
             }
         };
         window.Closed += (_, _) =>
@@ -390,7 +388,7 @@ public sealed partial class WindowLifetimeTests
         window.Close();
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(2, finalClosingEvents);
+        Assert.Equal([true, false], closingCancellations);
         Assert.Equal(1, closedEvents);
     }
 
