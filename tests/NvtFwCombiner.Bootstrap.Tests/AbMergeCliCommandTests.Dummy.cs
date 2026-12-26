@@ -72,9 +72,13 @@ public sealed partial class AbMergeCliCommandTests
         Assert.StartsWith("error:", result.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(bin));
         Assert.False(File.Exists(report));
-        if (options.Length == 2 && options[0] == "--dp-mode" && options[1] == "dummy")
+        if (options is ["--dp-mode", "dummy"])
         {
             Assert.Contains("0xFF replaces every non-TP output", result.Error, StringComparison.Ordinal);
+        }
+        else if (options is ["--dp-mode", "unknown"])
+        {
+            Assert.Contains("--dp-mode must be normal or dummy", result.Error, StringComparison.Ordinal);
         }
     }
 

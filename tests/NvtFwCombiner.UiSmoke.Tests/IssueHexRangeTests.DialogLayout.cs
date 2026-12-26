@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
@@ -101,6 +102,14 @@ public sealed partial class IssueHexRangeTests
             viewport.ColumnHeaderLabel = model.Text.HexEditorAddressColumnLabel;
             XamlControlStyleContractTests.RenderIconStates(window);
             Rect[] headers = [.. Enumerable.Range(0, 16).Select(viewport.GetColumnHeaderTextBounds)];
+
+            // Use an unselected row so the selection background cannot stand in for the byte text.
+            Assert.True(viewport.TryGetCellBounds(model.ViewportSnapshot.Rows[1].Address, out Rect firstCell));
+            double y = firstCell.Center.Y;
+            Color background = IssueListRenderTests.ReadPixel(window, new Point(firstCell.Left + 1, y));
+            Assert.Contains(Enumerable.Range(0, (int)headers[0].Width), offset =>
+                IssueListRenderTests.ReadPixel(window, new Point(headers[0].Left + offset, y)) != background);
+
             foreach (int scroll in new[] { 0, 5, model.RangeScrollMaximum })
             {
                 model.RangeScrollRow = scroll;
