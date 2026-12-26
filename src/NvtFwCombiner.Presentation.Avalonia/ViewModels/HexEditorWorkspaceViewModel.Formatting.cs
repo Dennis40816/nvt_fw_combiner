@@ -17,20 +17,22 @@ internal sealed partial class HexEditorWorkspaceViewModel
             RawBinaryEditorIssueCode.NoDocument => Text.HexEditorSourceEmptyDetail,
             RawBinaryEditorIssueCode.InvalidAddress => Text.FormatInvariant(
                 submittedValue is null ? nameof(Text.HexEditorInvalidAddressDetail) : "HexEditorInvalidAddressValueDetail",
-                submittedValue ?? RangeStartAddress, RangeEndAddress, _state.WorkingLength),
+                submittedValue ?? RangeStartAddress, RangeEndAddress, _state.WorkingLength, SourceName),
             RawBinaryEditorIssueCode.AddressOutOfRange => Text.FormatInvariant(
                 submittedValue is null ? "HexEditorAddressOutOfRangeDetail" : "HexEditorAddressOutOfRangeValueDetail",
-                submittedValue ?? RangeStartAddress, RangeEndAddress, _state.WorkingLength),
+                submittedValue ?? RangeStartAddress, RangeEndAddress, _state.WorkingLength, SourceName),
             RawBinaryEditorIssueCode.InvalidHexByte => Text.FormatInvariant(nameof(Text.HexEditorInvalidByteDetail), submittedValue ?? RangeValue),
             RawBinaryEditorIssueCode.InvalidHexBytes => Text.FormatInvariant("HexEditorInvalidBytesDetail", submittedValue ?? RangeValue),
             RawBinaryEditorIssueCode.InvalidRange => Text.FormatInvariant(nameof(Text.HexEditorInvalidRangeDetail),
-                RangeStartAddress, RangeEndAddress, _state.WorkingLength),
-            RawBinaryEditorIssueCode.InputExceedsRange => Text.FormatInvariant(nameof(Text.HexEditorInputExceedsRangeDetail), RangeStartAddress, RangeEndAddress),
+                RangeStartAddress, RangeEndAddress, _state.WorkingLength, SourceName),
+            RawBinaryEditorIssueCode.InputExceedsRange => Text.FormatInvariant(nameof(Text.HexEditorInputExceedsRangeDetail),
+                RangeStartAddress, RangeEndAddress, SourceName),
             RawBinaryEditorIssueCode.InvalidByteCount => DescribeInvalidByteCount(requestedByteCount ?? InsertByteCount),
             RawBinaryEditorIssueCode.NothingToUndo => Text.FormatInvariant(nameof(Text.HexEditorNothingToUndoDetail), _state.UndoCount),
             RawBinaryEditorIssueCode.NothingToRedo => Text.FormatInvariant(nameof(Text.HexEditorNothingToRedoDetail), _state.RedoCount),
             RawBinaryEditorIssueCode.InvalidAsciiText => Text.HexEditorInvalidAsciiSearchDetail,
-            RawBinaryEditorIssueCode.AsciiTextNotFound => Text.FormatInvariant(nameof(Text.HexEditorAsciiSearchNotFoundDetail), AsciiSearchText, _state.WorkingLength),
+            RawBinaryEditorIssueCode.AsciiTextNotFound => Text.FormatInvariant(nameof(Text.HexEditorAsciiSearchNotFoundDetail),
+                AsciiSearchText, _state.WorkingLength, SourceName),
             RawBinaryEditorIssueCode.SourcePathReadOnly or RawBinaryEditorIssueCode.OutputAlreadyExists
                 => Text.HexEditorFileOperationFailedDetail,
             _ => Text.HexEditorFileOperationFailedDetail,
@@ -42,12 +44,12 @@ internal sealed partial class HexEditorWorkspaceViewModel
     {
         long room = RawBinaryEditorSession.MaximumDocumentLength - _state.WorkingLength;
         return room >= MaximumInsertByteCount || requested <= room
-            ? Text.FormatInvariant(nameof(Text.HexEditorInvalidByteCountDetail), requested, MaximumInsertByteCount, _state.WorkingLength)
+            ? Text.FormatInvariant(nameof(Text.HexEditorInvalidByteCountDetail), requested, MaximumInsertByteCount, _state.WorkingLength, SourceName)
             : Text.FormatInvariant(room > 0 ? "HexEditorInsertExceedsRoomDetail" : "HexEditorDocumentFullDetail",
-                requested, room, _state.WorkingLength);
+                requested, room, _state.WorkingLength, SourceName);
     }
 
-    internal string DescribeFileFailure(RawBinaryEditorFileResult result, string path, bool isSave)
+    internal void ShowFileFailure(RawBinaryEditorFileResult result, string path, bool isSave)
     {
         string? key = null;
         if (result.Issue?.Code == RawBinaryEditorIssueCode.SourcePathReadOnly)
@@ -74,9 +76,17 @@ internal sealed partial class HexEditorWorkspaceViewModel
             "The output BIN was not written. Choose a new writable path that does not already exist." => "HexEditorSaveFailedDetail",
             _ => null,
         };
-        return key is not null
-            ? Text.FormatInvariant(key, path, SourcePath, RawBinaryEditorSession.MaximumDocumentLength)
-            : Text.FormatInvariant("HexEditorFileOperationFailedContextDetail", path,
+        if (key is null)
+        {
+            EditorStatus = Text.FormatInvariant("HexEditorFileOperationFailedContextDetail", path,
                 Text.Get(isSave ? "HexEditorRetrySaveAction" : "HexEditorRetryOpenAction"));
+            return;
+        }
+
+        string fileName = Path.GetFileName(path);
+        string description = fileName.Length == 0 && Text.Get(key).Split('\n') is [string title, _, string action]
+            ? $"{title}\n{action}"
+            : Text.FormatInvariant(key, fileName, SourceName, RawBinaryEditorSession.MaximumDocumentLength);
+        Status = (description, path);
     }
 }

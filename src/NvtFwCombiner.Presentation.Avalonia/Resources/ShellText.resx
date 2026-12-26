@@ -1188,7 +1188,7 @@ Select it again before Build.</value>
   </data>
   <data name="HexEditorAsciiSearchNotFoundDetail" xml:space="preserve">
     <value>The ASCII text was not found
-Search: {0}; in-memory BIN: {1:N0} bytes.
+{2} · Search: {0}, in-memory BIN: {1:N0} bytes.
 Enter different ASCII text.</value>
   </data>
   <data name="HexEditorAsciiSearchWrappedLabel" xml:space="preserve">
@@ -1293,7 +1293,7 @@ Retry the edit.</value>
   </data>
   <data name="HexEditorInputExceedsRangeDetail" xml:space="preserve">
     <value>The bytes do not fit the selected range
-Selection: {0} through {1}, inclusive.
+{2} · Selection: {0} through {1}, inclusive.
 Enter fewer bytes.</value>
   </data>
   <data name="HexEditorInsertByteCountLabel" xml:space="preserve">
@@ -1316,7 +1316,7 @@ Enter fewer bytes.</value>
   </data>
   <data name="HexEditorInvalidAddressDetail" xml:space="preserve">
     <value>The address format is invalid
-Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
+{3} · Start: {0}, End: {1}, in-memory BIN: {2:N0} bytes.
 Enter a hexadecimal address with the 0x prefix, such as 0x10.</value>
   </data>
   <data name="HexEditorInvalidAsciiSearchDetail" xml:space="preserve">
@@ -1326,17 +1326,17 @@ Enter printable ASCII text in Find ASCII.</value>
   </data>
   <data name="HexEditorDocumentFullDetail" xml:space="preserve">
     <value>The BIN is already at its size limit
-Requested: {0:#,0.############################}; room left: {1:N0} bytes; in-memory BIN: {2:N0} bytes.
+{3} · Requested: {0:#,0.############################}, room left: {1:N0} bytes, in-memory BIN: {2:N0} bytes.
 Undo an insert, or open a smaller BIN.</value>
   </data>
   <data name="HexEditorInsertExceedsRoomDetail" xml:space="preserve">
     <value>The BIN has no room for that many bytes
-Requested: {0:#,0.############################}; room left: {1:N0} bytes; in-memory BIN: {2:N0} bytes.
+{3} · Requested: {0:#,0.############################}, room left: {1:N0} bytes, in-memory BIN: {2:N0} bytes.
 Enter a whole number from 1 to {1:N0}.</value>
   </data>
   <data name="HexEditorInvalidByteCountDetail" xml:space="preserve">
     <value>The requested byte count cannot be inserted
-Requested: {0:#,0.############################}; per-insert limit: {1:N0}; in-memory BIN: {2:N0} bytes.
+{3} · Requested: {0:#,0.############################}, per-insert limit: {1:N0}, in-memory BIN: {2:N0} bytes.
 Enter a whole number from 1 to {1:N0}.</value>
   </data>
   <data name="HexEditorInvalidByteDetail" xml:space="preserve">
@@ -1346,7 +1346,7 @@ Enter one hexadecimal byte, such as A5.</value>
   </data>
   <data name="HexEditorInvalidRangeDetail" xml:space="preserve">
     <value>The selected range is invalid
-Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
+{3} · Start: {0}, End: {1}, in-memory BIN: {2:N0} bytes.
 Set End at or after Start within the in-memory BIN.</value>
   </data>
   <data name="HexEditorNoChangedBlocksDetail" xml:space="preserve">
@@ -1745,7 +1745,9 @@ Correct the selected Input before Build.</value>
     <value>{0:N0} missing bytes</value>
   </data>
   <data name="IssueHexMissingBytes" xml:space="preserve">
-    <value>{0} is missing: {1:N0} bytes past the end of the file.</value>
+    <value>The BIN is too short
+{2} is missing {1:N0} bytes in {0}.
+Select a complete, compatible BIN.</value>
   </data>
   <data name="IssueHexSummary" xml:space="preserve">
     <value>Read-only · {0:N0} of {1:N0} bytes</value>
@@ -4511,7 +4513,7 @@ Select “Save rule” again.</value>
 Retry the same rule action.</value></data>
   <data name="HexEditorAddressOutOfRangeDetail" xml:space="preserve">
     <value>The address is outside the in-memory BIN
-Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
+{3} · Start: {0}, End: {1}, in-memory BIN: {2:N0} bytes.
 Enter an address within the in-memory BIN using the 0x prefix.</value>
   </data>
   <data name="HexEditorInvalidBytesDetail" xml:space="preserve">
@@ -4536,17 +4538,17 @@ Select Browse to choose a BIN.</value>
   </data>
   <data name="HexEditorNoParentFolderDetail" xml:space="preserve">
     <value>The BIN has no usable parent folder
-Selected path: {0}.
+File: {0}.
 Select a BIN in a local folder.</value>
   </data>
   <data name="HexEditorDocumentTooLargeDetail" xml:space="preserve">
     <value>The BIN is too large for Hex Editor
-Selected BIN: {0}; limit: {2:N0} bytes.
+{0} · Limit: {2:N0} bytes.
 Select a smaller BIN.</value>
   </data>
   <data name="HexEditorInvalidOutputDestinationDetail" xml:space="preserve">
     <value>The output destination is invalid
-Selected destination: {0}.
+Destination: {0}.
 Choose a BIN filename in a valid folder.</value>
   </data>
   <data name="ReplaceSelectionSingleCount" xml:space="preserve">
@@ -4554,7 +4556,7 @@ Choose a BIN filename in a valid folder.</value>
   </data>
   <data name="HexEditorAddressOutOfRangeValueDetail" xml:space="preserve">
     <value>The address is outside the in-memory BIN
-Address: {0}; in-memory BIN: {2:N0} bytes.
+{3} · Address: {0}, in-memory BIN: {2:N0} bytes.
 Enter an address within the in-memory BIN using the 0x prefix.</value>
   </data>
   <data name="ReplaceSelectionBaseMissing" xml:space="preserve">
@@ -4580,7 +4582,7 @@ Reopen Build settings.</value>
   </data>
   <data name="HexEditorOpenFailedDetail" xml:space="preserve">
     <value>The BIN could not be opened
-Selected BIN: {0}.
+File: {0}.
 Select a readable BIN.</value>
   </data>
   <data name="ReplaceSelectionCount" xml:space="preserve">
@@ -4606,7 +4608,7 @@ Select a BIN for one CtrlRAM region.</value>
   </data>
   <data name="HexEditorInvalidAddressValueDetail" xml:space="preserve">
     <value>The address format is invalid
-Address: {0}; in-memory BIN: {2:N0} bytes.
+{3} · Address: {0}, in-memory BIN: {2:N0} bytes.
 Enter a hexadecimal address with the 0x prefix, such as 0x10.</value>
   </data>
   <data name="HexEditorNoOutputDestinationDetail" xml:space="preserve">

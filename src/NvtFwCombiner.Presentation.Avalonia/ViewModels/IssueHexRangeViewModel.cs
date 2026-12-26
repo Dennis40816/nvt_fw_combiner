@@ -52,7 +52,7 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
         {
             if (!HasMissingBytes) { return string.Empty; }
             string missing = AuthoringByteRangeCodec.FormatHalfOpenRange(new ByteRange(checked(Range.Start + PresentBytes), MissingBytes));
-            return Text.FormatInvariant("IssueHexMissingBytes", missing, MissingBytes);
+            return Text.FormatInvariant("IssueHexMissingBytes", missing, MissingBytes, FileName);
         }
     }
 
