@@ -62,6 +62,7 @@ public sealed class VersionPageTests
 
         Assert.True(settings.IsVersionConfirmationOpen);
         Assert.True(settings.IsVersionConfirmationDestructive);
+        Assert.Empty(settings.VersionOperationStatus);
         Assert.Equal("The Launcher will no longer be able to roll back to version 0.10.3. Cancel to keep it.",
             settings.VersionConfirmationDetail);
         Assert.Equal("0.10.4", Assert.Single(settings.VersionRows, row => row.IsLastKnownGood).VersionLabel);
@@ -163,14 +164,20 @@ public sealed class VersionPageTests
         Assert.Empty(experience.Activations);
     }
 
-    /// <summary>Verification failures identify the attempted version and the package issue.</summary>
+    /// <summary>Only a verification failure points to self-test. An unavailable package needs a fresh source check.</summary>
     [Theory]
-    [InlineData("English", "Installation verification failed.\nVersion: 0.10.6 · a package is missing or unreadable\nSelect Run self-test.")]
-    [InlineData("Traditional Chinese", "安裝驗證失敗。\n版本：0.10.6 · 套件遺失或無法讀取\n請按「執行自我測試」。")]
-    public async Task InstallationFailureNamesThePackageProblem(string language, string expected)
+    [InlineData("English", ManagedVersionInstallIssue.PackageUnavailable,
+        "The update package is unavailable.\nVersion: 0.10.6 · a package is missing or unreadable\nCheck the update source, then select Check now.")]
+    [InlineData("Traditional Chinese", ManagedVersionInstallIssue.PackageUnavailable,
+        "無法取得更新套件。\n版本：0.10.6 · 套件遺失或無法讀取\n請確認更新來源，再按「立即檢查」。")]
+    [InlineData("English", ManagedVersionInstallIssue.PackageMismatch,
+        "Installation verification failed.\nVersion: 0.10.6 · a package hash does not match the catalog\nSelect Run self-test.")]
+    [InlineData("Traditional Chinese", ManagedVersionInstallIssue.PackageMismatch,
+        "安裝驗證失敗。\n版本：0.10.6 · 套件雜湊與 Catalog 不符\n請按「執行自我測試」。")]
+    public async Task InstallationFailureNamesThePackageProblem(string language, ManagedVersionInstallIssue issue, string expected)
     {
         VersionManagementSnapshot initial = AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false };
-        RecordingVersionExperience experience = new(initial) { InstallIssue = ManagedVersionInstallIssue.PackageUnavailable };
+        RecordingVersionExperience experience = new(initial) { InstallIssue = issue };
         SettingsViewModel settings = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),
             ShellPreferenceSnapshot.Default with { Language = language }).Settings;
@@ -179,6 +186,7 @@ public sealed class VersionPageTests
         await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
         Assert.Equal(expected, settings.VersionOperationStatus);
+        Assert.Empty(experience.Activations);
     }
 
     /// <summary>A failed deletion names the selected version, even when it remains installed.</summary>
@@ -302,14 +310,22 @@ public sealed class VersionPageTests
     }
 
     /// <summary>After rollback the failed row stays aligned without a second Current button.</summary>
-    [AvaloniaFact]
-    public async Task FailedActivationDoesNotDisplayASecondCurrentButton()
+    [AvaloniaTheory]
+    [InlineData("English", "Failed to start", "This version failed to start.\nVersion: 0.10.3\nUse a working version.",
+        "Damaged", "This version is damaged.\nVersion: 0.10.2\nUse a working version.", "Current", "2 healthy · 2 damaged")]
+    [InlineData("Traditional Chinese", "啟動失敗", "此版本啟動失敗。\n版本：0.10.3\n請改用其他正常版本。",
+        "已損壞", "版本已損壞。\n版本：0.10.2\n請改用其他正常版本。", "目前版本", "2 個正常 · 2 個已損壞")]
+    public async Task FailedActivationDoesNotDisplayASecondCurrentButton(
+        string language, string failedLabel, string failedTip, string damagedLabel, string damagedTip, string currentLabel, string summary)
     {
         VersionManagementSnapshot initial = Snapshot(false, @"C:\updates");
         ManagedAppVersion failed = ManagedAppVersion.Parse("0.10.3");
+        ManagedAppVersion missing = ManagedAppVersion.Parse("0.10.2");
         var inventory = ManagedVersionInventory.Create(initial.Inventory.Versions.Select(row => row.Version == failed
             ? row with { Integrity = ManagedVersionIntegrity.Damaged, DamageReason = ManagedVersionDamageReason.FailedActivation }
-            : row));
+            : row.Version == missing
+                ? row with { Integrity = ManagedVersionIntegrity.Damaged, DamageReason = ManagedVersionDamageReason.MissingFile }
+                : row));
         var experience = new RecordingVersionExperience(initial with
         {
             Inventory = inventory,
@@ -317,7 +333,7 @@ public sealed class VersionPageTests
             SourceStatus = VersionSourceStatus.Connected,
         });
         using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
-            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default with { Language = language });
         window.Show();
         await window.StartupWork;
         MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
@@ -327,19 +343,31 @@ public sealed class VersionPageTests
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
 
-        SettingsVersionRowViewModel damaged = Assert.Single(shell.Settings.VersionRows, row => row.Version == failed);
-        Assert.Equal("Damaged", damaged.StatusLabel);
-        TextBlock status = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), block =>
-            ReferenceEquals(block.DataContext, damaged) && block.Classes.Contains("versionRowStatus"));
-        Assert.Equal("This version is damaged.\nVersion: 0.10.3\nUse a working version.", ToolTip.GetTip(status));
-        Assert.Empty(damaged.PrimaryActionLabel);
+        Assert.Equal(summary, shell.Settings.InventorySummary);
         Button[] buttons = [.. window.GetVisualDescendants().OfType<Button>().Where(button =>
             button.Command == shell.Settings.RequestVersionPrimaryActionCommand && button.DataContext is SettingsVersionRowViewModel)];
-        Button current = Assert.Single(buttons, button => button.IsEffectivelyVisible && button.Content is "Current");
+        Button current = Assert.Single(buttons, button => button.IsEffectivelyVisible && button.Content is string label && label == currentLabel);
         SettingsVersionRowViewModel active = Assert.IsType<SettingsVersionRowViewModel>(current.DataContext);
         Assert.True(active.IsActive);
         Assert.False(current.IsEnabled);
-        Assert.False(Assert.Single(buttons, button => ReferenceEquals(button.DataContext, damaged)).IsVisible);
+        AssertBlocked(failed, failedLabel, failedTip);
+        AssertBlocked(missing, damagedLabel, damagedTip);
+
+        void AssertBlocked(ManagedAppVersion version, string label, string tip)
+        {
+            SettingsVersionRowViewModel damaged = Assert.Single(shell.Settings.VersionRows, row => row.Version == version);
+            Assert.True(damaged.IsDamaged);
+            Assert.Equal(label, damaged.StatusLabel);
+            TextBlock status = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), block =>
+                ReferenceEquals(block.DataContext, damaged) && block.Classes.Contains("versionRowStatus"));
+            Assert.Equal(label, status.Text);
+            Assert.Equal(tip, ToolTip.GetTip(status));
+            Assert.Empty(damaged.PrimaryActionLabel);
+            Assert.False(damaged.HasPrimaryAction);
+            Assert.False(Assert.Single(buttons, button => ReferenceEquals(button.DataContext, damaged)).IsVisible);
+            Assert.Equal(Left(active, "versionRowStatus"), Left(damaged, "versionRowStatus"), 0.5);
+            Assert.Equal(Left(active, "versionRowPublished"), Left(damaged, "versionRowPublished"), 0.5);
+        }
 
         double Left(SettingsVersionRowViewModel row, string column)
         {
@@ -348,8 +376,6 @@ public sealed class VersionPageTests
             return cell.TranslatePoint(default, window)!.Value.X;
         }
 
-        Assert.Equal(Left(active, "versionRowStatus"), Left(damaged, "versionRowStatus"), 0.5);
-        Assert.Equal(Left(active, "versionRowPublished"), Left(damaged, "versionRowPublished"), 0.5);
         await ReportControlTestHost.CloseAndFlushAsync(window);
     }
 }

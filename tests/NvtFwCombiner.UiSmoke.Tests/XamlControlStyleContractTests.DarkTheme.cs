@@ -46,7 +46,7 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
-    /// <summary>Setup pairs the Core primary label with its accent background in both themes.</summary>
+    /// <summary>Setup keeps its primary action and source status readable in both themes.</summary>
     [AvaloniaFact]
     public void LauncherPrimaryActionKeepsReadableCoreLabel()
     {
@@ -60,6 +60,8 @@ public sealed partial class XamlControlStyleContractTests
         foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
             AssertContrast(launcher, theme, "Nvt.Button.PrimaryLabelBrush", "NfcAccentBrush", 4.5);
+            AssertContrast(launcher, theme, "NfcWarningTextBrush", "NfcSurfaceBrush", 4.5);
+            AssertContrast(launcher, theme, "NfcSuccessTextBrush", "NfcSurfaceBrush", 4.5);
         }
     }
 
@@ -70,11 +72,8 @@ public sealed partial class XamlControlStyleContractTests
     }
 
     private static void AssertContrast(
-        Avalonia.Application app,
-        ThemeVariant theme,
-        string foregroundKey,
-        string backgroundKey,
-        double minimum)
+        Avalonia.Application app, ThemeVariant theme,
+        string foregroundKey, string backgroundKey, double minimum)
     {
         Color foreground = ResolveBrush(app, foregroundKey, theme).Color;
         Color background = ResolveBrush(app, backgroundKey, theme).Color;

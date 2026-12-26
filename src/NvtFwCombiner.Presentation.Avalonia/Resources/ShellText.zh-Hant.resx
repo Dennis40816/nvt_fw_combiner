@@ -4175,6 +4175,17 @@ Runtime 選擇：已儲存
   <data name="VersionDeleted" xml:space="preserve">
     <value>版本 {0} 已刪除。</value>
   </data>
+  <data name="VersionDeleting" xml:space="preserve">
+    <value>正在刪除版本 {0}…</value>
+  </data>
+  <data name="VersionFailedActivation" xml:space="preserve">
+    <value>啟動失敗</value>
+  </data>
+  <data name="VersionFailedActivationTip" xml:space="preserve">
+    <value>此版本啟動失敗。
+版本：{0}
+請改用其他正常版本。</value>
+  </data>
   <data name="VersionInstall" xml:space="preserve">
     <value>安裝</value>
   </data>
@@ -4186,8 +4197,14 @@ Runtime 選擇：已儲存
 版本：{0} · 無法取得狀態
 請先開啟設定 → 版本，再重試。</value>
   </data>
+  <data name="VersionInstalled" xml:space="preserve">
+    <value>已安裝版本 {0}。</value>
+  </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
     <value>已安裝 · 已驗證</value>
+  </data>
+  <data name="VersionInstalling" xml:space="preserve">
+    <value>正在安裝版本 {0}…</value>
   </data>
   <data name="VersionInventorySummary" xml:space="preserve">
     <value>{0} 個正常 · {1} 個已損壞</value>
@@ -4217,6 +4234,11 @@ Runtime 選擇：已儲存
   <data name="VersionOpenOtherLauncher" xml:space="preserve">
     <value>版本設定屬於另一個資料夾的程式。請改開那一份程式；如果它是安裝版，請開它的啟動器。</value>
   </data>
+  <data name="VersionPackageUnavailable" xml:space="preserve">
+    <value>無法取得更新套件。
+版本：{0} · {1}
+請確認更新來源，再按「立即檢查」。</value>
+  </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>檢查、安裝及切換已驗證的應用程式版本。</value>
   </data>
@@ -4229,6 +4251,9 @@ Runtime 選擇：已儲存
     <value>穩定啟動器無法啟動。
 待切換狀態：無法確認；進行中的清除仍可能改變它
 請關閉應用程式。</value>
+  </data>
+  <data name="VersionPreparingActivation" xml:space="preserve">
+    <value>正在準備切換至版本 {0}…</value>
   </data>
   <data name="VersionRecoveryCleared" xml:space="preserve">
     <value>穩定啟動器無法啟動。

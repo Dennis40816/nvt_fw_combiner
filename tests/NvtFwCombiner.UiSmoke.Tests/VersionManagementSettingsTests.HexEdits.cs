@@ -306,10 +306,12 @@ public sealed partial class VersionManagementSettingsTests
             Assert.Equal(attempts, handoff.Attempts);
             Assert.True(editor.HasUnsavedChanges);
             Assert.NotNull(inner.Current.State!.PendingActivation);
-            if (retry)
-            {
-                Assert.True(shell.Settings.CanRetryPendingActivation);
-            }
+            Assert.False(shell.Settings.IsVersionBusy);
+            Assert.Contains("Pending switch: saved", shell.Settings.VersionOperationStatus, StringComparison.Ordinal);
+            Assert.False(shell.Settings.IsVersionOperationStatusVisible);
+            Assert.True(shell.Settings.HasPendingRecoveryNotice);
+            Assert.Contains("Version switch: saved", shell.Settings.PendingRecoveryMessage, StringComparison.Ordinal);
+            Assert.True(shell.Settings.CanRetryPendingActivation);
         }
         finally
         {
