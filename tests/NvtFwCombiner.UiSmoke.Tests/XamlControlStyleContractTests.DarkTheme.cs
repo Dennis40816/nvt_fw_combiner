@@ -27,6 +27,8 @@ public sealed partial class XamlControlStyleContractTests
             AssertContrast(app, theme, "NfcTextStrongBrush", "NfcAppBackgroundBrush", 7.0);
             AssertContrast(app, theme, "NfcTextBrush", "NfcSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcTextMutedBrush", "NfcSurfaceBrush", 4.5);
+            // Placeholder text on the tinted input fill.
+            AssertContrast(app, theme, "NfcTextMutedBrush", "NfcSurfaceSubtleBrush", 4.5);
             AssertContrast(app, theme, "NfcAccentStrongBrush", "NfcAccentSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcSuccessTextBrush", "NfcSuccessSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcWarningTextBrush", "NfcWarningSurfaceBrush", 4.5);

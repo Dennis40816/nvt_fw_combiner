@@ -187,6 +187,7 @@ public sealed partial class ScriptSettingsTests
         using TempWorkspace workspace = TempWorkspace.Create("settings-config-capture");
         await using MergeOutputLayoutTestHost host = await HostAsync(workspace, dark: darkChinese, chinese: darkChinese);
         host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        await host.Shell.Settings.EventBufferFormatLoadTask;
         CaptureSettings(host, $"settings-config-no-catalog-1440x900-{(darkChinese ? "zh-TW-dark" : "en-light")}", darkChinese);
 
         // The base has no shared child role, so it cannot show a flat selected row with only a left bar.

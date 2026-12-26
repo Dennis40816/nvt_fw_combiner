@@ -1,6 +1,7 @@
 // Resource bags intentionally expose many concise bindable labels; XML comments on each label add noise.
 #pragma warning disable CS1591
 
+using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
@@ -273,6 +274,17 @@ internal sealed partial class ShellTextResources
         return abMerge
             ? Get("AbSupportDetail")
             : Get("IcSupportDetail");
+    }
+
+    internal static string FormatByteCount(long byteCount, string format = "0.0")
+    {
+        const double kib = 1024;
+        const double mib = 1024 * kib;
+        return byteCount >= mib
+            ? $"{(byteCount / mib).ToString(format, CultureInfo.InvariantCulture)} MB"
+            : byteCount >= kib
+                ? $"{(byteCount / kib).ToString(format, CultureInfo.InvariantCulture)} KB"
+                : $"{byteCount.ToString(CultureInfo.InvariantCulture)} B";
     }
 
     private string FormatInputLength(long bytes)

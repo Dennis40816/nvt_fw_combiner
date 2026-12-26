@@ -174,7 +174,7 @@ public sealed class SettingsModalTabTests
         {
             return Assert.Single(visible.OfType<Button>(), control => control.Command == command);
         }
-        // A title or column header with a helper line is a Tab stop, so the keyboard can open the same tooltip as hover.
+        // Described titles, badges and labels expose the same tooltip on keyboard focus as on hover.
         Control[] Described(Func<TextBlock, bool> match)
         {
             TextBlock[] found = [.. visible.OfType<TextBlock>().Where(control => control.Classes.Contains("describedTitle") && match(control))];
@@ -207,11 +207,13 @@ public sealed class SettingsModalTabTests
                 EventBufferFormatDraftRowViewModel row = Assert.Single(vm.Settings.EventBufferFormatRows);
                 Assert.False(Action(vm.Settings.SaveEventBufferFormatCommand).IsEffectivelyEnabled);
                 Assert.False(Action(vm.Settings.DiscardEventBufferFormatChangesCommand).IsEffectivelyEnabled);
-                Assert.Equal(2, Headers().Length);
-                return [Title(), Action(vm.Settings.ReloadEventBufferFormatCommand), .. Headers(), Assert.Single(visible.OfType<ComboBox>()),
-                    Assert.Single(visible.OfType<TextBox>()),
+                Control badge = Assert.Single(Described(control => control.Text == vm.Text.EventBufferFormatBuiltInLabel));
+                Control id = Assert.Single(Described(control => control.Text == vm.Text.EventBufferFormatUniqueIdLabel));
+                Control values = Assert.Single(Described(control => control.Text == vm.Text.EventBufferFormatRecognitionValuesLabel));
+                return [Title(), badge, Action(vm.Settings.RestoreEventBufferFormatDefaultsCommand), Action(vm.Settings.ReloadEventBufferFormatCommand),
+                    id, Assert.Single(visible.OfType<ComboBox>()), Assert.Single(visible.OfType<TextBox>()), values,
                     .. visible.OfType<Button>().Where(control => control.Command == row.RemoveRecognitionValueCommand),
-                    Action(row.BeginAddRecognitionValueCommand), Action(vm.Settings.RestoreEventBufferFormatDefaultsCommand)];
+                    Action(row.BeginAddRecognitionValueCommand)];
             case "Toolchain":
                 Grid toolchain = Assert.Single(visible.OfType<Grid>(), control => control.Name == "ToolchainPageRoot");
                 Assert.False(Action(vm.Settings.SaveToolchainCommand).IsEffectivelyEnabled);

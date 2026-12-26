@@ -801,14 +801,23 @@ IC：{0}。模式：{1}。
   <data name="ErrorsLabel" xml:space="preserve">
     <value>錯誤</value>
   </data>
+  <data name="EventBufferFormatAddLabel" xml:space="preserve">
+    <value>新增</value>
+  </data>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>新增值</value>
   </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>別名</value>
   </data>
+  <data name="EventBufferFormatAliasPlaceholder" xml:space="preserve">
+    <value>新增別名</value>
+  </data>
+  <data name="EventBufferFormatBuiltInHint" xml:space="preserve">
+    <value>尚無自訂 event-buffer-format.v1.json。修改後須儲存才生效。</value>
+  </data>
   <data name="EventBufferFormatBuiltInLabel" xml:space="preserve">
-    <value>使用內建預設規則；尚無自訂 event-buffer-format.v1.json。修改後須儲存才生效。</value>
+    <value>內建預設值</value>
   </data>
   <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
     <value>辨識值指派給多個識別項。
@@ -887,12 +896,6 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatNoUnsavedChangesLabel" xml:space="preserve">
     <value>沒有未儲存的變更</value>
-  </data>
-  <data name="EventBufferFormatOutputAppliesToLabel" xml:space="preserve">
-    <value>適用於</value>
-  </data>
-  <data name="EventBufferFormatOutputEffectLabel" xml:space="preserve">
-    <value>輸出影響</value>
   </data>
   <data name="EventBufferFormatOutputStartLabel" xml:space="preserve">
     <value>TP B 起始位址</value>

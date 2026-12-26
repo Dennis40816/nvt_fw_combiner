@@ -134,6 +134,7 @@ public sealed class EventBufferFormatConfigurationHostTests
             FirmwareImageMap map = changed.ImageMaps.Single(item => item.MapId == effect.MapId);
             Assert.Contains(effect.MemberId, map.Applicability.MemberIds);
             Assert.Equal(map.AddressSpaceId, effect.AddressSpaceId);
+            Assert.Equal(map.CapacityBytes, effect.CapacityBytes);
             Assert.Equal(map.Regions.Single(region => region.RegionId == "b-tp-code").Range, effect.TpBRange);
         });
     }

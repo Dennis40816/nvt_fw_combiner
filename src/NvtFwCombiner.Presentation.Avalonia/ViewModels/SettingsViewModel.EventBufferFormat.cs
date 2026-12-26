@@ -7,40 +7,43 @@ using NvtFwCombiner.Application.Configuration;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-internal sealed record EventBufferFormatOutputPresentation(string Effect, string Applicability);
+internal sealed record EventBufferFormatOutputPresentation(string MemberId, string Capacity, string Start);
 
 /// <summary>One editable row whose identity and declared output effect remain host-owned facts.</summary>
 internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObject
 {
     internal EventBufferFormatDraftRowViewModel(
-        IReadOnlyList<EventBufferFormatIdentity> identities,
+        EventBufferFormatConfigurationCatalog catalog,
         EventBufferFormatDraftEntry? entry,
-        Func<string?, EventBufferFormatOutputPresentation> formatOutputEffect,
         Func<ShellTextResources> textProvider)
     {
-        IdentityChoices = identities ?? throw new ArgumentNullException(nameof(identities));
-        _formatOutputEffect = formatOutputEffect ?? throw new ArgumentNullException(nameof(formatOutputEffect));
+        _catalog = catalog;
         _textProvider = textProvider ?? throw new ArgumentNullException(nameof(textProvider));
         SelectedIdentity = IdentityChoices.SingleOrDefault(identity =>
             StringComparer.Ordinal.Equals(identity.UniqueId, entry?.UniqueId));
         AliasName = entry?.AliasName;
         RecognitionValues = new ObservableCollection<int>(entry?.RecognitionValues ?? []);
         RecognitionValues.CollectionChanged += (_, _) => OnPropertyChanged(nameof(RecognitionValues));
-        ApplyOutputEffect(SelectedIdentity?.UniqueId);
     }
 
-    private readonly Func<string?, EventBufferFormatOutputPresentation> _formatOutputEffect;
+    private readonly EventBufferFormatConfigurationCatalog _catalog;
     private readonly Func<ShellTextResources> _textProvider;
 
-    public IReadOnlyList<EventBufferFormatIdentity> IdentityChoices { get; }
+    public ShellTextResources Text => _textProvider();
+
+    public IReadOnlyList<EventBufferFormatIdentity> IdentityChoices => _catalog.Identities;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UniqueId), nameof(DisplayName))]
+    [NotifyPropertyChangedFor(nameof(UniqueId), nameof(OutputEffects))]
     public partial EventBufferFormatIdentity? SelectedIdentity { get; set; }
 
     public string? UniqueId => SelectedIdentity?.UniqueId;
 
-    public string DisplayName => SelectedIdentity?.DisplayName ?? string.Empty;
+    public IReadOnlyList<EventBufferFormatOutputPresentation> OutputEffects =>
+        [.. _catalog.OutputEffects.Where(effect => effect.UniqueId == UniqueId)
+            .Select(static effect => new EventBufferFormatOutputPresentation(
+                effect.MemberId, ShellTextResources.FormatByteCount(effect.CapacityBytes, "0.#"),
+                OutputLayoutPanelText.Address(effect.TpBRange.Start)))];
 
     [ObservableProperty]
     public partial string? AliasName { get; set; }
@@ -48,22 +51,12 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
     public ObservableCollection<int> RecognitionValues { get; }
 
     [ObservableProperty]
-    public partial string OutputEffect { get; private set; }
-
-    [ObservableProperty]
-    public partial string OutputApplicability { get; private set; }
-
-    [ObservableProperty]
     public partial string RecognitionValueDraft { get; set; } = "0x";
 
     [ObservableProperty]
     public partial bool IsAddingRecognitionValue { get; private set; }
 
-    public string AddRecognitionValueLabel => _textProvider().EventBufferFormatAddValueLabel;
-
-    public string RemoveRecognitionValueLabel => _textProvider().EventBufferFormatRemoveValueLabel;
-
-    public string RecognitionValueLabel => _textProvider().EventBufferFormatRecognitionValueLabel;
+    public string RecognitionValueLabel => Text.EventBufferFormatRecognitionValueLabel;
 
     [RelayCommand(CanExecute = nameof(CanEditRecognitionValues))]
     private void BeginAddRecognitionValue()
@@ -82,7 +75,7 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
 
         if (!int.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int parsed))
         {
-            RecognitionValueValidationMessage = _textProvider().Format("EventBufferFormatInvalidHexLabel", RecognitionValueDraft);
+            RecognitionValueValidationMessage = Text.Format("EventBufferFormatInvalidHexLabel", RecognitionValueDraft);
             return;
         }
 
@@ -117,19 +110,14 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
         return new(UniqueId, AliasName, [.. RecognitionValues]);
     }
 
-    partial void OnSelectedIdentityChanged(EventBufferFormatIdentity? value) => ApplyOutputEffect(value?.UniqueId);
-
     internal void RefreshText()
     {
-        OnPropertyChanged(nameof(AddRecognitionValueLabel));
-        OnPropertyChanged(nameof(RemoveRecognitionValueLabel));
+        OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(RecognitionValueLabel));
         if (!string.IsNullOrEmpty(RecognitionValueValidationMessage))
         {
-            RecognitionValueValidationMessage = _textProvider().Format("EventBufferFormatInvalidHexLabel", RecognitionValueDraft);
+            RecognitionValueValidationMessage = Text.Format("EventBufferFormatInvalidHexLabel", RecognitionValueDraft);
         }
-
-        ApplyOutputEffect(SelectedIdentity?.UniqueId);
     }
 
     internal bool CanEditRecognitionValues { get; private set; } = true;
@@ -147,13 +135,6 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
         CancelAddRecognitionValueCommand.NotifyCanExecuteChanged();
         RemoveRecognitionValueCommand.NotifyCanExecuteChanged();
     }
-
-    private void ApplyOutputEffect(string? uniqueId)
-    {
-        EventBufferFormatOutputPresentation output = _formatOutputEffect(uniqueId);
-        OutputEffect = output.Effect;
-        OutputApplicability = output.Applicability;
-    }
 }
 
 internal sealed partial class SettingsViewModel
@@ -169,23 +150,22 @@ internal sealed partial class SettingsViewModel
 
     public ObservableCollection<EventBufferFormatDraftRowViewModel> EventBufferFormatRows { get; } = [];
 
-    public IReadOnlyList<EventBufferFormatIdentity> EventBufferFormatIdentities =>
-        _eventBufferFormatConfigurationSession?.Catalog.Identities ?? [];
+    public bool UsesEventBufferFormatBuiltInDefaults => _eventBufferFormatConfigurationSession?.Current.UsesBuiltInDefaults == true;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus), nameof(EventBufferFormatDraftStatus),
+    [NotifyPropertyChangedFor(nameof(EventBufferFormatDraftStatus),
         nameof(CanSaveEventBufferFormat), nameof(CanDiscardEventBufferFormat), nameof(CanRestoreEventBufferFormat),
         nameof(CanConfirmEventBufferFormatClose), nameof(HasEventBufferFormatUnsavedChanges))]
     public partial bool IsEventBufferFormatLoading { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus), nameof(EventBufferFormatDraftStatus),
+    [NotifyPropertyChangedFor(nameof(EventBufferFormatDraftStatus),
         nameof(CanSaveEventBufferFormat), nameof(CanDiscardEventBufferFormat), nameof(CanRestoreEventBufferFormat),
         nameof(CanConfirmEventBufferFormatClose), nameof(HasEventBufferFormatUnsavedChanges))]
     public partial bool IsEventBufferFormatAvailable { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EventBufferFormatFooterStatus), nameof(EventBufferFormatDraftStatus),
+    [NotifyPropertyChangedFor(nameof(EventBufferFormatDraftStatus),
         nameof(CanSaveEventBufferFormat), nameof(CanDiscardEventBufferFormat), nameof(CanRestoreEventBufferFormat),
         nameof(CanConfirmEventBufferFormatClose), nameof(HasEventBufferFormatUnsavedChanges))]
     public partial bool IsEventBufferFormatBusy { get; private set; }
@@ -213,16 +193,11 @@ internal sealed partial class SettingsViewModel
         !IsEventBufferFormatLoading && !IsEventBufferFormatBusy && !HasEventBufferFormatUnsavedChanges &&
         !IsEventBufferFormatCloseConfirmationOpen;
 
-    public string EventBufferFormatFooterStatus => IsEventBufferFormatLoading
+    public string EventBufferFormatDraftStatus => IsEventBufferFormatLoading
         ? _textProvider().EventBufferFormatLoadingLabel
         : IsEventBufferFormatBusy
-        ? _textProvider().EventBufferFormatSavingLabel
-        : HasEventBufferFormatUnsavedChanges
-            ? _textProvider().EventBufferFormatUnsavedChangesLabel
-            : _textProvider().EventBufferFormatNoUnsavedChangesLabel;
-
-    /// <summary>Editor footer state, distinct from configuration admission and firmware runtime readiness.</summary>
-    public string EventBufferFormatDraftStatus => EventBufferFormatFooterStatus;
+            ? _textProvider().EventBufferFormatSavingLabel
+            : HasEventBufferFormatUnsavedChanges ? _textProvider().EventBufferFormatUnsavedChangesLabel : string.Empty;
 
     public bool IsEventBufferFormatMissingOrInvalid => _eventBufferFormatConfigurationSession?.Current.Status is
         EventBufferFormatConfigurationStatus.Missing or EventBufferFormatConfigurationStatus.Invalid;
@@ -407,6 +382,7 @@ internal sealed partial class SettingsViewModel
         ReplaceEventBufferFormatRows(preferDefaultsForUnavailable && savedDraft is not null && state.Status != EventBufferFormatConfigurationStatus.Ready
             ? session.CreateDefaultsDraft() : _eventBufferFormatBaseline);
         EventBufferFormatStatus = FormatEventBufferFormatStatus(state, reapplyFailed: false);
+        OnPropertyChanged(nameof(UsesEventBufferFormatBuiltInDefaults));
         OnPropertyChanged(nameof(IsEventBufferFormatMissingOrInvalid));
     }
 
@@ -416,11 +392,7 @@ internal sealed partial class SettingsViewModel
         if (_eventBufferFormatConfigurationSession is null) { return; }
         foreach (EventBufferFormatDraftEntry? entry in draft)
         {
-            var row = new EventBufferFormatDraftRowViewModel(
-                _eventBufferFormatConfigurationSession.Catalog.Identities,
-                entry,
-                FormatEventBufferFormatEffects,
-                _textProvider);
+            var row = new EventBufferFormatDraftRowViewModel(_eventBufferFormatConfigurationSession.Catalog, entry, _textProvider);
             row.SetEditingEnabled(!IsEventBufferFormatBusy);
             row.PropertyChanged += EventBufferFormatRow_OnPropertyChanged;
             EventBufferFormatRows.Add(row);
@@ -441,29 +413,6 @@ internal sealed partial class SettingsViewModel
         ReloadEventBufferFormatCommand.NotifyCanExecuteChanged();
     }
 
-    private EventBufferFormatOutputPresentation FormatEventBufferFormatEffects(string? uniqueId)
-    {
-        if (string.IsNullOrWhiteSpace(uniqueId))
-        {
-            return new(string.Empty, string.Empty);
-        }
-
-        EventBufferFormatOutputEffect[] effects = [.. _eventBufferFormatConfigurationSession!.Catalog.OutputEffects
-            .Where(effect => StringComparer.Ordinal.Equals(effect.UniqueId, uniqueId))];
-        return effects.Length == 0
-            ? new(string.Empty, string.Empty)
-            : effects.Select(static effect => (effect.AddressSpaceId, effect.TpBRange.Start))
-                .Distinct()
-                .Count() == 1
-                ? new(
-                    $"{_textProvider().EventBufferFormatOutputStartLabel}\n0x{effects[0].TpBRange.Start:X}",
-                    $"{_textProvider().EventBufferFormatOutputAppliesToLabel} {string.Join(" / ", effects.Select(static effect => effect.MemberId).Distinct(StringComparer.Ordinal))} · AB Code")
-                : new(
-                    string.Join("\n", effects.Select(effect =>
-                        $"{_textProvider().EventBufferFormatOutputStartLabel} · 0x{effect.TpBRange.Start:X}")),
-                    string.Join("\n", effects.Select(static effect => $"{effect.MemberId}/{effect.MapId}")));
-    }
-
     private void EventBufferFormatRow_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(EventBufferFormatDraftRowViewModel.AliasName) or
@@ -481,8 +430,7 @@ internal sealed partial class SettingsViewModel
         return state.Status switch
         {
             EventBufferFormatConfigurationStatus.Ready when reapplyFailed => text.EventBufferFormatReapplyFailedLabel,
-            EventBufferFormatConfigurationStatus.Ready => state.UsesBuiltInDefaults
-                ? text.EventBufferFormatBuiltInLabel : text.EventBufferFormatSavedLabel,
+            EventBufferFormatConfigurationStatus.Ready => state.UsesBuiltInDefaults ? string.Empty : text.EventBufferFormatSavedLabel,
             EventBufferFormatConfigurationStatus.Missing => text.EventBufferFormatMissingLabel,
             EventBufferFormatConfigurationStatus.Invalid or EventBufferFormatConfigurationStatus.NotLoaded =>
                 text.EventBufferFormatInvalidLabel,
@@ -501,7 +449,6 @@ internal sealed partial class SettingsViewModel
 
         EventBufferFormatStatus = FormatEventBufferFormatStatus(
             _eventBufferFormatConfigurationSession.Current, _eventBufferFormatReapplyFailed);
-        OnPropertyChanged(nameof(EventBufferFormatFooterStatus));
         OnPropertyChanged(nameof(EventBufferFormatDraftStatus));
     }
 
