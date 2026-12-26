@@ -124,18 +124,17 @@ internal sealed partial class OutputLayoutPanelPresenter
             OutputLayoutNodeViewModel node = row.Node;
             var button = new Button
             {
-                Classes = { "outputLayoutProblem" },
+                Classes = { "outputLayoutProblem", "textAction", "danger" },
                 Content = new StackPanel
                 {
                     Children =
                     {
-                        new TextBlock { Text = node.ProblemLabel, FontSize = 12, FontWeight = FontWeight.SemiBold },
+                        new TextBlock { Text = node.ProblemLabel },
                         OutputLayoutVisuals.Text(row.Detail, "layoutNodeAddress"),
                     },
                 },
                 HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
             };
-            if (node.HasProblem) { OutputLayoutVisuals.Resource(button, Button.ForegroundProperty, "NfcCriticalBorderBrush"); }
             ToolTip.SetTip(button, model?.MappingBlocker is { Detail.Length: > 0 } blocker
                 ? string.Join(Environment.NewLine, blocker.Headline, blocker.ValueSentence, blocker.Detail, row.Tooltip) : row.Tooltip);
             OutputLayoutVisuals.Name(button, node.AccessibleName, "OutputLayout.Problem." + node.Id);

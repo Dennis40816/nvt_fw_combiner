@@ -238,7 +238,7 @@ public sealed class OutputLayoutTreeTests
         Assert.Contains("problem", host.Segment("0").Classes);
     }
 
-    /// <summary>Leaf selection fades unnamed siblings, other files and both bars like the reference.</summary>
+    /// <summary>Leaf selection dims only the fills of other rows and segments, including unnamed gaps.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -250,16 +250,10 @@ public sealed class OutputLayoutTreeTests
         foreach (string path in new[] { "0.3", "1", "2" })
         {
             Assert.Contains("dimmed", host.Row(path).Classes);
-            Assert.Equal(0.58, host.Row(path).GetVisualDescendants().OfType<Border>()
-                .Single(border => border.Name == "NodeMask").Opacity);
-        }
-        // A solid segment fades its own fill, so no second layer darkens its rounded edge.
-        foreach (string path in new[] { "0.3", "1", "2" })
-        {
+            Assert.Equal(0.42, Fill(host.Row(path)).Opacity, 3);
             Assert.Contains("dimmed", host.Segment(path).Classes);
             Assert.False(Mask(path).IsVisible);
-            Border fill = Assert.Single(host.Segment(path).GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("layoutNodePaint"));
-            Assert.Equal(0.42, fill.Opacity, 3);
+            Assert.Equal(0.42, Fill(host.Segment(path)).Opacity, 3);
         }
         foreach (string path in new[] { "0.2", "0.4", "3" })
         {
@@ -269,10 +263,41 @@ public sealed class OutputLayoutTreeTests
         }
         Assert.DoesNotContain("dimmed", host.Row("0").Classes);
         Assert.DoesNotContain("dimmed", host.Row("0.1").Classes);
+        Assert.Equal(1, Fill(host.Row("0")).Opacity);
+        Assert.Equal(1, Fill(host.Row("0.1")).Opacity);
         Assert.Equal(host.Tree.Nodes[0].FillBrushKey, ((OutputLayoutNodeViewModel)host.Segment("0.2").DataContext!).FillBrushKey);
+        static Border Fill(Button button)
+        {
+            return Assert.Single(button.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("layoutNodePaint"));
+        }
+
         Border Mask(string path)
         {
             return Assert.Single(host.Segment(path).GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains("layoutNodeMask"));
+        }
+    }
+
+    /// <summary>Expanding a region keeps the other clickable rows readable through all painted layers.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnselectedRowTextKeepsContrastAfterExpansion(bool dark)
+    {
+        using var host = new OutputLayoutTreeTestHost(dark);
+        host.Tree.OpenPath = ["dp", "customer"];
+        host.Layout();
+        Button row = host.Row("1");
+        Color background = Assert.IsType<ISolidColorBrush>(row.Background, exactMatch: false).Color;
+        TextBlock[] labels = [.. row.GetVisualDescendants().OfType<TextBlock>()];
+        Assert.Equal(2, labels.Count(label => label.Classes.Contains("layoutNodeAddress")));
+        // A solid patch of the text brush passes through the same overlays without glyph antialiasing.
+        foreach (TextBlock label in labels) { label.Background = label.Foreground; }
+        host.Layout();
+        foreach (TextBlock label in labels)
+        {
+            Point center = label.TranslatePoint(new Rect(label.Bounds.Size).Center, host.Window)!.Value;
+            Color painted = IssueListRenderTests.ReadPixel(host.Window, center);
+            XamlControlStyleContractTests.AssertContrast(painted, background, 4.5, $"{row.ActualThemeVariant} {label.Text}");
         }
     }
 

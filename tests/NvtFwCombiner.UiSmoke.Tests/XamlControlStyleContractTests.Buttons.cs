@@ -515,6 +515,7 @@ public sealed partial class XamlControlStyleContractTests
             selector => Assert.Contains(":focus-visible", selector, StringComparison.Ordinal));
         Assert.Contains("BorderThickness\" Value=\"2", focusVisible, StringComparison.Ordinal);
         Assert.Contains("NfcAccentBorderStrongBrush", focusVisible, StringComparison.Ordinal);
+        Assert.Contains("NfcNavFocusRingShadow", ExtractStyle(styles, "RadioButton.activityFilter"), StringComparison.Ordinal);
     }
 
     private static void AssertGlobalButtonThemeAndFocusContract(string styles)
