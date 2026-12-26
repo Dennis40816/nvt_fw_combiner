@@ -1,3 +1,4 @@
+using System.Text.Json;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -16,13 +17,14 @@ public sealed partial class AbMergeCliCommandTests
         byte[] tpA = CreateTp(0x80, 0);
         byte[] tpB = CreateTp(0x81, 2);
         string output = workspace.PathFor("out.bin");
+        string reportPath = workspace.PathFor("report.json");
         string[] fillOptions = fill is null ? [] : ["--fill", fill];
 
         CliRunResult result = await CliTestHarness.RunAsync(
             ["ab-merge", "build", "--profile", "NT51929", "--dp-mode", "dummy",
                 "--acknowledge-non-tp-ff", "--tp-a", workspace.Write("a.bin", tpA),
                 "--tp-b", workspace.Write("b.bin", tpB), "--output", output,
-                .. fillOptions],
+                "--report", reportPath, .. fillOptions],
             TestContext.Current.CancellationToken);
 
         Assert.True(result.ExitCode == 0, result.Error);
@@ -34,6 +36,12 @@ public sealed partial class AbMergeCliCommandTests
         expected[0x4716A] = 0x04;
         expected[0x4716E] = 0x04;
         Assert.Equal(expected, await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
+
+        using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
+        JsonElement notice = Assert.Single(report.RootElement.GetProperty("Issues").EnumerateArray(),
+            static issue => issue.GetProperty("Code").GetString() == "output-naming.dummy-dp");
+        Assert.Equal("info", notice.GetProperty("Severity").GetString());
+        Assert.Equal($"Dummy DP: non-TP output regions are filled with 0x{expectedFill:X2}.", notice.GetProperty("Message").GetString());
     }
 
     /// <summary>A code only fills the customer region with the effective fill; every other byte and the AB output keep the DP copy.</summary>
