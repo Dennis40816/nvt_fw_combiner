@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Files;
@@ -26,8 +27,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             icId, paths, true, TestContext.Current.CancellationToken, outputPath: workspace.PathFor("output/normal.bin"));
 
         Assert.True(normal.Succeeded, CompositionRunReportJson.Serialize(normal));
-        CompositionOutputBundleDeliverySummary manifest = Assert.IsType<CompositionOutputBundleDeliverySummary>(normal.Report.BundleDelivery);
-        CompositionOutputBundleDeliveredArtifactSummary intermediate = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
+        CompositionOutputBundleCommitReceipt manifest = Assert.IsType<CompositionOutputBundleCommitReceipt>(normal.Report.BundleDelivery);
+        CompositionOutputBundleArtifactReceipt intermediate = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
         ReadOnlyMemory<byte> written = await new FileArtifactReader([workspace.Root]).ReadAsync(
             Path.Combine(manifest.ResolvedDirectory, intermediate.DeliveredFileName), TestContext.Current.CancellationToken);
         Assert.Equal(dummy.OutputBytes.ToArray(), written.ToArray());
@@ -134,8 +135,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             TestContext.Current.CancellationToken, outputPath: workspace.PathFor("output/normal.bin"), topologySelection: topology);
 
         Assert.True(normal.Succeeded, CompositionRunReportJson.Serialize(normal));
-        CompositionOutputBundleDeliverySummary manifest = Assert.IsType<CompositionOutputBundleDeliverySummary>(normal.Report.BundleDelivery);
-        CompositionOutputBundleDeliveredArtifactSummary artifact = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
+        CompositionOutputBundleCommitReceipt manifest = Assert.IsType<CompositionOutputBundleCommitReceipt>(normal.Report.BundleDelivery);
+        CompositionOutputBundleArtifactReceipt artifact = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
         ReadOnlyMemory<byte> written = await new FileArtifactReader([workspace.Root]).ReadAsync(
             Path.Combine(manifest.ResolvedDirectory, artifact.DeliveredFileName), TestContext.Current.CancellationToken);
         Assert.Equal(dummy.OutputBytes.ToArray(), written.ToArray());
@@ -179,8 +180,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
-        CompositionOutputBundleDeliverySummary manifest = Assert.IsType<CompositionOutputBundleDeliverySummary>(result.Report.BundleDelivery);
-        CompositionOutputBundleDeliveredArtifactSummary artifact = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
+        CompositionOutputBundleCommitReceipt manifest = Assert.IsType<CompositionOutputBundleCommitReceipt>(result.Report.BundleDelivery);
+        CompositionOutputBundleArtifactReceipt artifact = Assert.Single(manifest.Artifacts, static artifact => artifact.Role == "intermediate");
         Assert.Equal(["output", "intermediate", "source", "source", "source"], manifest.Artifacts.Select(static entry => entry.Role));
         Assert.Equal(dummy.OutputBytes.ToArray(), (await new FileArtifactReader([workspace.Root]).ReadAsync(
             Path.Combine(manifest.ResolvedDirectory, artifact.DeliveredFileName), TestContext.Current.CancellationToken)).ToArray());
