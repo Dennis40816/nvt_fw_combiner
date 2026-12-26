@@ -16,6 +16,8 @@ namespace NvtFwCombiner.DistributionLauncher;
 
 internal sealed partial class LauncherWindow : Window, IDisposable
 {
+    private const string BusyMessage = "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy and try again.";
+    private const string ReopenForRecovery = "Reopen the Launcher for recovery, or contact support if none is offered.";
     private readonly Action<int> _complete;
     private ManagedDistributionLauncherRecoverySession? _recovery;
     private IManagedFirstInstallationExperience? _setup;
@@ -42,7 +44,6 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         _setup = startup?.Setup;
         _recovery = startup?.Recovery;
         InstallLocationText.Text = _candidateRoot;
-        RecoveryRootText.Text = _recovery?.ManagedRoot ?? _candidateRoot;
         SetupPanel.IsVisible = _recovery is null;
         RecoveryPanel.IsVisible = _recovery is not null;
         PrimaryButton.Content = _recovery is null ? "Install" : "Check recovery";
@@ -119,8 +120,9 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             VersionText.Text = "Unavailable";
             SourceStatusText.Text = locationInUse ? "●  Location in use" : "●  Update source not ready";
             OutcomeText.Text = locationInUse
-                ? "This location is in use. Choose another location. To finish an earlier setup here, copy this Launcher next to the NvtFwCombiner folder and open it there."
-                : Describe(prepared.Outcome);
+                ? WithFolderTip(OutcomeText, "This location is in use", _candidateRoot,
+                    "Choose another location, or copy this Launcher next to the NvtFwCombiner folder and open it there to finish the earlier setup.")
+                : Describe(prepared.Outcome, _candidateRoot);
         }
     }
 
@@ -136,7 +138,32 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
         _recoveryPlan = diagnosis.Plan;
         RecoveryIntroText.IsVisible = diagnosis.Plan is not null;
-        RecoveryStatusText.Text = Describe(diagnosis.Outcome);
+        string root = _recovery.ManagedRoot;
+        switch (diagnosis.Outcome)
+        {
+            case ManagedSetupRecoveryOutcome.ActionAvailable:
+                RecoveryIntroText.Text = WithFolderTip(RecoveryIntroText,
+                    "A previous setup did not finish", root, "Review the recovery action below.");
+                RecoveryStatusText.Text = "A verified recovery action is available.";
+                break;
+            case ManagedSetupRecoveryOutcome.ManualInterventionRequired:
+            case ManagedSetupRecoveryOutcome.HealthUnavailable:
+                bool manual = diagnosis.Outcome == ManagedSetupRecoveryOutcome.ManualInterventionRequired;
+                RecoveryStatusText.Text = WithFolderTip(RecoveryStatusText,
+                    manual ? "Setup cannot recover automatically" : "Setup could not check the installation", root,
+                    state.Issue == Nvt.Core.Launcher.Activation.VersionManagerStateLoadIssue.Missing
+                        ? "Copy the Launcher to an empty local folder and open it there."
+                        : manual ? "Contact support with the folder path." : "Check the folder and drive, then reopen the Launcher.");
+                break;
+            case ManagedSetupRecoveryOutcome.Busy:
+            case ManagedSetupRecoveryOutcome.NoRecoveryNeeded:
+                RecoveryRootText.Text = $"Folder: {Path.GetFileName(root)}";
+                ToolTip.SetTip(RecoveryRootText, root);
+                RecoveryStatusText.Text = diagnosis.Outcome == ManagedSetupRecoveryOutcome.Busy
+                    ? BusyMessage
+                    : "The installed files do not match this Launcher.\nFile: NvtFwCombiner.DistributionLauncher.exe\nOpen this file in the installed folder.";
+                break;
+        }
         PrimaryButton.Content = diagnosis.Plan?.Action switch
         {
             ManagedSetupRecoveryAction.RemoveIncompleteInstallation => "Remove incomplete setup",
@@ -144,12 +171,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             _ => "Check recovery",
         };
         PrimaryButton.IsEnabled = diagnosis.Plan is not null;
-        OutcomeText.Text = diagnosis.Plan is null && diagnosis.Outcome is
-            ManagedSetupRecoveryOutcome.ManualInterventionRequired or ManagedSetupRecoveryOutcome.HealthUnavailable
-            ? state.Issue == Nvt.Core.Launcher.Activation.VersionManagerStateLoadIssue.Missing
-                ? "Copy this Launcher to a new folder on a local drive, with no NvtFwCombiner folder beside it, and open it there."
-                : "Check that this folder and its drive are available, then open the Launcher again. If the folder was deleted, contact support."
-            : string.Empty;
+        OutcomeText.Text = string.Empty;
     }
 
     private void EditLocation_Click(object? sender, RoutedEventArgs e)
@@ -247,8 +269,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                 SetBusy(false, "Recovery stopped");
                 OutcomeText.Text = result.Execution.Outcome switch
                 {
-                    ManagedSetupRecoveryExecutionOutcome.LifetimeActive or ManagedSetupRecoveryExecutionOutcome.Busy =>
-                        Describe(ManagedFirstInstallationOutcome.Busy),
+                    ManagedSetupRecoveryExecutionOutcome.LifetimeActive or ManagedSetupRecoveryExecutionOutcome.Busy => BusyMessage,
                     ManagedSetupRecoveryExecutionOutcome.PermissionDenied => "Allow access to the installation folder and try again.",
                     ManagedSetupRecoveryExecutionOutcome.ManualInterventionRequired => "Contact support before trying recovery again.",
                     ManagedSetupRecoveryExecutionOutcome.Completed or
@@ -277,6 +298,10 @@ internal sealed partial class LauncherWindow : Window, IDisposable
 
     private void SetBusy(bool busy, string status)
     {
+        if (busy)
+        {
+            ToolTip.SetTip(OutcomeText, null);
+        }
         PrimaryButton.IsEnabled = !busy;
         EditLocationButton.IsEnabled = !busy && _recovery is null;
         if (_recovery is null)
@@ -349,24 +374,37 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
     }
 
-    private static string Describe(ManagedFirstInstallationOutcome outcome)
+    private static string WithFolderTip(TextBlock target, string title, string root, string step)
     {
+        ToolTip.SetTip(target, root);
+        return $"{title}.\nFolder: {Path.GetFileName(root)}\n{step}";
+    }
+
+    private string Describe(ManagedFirstInstallationOutcome outcome, string root)
+    {
+        const string replaceLauncher = "\nInstallation files: Built into the Launcher\nGet a new copy of the Launcher.";
         return outcome switch
         {
             ManagedFirstInstallationOutcome.ReadyToInstall => "Ready to install.",
             ManagedFirstInstallationOutcome.Completed => "Installation completed.",
-            ManagedFirstInstallationOutcome.PayloadUnavailable => "The setup payload is unavailable.",
-            ManagedFirstInstallationOutcome.PayloadInvalid => "The setup payload did not pass verification.",
-            ManagedFirstInstallationOutcome.SourceUnavailable => "The update source is unavailable. Check the network and try again.",
-            ManagedFirstInstallationOutcome.SourceRejected => "The update source did not pass verification.",
-            ManagedFirstInstallationOutcome.CandidateUnavailable => "No compatible verified version is available.",
-            ManagedFirstInstallationOutcome.SourceChanged => "The verified source changed. Check again before installing.",
-            ManagedFirstInstallationOutcome.InvalidDestination => "Choose an empty local install folder.",
-            ManagedFirstInstallationOutcome.PermissionDenied => "Setup cannot write to this folder. Choose another install location.",
-            ManagedFirstInstallationOutcome.Busy => "Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
-            ManagedFirstInstallationOutcome.RecoveryRequired => "Setup could not finish. Close NVT FW Combiner and Setup, then reopen the Launcher for recovery.",
-            ManagedFirstInstallationOutcome.InstalledButLaunchFailed => "Installation completed, but the application did not report ready.",
-            ManagedFirstInstallationOutcome.StateUnavailable => "Installation state is temporarily unavailable. Close Setup and reopen the Launcher.",
+            ManagedFirstInstallationOutcome.PayloadUnavailable => "Setup could not read the installation files." + replaceLauncher,
+            ManagedFirstInstallationOutcome.PayloadInvalid => "Installation files failed verification." + replaceLauncher,
+            ManagedFirstInstallationOutcome.SourceUnavailable => "Update source unavailable.\nWait a moment, then select Check again.",
+            ManagedFirstInstallationOutcome.SourceRejected => "Update source failed verification.\nContact the update administrator.",
+            ManagedFirstInstallationOutcome.CandidateUnavailable =>
+                "No version to install.\nReason: No compatible version passed verification\nContact the update administrator.",
+            ManagedFirstInstallationOutcome.SourceChanged =>
+                "Setup needs a new check.\nReason: The files or update source changed\nSelect Check again before installing.",
+            ManagedFirstInstallationOutcome.InvalidDestination =>
+                WithFolderTip(OutcomeText, "Setup cannot use this folder", root, "Choose an empty folder on a local drive."),
+            ManagedFirstInstallationOutcome.PermissionDenied =>
+                WithFolderTip(OutcomeText, "Setup cannot write to this folder", root, "Choose a folder you can write to."),
+            ManagedFirstInstallationOutcome.Busy => BusyMessage,
+            ManagedFirstInstallationOutcome.RecoveryRequired =>
+                WithFolderTip(OutcomeText, "Setup could not finish", root, "Close NVT FW Combiner and Setup, then reopen the Launcher."),
+            ManagedFirstInstallationOutcome.InstalledButLaunchFailed => "NVT FW Combiner could not start.\n" + ReopenForRecovery,
+            ManagedFirstInstallationOutcome.StateUnavailable =>
+                WithFolderTip(OutcomeText, "Installation status unavailable", root, "Close Setup and reopen the Launcher."),
             ManagedFirstInstallationOutcome.Cancelled => "The operation was cancelled.",
             _ => throw new InvalidOperationException("Setup returned an undefined outcome."),
         };
@@ -390,25 +428,31 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             : stage + "…";
     }
 
-    internal static string Describe(ManagedFirstInstallationResult result)
-    {
-        ArgumentNullException.ThrowIfNull(result);
-        return HasValidResultShape(result)
-            ? result.LaunchFailure is { } failure
-                ? Describe(failure)
-                : Describe(result.Outcome)
-            : "Setup returned an invalid post-install result. " + DescribeRecoveryAction(null);
-    }
-
     internal void PresentInstallationResult(ManagedFirstInstallationResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        OutcomeText.Text = Describe(result);
-        if (!HasValidResultShape(result) || result.IsRecoveryOwned)
+        bool invalid = !result.HasValidShape;
+        if (invalid)
+        {
+            OutcomeText.Text = WithFolderTip(OutcomeText,
+                "Setup could not confirm the installation", result.ManagedRoot, ReopenForRecovery);
+        }
+        else if (result.LaunchFailure is { } failure)
+        {
+            OutcomeText.Text = $"NVT FW Combiner could not start.\nReason: {DescribeReason(failure.Issue)}\n{ReopenForRecovery}";
+            string exit = failure.ExitCode is { } code ? $"\nExit code: {code}" : string.Empty;
+            ToolTip.SetTip(OutcomeText, $"{failure.Stage} · {failure.Issue}{exit}");
+        }
+        else
+        {
+            OutcomeText.Text = Describe(result.Outcome, result.ManagedRoot);
+        }
+        if (invalid || result.IsRecoveryOwned)
         {
             _installationPlan = null;
             SetupBenefitsPanel.IsVisible = false;
-            SourceStatusText.Text = "●  Recovery required";
+            SourceStatusText.Text = WithFolderTip(SourceStatusText,
+                "●  Recovery required", result.ManagedRoot, "Review the message below before closing Setup.");
             PrimaryButton.Content = "Recovery required";
             PrimaryButton.IsEnabled = false;
             EditLocationButton.IsEnabled = false;
@@ -425,107 +469,38 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
     }
 
-    private static bool HasValidResultShape(ManagedFirstInstallationResult result)
-    {
-        return result.HasValidShape;
-    }
-
-    private static string Describe(ManagedFirstInstallationLaunchFailure failure)
-    {
-        string stage = failure.Stage switch
-        {
-            ManagedFirstInstallationLaunchStage.BootstrapStart => "Bootstrap start failed",
-            ManagedFirstInstallationLaunchStage.LauncherAdmission => "Launcher admission failed",
-            ManagedFirstInstallationLaunchStage.ApplicationReady => "Application READY failed",
-            ManagedFirstInstallationLaunchStage.PostPromotion => "Post-install launch stopped",
-            ManagedFirstInstallationLaunchStage.None => throw new InvalidOperationException(
-                "Setup returned a launch failure without a stage."),
-            _ => throw new InvalidOperationException("Setup returned an undefined launch-failure stage."),
-        };
-        string exit = failure.ExitCode is { } exitCode
-            ? $" Bootstrap exit code: {exitCode}."
-            : string.Empty;
-        return $"{stage}: {DescribeReason(failure.Issue)}{exit} {DescribeRecoveryAction(failure.ExitCode)}";
-    }
-
     private static string DescribeReason(ManagedFirstInstallationLaunchIssue issue)
     {
         return issue switch
         {
-            ManagedFirstInstallationLaunchIssue.TimedOut => "the bounded operation timed out.",
-            ManagedFirstInstallationLaunchIssue.InvalidReceipt =>
-                "the Bootstrap process returned an invalid result receipt.",
-            ManagedFirstInstallationLaunchIssue.Busy =>
-                "another NVT FW Combiner process owns the launch transaction.",
-            ManagedFirstInstallationLaunchIssue.Damaged =>
-                "the immutable Bootstrap failed verification.",
-            ManagedFirstInstallationLaunchIssue.StartFailed =>
-                "the required process could not be started.",
-            ManagedFirstInstallationLaunchIssue.Unavailable =>
-                "the process result could not be observed safely.",
-            ManagedFirstInstallationLaunchIssue.RecoveryRequired =>
-                "the installed state requires recovery.",
-            ManagedFirstInstallationLaunchIssue.HealthUnavailable =>
-                "pre-launch health could not be observed safely.",
-            ManagedFirstInstallationLaunchIssue.InvalidState =>
-                "the managed version state is invalid.",
-            ManagedFirstInstallationLaunchIssue.ManagedRootMismatch =>
-                "the version state belongs to a different managed root.",
-            ManagedFirstInstallationLaunchIssue.MutationPending =>
-                "an application mutation transaction is still pending.",
-            ManagedFirstInstallationLaunchIssue.DamagedLauncher =>
-                "the installed version Launcher failed verification.",
-            ManagedFirstInstallationLaunchIssue.ProtocolMismatch =>
-                "the installed Launcher protocol is incompatible.",
-            ManagedFirstInstallationLaunchIssue.RollbackUnavailable =>
-                "no verified last-known-good rollback is available.",
-            ManagedFirstInstallationLaunchIssue.StateChanged =>
-                "the version state changed during launch.",
-            ManagedFirstInstallationLaunchIssue.StateUnavailable =>
-                "the version state could not be read or persisted.",
-            ManagedFirstInstallationLaunchIssue.InvalidArguments =>
-                "Bootstrap received invalid launch arguments.",
-            ManagedFirstInstallationLaunchIssue.InvariantViolation =>
-                "Bootstrap rejected an internal launch invariant.",
-            ManagedFirstInstallationLaunchIssue.InvalidInheritedContext =>
-                "Bootstrap inherited an incomplete process context.",
-            ManagedFirstInstallationLaunchIssue.StartNotAuthorized =>
-                "the inherited start gate did not authorize Bootstrap.",
-            ManagedFirstInstallationLaunchIssue.UndefinedFailure =>
-                "Bootstrap returned its reserved undefined-failure result.",
-            ManagedFirstInstallationLaunchIssue.UnknownExit =>
-                "Bootstrap returned an unrecognized failure result.",
-            ManagedFirstInstallationLaunchIssue.TerminationUnconfirmed =>
-                "the launched process tree could not be proven terminated.",
-            ManagedFirstInstallationLaunchIssue.RolledBack =>
-                "only the previous last-known-good version reported READY.",
-            ManagedFirstInstallationLaunchIssue.Cancelled =>
-                "the operation was cancelled after the install root was promoted.",
+            ManagedFirstInstallationLaunchIssue.TimedOut => "Startup took too long",
+            ManagedFirstInstallationLaunchIssue.Busy => "Another copy is running",
+            ManagedFirstInstallationLaunchIssue.Damaged or
+                ManagedFirstInstallationLaunchIssue.DamagedLauncher => "A startup file failed verification",
+            ManagedFirstInstallationLaunchIssue.InvalidReceipt or
+                ManagedFirstInstallationLaunchIssue.Unavailable => "Setup could not confirm that the app started",
+            ManagedFirstInstallationLaunchIssue.RecoveryRequired => "The installation needs recovery",
+            ManagedFirstInstallationLaunchIssue.HealthUnavailable => "Setup could not check the installation",
+            ManagedFirstInstallationLaunchIssue.InvalidState => "The saved installation details are invalid",
+            ManagedFirstInstallationLaunchIssue.ManagedRootMismatch => "The saved installation folder is different",
+            ManagedFirstInstallationLaunchIssue.MutationPending => "A previous change has not finished",
+            ManagedFirstInstallationLaunchIssue.ProtocolMismatch => "The Launcher is incompatible with this version",
+            ManagedFirstInstallationLaunchIssue.RollbackUnavailable => "No verified earlier version is available",
+            ManagedFirstInstallationLaunchIssue.StateChanged => "The installation changed during startup",
+            ManagedFirstInstallationLaunchIssue.StateUnavailable => "Setup could not read or save the installation details",
+            ManagedFirstInstallationLaunchIssue.InvalidInheritedContext => "Startup information was incomplete",
+            ManagedFirstInstallationLaunchIssue.InvalidArguments => "Startup information was invalid",
+            ManagedFirstInstallationLaunchIssue.StartNotAuthorized => "Startup was not authorized",
+            ManagedFirstInstallationLaunchIssue.TerminationUnconfirmed => "The app may still be running",
+            ManagedFirstInstallationLaunchIssue.RolledBack => "The previous version started instead",
+            ManagedFirstInstallationLaunchIssue.Cancelled => "Startup was cancelled",
+            ManagedFirstInstallationLaunchIssue.StartFailed or
+                ManagedFirstInstallationLaunchIssue.InvariantViolation or
+                ManagedFirstInstallationLaunchIssue.UndefinedFailure or
+                ManagedFirstInstallationLaunchIssue.UnknownExit => "The Launcher could not start the installed version",
             ManagedFirstInstallationLaunchIssue.None => throw new InvalidOperationException(
                 "Setup returned a launch failure without a reason."),
             _ => throw new InvalidOperationException("Setup returned an undefined launch-failure reason."),
-        };
-    }
-
-    private static string DescribeRecoveryAction(int? exitCode)
-    {
-        return exitCode is null
-            ? "Close Setup. If the Launcher offers recovery when reopened, run it; " +
-                "otherwise contact support and report this stage."
-            : "Close Setup. If the Launcher offers recovery when reopened, run it; " +
-                "otherwise contact support and report this stage and exit code.";
-    }
-
-    private static string Describe(ManagedSetupRecoveryOutcome outcome)
-    {
-        return outcome switch
-        {
-            ManagedSetupRecoveryOutcome.ActionAvailable => "A verified recovery action is available.",
-            ManagedSetupRecoveryOutcome.Busy => "Another NVT FW Combiner process is active.",
-            ManagedSetupRecoveryOutcome.HealthUnavailable => "Installation health could not be checked completely.",
-            ManagedSetupRecoveryOutcome.ManualInterventionRequired => "Automatic recovery is not safe for this installation.",
-            ManagedSetupRecoveryOutcome.NoRecoveryNeeded => "The installed files do not match this Launcher. Open NvtFwCombiner.DistributionLauncher.exe in the installed folder.",
-            _ => outcome.ToString(),
         };
     }
 
