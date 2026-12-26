@@ -99,6 +99,10 @@ public sealed class ActiveSessionSnapshot
     /// <summary>Selected exact canonical route identity.</summary>
     public string SelectedRouteId => PublicationIdentity.RouteId;
 
+    /// <summary>Returns this revision's issue scope before Preview or Build assigns a run ID.</summary>
+    public CompositionIssueSnapshotIdentity GetAuthoringIssueIdentity()
+    { return new(WorkflowId, SelectedRouteId, AuthoringRevision, ResolutionToken, CompositionIssueStage.Authoring); }
+
     /// <summary>Selected firmware-semantic identity.</summary>
     public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 

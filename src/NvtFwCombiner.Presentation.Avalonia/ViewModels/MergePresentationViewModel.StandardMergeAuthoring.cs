@@ -27,19 +27,6 @@ internal sealed partial class MergePresentationViewModel
         else { InspectionLifecycles[mode].Invalidate(); }
     }
 
-    internal IReadOnlyDictionary<string, AuthoringSlotInspectionLease>
-        BeginStandardMergeSlotInspections(IEnumerable<FirmwareSlotViewModel> slots)
-    {
-        return BeginInputInspections(_standardMergeSession, slots);
-    }
-
-    internal bool TryCompleteStandardMergeInputBatch(
-        IReadOnlyList<FirmwareInspectionItemRequest> items,
-        IReadOnlyDictionary<string, FirmwareInspectionSnapshot> inspections)
-    {
-        return TryCompleteInputBatch(_standardMergeSession, items, inspections);
-    }
-
     internal void RefreshStandardMergeAuthoringState()
     {
         if (!IsNormalMergeModeSelected || !HasSelectedIc)
@@ -122,10 +109,11 @@ internal sealed partial class MergePresentationViewModel
         return activated;
     }
 
-    private Dictionary<string, AuthoringSlotInspectionLease> BeginInputInspections(
-        AuthoringSessionState session, IEnumerable<FirmwareSlotViewModel> slots)
+    internal IReadOnlyDictionary<string, AuthoringSlotInspectionLease> BeginInputInspections(
+        WorkflowInspectionContext context, IEnumerable<FirmwareSlotViewModel> slots)
     {
         ArgumentNullException.ThrowIfNull(slots);
+        AuthoringSessionState session = GetAuthoringSession(context.Mode)!;
         if (session.WorkflowId != SelectedMergeMode) { return EmptyInspectionLeases(); }
 
         bool ab = session.WorkflowId == AbCodeMergeMode;
@@ -147,11 +135,12 @@ internal sealed partial class MergePresentationViewModel
             : EmptyInspectionLeases();
     }
 
-    private bool TryCompleteInputBatch(
-        AuthoringSessionState session,
+    internal bool TryCompleteInputBatch(
+        WorkflowInspectionContext context,
         IReadOnlyList<FirmwareInspectionItemRequest> items,
         IReadOnlyDictionary<string, FirmwareInspectionSnapshot> inspections)
     {
+        AuthoringSessionState session = GetAuthoringSession(context.Mode)!;
         bool ab = session.WorkflowId == AbCodeMergeMode;
         FirmwareInspectionItemRequest[] selected = [.. items.Where(item =>
             item.AddressSpaceId is not null)];
