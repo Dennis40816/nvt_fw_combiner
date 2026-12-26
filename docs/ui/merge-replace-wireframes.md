@@ -80,7 +80,7 @@ Customized
 
 ### AB Merge sections
 
-1. DP_AB or DPA/DPB input mode selector.
+1. Normal AB Merge takes one DP_AB file. Select Dummy DP to omit it.
 2. TPA and TPB slot cards.
 3. Bank A/B visual summary.
 4. Relocation patch table remains deferred.
@@ -90,9 +90,8 @@ Customized
 ### Customized Merge sections
 
 1. Shared IC context from the fixed Device context row; Number is hidden because Customized Merge v1 has no IC-count branch.
-2. Output length and blank-fill-byte fields. The output starts as
-   blank/reserved bytes and does not clone a reference image; omitted fill
-   defaults to `00`.
+2. Output length. Set it on the mapping page. Customized Merge starts with a blank image.
+   In Build settings, keep the default Fill byte or enter two hexadecimal digits.
 3. Mapping table:
    - Source Slice or From File Start preset;
    - source start (`0` for From File Start);

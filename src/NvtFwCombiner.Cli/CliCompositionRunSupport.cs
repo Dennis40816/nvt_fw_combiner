@@ -82,26 +82,50 @@ internal static class CliCompositionRunSupport
                     OutputTarget.FromPath(target.FullPath, usesAutomaticName: !explicitOutput),
                     additionalPath is null ? null : OutputTarget.FromPath(additionalPath, usesAutomaticName: true))
                 : new RunDestination.Preview(!replace && explicitOutput ? target.FileName : null);
-            return new AcceptedCompositionExecutionRequest(session, destination,
+            string? method = options.Values.GetValueOrDefault("--inx-footer");
+            VendorFooterIntent? intent = null;
+            VendorCapability? footer = null;
+            if (method is not (null or "off"))
+            {
+                (string? vendorId, footer) = ReadFooterOption(services, session);
+                // Execution reports explicit requests on routes without a footer declaration.
+                intent = new VendorFooterIntent(vendorId ?? string.Empty, footer?.Id ?? string.Empty, method);
+            }
+
+            var accepted = new AcceptedCompositionExecutionRequest(session, destination,
                 reportPath: build && !replace ? reportPath : null, actionReadiness: readiness,
                 allowedScriptHashes: scripts?.AllowedScriptHashes,
                 userScriptSettingsRevision: scripts?.ExpectedRevision, skippedScripts: scripts?.SkippedScripts)
             {
-                FooterIntent = ResolveFooterIntent(services, session, options),
-                DisableFooter = options.Values.GetValueOrDefault("--inx-footer") == "off",
+                FooterIntent = intent,
+                DisableFooter = method == "off",
                 ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)
                     ? static (_, _, _) => ValueTask.FromResult(true) : null,
             };
+            if (accepted.EffectiveFooter is { } effective)
+            {
+                WarnForUnverifiedFooter(
+                    intent is null ? ReadFooterOption(services, session).Footer : footer, effective.Algorithm, error);
+            }
+            return accepted;
         }
 
         async Task<int> CompleteRunAsync()
         {
             reportPath = (session.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge) && string.IsNullOrWhiteSpace(reportPath)
                 ? null : reportPath;
-            // Only a committed output must stay visible if the report fails or is cancelled.
             if (reportPath is not null && result.CommittedOutputId is null)
             {
-                await WriteRunReportAsync(reportPath).ConfigureAwait(false);
+                try
+                {
+                    await WriteRunReportAsync(reportPath).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (session.WorkflowId == ExperienceIds.GeneralMerge &&
+                    !result.Succeeded && IsReportFailure(exception))
+                {
+                    await MergeCliCommandHandler.PrintResultAsync(result, error, reportWritten: false).ConfigureAwait(false);
+                    throw;
+                }
             }
             await PrintRunResultAsync(request, result, output, error, reportPath is not null).ConfigureAwait(false);
             if (reportPath is not null && result.CommittedOutputId is not null)
@@ -110,14 +134,19 @@ internal static class CliCompositionRunSupport
                 {
                     await WriteRunReportAsync(reportPath).ConfigureAwait(false);
                 }
-                catch (Exception exception) when (IsReportFailureAfterCommit(exception))
+                catch (Exception exception) when (IsReportFailure(exception))
                 {
                     await PrintIssuesAsync(error, [new CompositionIssue(CommittedReportFailedIssueCode,
                         $"Partial success: the Build output is committed, but the requested report '{reportPath}' was not written: {exception.Message}")])
                         .ConfigureAwait(false);
+                    // A failed replacement can leave an earlier run's report beside the new firmware.
+                    if (exception is IOException or UnauthorizedAccessException && File.Exists(reportPath))
+                    {
+                        return CompositionFailed;
+                    }
                 }
             }
-            return result.Succeeded && result.IsDeliveryComplete ? Success : CompositionFailed;
+            return result.DeliverySucceeded ? Success : CompositionFailed;
 
             async Task WriteRunReportAsync(string path)
             {
@@ -140,28 +169,28 @@ internal static class CliCompositionRunSupport
         }
     }
 
-    private static VendorFooterIntent? ResolveFooterIntent(
-        CliCompositionServices services, ActiveSessionSnapshot session, ParsedCliOptions options)
+    private static (string? VendorId, VendorCapability? Footer) ReadFooterOption(
+        CliCompositionServices services, ActiveSessionSnapshot session)
     {
-        if (!options.Values.TryGetValue("--inx-footer", out string? method) || method == "off")
-        {
-            return null;
-        }
-
         (IReadOnlyList<VendorChoice> vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities) =
             services.ReadVendorOptions(session.SelectedRouteId);
-        foreach (VendorChoice vendor in vendors)
-        {
-            VendorCapability? footer = capabilities[vendor.Id].FirstOrDefault(static capability =>
-                capability.TypeId == VendorFooterOptionIds.TypeId && capability.IsAvailable);
-            if (footer is not null)
-            {
-                return new VendorFooterIntent(vendor.Id, footer.Id, method);
-            }
-        }
+        return (
+            from vendor in vendors
+            from capability in capabilities[vendor.Id]
+            where capability.TypeId == VendorFooterOptionIds.TypeId && capability.IsAvailable
+            select (vendor.Id, capability)).FirstOrDefault();
+    }
 
-        // The shared resolver owns the refusal for a route without a declared footer.
-        return new VendorFooterIntent(string.Empty, string.Empty, method);
+    private static void WarnForUnverifiedFooter(VendorCapability? footer, string method, TextWriter error)
+    {
+        VendorChoiceSetting? methods = footer?.Settings.OfType<VendorChoiceSetting>()
+            .FirstOrDefault(static setting => setting.Id == VendorFooterOptionIds.Method);
+        if (methods?.FindChoice(method) is { IsVerified: false } choice)
+        {
+            error.WriteLine("The footer method has not been matched to a real sample.");
+            error.WriteLine($"Method: {choice.Label}.");
+            error.WriteLine("Review the selected footer method before continuing.");
+        }
     }
 
     /// <summary>
@@ -369,7 +398,7 @@ internal static class CliCompositionRunSupport
         ];
     }
 
-    private static bool IsReportFailureAfterCommit(Exception exception)
+    private static bool IsReportFailure(Exception exception)
     {
         return exception is IOException or
             UnauthorizedAccessException or

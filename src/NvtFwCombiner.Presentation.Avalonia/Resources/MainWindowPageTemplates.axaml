@@ -85,29 +85,7 @@
 </DataTemplate>
 
 <DataTemplate x:Key="HexEditorPageTemplate" DataType="vm:MainWindowViewModel">
-  <StackPanel Spacing="{DynamicResource NfcSpace16}">
-    <StackPanel Margin="18,0,18,0" Spacing="{DynamicResource NfcSpace4}">
-      <TextBlock
-          FontSize="{DynamicResource NfcFontSize11}"
-          FontWeight="SemiBold"
-          Foreground="{DynamicResource NfcInfoTextBrush}"
-          Text="{Binding LoadedHexEditorWorkspace.Text.UtilToolsLabel}" />
-      <TextBlock
-          FontSize="24"
-          FontWeight="SemiBold"
-          Foreground="{DynamicResource NfcTextStrongBrush}"
-          Text="{Binding LoadedHexEditorWorkspace.Text.HexEditorTitle}" />
-      <TextBlock
-          FontSize="{DynamicResource NfcFontSize13}"
-          Foreground="{DynamicResource NfcTextMutedBrush}"
-          Text="{Binding LoadedHexEditorWorkspace.Text.HexEditorDetail}"
-          TextWrapping="Wrap" />
-    </StackPanel>
-
-    <Border Classes="panelSurface roomyPanel">
-      <views:HexEditorPanel DataContext="{Binding LoadedHexEditorWorkspace}" />
-    </Border>
-  </StackPanel>
+  <views:HexEditorPanel DataContext="{Binding LoadedHexEditorWorkspace}" />
 </DataTemplate>
 
 <DataTemplate x:Key="SettingsSummaryRowTemplate" DataType="vm:SettingSummaryViewModel">
@@ -141,7 +119,8 @@
               Classes.available="{Binding IsAvailable}"
               Classes.damaged="{Binding IsDamaged}"
               Classes.healthy="{Binding IsHealthyInstalled}" />
-          <TextBlock VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap" />
+          <TextBlock VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap"
+                     ToolTip.Tip="{Binding StatusTip}" AutomationProperties.HelpText="{Binding StatusTip}" />
         </StackPanel>
         <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="technicalCaption versionRowPublished" Text="{Binding PublishedLabel}" />
         <Panel Grid.Column="3" MinWidth="88">

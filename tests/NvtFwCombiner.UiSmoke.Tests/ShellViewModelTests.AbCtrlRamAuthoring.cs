@@ -113,16 +113,17 @@ public sealed partial class CtrlRamWorkflowTests
         byte[] reference = File.ReadAllBytes(AbCtrlRamReferencePath);
         byte[] nf = File.ReadAllBytes(AbCtrlRamNfPath);
         Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, viewModel.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
-        Assert.NotEmpty(viewModel.Replace.ReplaceCoverageSegments);
-        Assert.Equal(0x80000, viewModel.Replace.ReplaceCoverageSegments.Max(static segment => segment.RangeEndExclusive));
-        Assert.Equal(0, viewModel.Replace.ReplaceCoverageSegments.Min(static segment => segment.RangeStart));
-        Assert.Equal(0x80000, viewModel.Replace.ReplaceCoverageSegments.Sum(static segment => segment.RangeEndExclusive - segment.RangeStart));
+        IReadOnlyList<MemoryLayoutSegment> coverage = viewModel.Replace.OutputLayout.Current.Panel!.Layout!.AfterSegments;
+        Assert.NotEmpty(coverage);
+        Assert.Equal(0x80000, coverage.Max(static segment => segment.Range.EndExclusive));
+        Assert.Equal(0, coverage.Min(static segment => segment.Range.Start));
+        Assert.Equal(0x80000, coverage.Sum(static segment => segment.Range.EndExclusive - segment.Range.Start));
         foreach (int bankStart in new[] { 0, 0x40000 })
         {
             bool selected = selection == AbCtrlRamBankSelection.Both ||
                 (bankStart == 0 ? selection == AbCtrlRamBankSelection.A : selection == AbCtrlRamBankSelection.B);
-            MemoryCoverageSegmentViewModel[] bank = [.. viewModel.Replace.ReplaceCoverageSegments.Where(segment =>
-                segment.RangeStart >= bankStart && segment.RangeEndExclusive <= bankStart + 0x40000)];
+            MemoryLayoutSegment[] bank = [.. coverage.Where(segment =>
+                segment.Range.Start >= bankStart && segment.Range.EndExclusive <= bankStart + 0x40000)];
             Assert.NotEmpty(bank);
             if (!selected)
             {
@@ -130,12 +131,12 @@ public sealed partial class CtrlRamWorkflowTests
             }
             else
             {
-                MemoryCoverageSegmentViewModel nfCoverage = Assert.Single(bank, segment =>
-                    segment.RangeStart <= bankStart + 0x1FC00 && segment.RangeEndExclusive > bankStart + 0x1FC00);
+                MemoryLayoutSegment nfCoverage = Assert.Single(bank, segment =>
+                    segment.Range.Start <= bankStart + 0x1FC00 && segment.Range.EndExclusive > bankStart + 0x1FC00);
                 Assert.Equal("replace-ctrlram-nf", nfCoverage.SourceSlotId);
-                Assert.Equal("NF CtrlRAM", nfCoverage.SourceLabel);
+                Assert.Equal("NF CtrlRAM", viewModel.Text.GetMemorySourceLabel(nfCoverage));
                 Assert.True(Assert.Single(bank, segment =>
-                    segment.RangeStart <= bankStart + 0x2E000 && segment.RangeEndExclusive > bankStart + 0x2E000).IsSelectedForWrite);
+                    segment.Range.Start <= bankStart + 0x2E000 && segment.Range.EndExclusive > bankStart + 0x2E000).IsPlannedWrite);
             }
         }
         Assert.Equal(CapabilityEvidenceStatus.ContractOnly, viewModel.Replace.SelectedReplaceWorkflowReadiness!.EvidenceStatus);

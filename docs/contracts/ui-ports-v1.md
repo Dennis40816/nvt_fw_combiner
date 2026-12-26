@@ -228,7 +228,8 @@ Owner approval: 2026-12-02; [ADR 0092](../adr/0092-generic-vendor-options-port.m
 replaces the footer-only selection design before any production implementation.
 Port: `IVendorOptionsSession` (`Vendors`, `SelectedVendor`, `Capabilities`,
 `SetToggle`, `SetChoice`, `BaseFooter`, `SetBaseFooter`, `DisableFooter`,
-`EffectiveFooter`, `OutputLength`, `Problem`, `Changed`).
+`EffectiveFooter`, `ResolvedFooter`, `OutputLength`, `GetOutputLength`,
+`Problem`, `Changed`).
 The dialog, synthetic fake and production vendor session consume this contract.
 
 `VendorChoice(Id, Kind, DisplayName)` publishes literal names in `VendorKind`
@@ -261,6 +262,12 @@ execution and the CLI have no Merge input fallback. Only the switch
 (`DisableFooter`) turns off a footer proposed from an input. Selecting vendor
 None keeps it, in Merge and in CtrlRAM Replace. Saved Rule and run-report
 schemas are unchanged.
+
+`ResolvedFooter` is the declared definition of `EffectiveFooter`, or null without
+one. Delivery compares a file name with its suggestion before this footer marks
+the name, so the mark never counts as a user edit in the report.
+`GetOutputLength` returns the finished length of any FlashCode payload under the
+current settings, including a separately delivered A FlashCode.
 
 While a dialog is open, the host keeps the IC and mode fixed, and a setting the
 dialog has changed stays writable until the dialog closes, so Cancel can write

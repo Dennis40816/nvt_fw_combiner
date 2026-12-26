@@ -47,7 +47,10 @@ public sealed partial class DistributionLauncherLayoutTests
         using (LauncherWindow window = new(entry, host.ManagedRoot, static _ => { }))
         {
             _ = await WaitForActionAsync(window, window.Show);
-            Assert.True(window.FindControl<TextBlock>("RecoveryIntroText")!.IsVisible);
+            TextBlock intro = window.FindControl<TextBlock>("RecoveryIntroText")!;
+            Assert.True(intro.IsVisible);
+            Assert.Equal("A previous setup did not finish.\nFolder: NvtFwCombiner\nReview the recovery action below.", intro.Text);
+            Assert.Equal(host.ManagedRoot, ToolTip.GetTip(intro));
             Assert.Equal(string.Empty, window.FindControl<TextBlock>("OutcomeText")!.Text);
             window.Close();
         }
@@ -83,7 +86,7 @@ public sealed partial class DistributionLauncherLayoutTests
 
         Assert.Equal("Recovery stopped", window.FindControl<TextBlock>("RecoveryStatusText")!.Text);
         Assert.False(window.FindControl<Grid>("OperationProgressPanel")!.IsVisible);
-        Assert.Equal("Another copy of NVT FW Combiner or the Launcher is running. Close it and try again.",
+        Assert.Equal("Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy and try again.",
             window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.Null(exit);
         window.FindControl<Button>("CancelButton")!.RaiseEvent(new(Button.ClickEvent));

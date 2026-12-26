@@ -440,7 +440,7 @@ public sealed partial class XamlControlStyleContractTests
                 browseSurface.TranslatePoint(default, selector));
             TrashIcon trash = Assert.IsType<TrashIcon>(clear.Content);
             TextBlock clearIcon = Assert.Single(trash.GetVisualDescendants().OfType<TextBlock>());
-            Color disabledColor = Color.Parse(useDarkTheme ? "#64748B" : "#94A3B8");
+            Color disabledColor = ResolveBrush(Avalonia.Application.Current!, "NfcTextDisabledBrush", theme).Color;
             Assert.True(clear.IsVisible);
             Assert.False(clear.IsEnabled);
             Assert.Equal(disabledColor, Assert.IsType<SolidColorBrush>(clear.Foreground).Color);
@@ -454,7 +454,7 @@ public sealed partial class XamlControlStyleContractTests
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Assert.True(clear.IsEnabled);
-            Color dangerColor = Color.Parse(useDarkTheme ? "#FCA5A5" : "#B91C1C");
+            Color dangerColor = ResolveBrush(Avalonia.Application.Current!, "NfcDangerTextBrush", theme).Color;
             Assert.Equal(dangerColor, Assert.IsType<SolidColorBrush>(clear.Foreground).Color);
             Assert.Equal(dangerColor, Assert.IsType<SolidColorBrush>(clearIcon.Foreground).Color);
             using Avalonia.Media.Imaging.Bitmap? frame = host.GetLastRenderedFrame();

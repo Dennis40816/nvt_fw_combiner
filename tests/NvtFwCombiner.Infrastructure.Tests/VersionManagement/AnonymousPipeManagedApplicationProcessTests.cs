@@ -171,13 +171,17 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         using var workspace = TempWorkspace.Create();
         ManagedAppVersion version = ManagedAppVersion.Parse("0.10.6");
         PrepareProbe(workspace.Root, version);
+        string marker = Path.Combine(workspace.Root, "application-process.txt");
 
         ManagedProcessStartResult result = await RunAsync(
             workspace.Root,
             version,
             "invalid-utf8",
             ManagedLauncherEntryCoordinator.StartupHangGuard,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken,
+            processMarker: marker);
+        await WaitForApplicationLifetimeExitAsync(
+            Path.Combine(workspace.Root, "state", "version-manager.v1.json"), marker, result);
 
         Assert.Equal(ManagedProcessStartOutcome.InvalidReadySignal, result.Outcome);
     }

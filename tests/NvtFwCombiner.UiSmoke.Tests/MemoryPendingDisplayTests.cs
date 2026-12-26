@@ -28,9 +28,9 @@ public sealed class MemoryPendingDisplayTests
         FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, text);
         Assert.Same(status, slot.InputIssueStatus);
         Assert.True(Assert.IsType<IssueCardViewModel>(slot.IssueCard).IsError);
-        (_, _, IReadOnlyList<MemoryCoverageSegmentViewModel> coverage) = UiCompositionRunner.GetPendingMemoryDisplay(
+        OutputLayoutDisplayContext context = UiCompositionRunner.GetPendingMemoryDisplay(
             text, [slot], MemoryPendingPrerequisite.DpBin);
-        Assert.Equal(text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness), Assert.Single(coverage).Detail);
+        Assert.Equal(text.GetDpInputSelectionReadinessDetail(status.SelectionReadiness), context.Notice!.Reason);
         slot.FilePath = "different.bin";
         Assert.Null(slot.InputIssueStatus);
         Assert.Empty(slot.InputAuthoringIssues);

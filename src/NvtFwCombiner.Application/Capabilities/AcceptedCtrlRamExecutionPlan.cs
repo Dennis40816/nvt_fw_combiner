@@ -11,10 +11,12 @@ public sealed class AcceptedCtrlRamExecutionPlan
 
     /// <summary>Creates one accepted execution plan without retaining host paths or mutable bytes.</summary>
     public AcceptedCtrlRamExecutionPlan(
+        string requestedNumber,
         IcNumberSelection icNumberSelection,
         CtrlRamAuthoringDraftState? firmwareVersionDraft,
         IEnumerable<CompositionIssue> advisoryIssues)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestedNumber);
         ArgumentNullException.ThrowIfNull(icNumberSelection);
         ArgumentNullException.ThrowIfNull(advisoryIssues);
         _advisoryIssues = [.. advisoryIssues];
@@ -25,10 +27,14 @@ public sealed class AcceptedCtrlRamExecutionPlan
                 nameof(advisoryIssues));
         }
 
+        RequestedNumber = requestedNumber;
         IcNumberSelection = icNumberSelection;
         Draft = firmwareVersionDraft;
         AdvisoryIssues = Array.AsReadOnly(_advisoryIssues);
     }
+
+    // A numeric request can produce a Base-derived selector such as "cascade".
+    internal string RequestedNumber { get; }
 
     /// <summary>Exact IC-number selection compiled into the runtime-reference plan.</summary>
     public IcNumberSelection IcNumberSelection { get; }

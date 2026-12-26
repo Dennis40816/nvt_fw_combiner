@@ -32,7 +32,14 @@ public sealed record VendorToggleSetting(string Id, bool Value, bool CanChange, 
 /// </summary>
 public sealed record VendorChoiceSetting(
     string Id, string? Value, IReadOnlyList<VendorOptionChoice> Choices, bool CanChange, UiPortMessage? Reason)
-    : VendorSetting(Id, CanChange, Reason);
+    : VendorSetting(Id, CanChange, Reason)
+{
+    /// <summary>Finds the published choice for a dialog or command value.</summary>
+    public VendorOptionChoice? FindChoice(string? value)
+    {
+        return Choices.FirstOrDefault(choice => StringComparer.Ordinal.Equals(choice.Value, value));
+    }
+}
 
 /// <summary>
 /// One declared capability in port order. Unavailable capabilities remain published with a Reason;
@@ -96,6 +103,9 @@ public interface IVendorOptionsSession
     /// <summary>Suppresses explicit and input footers for this run; the only way to drop an input footer. Defaults to false.</summary>
     bool DisableFooter { get; set; }
 
+    /// <summary>The resolved footer for marking bundle names after applying user edits.</summary>
+    Domain.Firmware.Integrity.VendorFooterDefinition? ResolvedFooter { get; }
+
     /// <summary>Projects the delivery filename through the host's declared vendor naming owner.</summary>
     string ResolveOutputFileName(string fileName)
     {
@@ -148,6 +158,12 @@ public interface IVendorOptionsSession
     /// Null means not yet calculable; Presentation retains its existing size display and never adds a footer size.
     /// </summary>
     long? OutputLength { get; }
+
+    /// <summary>Returns the complete length of a FlashCode payload with the current vendor settings.</summary>
+    long GetOutputLength(long payloadLength)
+    {
+        return checked(payloadLength + (EffectiveFooter is null ? 0 : Domain.Firmware.Integrity.VendorFooterReader.Length));
+    }
 
     /// <summary>A typed current planning or assignment problem for the dialog status line; null means no problem.</summary>
     UiPortMessage? Problem { get; }

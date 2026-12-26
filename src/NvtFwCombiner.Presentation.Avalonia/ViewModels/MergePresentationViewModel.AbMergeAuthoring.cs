@@ -13,19 +13,6 @@ internal sealed partial class MergePresentationViewModel
     internal AuthoringRevision AbMergeAuthoringRevision =>
         _abMergeSession.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1);
 
-    internal IReadOnlyDictionary<string, AuthoringSlotInspectionLease>
-        BeginAbMergeSlotInspections(IEnumerable<FirmwareSlotViewModel> slots)
-    {
-        return BeginInputInspections(_abMergeSession, slots);
-    }
-
-    internal bool TryCompleteAbMergeInputBatch(
-        IReadOnlyList<FirmwareInspectionItemRequest> items,
-        IReadOnlyDictionary<string, FirmwareInspectionSnapshot> inspections)
-    {
-        return TryCompleteInputBatch(_abMergeSession, items, inspections);
-    }
-
     internal void RefreshAbMergeAuthoringState()
     {
         ClearAbMergeActionReadiness();

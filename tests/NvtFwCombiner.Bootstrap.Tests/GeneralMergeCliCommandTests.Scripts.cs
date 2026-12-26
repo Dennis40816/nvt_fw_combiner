@@ -59,6 +59,32 @@ public sealed partial class GeneralMergeCliCommandTests
         for (int i = 0; i < settings.Length; i++) { GoldenAssert.AssertEqualsGolden(before[i], File.ReadAllBytes(settings[i])); }
     }
 
+    /// <summary>A valid four-byte mapping is too short for the configured script's fifth-byte edit.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecutionIssuesRemainVisibleWithOrWithoutReport(bool report)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, _) = await ConfigureScriptAsync(workspace, resize: false);
+        string source = workspace.Write("source.bin", [1, 2, 3, 4]);
+        string reportPath = workspace.PathFor("report.json");
+        string[] options = report ? ["--report", reportPath] : [];
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exit = await CliApplication.RunAsync(
+            ["customized-merge", "build", "--profile", "NT51926", "--size", "4", "--mapping", $"0+0+4={source}",
+                "--output", workspace.PathFor("output.bin"), "--allow-global-scripts", .. options],
+            output, error, () => state, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, exit);
+        Assert.Equal(report, File.Exists(reportPath));
+        Assert.False(File.Exists(workspace.PathFor("output.bin")));
+        Assert.Contains("composition.script.sequence-refused [customized-merge]: Global scripts did not complete; no output was published.",
+            error.ToString(), StringComparison.Ordinal);
+    }
+
     /// <summary>A completed resized script cannot publish without length consent, even with a JSON report.</summary>
     [Fact]
     public async Task GlobalScriptLengthChangeWithoutFlagPublishesNothing()
@@ -74,6 +100,37 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
         Assert.Contains("from 8 to 9 bytes", result.Error, StringComparison.Ordinal);
         Assert.Contains("--allow-script-length-change", result.Error, StringComparison.Ordinal);
+    }
+
+    /// <summary>A read-only previous report must not hide the rejected length change or its confirmation option.</summary>
+    [Fact]
+    public async Task ReadOnlyReportKeepsScriptLengthFailureVisible()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows refuses to replace a read-only file.");
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, _) = await ConfigureScriptAsync(workspace, resize: true);
+        byte[] earlierReport = Encoding.UTF8.GetBytes("""{"Status":"Earlier"}""");
+        string reportPath = workspace.Write("report.json", earlierReport);
+        File.SetAttributes(reportPath, FileAttributes.ReadOnly);
+        CliRunResult result;
+        try
+        {
+            result = await RunScriptBuildAsync(workspace, state, ["--allow-global-scripts", "--report", reportPath]);
+        }
+        finally
+        {
+            File.SetAttributes(reportPath, FileAttributes.Normal);
+        }
+
+        Assert.Equal(70, result.ExitCode);
+        Assert.Empty(result.Output);
+        Assert.Contains("Customized Merge failed; no JSON report was written. Issues:", result.Error, StringComparison.Ordinal);
+        Assert.Contains("composition.script.output-length-changed", result.Error, StringComparison.Ordinal);
+        Assert.Contains("from 8 to 9 bytes", result.Error, StringComparison.Ordinal);
+        Assert.Contains("--allow-script-length-change to confirm a length change for this invocation." + Environment.NewLine +
+            "error: ", result.Error, StringComparison.Ordinal);
+        Assert.Equal(earlierReport, File.ReadAllBytes(reportPath));
+        Assert.False(File.Exists(workspace.PathFor("output.bin")));
     }
 
     /// <summary>A skipped global is not run and needs no consent; the run is still reported and nothing is saved.</summary>

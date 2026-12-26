@@ -421,26 +421,24 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         bool publishReport)
     {
         string action = build ? "Build" : "Preview";
-        bool deliveryComplete = result.Succeeded && result.IsDeliveryComplete;
-        string detail = !result.IsDeliveryComplete && !string.IsNullOrWhiteSpace(result.DeliveryFailureMessage)
+        string detail = result.IsPartiallyDelivered && !string.IsNullOrWhiteSpace(result.DeliveryFailureMessage)
             ? result.DeliveryFailureMessage
             : result.Succeeded
             ? $"{result.ProfileId} / {result.OutputSize} bytes / {_stateBindings.Text().RunResultReportReadyLabel}"
             : report.Issues.Count == 0 ? result.OutcomeStatus : report.Issues[0].Detail;
         PublishRunResult(context.Owner, new(
-            result.Succeeded
-                ? deliveryComplete ? $"{action} succeeded" : $"{action} partially delivered"
-                : $"{action} blocked",
+            result.IsPartiallyDelivered ? $"{action} partially delivered"
+                : result.Succeeded ? $"{action} succeeded" : $"{action} blocked",
             detail,
             result.Succeeded ? result.CommittedOutputId ?? result.OutputFileName : "No output",
-            deliveryComplete), context);
+            result.DeliverySucceeded), context);
         if (publishReport)
         {
             _stateBindings.Reports().PublishGeneratedReport(
                 report,
                 reportJson,
                 action,
-                show: build && (!deliveryComplete || string.IsNullOrWhiteSpace(result.CommittedOutputId)));
+                show: build && (!result.DeliverySucceeded || string.IsNullOrWhiteSpace(result.CommittedOutputId)));
         }
 
         // A report-publication failure reaches the committed-output fallback before any completion toast is shown.

@@ -1,6 +1,6 @@
 # BUG-20261003-uismoke-window-closing-reentrant-flake: the re-entrant window close test failed once on a pull-request CI run
 
-Status: suspected
+Status: fixed
 Severity: P3
 Found: 2026-10-03, Claude Code commander (Claude Sonnet 5.5), from the pull-request CI run named under Observed; no local
 reproduction was attempted.
@@ -13,14 +13,16 @@ passed on the in-job retry; the job failed with "flaky test has no bug record" u
 `Assert.Equal() Failure: Values differ, Expected: 2, Actual: 1` at `WindowLifetimeTests.Ready.cs` line 390
 (`Assert.Equal(2, finalClosingEvents)`), after `window.Close()`, a wait for the `Closed` event and
 `Dispatcher.UIThread.RunJobs()`. A passing retry does not establish a fix.
-Expected: when the first final `Closing` event (seen while `ClosePhase` is `Closing`) calls `window.Close()` again from
-inside its handler, the test sees exactly two final `Closing` events and one `Closed` event once the window has closed,
-whatever the runner timing.
+Expected: the original `Closing` is cancelled. The posted final `Closing` proceeds. Calling `Close()` again inside
+that handler raises no further `Closing` and cannot close the window early. Exactly one `Closed` follows (ADR 0082).
 Evidence: the run, job, attempt outcome, message and failing line come from the job log of
 https://github.com/Dennis40816/nvt_fw_combiner/actions/runs/37113366585/job/111177136601, read by the commander on
-2026-10-03 (the log text is not stored in Git and GitHub keeps it for a limited time); the root cause is not established
-and no hypothesis is claimed. Not investigated: whether the second final closing event is raised before the `Closed`
-event completes the wait (so that `RunJobs()` is not enough to observe it) or is not raised at all in that interleaving.
-Owner: unassigned
-Resolution: pending investigation and a merged fix; keep this record open until a fix merges. No code, test or CI fix is
-included in this record.
+2026-10-03 (the log text is not stored in Git and GitHub keeps it for a limited time).
+Cause: `MainWindow.Lifetime.cs` starts the drain before publishing the cancelled event. When the drain finishes
+inline, the phase is already `Closing` and the old test counted that event as final. When it suspends, only the
+posted close matches the filter. The test also reentered on different events in the two cases.
+Owner: Codex, `feature/1.3.x/steady-tests`.
+Resolution: local test correction on 2026-12-26. Record both cancellation flags, reenter on the second event,
+check that the window is still open on return, then require `[true, false]` and one `Closed`. The test
+passed in a local run on 2026-12-26, and it fails when the final close is raised twice. The CI interleaving was
+not reproduced.

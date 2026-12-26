@@ -300,14 +300,6 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
             });
         ResolvedCapability capability = CtrlRamBatchCapability(results);
         byte[] nf = new byte[0x1F90];
-        Dictionary<string, byte[]> bytes = new(StringComparer.Ordinal)
-        {
-            [CompositionSlotIds.ReplaceBase] = reference,
-            ["replace-ctrlram-nf"] = nf,
-        };
-        BuiltInCtrlRamAuthoringAdapter adapter = new(CompositionHostServices.CreateBuiltInFirmwareSource(), _host.Canonical.Catalog, _host.Canonical.Projection);
-        Assert.False(adapter.IsAcceptedCapability("NT51929", "single", paths,
-            results[0].Inspection.CtrlRamBaseInspection!.EffectiveDraft, bytes, capability, out _, out _));
         Assert.False(capability.ExecutionAdmitted);
         _ = Assert.Throws<ArgumentException>(() => new CompositionRunRequest("inspection-only", capability.CompiledComposition,
             [], "result.bin", resolvedCapability: capability));
@@ -322,13 +314,19 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
                 [CompositionAddressSpaceIds.ReferenceBase] = paths[CompositionSlotIds.ReplaceBase],
                 ["replace-ctrlram-nf"] = paths["replace-ctrlram-nf"],
             });
+        var session = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         AuthoringSessionTransitionResult adopted = _host.Services.CtrlRamAuthoring.AdoptInspectedBatch(
-            new AuthoringSessionState(ExperienceIds.CtrlRamReplace), results[0].Inspection.InputSlotCatalog!,
+            session, results[0].Inspection.InputSlotCatalog!,
             [.. statuses.Values], results[0].Inspection.CtrlRamBaseInspection);
         Assert.True(adopted.Succeeded, adopted.Issue?.Message);
         ActiveSessionSnapshot healthyShape = Assert.IsType<ActiveSessionSnapshot>(adopted.Snapshot);
         Assert.True(healthyShape.HasCurrentInputInspection);
         Assert.False(healthyShape.ExecutionAdmitted);
+        CtrlRamAuthoringTransitionResult refused = _host.Services.CtrlRamAuthoring.TransitionFirmwareVersionCompilation(
+            session, "NT51929", "single", paths, results[0].Inspection.CtrlRamBaseInspection!.EffectiveDraft);
+        Assert.False(refused.Succeeded);
+        Assert.Null(refused.Session);
+        Assert.Same(healthyShape, session.CurrentSnapshot);
         AssertCtrlRamInspectionNamingRefused(capability, healthyShape, reference, nf);
         Assert.Null(await _host.Services.CtrlRamAuthoring.GetActionReadinessAsync(
             "NT51929", "single", paths, healthyShape, TestContext.Current.CancellationToken));

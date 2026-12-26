@@ -98,13 +98,14 @@ internal static class CompositionOutputBundleProposer
         ArgumentNullException.ThrowIfNull(identityPolicy);
         OutputNamingSummary? naming = outputPreparation.OutputName.OutputNaming;
         string folderName = CreateFolderName(session.WorkflowId, outputPreparation);
+        IReadOnlyList<InputArtifactBinding> bindings = session.ListedInputs;
         CompositionOutputBundleAdmission admission = new(session, outputPreparation,
-            CompositionOutputBundleSourcePlanner.Canonicalize(session.ListedInputs, identityPolicy,
+            CompositionOutputBundleSourcePlanner.Canonicalize(bindings, identityPolicy,
                 preserveConflictingCaptures: session.WorkflowId == ExperienceIds.GeneralMerge));
         return new CompositionOutputBundleProposal(folderName, outputPreparation, naming?.ResolvedAtUtc, admission)
         {
             Confirmation = confirmation is { } captured
-                ? CompositionOutputConfirmationProjector.Create(session,
+                ? CompositionOutputConfirmationProjector.Create(session, bindings,
                     outputPreparation.OutputName.Issues.Any(static issue => issue.Code == "output-naming.dummy-dp"),
                     captured.Format, captured.Issues)
                 : null,

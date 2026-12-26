@@ -12,6 +12,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -359,8 +360,8 @@ public sealed class CustomizedMergeSourceCardTests
         Assert.Equal(beforeCopy.TargetSpaceId, afterCopy.TargetSpaceId);
         Assert.Equal(beforeCopy.OverlapPolicy, afterCopy.OverlapPolicy);
         Assert.Equal(expected.Alignment, kept.Alignment);
-        MemoryCoverageSegmentViewModel write = Assert.Single(host.Shell.Merge.OutputLayout.Current.CoverageSegments,
-            static segment => segment.IsSelectedForWrite);
+        MemoryLayoutSegment write = Assert.Single(host.Model.Layout!.AfterSegments,
+            static segment => segment.IsPlannedWrite);
         Assert.Equal(survivor.MappingId, write.SourceSlotId);
         Assert.True(host.Shell.Merge.GeneralMergeAdmission!.IsAdmitted);
         Assert.True(host.Shell.Merge.CanBuildMerge);

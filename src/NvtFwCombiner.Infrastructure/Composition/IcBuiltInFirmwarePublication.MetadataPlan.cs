@@ -110,9 +110,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
     private static IEnumerable<IcProjectedMetadataFamily> RouteDeclaredFamilies(
         ImmutableArray<IcProjectedMetadataFamily> families, IcMetadataViewSource source)
     {
-        return families.Where(owner => owner.Family.FamilyId == source.FamilyId &&
-            owner.Family.FamilyVersion == source.FamilyVersion &&
-            owner.Declaration.SourceContentHash == source.ContentHash);
+        return families.Where(owner => source.Matches(owner.Family, owner.Declaration));
     }
 
     private static bool IsBoundIntegrityDiagnostic(IcFileError error, IcRuleSelection selection, IcPublishedPlanBinding binding)

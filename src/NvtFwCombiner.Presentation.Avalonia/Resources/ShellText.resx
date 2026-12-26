@@ -747,26 +747,8 @@ Select Export and choose another local folder.</value>
   <data name="DiagnosticsJsonFileType" xml:space="preserve">
     <value>System diagnostics JSON</value>
   </data>
-  <data name="DiffDlmArtifactRangeLabel" xml:space="preserve">
-    <value>Artifact {0}: {1}</value>
-  </data>
-  <data name="DiffDlmBlockLabel" xml:space="preserve">
-    <value>Block {0}</value>
-  </data>
   <data name="DiffDlmDetailsLabel" xml:space="preserve">
     <value>Details</value>
-  </data>
-  <data name="DiffDlmFlashRangeLabel" xml:space="preserve">
-    <value>Flash: {0}</value>
-  </data>
-  <data name="DiffDlmIcLabel" xml:space="preserve">
-    <value>IC {0}</value>
-  </data>
-  <data name="DiffDlmKeptDisposition" xml:space="preserve">
-    <value>Kept from Reference</value>
-  </data>
-  <data name="DiffDlmPreservationSummary" xml:space="preserve">
-    <value>Kept {0} active Diff NF segments</value>
   </data>
   <data name="DpReplacementBinTitle" xml:space="preserve">
     <value>DP replacement BIN</value>
@@ -813,9 +795,6 @@ Select Export and choose another local folder.</value>
   <data name="EnglishLanguageChoiceLabel" xml:space="preserve">
     <value>English</value>
   </data>
-  <data name="EntireDiffDlmSummary" xml:space="preserve">
-    <value>Entire DiffDLM</value>
-  </data>
   <data name="ErrorLabel" xml:space="preserve">
     <value>Error</value>
   </data>
@@ -842,67 +821,74 @@ Select Export and choose another local folder.</value>
   </data>
   <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
     <value>A recognition value is assigned to multiple identities.
-Entry: {0}; value: 0x{1:X2}.
+Entry: {0}; value: 0x{1:X2}
 Assign this value to only one identity.</value>
   </data>
   <data name="EventBufferFormatDiscardChangesLabel" xml:space="preserve">
     <value>Discard changes</value>
   </data>
   <data name="EventBufferFormatDiscardConfirmationDetail" xml:space="preserve">
-    <value>Your Event Buffer Format draft will be restored before Settings closes.</value>
+    <value>The Event Buffer Format draft will revert to its previous values.
+Select Discard changes to close Settings.</value>
   </data>
   <data name="EventBufferFormatDiscardConfirmationTitle" xml:space="preserve">
     <value>Discard unsaved changes?</value>
   </data>
   <data name="EventBufferFormatDuplicateIdentityLabel" xml:space="preserve">
     <value>An identity is assigned more than once.
-Entry: {0}.
+Entry: {0}
 Select a distinct identity.</value>
   </data>
   <data name="EventBufferFormatDuplicateValueLabel" xml:space="preserve">
     <value>The entry repeats a recognition value.
-Entry: {0}; value: 0x{1:X2}.
+Entry: {0}; value: 0x{1:X2}
 Remove the duplicate value.</value>
   </data>
   <data name="EventBufferFormatEntryRequiredLabel" xml:space="preserve">
-    <value>An Event Buffer Format entry is missing.
+    <value>Event Buffer Format entries are missing.
+Entry: {0}
 Select Restore defaults.</value>
+  </data>
+  <data name="EventBufferFormatAllEntries" xml:space="preserve">
+    <value>All</value>
   </data>
   <data name="EventBufferFormatIdentityHint" xml:space="preserve">
     <value>Unique ID determines output behavior. Alias name changes display text only.</value>
   </data>
   <data name="EventBufferFormatIdentityRequiredLabel" xml:space="preserve">
     <value>The entry has no supported identity.
-Entry: {0}.
+Entry: {0}
 Select a listed identity.</value>
   </data>
   <data name="EventBufferFormatInvalidDocumentLabel" xml:space="preserve">
-    <value>The configuration file format cannot be used.
-Review the draft and select Save and apply to replace it.</value>
+    <value>The configuration file format is invalid.
+File: event-buffer-format.v1.json
+Review the draft and select Save and apply to replace the file.</value>
   </data>
   <data name="EventBufferFormatInvalidHexLabel" xml:space="preserve">
     <value>The recognition value is not hexadecimal.
-Read: {0}; required: a hexadecimal byte.
+Read: {0}; required: a hexadecimal byte
 Enter a value such as 0x97.</value>
   </data>
   <data name="EventBufferFormatInvalidLabel" xml:space="preserve">
     <value>The saved Event Buffer Format configuration cannot be used.
-The displayed draft is not active.
+Displayed draft: not active
 Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatKeepEditingLabel" xml:space="preserve">
     <value>Keep editing</value>
   </data>
   <data name="EventBufferFormatLoadFailedLabel" xml:space="preserve">
-    <value>Event Buffer Format configuration could not be loaded.
-Check the installed application files.</value>
+    <value>Settings could not be loaded.
+Page: Event Buffer Format
+Select Reload.</value>
   </data>
   <data name="EventBufferFormatLoadingLabel" xml:space="preserve">
     <value>Loading configuration…</value>
   </data>
   <data name="EventBufferFormatMissingLabel" xml:space="preserve">
     <value>No saved Event Buffer Format configuration was found.
-The displayed defaults are a draft.
+Displayed defaults: draft only
 Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatNavigationLabel" xml:space="preserve">
@@ -916,12 +902,12 @@ Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatReadFailedLabel" xml:space="preserve">
     <value>Event Buffer Format configuration could not be read.
-No configuration is active.
+Active configuration: none
 Check read access to the configuration file.</value>
   </data>
   <data name="EventBufferFormatReapplyFailedLabel" xml:space="preserve">
     <value>AB inputs could not be refreshed.
-The Event Buffer Format configuration was saved.
+Configuration: saved
 Review the AB input issues.</value>
   </data>
   <data name="EventBufferFormatRecognitionValueLabel" xml:space="preserve">
@@ -950,7 +936,7 @@ Review the AB input issues.</value>
   </data>
   <data name="EventBufferFormatSaveFailedLabel" xml:space="preserve">
     <value>Event Buffer Format configuration could not be saved.
-Your draft is still available.
+Draft: kept
 Select Save and apply to try again.</value>
   </data>
   <data name="EventBufferFormatSavedLabel" xml:space="preserve">
@@ -960,8 +946,9 @@ Select Save and apply to try again.</value>
     <value>Saving configuration…</value>
   </data>
   <data name="EventBufferFormatScopeMismatchLabel" xml:space="preserve">
-    <value>The saved configuration belongs to another group.
-Review this group's draft and select Save and apply.</value>
+    <value>This file belongs to a different settings group.
+File: event-buffer-format.v1.json
+Review the current draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatSubtitle" xml:space="preserve">
     <value>Choose a format, set its display alias, and manage recognition values.</value>
@@ -977,12 +964,12 @@ Review this group's draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatValueOutOfRangeLabel" xml:space="preserve">
     <value>The recognition value is outside the byte range.
-Entry: {0}; read: {1}; required: 0–255.
+Entry: {0}; read: {1}; required: 0–255
 Enter a value from 0x00 to 0xFF.</value>
   </data>
   <data name="EventBufferFormatValuesRequiredLabel" xml:space="preserve">
     <value>The entry has no recognition values.
-Entry: {0}.
+Entry: {0}
 Add a recognition value.</value>
   </data>
   <data name="EventBufferVersionLabel" xml:space="preserve">
@@ -1397,6 +1384,9 @@ Make an edit before using Undo.</value>
   </data>
   <data name="HexEditorSaveConfirmationTitle" xml:space="preserve">
     <value>Save new BIN?</value>
+  </data>
+  <data name="HexEditorSelectBinLabel" xml:space="preserve">
+    <value>+ Select BIN file</value>
   </data>
   <data name="HexEditorSelectChangedBlockTooltip" xml:space="preserve">
     <value>Jump to the next contiguous edited block</value>
@@ -1945,41 +1935,8 @@ Select “Retry”.</value>
   <data name="MappingTotalWriteFacts" xml:space="preserve">
     <value>Total write length: {0:N0} bytes. Maximum: {1:N0} bytes</value>
   </data>
-  <data name="MemoryActionCopy" xml:space="preserve">
-    <value>Copy</value>
-  </data>
-  <data name="MemoryActionInitialize" xml:space="preserve">
-    <value>Initialize</value>
-  </data>
-  <data name="MemoryActionOverlay" xml:space="preserve">
-    <value>Overlay</value>
-  </data>
-  <data name="MemoryActionPostbuild" xml:space="preserve">
-    <value>Postprocess</value>
-  </data>
-  <data name="MemoryActionPreserve" xml:space="preserve">
-    <value>Preserve</value>
-  </data>
-  <data name="MemoryActionProject" xml:space="preserve">
-    <value>Project</value>
-  </data>
-  <data name="MemoryActionReplace" xml:space="preserve">
-    <value>Replace</value>
-  </data>
-  <data name="MemoryActionReplaceAndCrc" xml:space="preserve">
-    <value>Replace + postprocess</value>
-  </data>
-  <data name="MemoryActionRestore" xml:space="preserve">
-    <value>Restore</value>
-  </data>
-  <data name="MemoryActionTransformAndOverlay" xml:space="preserve">
-    <value>Transform + Overlay</value>
-  </data>
   <data name="MemoryAddressSpaceLabel" xml:space="preserve">
     <value>Address space</value>
-  </data>
-  <data name="MemoryBeforeWrites" xml:space="preserve">
-    <value>0x{0:X2} (before writes)</value>
   </data>
   <data name="MemoryBlockedByInputIssues" xml:space="preserve">
     <value>Blocked by {0} input issues</value>
@@ -1987,38 +1944,11 @@ Select “Retry”.</value>
   <data name="MemoryBlockedByInputIssuesSingle" xml:space="preserve">
     <value>Blocked by {0} input issue</value>
   </data>
-  <data name="MemoryContentRoleGeneral" xml:space="preserve">
-    <value>Data</value>
-  </data>
-  <data name="MemoryContentRoleTpBackup" xml:space="preserve">
-    <value>TP backup</value>
-  </data>
   <data name="MemoryContext" xml:space="preserve">
     <value>Context</value>
   </data>
   <data name="MemoryContributingSourceSeparator" xml:space="preserve">
     <value> + </value>
-  </data>
-  <data name="MemoryCustomerInformationLabel" xml:space="preserve">
-    <value>Customer information</value>
-  </data>
-  <data name="MemoryDetailCopiedFromDp" xml:space="preserve">
-    <value>Output range will be copied from DP BIN.</value>
-  </data>
-  <data name="MemoryDetailOverlaidFromTp" xml:space="preserve">
-    <value>Output range will be overlaid from TP BIN.</value>
-  </data>
-  <data name="MemoryDetailProtectedCustomerInformationFromDp" xml:space="preserve">
-    <value>Supplied by DP BIN. TP overlay does not write here.</value>
-  </data>
-  <data name="MemoryDetailProtectedCustomerInformationFromDpReplacement" xml:space="preserve">
-    <value>Protected customer information is supplied by the DP replacement BIN; TP restore does not write here.</value>
-  </data>
-  <data name="MemoryDetailReservedUnwritten" xml:space="preserve">
-    <value>Output range remains reserved; no input writes it.</value>
-  </data>
-  <data name="MemoryDetailUnmapped" xml:space="preserve">
-    <value>No source is assigned to this physical range.</value>
   </data>
   <data name="MemoryDpImageContextDetail" xml:space="preserve">
     <value>DP image container outside the TP FW overlay. Replacement targets are shown below.</value>
@@ -2032,17 +1962,11 @@ Select “Retry”.</value>
   <data name="MemoryFocusVector" xml:space="preserve">
     <value>Vector</value>
   </data>
-  <data name="MemoryInitializationFact" xml:space="preserve">
-    <value>Initialization</value>
-  </data>
   <data name="MemoryInitializationLabel" xml:space="preserve">
     <value>Initialization</value>
   </data>
   <data name="MemoryInputNeedsAttention" xml:space="preserve">
     <value>{0} needs attention</value>
-  </data>
-  <data name="MemoryKeepBase" xml:space="preserve">
-    <value>Output range keeps bytes from the base firmware.</value>
   </data>
   <data name="MemoryLayoutUnavailableDetail" xml:space="preserve">
     <value>Preview display error. This does not block Build; input validation still applies.</value>
@@ -2050,37 +1974,8 @@ Select “Retry”.</value>
   <data name="MemoryLayoutUnavailableTitle" xml:space="preserve">
     <value>Memory layout unavailable</value>
   </data>
-  <data name="MemoryMappingConflict" xml:space="preserve">
-    <value>Two or more mappings overlap.
-Output range: {0} [0x{1:X}, 0x{2:X}). Mappings: {3}.
-Change one mapping’s Start or Length to remove the overlap.</value>
-  </data>
-  <data name="MemoryNoMappingIds" xml:space="preserve">
-    <value>No mapping IDs were reported.</value>
-  </data>
-  <data name="MemoryNoOperation" xml:space="preserve">
-    <value>No compiled operation writes this range.</value>
-  </data>
   <data name="MemoryNoPlannedWritesDetail" xml:space="preserve">
     <value>No writes planned for this range.</value>
-  </data>
-  <data name="MemoryObservedChangeUnchanged" xml:space="preserve">
-    <value>Unchanged</value>
-  </data>
-  <data name="MemoryOperation" xml:space="preserve">
-    <value>Operation</value>
-  </data>
-  <data name="MemoryOperationSequence" xml:space="preserve">
-    <value>{0} (Sequence {1})</value>
-  </data>
-  <data name="MemoryRegionId" xml:space="preserve">
-    <value>Region ID</value>
-  </data>
-  <data name="MemoryReserved" xml:space="preserve">
-    <value>Reserved</value>
-  </data>
-  <data name="MemoryRestoreBase" xml:space="preserve">
-    <value>Output range will restore bytes from the base firmware.</value>
   </data>
   <data name="MemoryReviewInput" xml:space="preserve">
     <value>Review and inspect {0} to resolve the input issue.</value>
@@ -2093,9 +1988,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemorySourceBaseFirmware" xml:space="preserve">
     <value>Base flash</value>
-  </data>
-  <data name="MemorySourceCaption" xml:space="preserve">
-    <value>Source: {0}</value>
   </data>
   <data name="MemorySourceDpReplacementBin" xml:space="preserve">
     <value>Replacement DP BIN</value>
@@ -2112,9 +2004,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   <data name="MemorySourceNotAssignedLabel" xml:space="preserve">
     <value>Not assigned</value>
   </data>
-  <data name="MemorySourceOverlapError" xml:space="preserve">
-    <value>Overlap error</value>
-  </data>
   <data name="MemoryTargetAddressLabel" xml:space="preserve">
     <value>Target Addr</value>
   </data>
@@ -2123,9 +2012,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryUnmapped" xml:space="preserve">
     <value>Unmapped</value>
-  </data>
-  <data name="MemoryUsesSource" xml:space="preserve">
-    <value>Output range uses bytes from {0}.</value>
   </data>
   <data name="MemoryWaitingCtrlRam" xml:space="preserve">
     <value>Waiting for CtrlRAM replacement</value>
@@ -2141,15 +2027,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryWaitingMappingDetail" xml:space="preserve">
     <value>Choose a source BIN and complete its output mapping to resolve the output layout.</value>
-  </data>
-  <data name="MemoryWillReplace" xml:space="preserve">
-    <value>Will replace</value>
-  </data>
-  <data name="MemoryWillWrite" xml:space="preserve">
-    <value>Will write</value>
-  </data>
-  <data name="MemoryWrittenFrom" xml:space="preserve">
-    <value>Output range will be written from {0}.</value>
   </data>
   <data name="MergeFillByteDisabled" xml:space="preserve">
     <value>Custom fill byte is off for this IC. Standard, AB and Customized Merge use {0} only.</value>
@@ -2504,12 +2381,6 @@ Correct the fill byte.</value>
   </data>
   <data name="OutputLabel" xml:space="preserve">
     <value>Output</value>
-  </data>
-  <data name="OutputLayoutChangedStateLabel" xml:space="preserve">
-    <value>Changed</value>
-  </data>
-  <data name="OutputLayoutKeptStateLabel" xml:space="preserve">
-    <value>Kept</value>
   </data>
   <data name="OutputLengthLabel" xml:space="preserve">
     <value>Output length</value>
@@ -3692,9 +3563,6 @@ Reopen Settings and run self-test again.</value>
   <data name="SkipPreloadLabel" xml:space="preserve">
     <value>Skip</value>
   </data>
-  <data name="SourceBinLabel" xml:space="preserve">
-    <value>Source BIN</value>
-  </data>
   <data name="SourceCardAddSource" xml:space="preserve">
     <value>+ Add source</value>
   </data>
@@ -3961,20 +3829,28 @@ Changes apply after saving.</value>
     <value>Included with this application</value>
   </data>
   <data name="ToolchainInvalidHint" xml:space="preserve">
-    <value>The selected runtime could not be verified.
-Select Bundled runtime.</value>
+    <value>Runtime verification failed.
+{0}Select Bundled runtime.</value>
   </data>
   <data name="ToolchainNoCandidatesLabel" xml:space="preserve">
     <value>No local runtime was found.
 Select Bundled runtime.</value>
   </data>
   <data name="ToolchainOperationFailedLabel" xml:space="preserve">
-    <value>The runtime operation could not be completed.
-Retry the runtime action.</value>
+    <value>The runtime file could not be selected.
+Select Browse to try again.</value>
+  </data>
+  <data name="ToolchainLoadFailed" xml:space="preserve">
+    <value>Runtime settings could not be loaded.
+Reopen Settings and select Toolchain.</value>
+  </data>
+  <data name="ToolchainDetectFailed" xml:space="preserve">
+    <value>Runtime detection failed.
+Select Detect to try again.</value>
   </data>
   <data name="ToolchainRefreshFailedLabel" xml:space="preserve">
     <value>Runtime readiness could not be refreshed.
-The runtime selection was saved.
+Runtime selection: saved
 Select Refresh in System activity.</value>
   </data>
   <data name="ToolchainRuntimeLabel" xml:space="preserve">
@@ -4138,6 +4014,7 @@ Review the selected footer method before continuing.</value>
   </data>
   <data name="VersionActivationUnavailable" xml:space="preserve">
     <value>Version activation could not be prepared.
+Version: {0} · Status unavailable or changed
 Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionActive" xml:space="preserve">
@@ -4145,6 +4022,11 @@ Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionActiveDamaged" xml:space="preserve">
     <value>Active · Damaged</value>
+  </data>
+  <data name="VersionActiveDamagedTip" xml:space="preserve">
+    <value>The active version is damaged.
+Version: {0}
+Switch to a working version.</value>
   </data>
   <data name="VersionActiveVerified" xml:space="preserve">
     <value>Active · Verified</value>
@@ -4156,11 +4038,17 @@ Open Settings → Version before trying again.</value>
     <value>Available · Verified</value>
   </data>
   <data name="VersionCleanupIncomplete" xml:space="preserve">
-    <value>Installation cleanup could not be completed.
+    <value>Installation cleanup is incomplete.
+Version: {0}
 Restart the launcher before retrying installation.</value>
   </data>
   <data name="VersionDamaged" xml:space="preserve">
     <value>Damaged</value>
+  </data>
+  <data name="VersionDamagedTip" xml:space="preserve">
+    <value>This version is damaged.
+Version: {0}
+Use a working version.</value>
   </data>
   <data name="VersionDeleteAnyway" xml:space="preserve">
     <value>Delete anyway</value>
@@ -4170,6 +4058,7 @@ Restart the launcher before retrying installation.</value>
   </data>
   <data name="VersionDeleteFailed" xml:space="preserve">
     <value>The version could not be deleted.
+Version: {0}
 Reopen Settings and retry the deletion.</value>
   </data>
   <data name="VersionDeleteInstalled" xml:space="preserve">
@@ -4193,6 +4082,7 @@ Reopen NVT FW Combiner through the Launcher.</value>
   </data>
   <data name="VersionDeleteUnavailable" xml:space="preserve">
     <value>Deletion could not be confirmed.
+Version: {0} · Status unavailable
 Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionDeleted" xml:space="preserve">
@@ -4206,6 +4096,7 @@ Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionInstallUnavailable" xml:space="preserve">
     <value>Installation could not be confirmed.
+Version: {0} · Status unavailable
 Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
@@ -4217,6 +4108,11 @@ Open Settings → Version before trying again.</value>
   <data name="VersionInventoryUnavailable" xml:space="preserve">
     <value>Inventory unavailable</value>
   </data>
+  <data name="VersionInventoryUnavailableTip" xml:space="preserve">
+    <value>The version list is unavailable.
+Installed versions: not shown
+Reopen Settings → Version.</value>
+  </data>
   <data name="VersionLabel" xml:space="preserve">
     <value>Version</value>
   </data>
@@ -4226,6 +4122,11 @@ Open Settings → Version before trying again.</value>
   <data name="VersionNeedReview" xml:space="preserve">
     <value> · {0} need recovery</value>
   </data>
+  <data name="VersionNeedReviewTip" xml:space="preserve">
+    <value>Recovery is required.
+Affected versions: {0}
+Review the rows marked for recovery.</value>
+  </data>
   <data name="VersionOpenOtherLauncher" xml:space="preserve">
     <value>Version settings belong to a copy in another folder. Run that copy, or its Launcher if it was installed.</value>
   </data>
@@ -4234,33 +4135,43 @@ Open Settings → Version before trying again.</value>
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>The stable launcher could not be started.
-The version switch remains saved, including after closing the app.
+Version switch: saved, also after closing the app
 Select Retry to start the launcher.</value>
   </data>
   <data name="VersionPendingUnknown" xml:space="preserve">
     <value>The stable launcher could not be started.
-The saved pending switch could not be confirmed; an ongoing clear may still change it.
+Pending switch: unconfirmed; an ongoing clear may still change it
 Close the application.</value>
   </data>
   <data name="VersionRecoveryCleared" xml:space="preserve">
     <value>The stable launcher could not be started.
-The application remains open.
+Application: still open
 Check the managed application folder.</value>
   </data>
   <data name="VersionRecoveryKept" xml:space="preserve">
     <value>The stable launcher could not be started.
-The pending switch remains saved; closing the app does not start the launcher.
+Pending switch: saved; closing the app does not start the launcher
 Select Retry to start the launcher.</value>
   </data>
   <data name="VersionRecoveryPending" xml:space="preserve">
     <value>Recovery pending</value>
   </data>
+  <data name="VersionRecoveryPendingTip" xml:space="preserve">
+    <value>This version is awaiting recovery.
+Version: {0}
+Reopen Settings → Version to check the status.</value>
+  </data>
   <data name="VersionRecoveryRequired" xml:space="preserve">
     <value>Recovery required</value>
   </data>
+  <data name="VersionRecoveryRequiredTip" xml:space="preserve">
+    <value>Version recovery is required.
+Version: {0}
+Reopen Settings → Version to check the status.</value>
+  </data>
   <data name="VersionRecoveryUnknown" xml:space="preserve">
     <value>The stable launcher could not be started.
-The saved pending switch is unconfirmed; Retry is unavailable.
+Pending switch: unconfirmed; Retry is unavailable
 Close the application.</value>
   </data>
   <data name="VersionRestarting" xml:space="preserve">
@@ -4271,7 +4182,7 @@ Close the application.</value>
   </data>
   <data name="VersionRetentionUnavailable" xml:space="preserve">
     <value>The retention reminder could not be cleared.
-Version state is unavailable.
+Version state: unavailable
 Reopen Settings to try again.</value>
   </data>
   <data name="VersionRetrying" xml:space="preserve">
@@ -4282,7 +4193,7 @@ Reopen Settings to try again.</value>
   </data>
   <data name="VersionSourceInvalid" xml:space="preserve">
     <value>The update source could not be verified.
-Select Edit to choose a valid update source.</value>
+{0}Select Edit to choose another source.</value>
   </data>
   <data name="VersionSourceNotConfigured" xml:space="preserve">
     <value>No update source is configured.
@@ -4290,11 +4201,11 @@ Select Edit to choose an update source.</value>
   </data>
   <data name="VersionSourceOffline" xml:space="preserve">
     <value>The update source could not be reached.
-Check the connection to the update source.</value>
+{0}Check the connection, then select Check now.</value>
   </data>
   <data name="VersionSourcePermissionDenied" xml:space="preserve">
-    <value>The update source could not be read.
-Allow read access to the update source.</value>
+    <value>You do not have permission to read the update source.
+{0}Get read access, then select Check now.</value>
   </data>
   <data name="VersionSwitch" xml:space="preserve">
     <value>Switch</value>
@@ -4311,12 +4222,18 @@ Allow read access to the update source.</value>
   <data name="VersionUnmanagedRecovery" xml:space="preserve">
     <value>Unmanaged folder · Recovery required</value>
   </data>
+  <data name="VersionUnmanagedRecoveryTip" xml:space="preserve">
+    <value>An unmanaged folder needs recovery.
+Folder: {0}
+Check the managed application folder.</value>
+  </data>
   <data name="VersionUpdateAvailable" xml:space="preserve">
     <value>Version {0} is verified and available.</value>
   </data>
   <data name="VersionVerificationFailed" xml:space="preserve">
-    <value>The installation could not be verified.
-Run the update environment self-test.</value>
+    <value>Installation verification failed.
+Version: {0}{1}
+Select Run self-test.</value>
   </data>
   <data name="ViewInHex" xml:space="preserve">
     <value>View in Hex</value>
@@ -4673,7 +4590,7 @@ Open the Raw tab to inspect the report.</value>
 Report: {0}.
 Select Load report to choose another file.</value>
   </data>
-  <data name="ReportSourceFacts" xml:space="preserve"><value>Source: {0}.</value></data>
+  <data name="ReportSourceFacts" xml:space="preserve"><value>Source: {0}</value></data>
   <data name="ReportDiagnosticRead" xml:space="preserve">
     <value>; read: {0} bytes</value>
   </data>
@@ -4709,16 +4626,15 @@ Select Save and apply to try again.</value>
   </data>
   <data name="ToolchainReadFailed" xml:space="preserve">
     <value>The saved runtime selection could not be read.
-Check read access to the runtime configuration file.</value>
+Check that you can read the runtime settings file.</value>
   </data>
   <data name="ToolchainConfigurationInvalid" xml:space="preserve">
-    <value>The saved runtime configuration cannot be used.
+    <value>The saved runtime settings are invalid.
 Select Bundled runtime.</value>
   </data>
   <data name="ToolchainIdentityChanged" xml:space="preserve">
     <value>The selected runtime has changed.
-The inspected file no longer matches the saved path and SHA-256.
-Browse for the runtime again.</value>
+{0}Select Browse to choose it again.</value>
   </data>
   <data name="ToolchainBundledMissing" xml:space="preserve">
     <value>The bundled runtime is unavailable.
@@ -4741,12 +4657,12 @@ Restart the application, then try again.</value>
 Check the network connection, then try again.</value>
   </data>
   <data name="ToolchainInspectFailed" xml:space="preserve">
-    <value>The selected runtime could not be read or inspected.
-Browse for a readable runtime file.</value>
+    <value>The runtime could not be checked.
+{0}Select Browse to choose a readable file.</value>
   </data>
   <data name="ToolchainImageInvalid" xml:space="preserve">
-    <value>The selected file is not a valid runtime image.
-Select Bundled runtime.</value>
+    <value>The file is not a valid runtime.
+{0}Select Bundled runtime.</value>
   </data>
   <data name="SelfTestResultNeedsAttention" xml:space="preserve">
     <value>{0}.

@@ -503,9 +503,20 @@
   </Style>
   <!-- The dashed frame inside the content is the only resting frame; the global rule draws the keyboard ring. -->
   <Style Selector="Button.sourceAddAction">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="ContentTemplate">
+      <DataTemplate x:DataType="x:String">
+        <Grid Height="44">
+          <Rectangle RadiusX="8" RadiusY="8" Stroke="{DynamicResource NfcBorderBrush}"
+              StrokeThickness="1.5" StrokeDashArray="4,3" IsHitTestVisible="False" />
+          <TextBlock Text="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+      </DataTemplate>
+    </Setter>
   </Style>
   <Style Selector="Button.sourceAddAction /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />

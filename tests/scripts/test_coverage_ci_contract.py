@@ -114,6 +114,10 @@ class CoverageCiContractTests(unittest.TestCase):
                     if step.get("run") == "python scripts/verify.py --ci-python-shard python"
                 ]
                 self.assertEqual(1, len(worker_steps))
+                self.assertLess(
+                    worker["steps"].index(gate),
+                    worker["steps"].index(worker_steps[0]),
+                )
                 self.assertNotIn("if", worker_steps[0])
                 self.assertNotIn("continue-on-error", worker_steps[0])
 

@@ -156,29 +156,12 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         return TryResolveCtrlRamCapability(
                 _catalog,
                 context,
+                number,
                 out ResolvedCapability? capability,
                 out IReadOnlyList<CompositionIssue> issues,
                 purpose)
             ? new CtrlRamAuthoringCompilation(capability, expectedPaths, [])
             : new CtrlRamAuthoringCompilation(null, expectedPaths, issues, context.Findings);
-    }
-
-    public bool IsAcceptedCapability(
-        string icId,
-        string number,
-        IReadOnlyDictionary<string, string> slotPaths,
-        CtrlRamAuthoringDraftState? firmwareVersionEdit,
-        IReadOnlyDictionary<string, byte[]>? selectedInputBytes,
-        ResolvedCapability capability,
-        out IReadOnlyDictionary<string, string> expectedPaths,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        CtrlRamAuthoringCompilation resolved = Resolve(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes);
-        expectedPaths = resolved.ExpectedPaths;
-        issues = resolved.Issues;
-        return capability.ExecutionAdmitted && resolved.Capability is { } current &&
-            Equals(current.Identity, capability.Identity) &&
-            current.CompiledComposition.CompilationFingerprint == capability.CompiledComposition.CompilationFingerprint;
     }
 
     internal enum CtrlRamCompilationPurpose

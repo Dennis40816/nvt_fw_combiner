@@ -73,12 +73,10 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string MemoryCustomerInformationLabel => Get(nameof(MemoryCustomerInformationLabel));
     public string MemoryTargetAddressLabel => Get(nameof(MemoryTargetAddressLabel));
     public string MemoryAddressSpaceLabel => Get(nameof(MemoryAddressSpaceLabel));
     public string OutputLayoutFromLabel => Get(nameof(OutputLayoutFromLabel));
     public string OutputLayoutBytesLabel => Get(nameof(OutputLayoutBytesLabel));
-    public string MemorySourceLabel => Get(nameof(MemorySourceLabel));
     public string MemoryContributingSourceSeparator => Get(nameof(MemoryContributingSourceSeparator));
     public string MemoryInitializationLabel => Get(nameof(MemoryInitializationLabel));
     public string MemorySourceNotAssignedLabel => Get(nameof(MemorySourceNotAssignedLabel));
@@ -89,28 +87,6 @@ internal sealed partial class ShellTextResources
         return initializationFillByte is { } fill
             ? (true, $"0x{fill:X2}", MemoryNoPlannedWritesDetail)
             : (false, MemorySourceNotAssignedLabel, MemorySourceNotAssignedDetail);
-    }
-
-    public string GetMemoryContentTitle(MemoryContentRole role, CtrlRamRegionRole ctrlRamRole)
-    {
-        return role switch
-        {
-            MemoryContentRole.Dp => "DP",
-            MemoryContentRole.Tp => "TP",
-            MemoryContentRole.TpBackup => Get("MemoryContentRoleTpBackup"),
-            MemoryContentRole.Ldc => "LDC",
-            MemoryContentRole.CustomerInformation => MemoryCustomerInformationLabel,
-            MemoryContentRole.Reserved => Get("MemoryReserved"),
-            MemoryContentRole.Unmapped => Get("MemoryUnmapped"),
-            MemoryContentRole.CtrlRam => GetCtrlRamRegionTechnicalLabel(ctrlRamRole),
-            MemoryContentRole.General => Get("MemoryContentRoleGeneral"),
-            _ => throw new ArgumentOutOfRangeException(nameof(role)),
-        };
-    }
-
-    public string FormatMemorySourceCaption(string sourceLabel)
-    {
-        return Format("MemorySourceCaption", sourceLabel);
     }
 
     public (string Label, string Detail) GetPendingInputText(MemoryArtifactKind artifactKind, string fallbackLabel)
@@ -172,31 +148,52 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string GetMemoryPlanSourceLabel(MemoryPlanSource source)
+    private string GetMemoryPlanSourceLabel(MemoryLayoutSegment segment)
     {
-        if (source.Kind is MemoryPlanSourceKind.Technical or MemoryPlanSourceKind.Localized)
+        if (segment.SourceSpaceId is null)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(source.DisplayText);
+            string[] contributors = [.. segment.ContributingOperations
+                .SelectMany(static operation => operation.ExclusiveMergeSlots)
+                .Select(slot => ArtifactSource(MemoryLayoutProjector.GetArtifactKind(slot.SourceSpaceId), slot.SourceSpaceId))];
+            if (contributors.Length > 0) { return string.Join(MemoryContributingSourceSeparator, contributors); }
         }
-        return source.Kind switch
+
+        if (segment.IsReferenceContent) { return Get("MemorySourceBaseFirmware"); }
+        if (segment.SourceSpaceId is { } source)
         {
-            MemoryPlanSourceKind.NoOutput => NoOutputLabel,
-            MemoryPlanSourceKind.Reserved => Get("MemoryReserved"),
-            MemoryPlanSourceKind.Unmapped => Get("MemoryUnmapped"),
-            MemoryPlanSourceKind.BaseFirmware => Get("MemorySourceBaseFirmware"),
-            MemoryPlanSourceKind.Output => Get("OutputLabel"),
-            MemoryPlanSourceKind.DpBin => "DP BIN",
-            MemoryPlanSourceKind.DpReplacementBin => Get("MemorySourceDpReplacementBin"),
-            MemoryPlanSourceKind.TpBin => "TP BIN",
-            MemoryPlanSourceKind.Tpb => "TPB",
-            MemoryPlanSourceKind.LdcBin => "LDC BIN",
-            MemoryPlanSourceKind.LdcReplacementBin => Get("MemorySourceLdcReplacementBin"),
-            MemoryPlanSourceKind.CtrlRamBin => "CtrlRAM BIN",
-            MemoryPlanSourceKind.DpAb => "DP AB",
-            MemoryPlanSourceKind.Tpa => "TPA",
-            MemoryPlanSourceKind.OverlapError => Get("MemorySourceOverlapError"),
-            MemoryPlanSourceKind.Technical or MemoryPlanSourceKind.Localized => source.DisplayText!,
-            _ => throw new ArgumentOutOfRangeException(nameof(source), source.Kind, null),
+            return DynamicCtrlRamReplacementIds.TryFormatDisplayLabel(source, out string label)
+                ? segment.ContentRole == MemoryContentRole.CtrlRam
+                    ? DynamicCtrlRamReplacementIds.FormatRegionDisplayLabel(segment.BankRegion?.LocalRegion.RegionId ?? segment.RegionId)
+                    : label
+                : ArtifactSource(segment.SourceKind, source);
+        }
+
+        (bool initialized, string value, _) = GetMemoryUnassignedSource(segment.InitializationFillByte);
+        return initialized ? $"{MemoryInitializationLabel}: {value}" : value;
+    }
+
+    internal string GetMemorySourceLabel(MemoryLayoutSegment segment)
+    {
+        return segment.InitializationFillByte is { } fill ? $"0x{fill:X2}"
+            : segment.ContentSource is { } content && content.SourceSpaceId != segment.SourceSpaceId
+            ? ArtifactSource(content.ArtifactKind, content.SourceSpaceId) : GetMemoryPlanSourceLabel(segment);
+    }
+
+    private string ArtifactSource(MemoryArtifactKind kind, string identity)
+    {
+        return kind switch
+        {
+            MemoryArtifactKind.Dp => "DP BIN",
+            MemoryArtifactKind.DpReplacement => Get("MemorySourceDpReplacementBin"),
+            MemoryArtifactKind.Tp => "TP BIN",
+            MemoryArtifactKind.Ldc => "LDC BIN",
+            MemoryArtifactKind.LdcReplacement => Get("MemorySourceLdcReplacementBin"),
+            MemoryArtifactKind.Reference => Get("MemorySourceBaseFirmware"),
+            MemoryArtifactKind.DpAb => "DP AB",
+            MemoryArtifactKind.TpA => "TPA",
+            MemoryArtifactKind.TpB or MemoryArtifactKind.TpBWork => "TPB",
+            MemoryArtifactKind.Other => identity,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
 
@@ -204,123 +201,6 @@ internal sealed partial class ShellTextResources
     {
         string label = GetMemoryFocusLabel(role);
         return role is CtrlRamRegionRole.DiffDlm or CtrlRamRegionRole.Other ? label : $"{label} CtrlRAM";
-    }
-
-    public string GetOutputLayoutStateLabel(
-        MemoryWorkflowDisposition disposition,
-        MemoryObservedChange observedChange)
-    {
-        return !Enum.IsDefined(disposition)
-            ? throw new ArgumentOutOfRangeException(nameof(disposition), disposition, null)
-            : observedChange switch
-            {
-                MemoryObservedChange.Changed => OutputLayoutChangedStateLabel,
-                MemoryObservedChange.Unchanged => Get("MemoryObservedChangeUnchanged"),
-                MemoryObservedChange.NotObserved => disposition switch
-                {
-                    MemoryWorkflowDisposition.WillWrite or MemoryWorkflowDisposition.DpAbBase or
-                    MemoryWorkflowDisposition.TpaOverlay or MemoryWorkflowDisposition.TpbOverlay => Get("MemoryWillWrite"),
-                    MemoryWorkflowDisposition.WillReplace => Get("MemoryWillReplace"),
-                    MemoryWorkflowDisposition.Kept => OutputLayoutKeptStateLabel,
-                    MemoryWorkflowDisposition.Resolved or MemoryWorkflowDisposition.Blank => string.Empty,
-                    _ => throw new ArgumentOutOfRangeException(nameof(disposition), disposition, null),
-                },
-                _ => throw new ArgumentOutOfRangeException(nameof(observedChange), observedChange, null),
-            };
-    }
-
-    public string GetMemoryPlanActionLabel(MemoryPlanActionKind action)
-    {
-        return action switch
-        {
-            MemoryPlanActionKind.Browse => BrowseLabel,
-            MemoryPlanActionKind.Blocked => Get("BlockedLabel"),
-            MemoryPlanActionKind.Restore => Get("MemoryActionRestore"),
-            MemoryPlanActionKind.TransformAndOverlay => Get("MemoryActionTransformAndOverlay"),
-            MemoryPlanActionKind.Postbuild => Get("MemoryActionPostbuild"),
-            MemoryPlanActionKind.Copy => Get("MemoryActionCopy"),
-            MemoryPlanActionKind.ReplaceAndCrc => Get("MemoryActionReplaceAndCrc"),
-            MemoryPlanActionKind.Replace => Get("MemoryActionReplace"),
-            MemoryPlanActionKind.Preserve => Get("MemoryActionPreserve"),
-            MemoryPlanActionKind.Initialize => Get("MemoryActionInitialize"),
-            MemoryPlanActionKind.Overlay => Get("MemoryActionOverlay"),
-            MemoryPlanActionKind.Project => Get("MemoryActionProject"),
-            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
-        };
-    }
-
-    public string GetMemoryPlanDetail(MemoryPlanDetailKind detail)
-    {
-        return detail switch
-        {
-            MemoryPlanDetailKind.Initialization => MemoryNoPlannedWritesDetail,
-            MemoryPlanDetailKind.Unassigned => MemorySourceNotAssignedDetail,
-            MemoryPlanDetailKind.ReferenceKept => GetOutputLayoutBaseDetail(false),
-            MemoryPlanDetailKind.ReferenceRestored => GetOutputLayoutBaseDetail(true),
-            MemoryPlanDetailKind.Source => throw new ArgumentException("Source detail requires the original source and disposition.", nameof(detail)),
-            MemoryPlanDetailKind.ProtectedCustomerInformationFromDp => Get("MemoryDetailProtectedCustomerInformationFromDp"),
-            MemoryPlanDetailKind.ProtectedCustomerInformationFromDpReplacement => Get("MemoryDetailProtectedCustomerInformationFromDpReplacement"),
-            MemoryPlanDetailKind.ReservedUnwritten => Get("MemoryDetailReservedUnwritten"),
-            MemoryPlanDetailKind.Unmapped => Get("MemoryDetailUnmapped"),
-            MemoryPlanDetailKind.CopiedFromDp => Get("MemoryDetailCopiedFromDp"),
-            MemoryPlanDetailKind.OverlaidFromTp => Get("MemoryDetailOverlaidFromTp"),
-            _ => throw new ArgumentOutOfRangeException(nameof(detail), detail, null),
-        };
-    }
-
-    public string FormatMemoryLayoutConflictDetail(
-        string addressSpaceId, ByteRange range, IReadOnlyList<string> mappingIds)
-    {
-        ArgumentNullException.ThrowIfNull(mappingIds);
-        string mappings = mappingIds.Count == 0
-            ? Get("MemoryNoMappingIds")
-            : string.Join(", ", mappingIds);
-        return Format("MemoryMappingConflict", addressSpaceId, range.Start, range.EndExclusive, mappings);
-    }
-
-    public string FormatOutputLayoutSourceDetail(
-        string sourceLabel,
-        MemoryWorkflowDisposition disposition)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
-        return MemoryLayoutSegment.IsWriteDisposition(disposition)
-            ? Format("MemoryWrittenFrom", sourceLabel)
-            : Format("MemoryUsesSource", sourceLabel);
-    }
-
-    public string GetOutputLayoutBaseDetail(bool restores)
-    {
-        return restores
-            ? Get("MemoryRestoreBase")
-            : Get("MemoryKeepBase");
-    }
-
-    public string FormatMemoryLayoutTechnicalDetail(
-        string regionId,
-        byte? blankFillByte,
-        IReadOnlyList<CompositionOperation> contributingOperations)
-    {
-        return string.Join("\n", FormatMemoryLayoutTechnicalFacts(regionId, blankFillByte, contributingOperations)
-            .Select(fact => $"{fact.Label}: {fact.Value}"));
-    }
-
-    public IReadOnlyList<MemoryRegionFact> FormatMemoryLayoutTechnicalFacts(
-        string regionId,
-        byte? blankFillByte,
-        IReadOnlyList<CompositionOperation> contributingOperations)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(regionId);
-        ArgumentNullException.ThrowIfNull(contributingOperations);
-        List<MemoryRegionFact> facts = [new(Get("MemoryRegionId"), regionId)];
-        if (blankFillByte is { } fillByte)
-        {
-            facts.Add(new(Get("MemoryInitializationFact"),
-                Format("MemoryBeforeWrites", fillByte)));
-        }
-        facts.Add(new(Get("MemoryOperation"), contributingOperations.Count == 0
-            ? Get("MemoryNoOperation")
-            : string.Join("\n", contributingOperations.Select(operation => Format("MemoryOperationSequence", operation.OperationId, operation.Sequence)))));
-        return facts;
     }
 }
 

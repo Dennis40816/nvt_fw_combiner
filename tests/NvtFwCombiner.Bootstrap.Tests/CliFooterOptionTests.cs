@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.Files;
@@ -11,6 +13,53 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>CLI footer intent uses the declared route and shared execution.</summary>
 public sealed class CliFooterOptionTests
 {
+    /// <summary>Only an unverified published method produces the English CLI advisory.</summary>
+    [Theory]
+    [InlineData("en", "checksum32", false)]
+    [InlineData("en", "crc32", true)]
+    [InlineData("zh-TW", "crc32", true)]
+    public async Task StandardFooterWarnsForUnverifiedChoice(string language, string method, bool warn)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(language);
+        CliRunResult run = await CliTestHarness.RunAsync(BootstrapTestHost.Services, ExperienceIds.StandardMerge,
+            ["preview", "--profile", "NT51929", .. Inputs(workspace, ExperienceIds.StandardMerge), "--inx-footer", method],
+            TestContext.Current.CancellationToken);
+
+        AssertFooterWarning(run, warn ? method : null);
+    }
+
+    /// <summary>CtrlRAM Build warns for the inherited or overridden method and stays silent when disabled.</summary>
+    [Theory]
+    [InlineData(null, "sha256")]
+    [InlineData("crc32", "crc32")]
+    [InlineData("off", null)]
+    public async Task CtrlRamBuildWarnsForEffectiveFooter(string? option, string? expectedMethod)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] payload = Nt51925MapClassificationTests.CreateReference(2, 0x40000, fullFlash: true);
+        byte[] reference = [.. payload, .. VendorFooterBuilder.Build(payload, 4, "sha256", new DateTime(2026, 12, 5)).Bytes];
+        string basePath = workspace.Write("base.bin", reference);
+        string vn = workspace.Write("vn.bin", [0x5A, .. new byte[0x11F]]);
+        string[] footer = option is null ? [] : ["--inx-footer", option];
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
+        // The real combiner cannot process this synthetic image; the warning under test does not depend on it.
+        CliChoiceRecordingExecution recording = new(CreateExecution(host, new WorkbenchCtrlRamPhysicalInputTests.InspectingProcessor(
+            static request => ExternalProcessorResult.Success(request.InputBytes, [], []))));
+
+        CliRunResult run = await CliTestHarness.RunReplaceAsync(host,
+            ["build", "--profile", "NT51925", "--ic-num", "single", "--base", basePath,
+                "--ctrlram", $"replace-ctrlram-vn={vn}", .. footer, "--bundle-parent", workspace.Root],
+            TestContext.Current.CancellationToken, recording);
+
+        AssertFooterWarning(run, expectedMethod);
+        AcceptedCompositionExecutionRequest request = Assert.Single(recording.Requests);
+        Assert.Equal("sha256", request.AcceptedSession.ReferenceFooter?.Algorithm);
+        Assert.Equal(option == "off", request.DisableFooter);
+        Assert.Equal(option is null or "off" ? null : option, request.FooterIntent?.Algorithm);
+        Assert.Equal(expectedMethod, request.EffectiveFooter?.Algorithm);
+    }
+
     /// <summary>Explicit CLI off reaches the shared request without creating a vendor footer intent.</summary>
     [Theory]
     [InlineData(ExperienceIds.StandardMerge)]
@@ -99,13 +148,30 @@ public sealed class CliFooterOptionTests
         Assert.Empty(Directory.GetFileSystemEntries(workspace.Root));
     }
 
-    internal static ICompositionExecution CreateExecution(CompositionHostServices host)
+    private static void AssertFooterWarning(CliRunResult run, string? method)
+    {
+        Assert.True(run.ExitCode == 0, run.Error);
+        const string warning = "The footer method has not been matched to a real sample.";
+        if (method is null)
+        {
+            Assert.DoesNotContain(warning, run.Error, StringComparison.Ordinal);
+            return;
+        }
+
+        Assert.Contains(
+            warning + Environment.NewLine +
+            $"Method: {method}." + Environment.NewLine +
+            "Review the selected footer method before continuing.", run.Error, StringComparison.Ordinal);
+        _ = Assert.Single(run.Error.Split(Environment.NewLine), static line => line == warning);
+    }
+
+    internal static ICompositionExecution CreateExecution(CompositionHostServices host, IExternalProcessor? processor = null)
     {
         DateTimeOffset instant = new(2026, 12, 6, 15, 59, 59, TimeSpan.Zero);
         return new CompositionExecutionExperience(host.Catalog, new ProtectedCompositionDestinationProvider(), () =>
         {
             NvtFwCombiner.Infrastructure.ExternalTools.ExternalProcessorEnvironmentLease lease = host.ExternalEnvironment.AcquireCurrent();
-            return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
+            return new CompositionExternalProcessorLease(lease.Generation, processor ?? lease.Processor);
         }, host.ExternalEnvironment.IsCurrent, new FakeClock(Enumerable.Repeat(instant, 32), TimeZoneInfo.Utc),
             (AbMergeAuthoringExperience)host.AbMergeAuthoring, new FileContentSnapshotInspector(), host.Compiler.DynamicCompiler);
     }

@@ -48,9 +48,8 @@ internal sealed partial class AbMergeAuthoringExperience
         return [.. _catalog.GetCurrentSnapshot().DynamicRoutes.Where(route =>
             route.Identity.WorkflowId == ExperienceIds.AbMerge && route.Identity.IcId == member &&
             route.Authoring.Value == CapabilityAuthoringAvailability.Available &&
-            (route.AbMergeTopologyChoice is { } choice
-                ? topology is not null && choice.Selection.ChipCount == 1 == (topology.ChipCount == 1)
-                : topology is null)).OrderBy(static route => route.Identity.RouteId, StringComparer.Ordinal)];
+            AbMergeTopologyChoiceProjection.Matches(route.AbMergeTopologyChoice, topology))
+            .OrderBy(static route => route.Identity.RouteId, StringComparer.Ordinal)];
     }
 
     private static bool HasEquivalentAbInputs(CanonicalAbAuthoringDefinition first, CanonicalAbAuthoringDefinition next)

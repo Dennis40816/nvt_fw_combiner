@@ -103,6 +103,13 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         public IReadOnlyList<long> GetMapCapacities(string icId, string workflowId,
             out IReadOnlyList<CompositionIssue> issues)
         {
+            return [.. GetLayouts(icId, workflowId, out issues)
+                .Select(static item => item.Layout.Size.Length).OfType<long>().Distinct().Order()];
+        }
+
+        private ImmutableArray<(string MapId, IcLayout Layout)> GetLayouts(string icId, string workflowId,
+            out IReadOnlyList<CompositionIssue> issues)
+        {
             ArgumentException.ThrowIfNullOrWhiteSpace(icId);
             ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
             if (source._source.Catalog is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
@@ -114,7 +121,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             issues = layouts.IsEmpty
                 ? [new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable, "Canonical publication is missing.")]
                 : [];
-            return [.. layouts.Select(static item => item.Layout.Size.Length).OfType<long>().Distinct().Order()];
+            return layouts;
         }
 
         public bool TryGetSourceEnvelopeMapVariant(string icId, string workflowId, long? sourceLength,
@@ -125,12 +132,11 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(length);
             }
             mapVariant = null;
-            _ = GetMapCapacities(icId, workflowId, out issues);
+            ImmutableArray<(string MapId, IcLayout Layout)> layouts = GetLayouts(icId, workflowId, out issues);
             if (issues.Count != 0)
             {
                 return false;
             }
-            ImmutableArray<(string MapId, IcLayout Layout)> layouts = source._source.Publication.ReadDynamicLayouts(icId, workflowId);
             string[] templates = [.. layouts.Select(static item => item.Layout.SourceEnvelope?.Binding.LayoutTemplateMapId)
                 .OfType<string>().Distinct(StringComparer.Ordinal)];
             if (templates.Length == 0)

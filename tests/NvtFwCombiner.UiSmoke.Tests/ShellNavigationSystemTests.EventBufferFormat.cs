@@ -779,7 +779,7 @@ public sealed partial class ShellNavigationSystemTests
         EventBufferFormatDraftRowViewModel row = Assert.Single(viewModel.Settings.EventBufferFormatRows);
         row.RecognitionValueDraft = "wrong";
         row.AddRecognitionValueCommand.Execute(null);
-        Assert.Equal("The recognition value is not hexadecimal.\nRead: wrong; required: a hexadecimal byte.\nEnter a value such as 0x97.", row.RecognitionValueValidationMessage);
+        Assert.Equal("The recognition value is not hexadecimal.\nRead: wrong; required: a hexadecimal byte\nEnter a value such as 0x97.", row.RecognitionValueValidationMessage);
 
         row.AliasName = "pending";
         Task save = viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
@@ -810,10 +810,24 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Contains("0x97", viewModel.Settings.EventBufferFormatStatus, StringComparison.Ordinal);
     }
 
+    /// <summary>A missing entry uses its one-based position or names the entire missing list.</summary>
+    [Theory]
+    [InlineData(EventBufferFormatConfigurationIssueCode.MissingEntry, 2, "3", "3")]
+    [InlineData(EventBufferFormatConfigurationIssueCode.MissingEntries, -1, "All", "全部")]
+    public void MissingFormatEntriesIdentifyWhatToRestore(
+        EventBufferFormatConfigurationIssueCode code, int index, string english, string chinese)
+    {
+        EventBufferFormatConfigurationIssue[] issues = [new(code, index)];
+        Assert.Equal($"Event Buffer Format entries are missing.\nEntry: {english}\nSelect Restore defaults.",
+            ShellTextResources.Neutral.FormatEventBufferFormatIssues(issues));
+        Assert.Equal($"缺少事件緩衝區格式項目。\n項目：{chinese}\n請按「還原預設值」。",
+            ShellTextResources.For(ShellLanguage.ChineseTraditional).FormatEventBufferFormatIssues(issues));
+    }
+
     /// <summary>Reload failures remain actionable and localized without activating recovery defaults.</summary>
     [Theory]
     [InlineData(EventBufferFormatConfigurationFailure.InvalidValues, "assigned to multiple identities", "多個識別項")]
-    [InlineData(EventBufferFormatConfigurationFailure.ScopeMismatch, "another group", "另一個群組")]
+    [InlineData(EventBufferFormatConfigurationFailure.ScopeMismatch, "different settings group.\nFile: event-buffer-format.v1.json", "其他設定群組。\n檔案：event-buffer-format.v1.json")]
     [InlineData(EventBufferFormatConfigurationFailure.ReadFailed, "could not be read", "無法讀取")]
     public async Task EventBufferFormatReloadPreservesSpecificFailureAcrossLanguageChange(
         EventBufferFormatConfigurationFailure failure, string englishDetail, string chineseDetail)

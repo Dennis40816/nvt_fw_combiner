@@ -84,17 +84,7 @@ public sealed class ReleaseExampleScreenshots
         {
             ShellPreloadSession preload = Assert.IsType<ShellPreloadSession>(
                 window.FindControl<Border>("OptionalPreloadStatusHost")!.DataContext);
-            using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
-            {
-                while (preload.Stage(ShellPreloadSession.HistoryStageId).State is not
-                    (ShellPreloadStageState.Succeeded or ShellPreloadStageState.Failed or ShellPreloadStageState.Cancelled) ||
-                    preload.HasOptionalStatus)
-                {
-                    Dispatcher.UIThread.RunJobs();
-                    await Task.Delay(50, wait.Token);
-                }
-            }
-            await window.StartupWork.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+            await window.StartupWork.WaitAsync(TimeSpan.FromSeconds(45), TestContext.Current.CancellationToken);
             Assert.Equal(ShellPreloadStageState.Succeeded, preload.Stage(ShellPreloadSession.HistoryStageId).State);
             Assert.False(preload.HasOptionalStatus);
             MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);

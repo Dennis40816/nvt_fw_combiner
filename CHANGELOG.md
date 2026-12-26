@@ -9,13 +9,14 @@ assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
 Later changes remain assigned by the canonical roadmap.
 
+- A successful CLI Build now exits with code `1` instead of `0` if an I/O or access error prevents it from replacing an existing `--report` file. The firmware stays committed and the old report remains. A failed first write still exits with code `0`. In both cases, check stderr for `cli.report.failed` and the process exit code separately from `Status: Succeeded` on stdout.
 - Before → After: For NT51919, NT51929 and NT51932 AB Merge, the A code only file copied the customer region 0x6000–0x6FFF from the DP AB BIN. That region is now filled with 0xFF, or with the fill byte you choose. The rest of the file and the AB FlashCode are unchanged.
 
 ## [1.3.0] - Unreleased
 
 ### Summary
 
-You can now try Standard Merge and CtrlRAM Replace on NT51925, and Standard Merge on NT51928BT. Normal AB Merge saves a separate TP file alongside the FlashCode. NT51951 AB Merge now accepts an optional LDC BIN. On NT51950 and NT51951, Standard Merge pastes the TP BIN over the DP BIN in its TP area. NT51951 Standard Merge no longer offers 256k.
+You can now try Standard Merge and CtrlRAM Replace on NT51925, and Standard Merge on NT51928BT. Normal AB Merge saves a separate TP file alongside the FlashCode. NT51951 AB Merge now accepts an optional LDC BIN. On NT51950 and NT51951, Standard Merge pastes the TP BIN over the DP BIN in its TP area. Without LDC, NT51951 Standard Merge still accepts a 256 KiB DP BIN. NFC now warns about its size.
 
 Desktop now shows where each input goes in the output. You can open an input error in a read-only Hex view when its location is known.
 
@@ -56,7 +57,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - A short input message identifies the blocked step and its planned output range. A CtrlRAM Base size error shows the actual and allowed lengths. Desktop explains minimum Common FW requirements in the selected language.
 - Messages on input cards and the Build status, and about output delivery, Saved Rules, reports and Merge issues, now say what is wrong, what was read and what is required, and what to do next.
 - CtrlRAM inputs selected before the Base BIN now wait for it. A Merge card waiting for TP explains whether it needs the Common FW version or the IC count.
-- If another program locks the output file, Standard Merge and Customized Merge report the write failure. Close the file and try again.
+- If another program locks the output file, Standard Merge and Customized Merge report the write failure. For an exclusive lock on an existing output, the CLI now returns exit code `1` instead of `70`. Close the file and try again.
 
 - Affected: Merge and CtrlRAM Replace inspection, issue lists and output confirmation.
 - Support status: Error reporting does not change which ICs can be used.
@@ -88,7 +89,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF` by default. The FlashCode is unchanged.
 - Affected: Normal AB Merge for every available IC, in Desktop and the command line. Both now default to an output folder named after the FlashCode, containing the FlashCode, TP file and copies of the selected inputs. On supported builds, `--include-a-flashcode` adds an A FlashCode to the folder or beside the loose files.
 - Support status: Available ICs and Dummy DP availability are unchanged.
-- Compatibility: An explicit Dummy build defaults to a single file. The CLI creates the folder in the current directory unless you specify `--bundle-parent`. Use `--loose-files` for separate files. A normal build requires this option when you specify `--output`. An existing output folder receives a numbered sibling instead of being overwritten.
+- Compatibility: An explicit Dummy build defaults to a single file. The CLI creates the folder in the current directory unless you specify `--bundle-parent`. Use `--loose-files` for separate files. A normal build requires this option when you specify `--output`. With `--loose-files --include-a-flashcode`, the CLI writes the A FlashCode last. If that write fails, the CLI returns exit code `1`. The main FlashCode and TP file remain on disk. An existing output folder receives a numbered sibling instead of being overwritten.
 - Verification: Tests compare complete TP outputs with explicit Dummy outputs and cover names, local dates, delivery defaults and destination conflicts. These comparisons do not provide an independent TP-firmware reference output.
 - Limitations: The TP file does not replace the normal DP image. The run report still needs to be saved separately.
 
@@ -115,6 +116,8 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Changed: Local-state and Saved Rule file errors now identify the problem, the affected file when known and what to try next. If preferences cannot be loaded, NFC uses defaults; if report history cannot be loaded, open the original report files. The local-state notice has a labeled Retry button, and its detail tooltip opens above the message.
 - Fixed: A report toast, such as the one after saving a report, now appears above the open report window instead of behind it. A notice that waits for an answer still stays under open windows.
 - Fixed: Traditional Chinese report-window text consistently uses "報告", and report headers show local time in the same format as the history list.
+- NFC now warns you when it cannot read an existing preferences or report history file. The notice shows only the file name. Previously, NFC silently used default preferences or an empty history.
+- Messages in Settings and Message Center now explain what went wrong and what to do next. They follow the same format as other NFC messages.
 - Fixed: The two switches in Settings > Appearance no longer show the English word "On" or "Off" in the Traditional Chinese window. Like the other switches in the app, they show the switch alone.
 - Before → After: Report failures could use technical wording, clearing history had no confirmation, and some dialogs let Tab leave the open dialog. Reports and history now use clearer translated messages, Clear all asks for confirmation, and more dialogs keep keyboard focus inside. Build completion appears at the top centre, with Open folder kept beside the workflow. You can see the result and recover from a save failure more easily.
 - Affected: Report history, Message Center, system activity, Build notifications, diagnostics export and modal dialogs.
@@ -188,8 +191,8 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 - Before → After: In 1.2.1 the DP BIN determined the output length. Now the output is as long as the longer DP or TP BIN, and bytes that no input fills are `0xFF`. NFC copies the whole DP BIN, then pastes TP bytes over it within the TP area. Standard Merge now uses `0xFF` for blank bytes on every IC.
 - Affected: NT51950 and NT51951 Standard Merge in Desktop and the command line. NT51951 also accepts an optional LDC BIN and copies only its declared LDC areas, including `0xFF` bytes. Other DP bytes are preserved.
-- Support status: Outputs built with an LDC BIN remain unverified. NT51951 Standard Merge 256k has been removed.
-- Compatibility: Existing reference outputs keep the same bytes. Without an LDC BIN, the LDC change does not alter output. With LDC, the TP BIN must declare 1 or 2 ICs and the LDC BIN must cover the required areas. AB Merge and Replace keep their existing blank-byte behavior.
+- Support status: Outputs built with an LDC BIN remain unverified. For NT51951, 256 KiB is no longer a standard DP size.
+- Compatibility: Existing reference outputs keep the same bytes. Without an LDC BIN, the LDC change does not alter output. On NT51951, you can still build without LDC using a 256 KiB DP BIN and a valid TP BIN. NFC warns about the nonstandard DP size. With LDC, the TP BIN must declare 1 or 2 ICs and the LDC BIN must cover the required areas. The output must also be long enough to hold all selected LDC areas. AB Merge and Replace keep their existing blank-byte behavior.
 - Verification: Tests compare existing reference outputs and cover longer inputs, TP boundaries, LDC areas for each IC count and invalid inputs.
 - Limitations: Other DP sizes, longer TP BINs and runs with an LDC BIN lack equivalent reference outputs. Check those outputs before use.
 
@@ -231,13 +234,13 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 21. Builds can append or refresh an optional checksum footer
 
-- Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. Build Settings shows the resulting output size and name before confirmation.
+- Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. In 1.2.1, CtrlRAM Replace could leave an old INX footer in place after changing the payload. Build Settings shows the resulting output size and name before confirmation.
 - In the desktop app, Standard Merge and AB Merge now turn the Append footer switch on when the DP input, or the TP input if DP has none, carries an INX footer with method `0x0`. Switch it off to build without a footer; selecting vendor None does not remove it. Command-line Merge is unchanged and adds a footer only with `--inx-footer <method>`.
 - On the Base card, an INX footer method other than `0x0` now shows its code with a warning mark and the hint that it is not supported.
 - In the desktop app, a Customized Merge source row now shows the INX footer method, date, time and value of its file once every range is valid and every file slot of an opened rule has a file. NFC does not remove the footer or turn Append footer on, and the output is unchanged. A file whose footer value does not match shows no footer fields.
 - Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields. On the command line, `--inx-footer <method|off>` selects a footer method or turns the footer off.
 - Support status: Only NT51929 Standard Merge with `checksum32` has an independent reference comparison. Other offered combinations remain unverified.
-- Compatibility: Enabling the footer changes output bytes and naming. Adding a new footer increases the length; replacing an existing Base footer can leave the length unchanged. DP/CtrlRAM Replace uses the recognized Base footer method unless you disable the footer or explicitly choose another permitted method. For a Base that already has a footer, Build Settings now shows an Append footer switch, enabled by default, and selects the detected method. Switching it off produces the payload without a footer. The size display shows the exact byte difference, and Cancel restores the opening choices.
+- Compatibility: Enabling the footer changes output bytes and naming. An INX footer adds `_INX` before the filename extension. `--output out.bin` produces `out_INX.bin` even when DP/CtrlRAM Replace refreshes the footer automatically. Adding a new footer increases the length. Replacing an existing Base footer can leave the length unchanged. DP/CtrlRAM Replace refuses a Base BIN if a recognized INX footer does not match the payload. This check still applies with `--inx-footer off`. For a valid Base footer, NFC uses the detected method unless you disable the footer or explicitly choose another permitted method. For a Base that already has a footer, Build Settings now shows an Append footer switch, enabled by default, and selects the detected method. Switching it off produces the payload without a footer. The size display shows the exact byte difference, and Cancel restores the opening choices.
 - Verification: Tests cover footer calculation, Base detection, replacement, output names and an NT51929 complete-output reference comparison.
 - Limitations: A footer does not certify the rest of the image. Check unverified combinations before production use.
 
@@ -259,12 +262,16 @@ Source BINs remain read-only during composition. Importing a script does not aut
 - NT51925 and NT51928BT remain experimental. NT51925 Common FW 2.0.0 DP/CtrlRAM Replace can differ from its reference output in four CRC words. NT51928BT has no independent reference output and still needs firmware-owner review.
 - Available means you can select the operation. Some operations lack an independent reference output. The 1.2.1 comparison also omits ten CtrlRAM Replace cases with AB images and one AB Cascade case across NT51919, NT51929, NT51932, NT51950 and NT51951 (comparison record `RP-1.3.0-01`). The three Standard Merge routes of NT51928BT have no 1.2.1 comparison because 1.2.1 cannot build that IC (comparison record `RP-1.3.0-03`).
 - NT51951 builds with an LDC BIN and most optional checksum-footer combinations remain unverified. The LDC version location for 2 ICs still needs confirmation with a real sample.
+- NT51950 AB CtrlRAM Replace output can differ from the official postbuild output in 32 bytes, the CRC fields of the A and B banks. Compare with the official postbuild output before flashing. Use the official postbuild flow when you need identical bytes.
+- On NT51950 and NT51951, NFC can copy unrecognized trailing data unchanged into the output. A vendor footer in another format can make the DP BIN (Standard Merge) or Base BIN (DP/CtrlRAM Replace) larger than the standard size. NFC can still build with these files. The nonstandard DP size warning (`DP_NONSTANDARD_SIZE_WARNING`) cannot distinguish this case from a supported Display OSD customization. If you see this warning and your BIN is not a customized OSD application, do not flash the output. Remove the extra data or select the correct BIN, and build again. Standard Merge uses only the payload of a DP or TP BIN with a valid INX footer. DP/CtrlRAM Replace recalculates a valid Base footer unless you turn it off (item 21). Both workflows reject a recognized INX footer that does not match the payload, even with `--inx-footer off`.
+- NT51925 Common FW 1.x multi-chip CtrlRAM Replace labels two input cards "Normal CtrlRAM". Tell them apart by the target address in each card description. After the build, the report labels the second chip's item "Normal CtrlRAM (Slave)".
+- AB Merge can overwrite an earlier TP file without warning when you save separate files (`--loose-files` on the command line). The TP file name contains only the IC, the TP versions and the date. A second build with the same IC and TP versions on the same day uses the same name. Use the default folder output so NFC numbers the new folder, or rename or move the TP file before the next build.
 
 ### Upgrade and rollback
 
 When upgrading from 1.2.0 or 1.2.1, use the complete 1.3.0 portable package in a separate folder. The old updater rejects the new license file path. A managed 1.2.x installation cannot move to 1.3.0 in place: the new Launcher opens the recovery window, which offers no action. Close it and use the portable package. Nothing in the old installation changes, so you can keep using it.
 
-Keep the previous application folder, settings, rules and outputs. Extract the portable package into a separate directory. Update batch jobs that use General Replace, General Merge or Saved Rules. Check scripts that rely on AB output paths, automatic dates, report identifiers or AB source hashes.
+Keep the previous application folder, settings, rules and outputs. Extract the portable package into a separate directory. Update batch jobs that use General Replace, General Merge or Saved Rules. Check scripts that rely on AB output paths, automatic dates, report identifiers or AB source hashes. Check how they handle the new exit code for locked outputs (item 3) and `_INX` filenames (item 21).
 
 To roll back, close 1.3.0 and use the preserved complete earlier installation and its saved settings and rules. Keep newly generated outputs separately. Rolling back the application leaves firmware on the hardware unchanged.
 

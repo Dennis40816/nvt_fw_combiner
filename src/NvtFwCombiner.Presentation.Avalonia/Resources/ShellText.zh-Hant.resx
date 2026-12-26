@@ -747,26 +747,8 @@ IC：{0}。模式：{1}。
   <data name="DiagnosticsJsonFileType" xml:space="preserve">
     <value>系統診斷 JSON</value>
   </data>
-  <data name="DiffDlmArtifactRangeLabel" xml:space="preserve">
-    <value>Artifact {0}：{1}</value>
-  </data>
-  <data name="DiffDlmBlockLabel" xml:space="preserve">
-    <value>區塊 {0}</value>
-  </data>
   <data name="DiffDlmDetailsLabel" xml:space="preserve">
     <value>詳細資料</value>
-  </data>
-  <data name="DiffDlmFlashRangeLabel" xml:space="preserve">
-    <value>Flash：{0}</value>
-  </data>
-  <data name="DiffDlmIcLabel" xml:space="preserve">
-    <value>IC {0}</value>
-  </data>
-  <data name="DiffDlmKeptDisposition" xml:space="preserve">
-    <value>從 Reference 保留</value>
-  </data>
-  <data name="DiffDlmPreservationSummary" xml:space="preserve">
-    <value>保留 {0} 個有效 Diff NF 區段</value>
   </data>
   <data name="DpReplacementBinTitle" xml:space="preserve">
     <value>DP 取代 BIN 檔案</value>
@@ -813,9 +795,6 @@ IC：{0}。模式：{1}。
   <data name="EnglishLanguageChoiceLabel" xml:space="preserve">
     <value>英文</value>
   </data>
-  <data name="EntireDiffDlmSummary" xml:space="preserve">
-    <value>完整 DiffDLM</value>
-  </data>
   <data name="ErrorLabel" xml:space="preserve">
     <value>錯誤</value>
   </data>
@@ -842,67 +821,74 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
     <value>辨識值指派給多個識別項。
-項目：{0}；值：0x{1:X2}。
+項目：{0}；值：0x{1:X2}
 請將此值只指派給一個識別項。</value>
   </data>
   <data name="EventBufferFormatDiscardChangesLabel" xml:space="preserve">
     <value>捨棄變更</value>
   </data>
   <data name="EventBufferFormatDiscardConfirmationDetail" xml:space="preserve">
-    <value>關閉 Settings 前會還原事件緩衝區格式草稿。</value>
+    <value>事件緩衝區格式草稿會還原。
+請按「捨棄變更」關閉「設定」。</value>
   </data>
   <data name="EventBufferFormatDiscardConfirmationTitle" xml:space="preserve">
     <value>捨棄未儲存的變更？</value>
   </data>
   <data name="EventBufferFormatDuplicateIdentityLabel" xml:space="preserve">
     <value>識別項重複指派。
-項目：{0}。
+項目：{0}
 請選擇不同的識別項。</value>
   </data>
   <data name="EventBufferFormatDuplicateValueLabel" xml:space="preserve">
     <value>項目含有重複的辨識值。
-項目：{0}；值：0x{1:X2}。
+項目：{0}；值：0x{1:X2}
 請移除重複的值。</value>
   </data>
   <data name="EventBufferFormatEntryRequiredLabel" xml:space="preserve">
-    <value>缺少 Event Buffer Format 項目。
+    <value>缺少事件緩衝區格式項目。
+項目：{0}
 請按「還原預設值」。</value>
+  </data>
+  <data name="EventBufferFormatAllEntries" xml:space="preserve">
+    <value>全部</value>
   </data>
   <data name="EventBufferFormatIdentityHint" xml:space="preserve">
     <value>唯一識別碼決定輸出行為；別名只會變更顯示文字。</value>
   </data>
   <data name="EventBufferFormatIdentityRequiredLabel" xml:space="preserve">
     <value>項目沒有支援的識別項。
-項目：{0}。
+項目：{0}
 請選擇清單中的識別項。</value>
   </data>
   <data name="EventBufferFormatInvalidDocumentLabel" xml:space="preserve">
     <value>設定檔格式無法使用。
-請確認草稿後按「儲存並套用」以取代設定檔。</value>
+檔案：event-buffer-format.v1.json
+請確認草稿後按「儲存並套用」取代設定檔。</value>
   </data>
   <data name="EventBufferFormatInvalidHexLabel" xml:space="preserve">
     <value>辨識值不是十六進位數字。
-讀取值：{0}；要求：十六進位位元組。
+讀取值：{0}；要求：十六進位位元組
 請輸入如 0x97 的值。</value>
   </data>
   <data name="EventBufferFormatInvalidLabel" xml:space="preserve">
     <value>已儲存的 Event Buffer Format 設定無法使用。
-畫面中的草稿尚未生效。
+畫面中的草稿：尚未生效
 請確認草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatKeepEditingLabel" xml:space="preserve">
     <value>繼續編輯</value>
   </data>
   <data name="EventBufferFormatLoadFailedLabel" xml:space="preserve">
-    <value>Event Buffer Format 設定無法載入。
-請檢查已安裝的應用程式檔案。</value>
+    <value>無法載入設定。
+頁面：事件緩衝區格式
+請按「重新載入」。</value>
   </data>
   <data name="EventBufferFormatLoadingLabel" xml:space="preserve">
     <value>正在載入設定…</value>
   </data>
   <data name="EventBufferFormatMissingLabel" xml:space="preserve">
     <value>找不到已儲存的 Event Buffer Format 設定。
-畫面中的預設值是草稿。
+畫面中的預設值：僅為草稿
 請確認草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatNavigationLabel" xml:space="preserve">
@@ -916,12 +902,12 @@ IC：{0}。模式：{1}。
   </data>
   <data name="EventBufferFormatReadFailedLabel" xml:space="preserve">
     <value>Event Buffer Format 設定無法讀取。
-目前沒有生效的設定。
+生效中的設定：無
 請檢查設定檔的讀取權限。</value>
   </data>
   <data name="EventBufferFormatReapplyFailedLabel" xml:space="preserve">
     <value>AB 輸入無法重新整理。
-Event Buffer Format 設定已儲存。
+設定檔：已儲存
 請查看 AB 輸入問題。</value>
   </data>
   <data name="EventBufferFormatRecognitionValueLabel" xml:space="preserve">
@@ -950,7 +936,7 @@ Event Buffer Format 設定已儲存。
   </data>
   <data name="EventBufferFormatSaveFailedLabel" xml:space="preserve">
     <value>Event Buffer Format 設定無法儲存。
-草稿仍保留。
+草稿：仍保留
 請再按一次「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatSavedLabel" xml:space="preserve">
@@ -960,8 +946,9 @@ Event Buffer Format 設定已儲存。
     <value>正在儲存設定…</value>
   </data>
   <data name="EventBufferFormatScopeMismatchLabel" xml:space="preserve">
-    <value>已儲存的設定屬於另一個群組。
-請確認此群組的草稿後按「儲存並套用」。</value>
+    <value>這份檔案屬於其他設定群組。
+檔案：event-buffer-format.v1.json
+請確認目前的草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatSubtitle" xml:space="preserve">
     <value>選擇格式、設定顯示別名，並管理辨識值。</value>
@@ -977,12 +964,12 @@ Event Buffer Format 設定已儲存。
   </data>
   <data name="EventBufferFormatValueOutOfRangeLabel" xml:space="preserve">
     <value>辨識值超出位元組範圍。
-項目：{0}；讀取值：{1}；要求：0–255。
+項目：{0}；讀取值：{1}；要求：0–255
 請輸入 0x00 到 0xFF 的值。</value>
   </data>
   <data name="EventBufferFormatValuesRequiredLabel" xml:space="preserve">
     <value>項目沒有辨識值。
-項目：{0}。
+項目：{0}
 請新增一個辨識值。</value>
   </data>
   <data name="EventBufferVersionLabel" xml:space="preserve">
@@ -1397,6 +1384,9 @@ Event Buffer Format 設定已儲存。
   </data>
   <data name="HexEditorSaveConfirmationTitle" xml:space="preserve">
     <value>儲存新的 BIN？</value>
+  </data>
+  <data name="HexEditorSelectBinLabel" xml:space="preserve">
+    <value>+ 選擇 BIN 檔</value>
   </data>
   <data name="HexEditorSelectChangedBlockTooltip" xml:space="preserve">
     <value>跳至下一個連續修改區塊</value>
@@ -1945,41 +1935,8 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MappingTotalWriteFacts" xml:space="preserve">
     <value>總寫入長度：{0:N0} 位元組。上限：{1:N0} 位元組</value>
   </data>
-  <data name="MemoryActionCopy" xml:space="preserve">
-    <value>複製</value>
-  </data>
-  <data name="MemoryActionInitialize" xml:space="preserve">
-    <value>初始化</value>
-  </data>
-  <data name="MemoryActionOverlay" xml:space="preserve">
-    <value>覆寫</value>
-  </data>
-  <data name="MemoryActionPostbuild" xml:space="preserve">
-    <value>後處理</value>
-  </data>
-  <data name="MemoryActionPreserve" xml:space="preserve">
-    <value>保留</value>
-  </data>
-  <data name="MemoryActionProject" xml:space="preserve">
-    <value>投影</value>
-  </data>
-  <data name="MemoryActionReplace" xml:space="preserve">
-    <value>替換</value>
-  </data>
-  <data name="MemoryActionReplaceAndCrc" xml:space="preserve">
-    <value>替換 + 後處理</value>
-  </data>
-  <data name="MemoryActionRestore" xml:space="preserve">
-    <value>還原</value>
-  </data>
-  <data name="MemoryActionTransformAndOverlay" xml:space="preserve">
-    <value>轉換並覆寫</value>
-  </data>
   <data name="MemoryAddressSpaceLabel" xml:space="preserve">
     <value>位址空間</value>
-  </data>
-  <data name="MemoryBeforeWrites" xml:space="preserve">
-    <value>0x{0:X2}（寫入前）</value>
   </data>
   <data name="MemoryBlockedByInputIssues" xml:space="preserve">
     <value>有 {0} 個輸入問題阻擋 Build</value>
@@ -1987,38 +1944,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MemoryBlockedByInputIssuesSingle" xml:space="preserve">
     <value>有 {0} 個輸入問題阻擋 Build</value>
   </data>
-  <data name="MemoryContentRoleGeneral" xml:space="preserve">
-    <value>資料</value>
-  </data>
-  <data name="MemoryContentRoleTpBackup" xml:space="preserve">
-    <value>TP 備份</value>
-  </data>
   <data name="MemoryContext" xml:space="preserve">
     <value>其他區域</value>
   </data>
   <data name="MemoryContributingSourceSeparator" xml:space="preserve">
     <value>、</value>
-  </data>
-  <data name="MemoryCustomerInformationLabel" xml:space="preserve">
-    <value>客戶資訊</value>
-  </data>
-  <data name="MemoryDetailCopiedFromDp" xml:space="preserve">
-    <value>輸出範圍將由 DP BIN 複製。</value>
-  </data>
-  <data name="MemoryDetailOverlaidFromTp" xml:space="preserve">
-    <value>輸出範圍將由 TP BIN 覆寫。</value>
-  </data>
-  <data name="MemoryDetailProtectedCustomerInformationFromDp" xml:space="preserve">
-    <value>由 DP BIN 提供。TP 覆寫不會寫入此範圍。</value>
-  </data>
-  <data name="MemoryDetailProtectedCustomerInformationFromDpReplacement" xml:space="preserve">
-    <value>受保護的客戶資訊由替換用 DP BIN 提供；TP 還原不會寫入此範圍。</value>
-  </data>
-  <data name="MemoryDetailReservedUnwritten" xml:space="preserve">
-    <value>輸出範圍維持保留；沒有輸入檔案寫入。</value>
-  </data>
-  <data name="MemoryDetailUnmapped" xml:space="preserve">
-    <value>此實體範圍未指定來源。</value>
   </data>
   <data name="MemoryDpImageContextDetail" xml:space="preserve">
     <value>DP 映像中未被 TP FW 覆蓋的區域；取代範圍見下方局部圖。</value>
@@ -2032,17 +1962,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MemoryFocusVector" xml:space="preserve">
     <value>Vector</value>
   </data>
-  <data name="MemoryInitializationFact" xml:space="preserve">
-    <value>輸出初始化</value>
-  </data>
   <data name="MemoryInitializationLabel" xml:space="preserve">
     <value>初始化</value>
   </data>
   <data name="MemoryInputNeedsAttention" xml:space="preserve">
     <value>{0} 需要處理</value>
-  </data>
-  <data name="MemoryKeepBase" xml:space="preserve">
-    <value>輸出範圍保留基礎韌體的資料。</value>
   </data>
   <data name="MemoryLayoutUnavailableDetail" xml:space="preserve">
     <value>預覽顯示發生錯誤。此錯誤不會阻擋 Build；輸入檔案仍須通過驗證。</value>
@@ -2050,37 +1974,8 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MemoryLayoutUnavailableTitle" xml:space="preserve">
     <value>無法顯示 Memory Layout</value>
   </data>
-  <data name="MemoryMappingConflict" xml:space="preserve">
-    <value>兩個以上的對應範圍重疊。
-輸出範圍：{0} [0x{1:X}, 0x{2:X})。對應：{3}。
-請變更其中一個對應的起點或長度，以消除重疊。</value>
-  </data>
-  <data name="MemoryNoMappingIds" xml:space="preserve">
-    <value>未提供對應 ID。</value>
-  </data>
-  <data name="MemoryNoOperation" xml:space="preserve">
-    <value>沒有編譯操作寫入此範圍。</value>
-  </data>
   <data name="MemoryNoPlannedWritesDetail" xml:space="preserve">
     <value>目前計畫沒有寫入此範圍。</value>
-  </data>
-  <data name="MemoryObservedChangeUnchanged" xml:space="preserve">
-    <value>未變更</value>
-  </data>
-  <data name="MemoryOperation" xml:space="preserve">
-    <value>編譯操作</value>
-  </data>
-  <data name="MemoryOperationSequence" xml:space="preserve">
-    <value>{0}（順序 {1}）</value>
-  </data>
-  <data name="MemoryRegionId" xml:space="preserve">
-    <value>區域 ID</value>
-  </data>
-  <data name="MemoryReserved" xml:space="preserve">
-    <value>保留區</value>
-  </data>
-  <data name="MemoryRestoreBase" xml:space="preserve">
-    <value>輸出範圍將還原基礎韌體的資料。</value>
   </data>
   <data name="MemoryReviewInput" xml:space="preserve">
     <value>請檢查 {0} 並解決輸入問題。</value>
@@ -2093,9 +1988,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MemorySourceBaseFirmware" xml:space="preserve">
     <value>基礎韌體</value>
-  </data>
-  <data name="MemorySourceCaption" xml:space="preserve">
-    <value>來源：{0}</value>
   </data>
   <data name="MemorySourceDpReplacementBin" xml:space="preserve">
     <value>替換用 DP BIN</value>
@@ -2112,9 +2004,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MemorySourceNotAssignedLabel" xml:space="preserve">
     <value>未指定</value>
   </data>
-  <data name="MemorySourceOverlapError" xml:space="preserve">
-    <value>範圍重疊錯誤</value>
-  </data>
   <data name="MemoryTargetAddressLabel" xml:space="preserve">
     <value>目標位址</value>
   </data>
@@ -2123,9 +2012,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MemoryUnmapped" xml:space="preserve">
     <value>未對應</value>
-  </data>
-  <data name="MemoryUsesSource" xml:space="preserve">
-    <value>輸出範圍使用來自 {0} 的資料。</value>
   </data>
   <data name="MemoryWaitingCtrlRam" xml:space="preserve">
     <value>等待 CtrlRAM 替換輸入</value>
@@ -2141,15 +2027,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MemoryWaitingMappingDetail" xml:space="preserve">
     <value>選擇來源 BIN 並完成輸出對應後即可顯示輸出配置。</value>
-  </data>
-  <data name="MemoryWillReplace" xml:space="preserve">
-    <value>將替換</value>
-  </data>
-  <data name="MemoryWillWrite" xml:space="preserve">
-    <value>將寫入</value>
-  </data>
-  <data name="MemoryWrittenFrom" xml:space="preserve">
-    <value>輸出範圍將由 {0} 寫入。</value>
   </data>
   <data name="MergeFillByteDisabled" xml:space="preserve">
     <value>這顆 IC 關閉了自訂填充位元組，Standard、AB、Customized Merge 只能用 {0}。</value>
@@ -2504,12 +2381,6 @@ IC：{0}。
   </data>
   <data name="OutputLabel" xml:space="preserve">
     <value>輸出</value>
-  </data>
-  <data name="OutputLayoutChangedStateLabel" xml:space="preserve">
-    <value>已變更</value>
-  </data>
-  <data name="OutputLayoutKeptStateLabel" xml:space="preserve">
-    <value>保留</value>
   </data>
   <data name="OutputLengthLabel" xml:space="preserve">
     <value>輸出長度</value>
@@ -3692,9 +3563,6 @@ IC：{0}。模式：{1}。
   <data name="SkipPreloadLabel" xml:space="preserve">
     <value>略過</value>
   </data>
-  <data name="SourceBinLabel" xml:space="preserve">
-    <value>Source BIN</value>
-  </data>
   <data name="SourceCardAddSource" xml:space="preserve">
     <value>+ 新增來源</value>
   </data>
@@ -3961,20 +3829,28 @@ IC：{0}。模式：{1}。
     <value>隨應用程式提供</value>
   </data>
   <data name="ToolchainInvalidHint" xml:space="preserve">
-    <value>所選 Runtime 無法通過驗證。
-請選擇「內附 Runtime」。</value>
+    <value>Runtime 驗證失敗。
+{0}請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainNoCandidatesLabel" xml:space="preserve">
     <value>找不到本機 Runtime。
 請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainOperationFailedLabel" xml:space="preserve">
-    <value>Runtime 操作無法完成。
-請重試剛才的 Runtime 操作。</value>
+    <value>無法選取 Runtime 檔案。
+請再按一次「瀏覽」。</value>
+  </data>
+  <data name="ToolchainLoadFailed" xml:space="preserve">
+    <value>無法載入 Runtime 設定。
+請重新開啟「設定」並選擇「Toolchain」。</value>
+  </data>
+  <data name="ToolchainDetectFailed" xml:space="preserve">
+    <value>Runtime 偵測失敗。
+請再按一次「偵測」。</value>
   </data>
   <data name="ToolchainRefreshFailedLabel" xml:space="preserve">
     <value>Runtime 就緒狀態無法重新整理。
-Runtime 選擇已儲存。
+Runtime 選擇：已儲存
 請在「系統活動」按「重新整理」。</value>
   </data>
   <data name="ToolchainRuntimeLabel" xml:space="preserve">
@@ -4138,6 +4014,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionActivationUnavailable" xml:space="preserve">
     <value>無法準備啟用版本。
+版本：{0} · 狀態無法取得或已變更
 請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionActive" xml:space="preserve">
@@ -4145,6 +4022,11 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionActiveDamaged" xml:space="preserve">
     <value>使用中 · 已損壞</value>
+  </data>
+  <data name="VersionActiveDamagedTip" xml:space="preserve">
+    <value>使用中的版本已損壞。
+版本：{0}
+請切換到其他正常版本。</value>
   </data>
   <data name="VersionActiveVerified" xml:space="preserve">
     <value>使用中 · 已驗證</value>
@@ -4156,11 +4038,17 @@ Runtime 選擇已儲存。
     <value>可用 · 已驗證</value>
   </data>
   <data name="VersionCleanupIncomplete" xml:space="preserve">
-    <value>安裝清理無法完成。
+    <value>安裝清理未完成。
+版本：{0}
 請重新啟動啟動器後再重試安裝。</value>
   </data>
   <data name="VersionDamaged" xml:space="preserve">
     <value>已損壞</value>
+  </data>
+  <data name="VersionDamagedTip" xml:space="preserve">
+    <value>版本已損壞。
+版本：{0}
+請改用其他正常版本。</value>
   </data>
   <data name="VersionDeleteAnyway" xml:space="preserve">
     <value>仍要刪除</value>
@@ -4170,7 +4058,8 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionDeleteFailed" xml:space="preserve">
     <value>版本無法刪除。
-請重新開啟「設定」後重試刪除。</value>
+版本：{0}
+請重新開啟「設定」後再試一次。</value>
   </data>
   <data name="VersionDeleteInstalled" xml:space="preserve">
     <value>刪除已安裝版本 {0}</value>
@@ -4193,6 +4082,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionDeleteUnavailable" xml:space="preserve">
     <value>無法確認是否已刪除版本。
+版本：{0} · 無法取得狀態
 請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionDeleted" xml:space="preserve">
@@ -4206,6 +4096,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionInstallUnavailable" xml:space="preserve">
     <value>無法確認安裝是否完成。
+版本：{0} · 無法取得狀態
 請先開啟設定 → 版本，再重試。</value>
   </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
@@ -4217,6 +4108,11 @@ Runtime 選擇已儲存。
   <data name="VersionInventoryUnavailable" xml:space="preserve">
     <value>版本清單無法使用</value>
   </data>
+  <data name="VersionInventoryUnavailableTip" xml:space="preserve">
+    <value>無法讀取版本清單。
+已安裝的版本：未顯示
+請重新開啟設定 → 版本。</value>
+  </data>
   <data name="VersionLabel" xml:space="preserve">
     <value>版本</value>
   </data>
@@ -4226,6 +4122,11 @@ Runtime 選擇已儲存。
   <data name="VersionNeedReview" xml:space="preserve">
     <value> · {0} 個需要復原</value>
   </data>
+  <data name="VersionNeedReviewTip" xml:space="preserve">
+    <value>版本需要復原。
+受影響的版本數：{0}
+請逐一查看標示需要復原的版本。</value>
+  </data>
   <data name="VersionOpenOtherLauncher" xml:space="preserve">
     <value>版本設定屬於另一個資料夾的程式。請改開那一份程式；如果它是安裝版，請開它的啟動器。</value>
   </data>
@@ -4234,33 +4135,43 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-版本切換仍已儲存，關閉應用程式後也會保留。
+版本切換：已儲存，關閉應用程式後仍保留
 請按「重試」啟動啟動器。</value>
   </data>
   <data name="VersionPendingUnknown" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-無法確認已儲存的待切換狀態；進行中的清除仍可能改變狀態。
+待切換狀態：無法確認；進行中的清除仍可能改變它
 請關閉應用程式。</value>
   </data>
   <data name="VersionRecoveryCleared" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-應用程式仍保持開啟。
+應用程式：仍保持開啟
 請檢查受管理的應用程式資料夾。</value>
   </data>
   <data name="VersionRecoveryKept" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-待切換狀態仍已儲存；關閉應用程式不會啟動啟動器。
+待切換狀態：已儲存；關閉應用程式不會啟動啟動器
 請按「重試」啟動啟動器。</value>
   </data>
   <data name="VersionRecoveryPending" xml:space="preserve">
     <value>等待復原</value>
   </data>
+  <data name="VersionRecoveryPendingTip" xml:space="preserve">
+    <value>版本正在等待復原。
+版本：{0}
+請重新開啟設定 → 版本，確認狀態。</value>
+  </data>
   <data name="VersionRecoveryRequired" xml:space="preserve">
     <value>需要復原</value>
   </data>
+  <data name="VersionRecoveryRequiredTip" xml:space="preserve">
+    <value>版本需要復原。
+版本：{0}
+請重新開啟設定 → 版本，確認狀態。</value>
+  </data>
   <data name="VersionRecoveryUnknown" xml:space="preserve">
     <value>穩定啟動器無法啟動。
-已儲存的待切換狀態尚未確認；目前無法重試。
+待切換狀態：尚未確認；目前無法重試
 請關閉應用程式。</value>
   </data>
   <data name="VersionRestarting" xml:space="preserve">
@@ -4271,7 +4182,7 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionRetentionUnavailable" xml:space="preserve">
     <value>無法清除版本保留提醒。
-版本狀態無法使用。
+版本狀態：無法取得
 請重新開啟「設定」後重試。</value>
   </data>
   <data name="VersionRetrying" xml:space="preserve">
@@ -4281,8 +4192,8 @@ Runtime 選擇已儲存。
     <value>已連線</value>
   </data>
   <data name="VersionSourceInvalid" xml:space="preserve">
-    <value>更新來源無法通過驗證。
-請按「編輯」選擇有效的更新來源。</value>
+    <value>更新來源驗證失敗。
+{0}請按「編輯」選擇其他來源。</value>
   </data>
   <data name="VersionSourceNotConfigured" xml:space="preserve">
     <value>尚未設定更新來源。
@@ -4290,11 +4201,11 @@ Runtime 選擇已儲存。
   </data>
   <data name="VersionSourceOffline" xml:space="preserve">
     <value>無法連線至更新來源。
-請檢查更新來源的連線。</value>
+{0}請確認連線後按「立即檢查」。</value>
   </data>
   <data name="VersionSourcePermissionDenied" xml:space="preserve">
-    <value>更新來源無法讀取。
-請允許讀取更新來源。</value>
+    <value>沒有權限讀取更新來源。
+{0}請取得讀取權限後按「立即檢查」。</value>
   </data>
   <data name="VersionSwitch" xml:space="preserve">
     <value>切換</value>
@@ -4311,12 +4222,18 @@ Runtime 選擇已儲存。
   <data name="VersionUnmanagedRecovery" xml:space="preserve">
     <value>非受管資料夾 · 需要復原</value>
   </data>
+  <data name="VersionUnmanagedRecoveryTip" xml:space="preserve">
+    <value>未受管理的資料夾需要復原。
+資料夾：{0}
+請檢查受管理的應用程式資料夾。</value>
+  </data>
   <data name="VersionUpdateAvailable" xml:space="preserve">
     <value>版本 {0} 已驗證並可安裝。</value>
   </data>
   <data name="VersionVerificationFailed" xml:space="preserve">
-    <value>安裝無法通過驗證。
-請執行更新環境自我測試。</value>
+    <value>安裝驗證失敗。
+版本：{0}{1}
+請按「執行自我測試」。</value>
   </data>
   <data name="ViewInHex" xml:space="preserve">
     <value>以 Hex 檢視</value>
@@ -4673,7 +4590,7 @@ Runtime 選擇已儲存。
 報告：{0}。
 請選擇「載入報告」並選取其他檔案。</value>
   </data>
-  <data name="ReportSourceFacts" xml:space="preserve"><value>來源：{0}。</value></data>
+  <data name="ReportSourceFacts" xml:space="preserve"><value>來源：{0}</value></data>
   <data name="ReportDiagnosticRead" xml:space="preserve">
     <value>；讀取大小：{0} 位元組</value>
   </data>
@@ -4708,17 +4625,16 @@ Runtime 選擇已儲存。
 請再按一次「儲存並套用」。</value>
   </data>
   <data name="ToolchainReadFailed" xml:space="preserve">
-    <value>已儲存的 Runtime 選擇無法讀取。
+    <value>無法讀取已儲存的 Runtime 選擇。
 請檢查 Runtime 設定檔的讀取權限。</value>
   </data>
   <data name="ToolchainConfigurationInvalid" xml:space="preserve">
-    <value>已儲存的 Runtime 設定無法使用。
+    <value>已儲存的 Runtime 設定無效。
 請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainIdentityChanged" xml:space="preserve">
     <value>所選 Runtime 已變更。
-檢查的檔案不再符合已儲存的路徑與 SHA-256。
-請重新瀏覽選擇 Runtime。</value>
+{0}請按「瀏覽」重新選取。</value>
   </data>
   <data name="ToolchainBundledMissing" xml:space="preserve">
     <value>內附 Runtime 無法使用。
@@ -4741,12 +4657,12 @@ Runtime 選擇已儲存。
 請檢查網路連線，然後再試一次。</value>
   </data>
   <data name="ToolchainInspectFailed" xml:space="preserve">
-    <value>所選 Runtime 無法讀取或檢查。
-請瀏覽選擇可讀取的 Runtime 檔案。</value>
+    <value>無法檢查 Runtime。
+{0}請按「瀏覽」選擇可讀取的檔案。</value>
   </data>
   <data name="ToolchainImageInvalid" xml:space="preserve">
-    <value>所選檔案不是有效的 Runtime 映像。
-請選擇「內附 Runtime」。</value>
+    <value>這個檔案不是有效的 Runtime。
+{0}請選擇「內附 Runtime」。</value>
   </data>
   <data name="SelfTestResultNeedsAttention" xml:space="preserve">
     <value>{0}。

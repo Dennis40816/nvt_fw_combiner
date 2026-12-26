@@ -48,6 +48,16 @@ public sealed class LdcSlotCardTests
             text.Format("AbErrorCount", 1) + text.Format("AbSelectionCount", 3, 3), shell.Merge.MergeReadinessStatus);
     }
 
+    /// <summary>Dummy readiness lists only the two required TP cards in display order.</summary>
+    [Fact]
+    public async Task DummyReadinessListsOnlyRequiredTpCards()
+    {
+        MainWindowViewModel shell = OpenNt51951Merge(ExperienceIds.AbMerge);
+        await shell.WorkflowSession.SetAbDummyDpModeAsync(true, TestContext.Current.CancellationToken);
+        Assert.Equal(shell.Text.Get("AbInputsMissing") + Environment.NewLine +
+            shell.Text.Format("AbSelectionCount", 0, 2) + " · TPA, TPB", shell.Merge.MergeReadinessStatus);
+    }
+
     /// <summary>The LDC card names its own input while retaining the display icon.</summary>
     [Theory]
     [InlineData(false)]

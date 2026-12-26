@@ -27,7 +27,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(["Cascade", "Common"], viewModel.Replace.ReplaceSlotGroups.Select(group => group.Title));
         Assert.Contains(viewModel.Replace.ReplaceSlotGroups[0].Slots, slot => slot.SlotId == "replace-ctrlram-diff");
         Assert.DoesNotContain(viewModel.Replace.ReplaceSlotGroups[1].Slots, slot => slot.SlotId == "replace-ctrlram-diff");
-        Assert.Equal("Waiting for Base BIN", viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.RangeLabel);
+        Assert.Equal("Waiting for Base BIN", viewModel.Replace.OutputLayout.Current.Panel!.Notice!.Title);
     }
 }

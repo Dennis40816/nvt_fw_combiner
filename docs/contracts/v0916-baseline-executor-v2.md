@@ -10,8 +10,10 @@ The [1.x amendment](v0916-parity-1x-amendment-v1.md) binds v2's raw byte size
 and SHA-256. The comparator loads those exact bytes from the candidate Git
 snapshot, verifies the binding and the v1 relation, and hands the parsed
 contract to `V0916BaselineExecutorBuilder`. A status word alone cannot admit
-execution. Activation is an R3 change requiring both the firmware owner and
-the release owner's approval of the last push at its exact head.
+execution.
+Activation needs the owner approvals that the 1.x amendment states. The
+[predecessor comparison](predecessor-comparison-v1.md) explains why the
+authority check does not ask for them by itself.
 
 The builder uses a fresh detached worktree of the annotated `v0.9.16` tag
 object, exact peeled commit and source tree. It rejects dirty sources and

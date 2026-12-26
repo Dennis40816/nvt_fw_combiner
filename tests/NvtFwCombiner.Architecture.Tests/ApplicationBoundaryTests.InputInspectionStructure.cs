@@ -100,7 +100,8 @@ public sealed partial class ApplicationBoundaryTests
             StringComparison.Ordinal);
         string runtimeInputs = ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.Inputs.cs");
         Assert.Contains("binding.InspectionFor(compiledComposition) is null", runtimeRequest, StringComparison.Ordinal);
-        Assert.Contains("binding.InspectionFor(composition) ??", runtimeInputs, StringComparison.Ordinal);
+        Assert.Contains("retained = binding.InspectionFor(composition);", runtimeInputs, StringComparison.Ordinal);
+        Assert.Contains("inspection = retained ??", runtimeInputs, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(runtimeInputs, "CompiledInputArtifactInspectionService.Inspect("));
         Assert.DoesNotContain("AcceptedExtensions.Contains", headless, StringComparison.Ordinal);
         Assert.DoesNotContain("AcceptedExtensions.Contains", runtimeRequest, StringComparison.Ordinal);

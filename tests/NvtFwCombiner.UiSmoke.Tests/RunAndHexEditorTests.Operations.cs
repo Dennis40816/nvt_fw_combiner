@@ -32,22 +32,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.True(edit.IsVisible);
         Assert.Equal("A5", edit.Text);
 
-        string path = workspace.Write("b.bin", [0x42]);
-        Border zone = Assert.Single(panel.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("fileDropZone"));
-        using var transfer = new DataTransfer();
-        DragEventArgs drop = await FirmwareDropProcessSmokeTests.CreateDropEventAsync(
-            host.Window.StorageProvider, zone, [path], transfer);
-        var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        editor.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(editor.SourcePath) && editor.SourcePath == path)
-            {
-                loaded.SetResult();
-            }
-        };
-        zone.RaiseEvent(drop);
-        await loaded.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
-        host.Render();
+        await HexEditorHeaderTests.DropHexSourceAsync(host, panel, workspace.Write("b.bin", [0x42]));
         Assert.False(edit.IsVisible);
         Assert.False(editor.IsInlineEditActive);
         Assert.False(editor.IsTextEntryFocused);

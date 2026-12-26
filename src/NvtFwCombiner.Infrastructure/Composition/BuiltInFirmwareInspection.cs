@@ -10,7 +10,6 @@ using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
-using System.Text.RegularExpressions;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
@@ -263,26 +262,21 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(readFirmwareImage);
 
-        Match fileNameMatch = FirmwareIcHintMarker().Match(Path.GetFileNameWithoutExtension(path));
-        string? detectedIcId = fileNameMatch.Success
-            ? fileNameMatch.Groups["bt"].Success ? "NT51928BT" : $"NT{fileNameMatch.Groups["ic"].Value}"
-            : null;
-        FirmwareIcHintSource detectedIcHintSource = fileNameMatch.Success
-            ? FirmwareIcHintSource.FileName
-            : FirmwareIcHintSource.Unknown;
-        byte[]? image = readFirmwareImage(path);
-        if (image is null)
+        byte[]? file = readFirmwareImage(path);
+        if (file is null)
         {
-            return new FirmwareInspectionSnapshot(detectedIcId, null, null, null, null, null)
+            (string? nameHint, FirmwareIcHintSource source) = FirmwareInspectionSnapshot.DetectIcHint(path, []);
+            return new FirmwareInspectionSnapshot(nameHint, null, null, null, null, null)
             {
-                DetectedIcHintSource = detectedIcHintSource,
+                DetectedIcHintSource = source,
             };
         }
 
-        FileStamp imageStamp = FileStamp.FromBytes(image);
-        var capture = new FirmwareInspectionCapture(imageStamp, image);
         // Only the payload identifies the firmware; the stamp and the capture keep the whole file.
-        image = hasFooter ? image[..^VendorFooterReader.Length] : image;
+        byte[] image = hasFooter ? file[..^VendorFooterReader.Length] : file;
+        (string? detectedIcId, FirmwareIcHintSource detectedIcHintSource) = FirmwareInspectionSnapshot.DetectIcHint(path, image);
+        FileStamp imageStamp = FileStamp.FromBytes(file);
+        var capture = new FirmwareInspectionCapture(imageStamp, file);
         metadataAuthority ??= inspection._metadataPlanAuthority.Resolve(
             icId,
             FirmwareInspectionWorkflow.StandardMerge,
@@ -361,11 +355,6 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 firmwareConfig?.CommonFwVersion,
                 hasReadableBase: true)
             : null;
-        if (detectedIcId is null && FirmwareInspectionSnapshot.DetectFirmwareIcHintFromHeader(image) is { } headerHint)
-        {
-            detectedIcId = headerHint;
-            detectedIcHintSource = FirmwareIcHintSource.PrintableHeader;
-        }
 
         bool isCurrentStandardBase = baseInspection is not null &&
             baseInspection.Kind is CtrlRamBaseKind.StandardTp or CtrlRamBaseKind.StandardFlash &&
@@ -546,7 +535,4 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 out _,
                 out _);
     }
-
-    [GeneratedRegex(@"(?<!\d)(?:NT)?(?:(?<bt>51928(?:BT|JT))|(?<ic>519\d{2})(?:TT)?(?!\d))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex FirmwareIcHintMarker();
 }

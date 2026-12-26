@@ -99,6 +99,10 @@ public sealed class ActiveSessionSnapshot
     /// <summary>Selected exact canonical route identity.</summary>
     public string SelectedRouteId => PublicationIdentity.RouteId;
 
+    /// <summary>Returns this revision's issue scope before Preview or Build assigns a run ID.</summary>
+    public CompositionIssueSnapshotIdentity GetAuthoringIssueIdentity()
+    { return new(WorkflowId, SelectedRouteId, AuthoringRevision, ResolutionToken, CompositionIssueStage.Authoring); }
+
     /// <summary>Selected firmware-semantic identity.</summary>
     public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 
@@ -228,11 +232,7 @@ public sealed class ActiveSessionSnapshot
 
         CompiledInputContract? contract = ExactCapability?.CompiledComposition.V2Details.InputContract;
         return contract is not null && contract.SpaceBindings.Any(binding =>
-            StringComparer.Ordinal.Equals(
-                binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding
-                    ? binding.AddressSpaceId
-                    : binding.SlotId,
-                slot.DefinitionId) &&
+            StringComparer.Ordinal.Equals(AuthoringCapabilityCatalogSnapshot.GetDefinitionId(binding), slot.DefinitionId) &&
             contract.Slots.Single(requirement => StringComparer.Ordinal.Equals(
                 requirement.SlotId,
                 binding.SlotId)).Required);

@@ -15,12 +15,11 @@ public sealed partial class FirmwareInspectionSlotTests
         MainWindowViewModel vm = PrepareAbSameTpViewModel();
         string dpPath = workspace.Write("dp.bin", new byte[0x80000]);
         await vm.WorkflowSession.SetSlotFileAsync(CompositionAddressSpaceIds.DpAbInput, dpPath, TestContext.Current.CancellationToken);
-        Assert.Contains(vm.Merge.OutputLayout.Current.CoverageSegments, segment => segment.SourceLabel == "DP AB");
-        Assert.DoesNotContain(vm.Merge.OutputLayout.Current.CoverageSegments, segment => segment.ContentRole == MemoryContentRole.CustomerInformation);
-        Assert.All(vm.Merge.OutputLayout.Current.CoverageSegments, segment =>
-        {
-            Assert.Matches($"\\A{System.Text.RegularExpressions.Regex.Escape(segment.SourceLabel)}(?: #[1-9][0-9]*)?\\z", segment.DisplayTitle);
-            Assert.False(segment.HasSourceCaption);
-        });
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(vm.Merge.OutputLayout.Current.Panel);
+        OutputLayoutNodeViewModel dp = Assert.Single(panel.Nodes, node => node.Node.SourceSlotId == CompositionAddressSpaceIds.DpAbInput);
+        Assert.Equal("DP AB", dp.DisplayName);
+        Assert.Contains(new MemoryRegionFact("From", "DP AB"), dp.Facts);
+        Assert.StartsWith("DP AB, ", dp.AccessibleName, StringComparison.Ordinal);
+        Assert.DoesNotContain(panel.Layout!.AfterSegments, segment => segment.ContentRole == MemoryContentRole.CustomerInformation);
     }
 }

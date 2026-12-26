@@ -246,10 +246,6 @@ public sealed partial class XamlControlStyleContractTests
         var card = new FirmwareSlotCard { Width = width, DataContext = slot, BrowseLabel = "Browse", ClearSelectionLabel = "Clear" };
         (Window host, _, _) = HostWithProductionFirmwareSlotStyles(card);
         host.Styles.Insert(0, new Avalonia.Themes.Fluent.FluentTheme());
-        host.Resources.MergedDictionaries.Add(new Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://NvtFwCombiner.Presentation.Avalonia/"))
-        {
-            Source = new Uri("avares://NvtFwCombiner.Presentation.Avalonia/Styles/ThemeTokens.axaml"),
-        });
         host.Width = width + 50;
         host.Height = 900;
         host.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -273,9 +269,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(new Thickness(2), badgeSurface.BorderThickness);
             Assert.True(badgeSurface.CornerRadius.TopLeft >= badgeSurface.Bounds.Height / 2,
                 "Keyboard focus must retain the existing pill-shaped border.");
-            Assert.True(host.TryGetResource("NfcAccentStrongBrush", host.ActualThemeVariant, out object? focusBrush));
-            Assert.Equal(Assert.IsType<Avalonia.Media.ISolidColorBrush>(focusBrush, exactMatch: false).Color,
-                Assert.IsType<Avalonia.Media.ISolidColorBrush>(badgeSurface.BorderBrush, exactMatch: false).Color);
+            AssertBrushMatchesThemeToken(badgeSurface.BorderBrush, "NfcAccentStrongBrush", dark);
             ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(badge));
             Assert.False(tooltip.IsHitTestVisible);
             Assert.Equal(default, tooltip.Padding);

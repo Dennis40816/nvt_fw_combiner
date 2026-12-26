@@ -55,12 +55,12 @@ internal sealed class EventBufferFormatConfigurationSession : IEventBufferFormat
 
     public IReadOnlyList<EventBufferFormatDraftEntry?> CreateDefaultsDraft()
     {
-        return ToDraft(_defaults);
+        return _defaults.ToDraft();
     }
 
     public IReadOnlyList<EventBufferFormatDraftEntry?>? CreateSavedDraft()
     {
-        return Current.LastSaved is { } saved ? ToDraft(saved) : null;
+        return Current.LastSaved?.ToDraft();
     }
 
     public async ValueTask<EventBufferFormatConfigurationOperationResult> SaveAsync(
@@ -184,12 +184,6 @@ internal sealed class EventBufferFormatConfigurationSession : IEventBufferFormat
         return new(1, configuration.ScopeId, [.. configuration.Entries.Select(entry => new EventBufferFormatConfigurationEntryDocument(
             entry.UniqueId, entry.AliasName,
             Array.AsReadOnly(entry.RecognitionValues.Select(value => $"0x{value:X2}").ToArray())))]);
-    }
-
-    private static EventBufferFormatDraftEntry[] ToDraft(EventBufferFormatConfiguration configuration)
-    {
-        return [.. configuration.Entries.Select(entry => new EventBufferFormatDraftEntry(
-            entry.UniqueId, entry.AliasName, [.. entry.RecognitionValues.Select(value => (int)value)]))];
     }
 
     /// <summary>The owner must stop operations before disposing the session.</summary>
