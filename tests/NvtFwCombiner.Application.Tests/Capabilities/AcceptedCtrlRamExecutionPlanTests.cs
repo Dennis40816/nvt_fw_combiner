@@ -21,6 +21,7 @@ public sealed class AcceptedCtrlRamExecutionPlanTests
         var draft = new CtrlRamFirmwareVersionDraftState(0x12, 0x34);
 
         var plan = new AcceptedCtrlRamExecutionPlan(
+            "2",
             IcNumberSelection.FromToken("2"),
             draft,
             issues);

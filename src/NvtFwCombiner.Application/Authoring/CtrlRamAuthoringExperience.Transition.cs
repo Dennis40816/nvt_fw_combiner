@@ -24,126 +24,50 @@ internal sealed partial class CtrlRamAuthoringExperience
         ArgumentNullException.ThrowIfNull(slotPaths);
 
         ActiveSessionSnapshot? current = session.CurrentSnapshot;
-        ResolvedCapability? accepted = current?.CurrentInputCapability;
-        if (current is null ||
-            accepted is null ||
-            !StringComparer.Ordinal.Equals(
-                current.WorkflowId,
-                ExperienceIds.CtrlRamReplace) ||
-            !StringComparer.Ordinal.Equals(
-                accepted.Identity.IcId,
-                IcIdentifier.Normalize(icId)))
+        if (current is null || CurrentCompilation(current, icId) is not { } accepted)
         {
-            return Failed([new CompositionIssue(
-                AuthoringSessionIssueCodes.StaleInspection,
+            return new(null, [new(AuthoringSessionIssueCodes.StaleInspection,
                 "CtrlRAM requires one exact current accepted authoring compilation.")]);
         }
-        Dictionary<string, byte[]> acceptedInputBytes = GetAcceptedInputBytes(current);
-        bool acceptedCapability = _adapter.IsAcceptedCapability(
-            icId,
-            number,
-            slotPaths,
-            current.DraftState as CtrlRamAuthoringDraftState,
-            acceptedInputBytes,
-            accepted,
-            out IReadOnlyDictionary<string, string> expectedPaths,
-            out IReadOnlyList<CompositionIssue> validationIssues);
-        if (validationIssues.Count != 0)
+        if (HasSameCtrlRamVersionDraft(current.DraftState, firmwareVersionEdit) &&
+            MatchesAcceptedSelection(current, accepted, number, slotPaths))
         {
-            return Failed(validationIssues);
+            return new(current, []);
         }
-        if (!acceptedCapability || !HasExpectedPaths(current, expectedPaths))
-        {
-            return Failed([new CompositionIssue(
-                AuthoringSessionIssueCodes.StaleInspection,
-                "The CtrlRAM inputs no longer match the accepted inspection.")]);
-        }
-
-        CtrlRamAuthoringDraftState? desiredDraft = firmwareVersionEdit;
-        if (HasSameCtrlRamVersionDraft(current.DraftState, desiredDraft))
-        {
-            return new CtrlRamAuthoringTransitionResult(current, []);
-        }
-        if (current.DraftState is AbCtrlRamDraftState previousAb && desiredDraft is AbCtrlRamDraftState nextAb &&
+        if (current.DraftState is AbCtrlRamDraftState previousAb && firmwareVersionEdit is AbCtrlRamDraftState nextAb &&
             previousAb.Banks == nextAb.Banks &&
             ((nextAb.Banks == AbCtrlRamBankSelection.A && Equals(previousAb.AVersion, nextAb.AVersion)) ||
              (nextAb.Banks == AbCtrlRamBankSelection.B && Equals(previousAb.BVersion, nextAb.BVersion))))
         {
-            return Failed([new CompositionIssue(
-                "authoring.ctrlram.unselected-bank-version",
+            return new(null, [new("authoring.ctrlram.unselected-bank-version",
                 "Version editing is available only for selected banks. Select the bank before changing its version.")]);
         }
 
-        var inputBytes = new Dictionary<string, ReadOnlyMemory<byte>?>(StringComparer.Ordinal);
-        var selectedPaths = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (AuthoringInputSlotStatus status in current.InputSlotStatuses)
-        {
-            inputBytes[status.AddressSpaceId] = status.AcceptedBytes;
-            selectedPaths[status.SlotId] = status.SelectedPathHint ??
-                throw new InvalidOperationException(
-                    $"CtrlRAM input '{status.SlotId}' omitted its accepted path identity.");
-        }
+        Dictionary<string, byte[]> images = current.InputSlotStatuses.ToDictionary(
+            static status => InputId(status.AddressSpaceId), static status => status.AcceptedByteArray!, StringComparer.Ordinal);
+        CtrlRamAuthoringSessionPreparation prepared = PrepareAndAdopt(
+            session, icId, number, slotPaths, images, firmwareVersionEdit, current);
+        return new(prepared.AcceptedSession, prepared.Issues);
+    }
 
-        CtrlRamAuthoringCompilation compilation = _adapter.Resolve(
-            icId,
-            number,
-            slotPaths,
-            desiredDraft,
-            acceptedInputBytes);
-        if (compilation.Capability is not { } transitioned)
-        {
-            return Failed(compilation.Issues);
-        }
-        if (!Equals(accepted.Identity, transitioned.Identity) ||
-            accepted.ResolutionToken != transitioned.ResolutionToken ||
-            !StringComparer.Ordinal.Equals(
-                accepted.CapabilityFingerprint,
-                transitioned.CapabilityFingerprint))
-        {
-            return Failed([new CompositionIssue(
-                AuthoringSessionIssueCodes.StaleInspection,
-                "The CtrlRAM authoring transition resolved different capability authority.")]);
-        }
+    private ResolvedCapability? CurrentCompilation(ActiveSessionSnapshot current, string icId)
+    {
+        return current.CurrentInputCapability is { ExecutionAdmitted: true, CtrlRamExecutionPlan: { } plan } capability &&
+            capability.Identity.IcId == IcIdentifier.Normalize(icId) &&
+            HasSameCtrlRamVersionDraft(current.DraftState, plan.Draft) &&
+            _artifactClassification.IsCurrent(capability.ResolutionToken)
+                ? capability
+                : null;
+    }
 
-        CtrlRamBaseInspection baseInspection = _artifactClassification.ResolveCtrlRamBase(
-            icId, transitioned, acceptedInputBytes[CompositionSlotIds.ReplaceBase], desiredDraft, _adapter);
-        if (baseInspection.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
-        {
-            return Failed(baseInspection.Issues);
-        }
-
-        var catalog =
-            AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(transitioned);
-        AuthoringSlotInspectionBatchStartResult started =
-            session.BeginCtrlRamInspections(catalog, desiredDraft, selectedPaths);
-        if (!started.Succeeded || !ReferenceEquals(started.Snapshot!.ExactCapability, transitioned))
-        {
-            return Failed(started.Issue ?? new AuthoringSessionIssue(
-                AuthoringSessionIssueCodes.InvalidPublication,
-                "The CtrlRAM version draft could not bind to its exact compilation."));
-        }
-
-        IReadOnlyDictionary<string, AuthoringInputSlotStatus> statuses =
-            AuthoringInputSlotInspectionService.InspectBatch(
-                transitioned,
-                started.Snapshot!.AuthoringRevision,
-                inputBytes,
-                selectedPaths,
-                selectedPaths.Keys, pair: null, space => baseInspection?.FooterFor(space));
-        AuthoringSessionTransitionResult completed =
-            session.TryCompleteSlotFileInspectionBatch(
-                catalog,
-                started.Leases,
-                statuses);
-        return completed.Succeeded &&
-            completed.Snapshot!.GetAcceptedCapability(
-                AuthoringDerivedResultKind.Inspection) is not null
-                ? new CtrlRamAuthoringTransitionResult(
-                    completed.Snapshot,
-                    [])
-                : Failed(completed.Issue ?? new AuthoringSessionIssue(
-                    AuthoringSessionIssueCodes.InvalidPublication,
-                    "The CtrlRAM version compilation did not accept every input inspection."));
+    private static bool MatchesAcceptedSelection(ActiveSessionSnapshot current, ResolvedCapability capability,
+        string number, IReadOnlyDictionary<string, string> slotPaths)
+    {
+        return capability.CtrlRamExecutionPlan!.RequestedNumber == number &&
+            current.Slots.Count == slotPaths.Count && current.InputSlotStatuses.All(status =>
+                status.BelongsTo(current) && slotPaths.TryGetValue(InputId(status.AddressSpaceId), out string? path) &&
+                status.SelectedPathHint == path && current.Slots.Any(slot =>
+                    slot.DefinitionId == status.SlotId && slot.FileStamp == status.FileStamp && slot.SelectedPath == path));
     }
 
     internal static bool HasSameCtrlRamVersionDraft(
@@ -154,20 +78,5 @@ internal sealed partial class CtrlRamAuthoringExperience
             ? desired is null
             : current is CtrlRamAuthoringDraftState accepted &&
                 desired is not null && accepted.HasSameValue(desired);
-    }
-
-    private static CtrlRamAuthoringTransitionResult Failed(
-        AuthoringSessionIssue issue)
-    {
-        return Failed([new CompositionIssue(
-            issue.Code,
-            issue.Message,
-            issue.Subject)]);
-    }
-
-    private static CtrlRamAuthoringTransitionResult Failed(
-        IReadOnlyList<CompositionIssue> issues)
-    {
-        return new CtrlRamAuthoringTransitionResult(null, issues);
     }
 }
