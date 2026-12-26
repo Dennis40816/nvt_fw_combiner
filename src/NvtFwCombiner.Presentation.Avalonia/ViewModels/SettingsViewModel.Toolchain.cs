@@ -44,14 +44,18 @@ internal sealed partial class SettingsViewModel
         (IsBundledToolchainSelected || _toolchainInspection is { Verification: ToolchainRuntimeCandidateVerification.Verified, Identity: not null });
     public bool CanDiscardToolchain => CanEditToolchain && HasToolchainUnsavedChanges;
     public bool HasToolchainIssues => _toolchainIssues.Count > 0 || _toolchainInspection?.Verification == ToolchainRuntimeCandidateVerification.Rejected;
-    private string ToolchainMessage => _textProvider().FormatToolchainIssues(_toolchainIssues);
+    private IEnumerable<(ToolchainRuntimeConfigurationIssue Issue, string? Path)> ToolchainIssues =>
+        _toolchainIssues.Select(issue => (issue, issue.Code.StartsWith("toolchain-runtime.configuration.", StringComparison.Ordinal)
+            ? null : _toolchainDraft?.Path ?? _toolchainInspection?.Identity?.Path));
+    private string ToolchainMessage => _textProvider().FormatToolchainIssues(ToolchainIssues);
     public string ToolchainIssueTitle => ToolchainMessage.Split('\n', 2)[0];
     public string ToolchainIssueText => string.Join("\n", ToolchainMessage.Split('\n').Skip(1));
     // Raw codes and producer diagnostics remain in the existing hover disclosure.
-    public string ToolchainIssueCodes => FormatToolchainCodes(_toolchainIssues);
-    private static string FormatToolchainCodes(IEnumerable<ToolchainRuntimeConfigurationIssue> issues)
+    public string ToolchainIssueCodes => FormatToolchainCodes(ToolchainIssues);
+    private static string FormatToolchainCodes(IEnumerable<(ToolchainRuntimeConfigurationIssue Issue, string? Path)> issues)
     {
-        return string.Join("\n", issues.Select(static issue => $"{issue.Code}: {issue.Message}").Distinct(StringComparer.Ordinal));
+        return string.Join("\n", issues.Select(static item =>
+            (item.Path is null ? string.Empty : item.Path + "\n") + $"{item.Issue.Code}: {item.Issue.Message}").Distinct(StringComparer.Ordinal));
     }
     public string ToolchainRuntime => _toolchainInspection?.Identity is { } identity ? Path.GetFileName(identity.Path) : "—";
     public string ToolchainVersion => _toolchainInspection?.Identity?.FileVersion ?? "—";
@@ -67,10 +71,10 @@ internal sealed partial class SettingsViewModel
     {
         if (_toolchainLoadStarted || HasToolchainUnsavedChanges || _toolchainSessionFactory is null) { return; }
         _toolchainLoadStarted = true;
-        ToolchainLoadTask = RunToolchainAsync(LoadToolchainAsync, loading: true);
+        ToolchainLoadTask = RunToolchainAsync(LoadToolchainAsync, "ToolchainLoadFailed", loading: true);
     }
 
-    private async Task RunToolchainAsync(Func<long, Task> work, bool loading = false)
+    private async Task RunToolchainAsync(Func<long, Task> work, string failureKey, bool loading = false)
     {
         using WindowOperationRegistration windowOperation = BeginWindowOperation();
         long operation = ++ToolchainOperationGeneration;
@@ -83,7 +87,7 @@ internal sealed partial class SettingsViewModel
         {
             if (await WaitForWindowPublicationAsync() && operation == ToolchainOperationGeneration)
             {
-                ToolchainOperationStatus = _textProvider().ToolchainOperationFailedLabel;
+                ToolchainOperationStatus = _textProvider().FormatToolchainFailure(failureKey, _toolchainDraft?.Path);
                 if (loading) { _toolchainLoadStarted = false; }
             }
         }
@@ -125,7 +129,8 @@ internal sealed partial class SettingsViewModel
     {
         if (!CanEditToolchain) { return Task.CompletedTask; }
         SetToolchainDraft(new(ToolchainRuntimeSource.Bundled), []);
-        return RunToolchainAsync(operation => InspectToolchainDraftAsync(operation, _toolchainSession!.Current.Generation));
+        return RunToolchainAsync(operation => InspectToolchainDraftAsync(operation, _toolchainSession!.Current.Generation),
+            "ToolchainInspectFailed");
     }
 
     [RelayCommand(CanExecute = nameof(CanEditToolchain))]
@@ -161,7 +166,7 @@ internal sealed partial class SettingsViewModel
             ToolchainRuntimeCandidateInspection inspection = await _toolchainSession.InspectAsync(path, CancellationToken.None);
             if (!await WaitForWindowPublicationAsync() || !IsCurrentToolchain(operation, generation)) { return; }
             ApplyToolchainCandidate(inspection, path);
-        });
+        }, "ToolchainInspectFailed");
     }
 
     private bool IsCurrentToolchain(long operation, long generation)
@@ -181,17 +186,18 @@ internal sealed partial class SettingsViewModel
             if (!await WaitForWindowPublicationAsync() || !IsCurrentToolchain(operation, generation)) { return; }
             ToolchainCandidates.ReplaceRows(candidates.Where(static candidate =>
                 candidate is { Identity: not null, Verification: ToolchainRuntimeCandidateVerification.Verified }));
-            ToolchainRuntimeConfigurationIssue[] rejectedIssues = [.. candidates.SelectMany(static candidate => candidate.Issues)];
-            if (rejectedIssues.Length > 0)
+            (ToolchainRuntimeConfigurationIssue Issue, string? Path)[] rejected =
+                [.. candidates.SelectMany(candidate => candidate.Issues.Select(issue => (issue, candidate.Identity?.Path)))];
+            if (rejected.Length > 0)
             {
-                ToolchainOperationStatus = _textProvider().FormatToolchainIssues(rejectedIssues);
-                ToolchainOperationStatusCodes = FormatToolchainCodes(rejectedIssues);
+                ToolchainOperationStatus = _textProvider().FormatToolchainIssues(rejected);
+                ToolchainOperationStatusCodes = FormatToolchainCodes(rejected);
             }
             else if (ToolchainCandidates.Count == 0)
             {
                 ToolchainOperationStatus = _textProvider().ToolchainNoCandidatesLabel;
             }
-        });
+        }, "ToolchainDetectFailed");
     }
 
     [RelayCommand(CanExecute = nameof(CanEditToolchain))]
@@ -214,7 +220,7 @@ internal sealed partial class SettingsViewModel
     [RelayCommand(CanExecute = nameof(CanSaveToolchain))]
     private Task SaveToolchainAsync()
     {
-        return CanSaveToolchain ? RunToolchainAsync(SaveSelectionAsync) : Task.CompletedTask;
+        return CanSaveToolchain ? RunToolchainAsync(SaveSelectionAsync, "ToolchainSaveFailed") : Task.CompletedTask;
 
         async Task SaveSelectionAsync(long operation)
         {
@@ -245,7 +251,8 @@ internal sealed partial class SettingsViewModel
     {
         if (!CanDiscardToolchain) { return Task.CompletedTask; }
         SetToolchainDraft(_toolchainBaseline, _toolchainSession!.Current.Issues);
-        return RunToolchainAsync(operation => InspectToolchainDraftAsync(operation, _toolchainSession.Current.Generation));
+        return RunToolchainAsync(operation => InspectToolchainDraftAsync(operation, _toolchainSession.Current.Generation),
+            "ToolchainInspectFailed");
     }
 
     [RelayCommand]

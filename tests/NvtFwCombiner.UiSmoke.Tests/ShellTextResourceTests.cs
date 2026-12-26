@@ -30,6 +30,27 @@ public sealed partial class ShellTextResourceTests
         });
     }
 
+    /// <summary>The lines between the title and the next step of a Settings message are facts written as a label and a value.</summary>
+    [Theory]
+    [InlineData("ShellText.resx", ": ", '.')]
+    [InlineData("ShellText.zh-Hant.resx", "：", '。')]
+    public void SettingsFactLinesAreLabelledAndCarryNoFullStop(string fileName, string separator, char fullStop)
+    {
+        Dictionary<string, string> resources = ReadResources(fileName);
+        string[] facts = [.. resources.Where(static entry => SettingsKey().IsMatch(entry.Key) && entry.Value.Contains('\n'))
+            .SelectMany(static entry => entry.Value.ReplaceLineEndings("\n").Split('\n')[1..^1]),
+            resources["ReportSourceFacts"]];
+
+        Assert.All(facts.Where(static fact => fact.Length > 0), fact =>
+        {
+            Assert.Contains(separator, fact, StringComparison.Ordinal);
+            Assert.NotEqual(fullStop, fact[^1]);
+        });
+    }
+
+    [GeneratedRegex("^(EventBuffer|Toolchain|Version|Settings)")]
+    private static partial Regex SettingsKey();
+
     private static Dictionary<string, string> ReadResources(string fileName)
     {
         string path = RepositoryPaths.FromRepositoryRoot(
