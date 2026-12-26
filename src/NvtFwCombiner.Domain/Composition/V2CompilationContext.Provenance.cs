@@ -74,17 +74,10 @@ public sealed partial class V2CompilationProvenance
         Array.Sort(_requiredCapabilities, static (left, right) => StringComparer.Ordinal.Compare(
             left.Value.CapabilityId,
             right.Value.CapabilityId));
-        foreach (FirmwareMapFactBinding<FirmwareCapabilityFact> binding in _requiredCapabilities)
-        {
-            DomainInvariant.Reject(
-                context is not MapBoundV2CompilationContext mapContext ||
-                binding.Value.State != FirmwareCapabilityState.ConfirmedPresent ||
-                !StringComparer.Ordinal.Equals(binding.EffectiveKey.MemberId, mapContext.ResolvedMap.MemberId) ||
-                !StringComparer.Ordinal.Equals(binding.EffectiveKey.MapId, mapContext.ResolvedMap.ImageMap.MapId) ||
-                binding.Applicability.Evaluate(mapContext.ResolvedMap) != FirmwareApplicabilityResult.Match,
-                "Required capability admissions must apply to the compiled resolved map.",
-                nameof(requiredCapabilities));
-        }
+        // No compilation context admits a required capability; the list stays for the fingerprint wire format.
+        DomainInvariant.Reject(_requiredCapabilities.Length != 0,
+            "Required capability admissions must apply to the compiled resolved map.",
+            nameof(requiredCapabilities));
 
         DomainInvariant.Reject(
             context is LogicalOutputV2CompilationContext &&
@@ -127,7 +120,6 @@ public sealed partial class V2CompilationProvenance
     /// <summary>The retained resolver-owned map. Null for a context that keeps none, such as a static IC context.</summary>
     public FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? RetainedResolvedMap => Context switch
     {
-        MapBoundV2CompilationContext mapContext => mapContext.ResolvedMap,
         IcPhysicalMapCompilationContext physical => physical.ResolvedMap,
         _ => null,
     };

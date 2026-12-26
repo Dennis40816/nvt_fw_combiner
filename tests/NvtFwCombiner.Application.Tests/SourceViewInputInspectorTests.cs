@@ -5,10 +5,9 @@ using static NvtFwCombiner.TestSupport.TestByteSequence;
 
 namespace NvtFwCombiner.Application.Tests;
 
-/// <summary>Behavior evidence for compiler-owned declared-prefix input inspection.</summary>
-public sealed class DeclaredPrefixInputInspectorTests
+/// <summary>Behavior evidence for compiler-owned source-view input inspection.</summary>
+public sealed class SourceViewInputInspectorTests
 {
-    private const string ShortCode = "TEST_INPUT_REQUIRED_PREFIX_MISSING";
     private const string OuterLengthCode = "TEST_INPUT_OUTER_LENGTH_UNEXPECTED";
 
     /// <summary>A source one byte short is blocking and cannot claim an accepted snapshot.</summary>
@@ -16,7 +15,7 @@ public sealed class DeclaredPrefixInputInspectorTests
     public void OneByteShortBlocksWithoutAcceptedSnapshot()
     {
         CompiledInputArtifactInspectionResult result = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
+            ViewRequirement([16]),
             Sequence(15));
 
         Assert.Equal(15, result.ActualLength);
@@ -28,7 +27,7 @@ public sealed class DeclaredPrefixInputInspectorTests
         Assert.Null(result.IgnoredTrailingRange);
         Assert.Equal(0, result.IgnoredTrailingBytes);
         Assert.Equal(CompiledInputArtifactInspectionSeverity.Blocking, result.Severity);
-        Assert.Equal(ShortCode, result.IssueCode);
+        Assert.Equal(CompositionIssueCodes.InputSourceViewIncomplete, result.IssueCode);
         Assert.True(result.BlocksBuild);
         Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, result.NextAction);
     }
@@ -40,7 +39,7 @@ public sealed class DeclaredPrefixInputInspectorTests
         byte[] source = Sequence(16);
 
         CompiledInputArtifactInspectionResult result = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
+            ViewRequirement([16]),
             source);
 
         Assert.Equal(result.ActualSha256, result.AcceptedSnapshotSha256);
@@ -62,10 +61,10 @@ public sealed class DeclaredPrefixInputInspectorTests
         Array.Fill(tailed, (byte)0xA5, 16, tailed.Length - 16);
 
         CompiledInputArtifactInspectionResult exactResult = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
+            ViewRequirement([16]),
             exact);
         CompiledInputArtifactInspectionResult tailedResult = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
+            ViewRequirement([16]),
             tailed);
 
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(tailed)), tailedResult.ActualSha256);
@@ -85,7 +84,7 @@ public sealed class DeclaredPrefixInputInspectorTests
     public void ExpectedLargerOuterLengthIsValidAndStillReportsIgnoredTail()
     {
         CompiledInputArtifactInspectionResult result = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16, 32]),
+            ViewRequirement([16, 32]),
             Sequence(32));
 
         Assert.Equal(CompiledInputArtifactInspectionSeverity.Valid, result.Severity);
@@ -95,12 +94,12 @@ public sealed class DeclaredPrefixInputInspectorTests
         Assert.Equal(CompiledInputArtifactInspectionNextAction.None, result.NextAction);
     }
 
-    /// <summary>An accepted required prefix with no tail still reports an unexpected outer container.</summary>
+    /// <summary>An accepted source view with no tail still reports an unexpected outer container.</summary>
     [Fact]
     public void UnexpectedRequiredLengthWithoutTailRequestsOuterLengthReview()
     {
         CompiledInputArtifactInspectionResult result = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [32]),
+            ViewRequirement([32]),
             Sequence(16));
 
         Assert.Equal(new ByteRange(0, 16), result.AcceptedSnapshotRange);
@@ -119,7 +118,7 @@ public sealed class DeclaredPrefixInputInspectorTests
     {
         byte[] source = Sequence(64);
         byte[] before = [.. source];
-        CompiledSourceViewCoverageInputLengthRequirement requirement = PrefixRequirement(16, [16]);
+        CompiledSourceViewCoverageInputLengthRequirement requirement = ViewRequirement([16]);
 
         CompiledInputArtifactInspectionResult first = Inspect(requirement, source);
         CompiledInputArtifactInspectionResult second = Inspect(requirement, source);
@@ -136,7 +135,7 @@ public sealed class DeclaredPrefixInputInspectorTests
     public void ReinspectionDetectsChangedSourceIdentity()
     {
         byte[] source = Sequence(16);
-        CompiledSourceViewCoverageInputLengthRequirement requirement = PrefixRequirement(16, [16]);
+        CompiledSourceViewCoverageInputLengthRequirement requirement = ViewRequirement([16]);
         CompiledInputArtifactInspectionResult loadInspection = Inspect(requirement, source);
         string loadActualHash = loadInspection.ActualSha256;
         string loadAcceptedHash = loadInspection.AcceptedSnapshotSha256!;
@@ -149,20 +148,6 @@ public sealed class DeclaredPrefixInputInspectorTests
         Assert.NotEqual(loadInspection.ActualSha256, buildReinspection.ActualSha256);
         Assert.NotEqual(loadInspection.AcceptedSnapshotSha256, buildReinspection.AcceptedSnapshotSha256);
         Assert.False(buildReinspection.BlocksBuild);
-    }
-
-    /// <summary>Policy rejects invalid, descending, duplicate, and runtime-overflow geometry.</summary>
-    [Fact]
-    public void CompiledRequirementRejectsInvalidOrOverflowGeometry()
-    {
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => PrefixRequirement(0, [1]));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            PrefixRequirement((long)int.MaxValue + 1, [(long)int.MaxValue + 1]));
-        _ = Assert.Throws<ArgumentException>(() => PrefixRequirement(16, [(long)int.MaxValue + 1]));
-        _ = Assert.Throws<ArgumentException>(() => PrefixRequirement(16, []));
-        _ = Assert.Throws<ArgumentException>(() => PrefixRequirement(16, [15]));
-        _ = Assert.Throws<ArgumentException>(() => PrefixRequirement(16, [32, 16]));
-        _ = Assert.Throws<ArgumentException>(() => PrefixRequirement(16, [16, 16]));
     }
 
     /// <summary>The generic inspector accepts no IC, filename, PID, version, or hash routing input.</summary>
@@ -186,7 +171,7 @@ public sealed class DeclaredPrefixInputInspectorTests
     public void CompiledContractProjectionPreservesTypedHealthAndEvidence()
     {
         CompiledInputArtifactInspectionResult result = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
+            ViewRequirement([16]),
             Sequence(17));
 
         Assert.Equal("source-input", result.AddressSpaceId);
@@ -205,7 +190,7 @@ public sealed class DeclaredPrefixInputInspectorTests
         Assert.Equal(OuterLengthCode, result.IssueCode);
         Assert.False(result.BlocksBuild);
         Assert.Equal(
-            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes,
+            CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength,
             result.NextAction);
     }
 
@@ -233,23 +218,18 @@ public sealed class DeclaredPrefixInputInspectorTests
     [Fact]
     public void CompiledContractProjectionRejectsUnownedPolicySelection()
     {
-        CompiledComposition declaredPrefix = Composition(PrefixRequirement(16, [16]));
+        CompiledComposition sourceView = Composition(ViewRequirement([16]));
         _ = Assert.Throws<ArgumentException>(() =>
             CompiledInputArtifactInspectionService.Inspect(
-                declaredPrefix,
+                sourceView,
                 "other-input",
                 Sequence(16)));
     }
 
-    private static CompiledSourceViewCoverageInputLengthRequirement PrefixRequirement(
-        long requiredEndExclusive,
+    private static CompiledSourceViewCoverageInputLengthRequirement ViewRequirement(
         IReadOnlyList<long> expectedOuterLengths)
     {
-        return new CompiledSourceViewCoverageInputLengthRequirement(
-            expectedOuterLengths,
-            OuterLengthCode,
-            requiredEndExclusive,
-            ShortCode);
+        return new CompiledSourceViewCoverageInputLengthRequirement(expectedOuterLengths, OuterLengthCode);
     }
 
     private static CompiledInputArtifactInspectionResult Inspect(
@@ -288,13 +268,13 @@ public sealed class DeclaredPrefixInputInspectorTests
         return CompiledCompositionTestFactory.Create(
             plan,
             new TestCompiledCompositionIdentity(
-                "declared-prefix-test",
+                "source-view-test",
                 "1.0.0",
                 "NT-TEST",
                 "standard",
                 ExperienceIds.StandardMerge,
                 CompositionKind.Merge),
-            "declared-prefix.bin",
+            "source-view.bin",
             inputLengthRequirement: requirement);
     }
 }

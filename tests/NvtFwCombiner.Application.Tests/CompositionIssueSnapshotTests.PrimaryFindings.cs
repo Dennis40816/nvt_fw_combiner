@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -221,7 +222,8 @@ public sealed partial class CompositionIssueSnapshotTests
         CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(
             capability.CompiledComposition, SourceSpace, bytes);
         AuthoringInputSlotStatus slot = AuthoringInputSlotInspectionService.Inspect(capability, new AuthoringRevision(7),
-            new InputSelectionMemberReadiness(SourceSlot, true, ResolvedChildReadiness.Ready, true, null, null), SourceSpace, bytes);
+            new InputSelectionMemberReadiness(SourceSlotFor(capability.Identity.WorkflowId), true, ResolvedChildReadiness.Ready, true, null, null),
+            SourceSpace, bytes);
         return (inspection, slot, new CompositionIssueSnapshotIdentity(slot.WorkflowId, slot.RouteId, slot.AuthoringRevision,
             slot.ResolutionToken, CompositionIssueStage.Authoring));
     }
@@ -242,12 +244,12 @@ public sealed partial class CompositionIssueSnapshotTests
     {
         V2CompiledCompositionDetails details = original.CompiledComposition.V2Details;
         V2CompilationProvenance provenance = details.Provenance;
-        ResolvedMapV2CompilationContext context = Assert.IsType<ResolvedMapV2CompilationContext>(provenance.Context);
-        SourceEnvelopeExtent envelope = new(SourceSlot, "root", context.ResolvedMap.ImageMap.MapId,
-            context.ResolvedMap.CapacityBytes, 4, [8], "input.envelope");
-        V2CompilationProvenance replacement = new(provenance.Bundle, provenance.ProfileEntry,
-            new ResolvedMapV2CompilationContext(context.ResolvedMap, envelope), provenance.Promotion,
-            provenance.ProfileEvidenceRefs, provenance.ValidationRequirements, provenance.RequiredCapabilities);
+        IcPhysicalMapCompilationContext context = Assert.IsType<IcPhysicalMapCompilationContext>(provenance.Context);
+        SourceEnvelopeExtent envelope = new(SourceSlot, "root", context.MapId, context.CapacityBytes, 4, [8],
+            "input.envelope");
+        V2CompilationProvenance replacement = IcPhysicalContextTestFactory.Provenance(
+            IcPhysicalContextTestFactory.FromResolvedMap(provenance.ResolvedMap, envelope), provenance.Promotion,
+            provenance.ProfileEvidenceRefs, provenance.ValidationRequirements);
         V2CompiledCompositionDetails replacementDetails = new(details.ProfileId, details.ProfileVersion, details.ExperienceId,
             details.CompositionKind, replacement, details.InputContract, details.RegionAccessContract, details.OutputNamingRequirement,
             details.IcNumberInputMode, details.AdditionalDeliveries, details.Ab);
