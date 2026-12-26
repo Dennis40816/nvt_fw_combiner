@@ -163,6 +163,9 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                     ? BusyMessage
                     : "The installed files do not match this Launcher.\nFile: NvtFwCombiner.DistributionLauncher.exe\nOpen this file in the installed folder.";
                 break;
+            default:
+                RecoveryStatusText.Text = diagnosis.Outcome.ToString();
+                break;
         }
         PrimaryButton.Content = diagnosis.Plan?.Action switch
         {
