@@ -47,10 +47,10 @@ public sealed partial class IssueHexRangeTests
         Assert.Equal("View in Hex", ToolTip.GetTip(eye));
         Assert.StartsWith("View in Hex · ", AutomationProperties.GetName(eye), StringComparison.Ordinal);
         Avalonia.Controls.Shapes.Path glyph = Assert.Single(eye.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
-        TextBlock detail = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text =>
-            text.IsEffectivelyVisible && text.Text == host.Shell.Text.DiagnosticCodeLabel);
+        TextBlock sentence = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text =>
+            text.Classes.Contains("issueListSentence"));
         Assert.Equal(item.DiagnosticTooltip, ToolTip.GetTip(row));
-        Assert.InRange(Math.Abs(host.Bounds(glyph).Left - host.Bounds(detail).Left), 0, 0.5);
+        Assert.InRange(Math.Abs(host.Bounds(glyph).Left - host.Bounds(sentence).Left), 0, 0.5);
         string theme = dark ? "dark" : "light";
         string kind = shortFile ? "short" : "warning";
         host.Capture($"hex-list-{kind}-{theme}");

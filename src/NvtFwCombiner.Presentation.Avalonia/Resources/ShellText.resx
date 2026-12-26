@@ -746,9 +746,6 @@ Select Refresh in System activity.</value>
 No valid catalog snapshot is active; Build requires one.
 Select Refresh in System activity.</value>
   </data>
-  <data name="DiagnosticCodeLabel" xml:space="preserve">
-    <value>Diagnostic code</value>
-  </data>
   <data name="DiagnosticExternalProcessorEnvironmentLastKnownGood" xml:space="preserve">
     <value>External tools could not be refreshed.
 The previous tool environment remains active.

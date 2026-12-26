@@ -746,9 +746,6 @@
 目前沒有有效的目錄快照；Build 需要有效快照。
 請在「系統活動」按「重新整理」。</value>
   </data>
-  <data name="DiagnosticCodeLabel" xml:space="preserve">
-    <value>診斷代碼</value>
-  </data>
   <data name="DiagnosticExternalProcessorEnvironmentLastKnownGood" xml:space="preserve">
     <value>外部工具無法重新整理。
 目前仍使用先前的工具環境。
