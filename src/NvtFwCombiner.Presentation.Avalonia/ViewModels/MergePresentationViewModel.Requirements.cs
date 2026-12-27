@@ -67,7 +67,6 @@ internal sealed partial class MergePresentationViewModel
             AbMergeTopologyChoices.Clear();
             _abMergeTopologyChoicesIcId = null;
             _abMergeBindingsByAddressSpace.Clear();
-            RefreshGeneralMergeAuthoringState();
             return;
         }
 

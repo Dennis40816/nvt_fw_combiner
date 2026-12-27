@@ -59,9 +59,16 @@ internal sealed partial class SettingsViewModel
         HasPendingRecoveryNotice = _hasFailedStableLauncherHandoff;
         if (_pendingDurableSnapshot is { } durable)
         {
+            _pendingDurableSnapshot = null;
             ApplyVersionSnapshot(durable);
         }
-        ShellTextResources text = _textProvider();
+        RefreshRecoveryLabels(_textProvider());
+        OnPropertyChanged(nameof(CanRetryPendingActivation));
+        RetryPendingActivationCommand.NotifyCanExecuteChanged();
+    }
+
+    private void RefreshRecoveryLabels(ShellTextResources text)
+    {
         VersionOperationStatus = PendingRecoveryStatus switch
         {
             PendingActivationRecoveryStatus.Cleared => text.Get("VersionRecoveryCleared"),
@@ -77,8 +84,6 @@ internal sealed partial class SettingsViewModel
             _ => throw new InvalidOperationException("Unknown pending activation recovery status."),
         };
         IsVersionOperationStatusVisible = !HasPendingRecoveryNotice;
-        OnPropertyChanged(nameof(CanRetryPendingActivation));
-        RetryPendingActivationCommand.NotifyCanExecuteChanged();
     }
 
     internal void MarkPendingRecoveryUnknown()
@@ -304,7 +309,7 @@ internal sealed partial class SettingsViewModel
         if (!initialize) { IsSourceChecking = true; }
         try
         {
-            VersionManagementSnapshot? recovered = null;
+            VersionManagementSnapshot? initial = null;
             if (PendingRecoveryStatus == PendingActivationRecoveryStatus.Unknown)
             {
                 using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
@@ -312,14 +317,16 @@ internal sealed partial class SettingsViewModel
                 {
                     return;
                 }
-                recovered = _pendingDurableSnapshot;
+            }
+            else if (initialize)
+            {
+                initial = await _versionManagement.InitializeAsync(CancellationToken.None);
             }
             if (initialize)
             {
-                VersionManagementSnapshot initial = recovered ?? await _versionManagement.InitializeAsync(CancellationToken.None);
                 if (!await WaitForWindowPublicationAsync()) { return; }
-                ApplyVersionSnapshot(initial);
-                if (initial.State?.UpdateSource is null) { return; }
+                if (initial is not null) { ApplyVersionSnapshot(initial); }
+                if (_versionSnapshot?.State?.UpdateSource is null) { return; }
                 IsSourceChecking = true;
             }
             await PublishSourceAsync(_versionManagement.CheckAsync(isAutomatic, CancellationToken.None));
@@ -347,24 +354,28 @@ internal sealed partial class SettingsViewModel
     internal void ApplyVersionSnapshot(VersionManagementSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        ShellTextResources text = _textProvider();
         _versionSnapshot = snapshot;
         UpdateSourcePath = snapshot.State?.UpdateSource ?? string.Empty;
         if (!IsUpdateSourceEditing) { UpdateSourceDraft = UpdateSourcePath; }
         bool inventoryAvailable = HasVersionInventory(snapshot);
-        ProjectCurrentVersion(snapshot, text, inventoryAvailable);
-        ProjectVersionSource(snapshot, text);
-        ProjectVersionList(snapshot, text, inventoryAvailable);
+        ProjectVersionSnapshot(snapshot, _textProvider(), inventoryAvailable);
         if (!inventoryAvailable || (_pendingConfirmation == VersionConfirmationAction.Install &&
             snapshot.Catalog?.Versions.Any(package => package.Version == _pendingVersionRow?.Version) != true))
         {
             CancelVersionConfirmation();
         }
-        ProjectVerifiedUpdate(snapshot, text, inventoryAvailable);
         if (!IsVersionConfirmationOpen && snapshot.ShouldPromptForUpdate && VerifiedCandidateRow is { } row)
         {
             BeginConfirmation(row, VersionConfirmationAction.Install);
         }
+    }
+
+    private void ProjectVersionSnapshot(VersionManagementSnapshot snapshot, ShellTextResources text, bool inventoryAvailable)
+    {
+        ProjectCurrentVersion(snapshot, text, inventoryAvailable);
+        ProjectVersionSource(snapshot, text);
+        ProjectVersionList(snapshot, text, inventoryAvailable);
+        ProjectVerifiedUpdate(snapshot, text, inventoryAvailable);
     }
 
     private void ProjectCurrentVersion(VersionManagementSnapshot snapshot, ShellTextResources text, bool inventoryAvailable)
@@ -483,13 +494,13 @@ internal sealed partial class SettingsViewModel
         ViewReleaseNotesLabel = text.Get("ViewReleaseNotesLabel");
         InstallUpdateLabel = text.Get("InstallUpdateLabel");
         OfflineVersionHint = text.Get("OfflineVersionHint");
-        if (_versionSnapshot is not null)
+        if (_versionSnapshot is { } snapshot)
         {
-            ApplyVersionSnapshot(_versionSnapshot);
+            ProjectVersionSnapshot(snapshot, text, HasVersionInventory(snapshot));
         }
-        if (_hasFailedStableLauncherHandoff)
+        if (HasPendingRecoveryNotice)
         {
-            PublishPendingRecoveryStatus();
+            RefreshRecoveryLabels(text);
         }
     }
 

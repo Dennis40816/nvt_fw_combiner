@@ -27,6 +27,7 @@ internal sealed partial class ReportReviewViewModel
         CancellationToken cancellationToken = default)
     {
         var text = ShellTextResources.For(language);
+        Language = language;
         _report = report;
         _failure = failure;
         Capability = report?.Capability;
@@ -158,6 +159,8 @@ internal sealed partial class ReportReviewViewModel
     }
 
     public static ReportReviewViewModel Empty { get; } = new(null, string.Empty, ShellLanguage.English, isEmpty: true);
+
+    internal ShellLanguage Language { get; }
 
     internal long? ReportJsonUtf8ByteCount { get; }
 }

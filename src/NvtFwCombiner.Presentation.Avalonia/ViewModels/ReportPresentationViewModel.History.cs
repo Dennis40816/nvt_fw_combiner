@@ -259,8 +259,12 @@ internal sealed partial class ReportPresentationViewModel
         ReportReviewViewModel report;
         try
         {
-            report = await ProjectReportAsync(snapshot.ReportJson, snapshot.ReviewSourceName,
-                snapshot.OutputArtifactPath, cancellationToken);
+            report = LoadedReport;
+            if (!IsLoadedReviewOf(snapshot))
+            {
+                report = await ProjectReportAsync(snapshot.ReportJson, snapshot.ReviewSourceName,
+                    snapshot.OutputArtifactPath, cancellationToken);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -277,12 +281,29 @@ internal sealed partial class ReportPresentationViewModel
             return;
         }
 
+        if (ReferenceEquals(report, LoadedReport))
+        {
+            ShowReport();
+            return;
+        }
         LoadedReport = report;
         LoadedReportJson = snapshot.ReportJson;
         _beforeOpen();
         SetReportModalOpen(showHistory: false);
         NotifyReportChanged();
         NotifyReportModalOpened();
+    }
+
+    private bool IsLoadedReviewOf(ReportHistorySnapshot snapshot)
+    {
+        return LoadedReport.Language == Text.Language && LoadedReport.ReportJsonUtf8ByteCount is not null &&
+            LoadedReport.InspectionSnapshot is null && MatchesHistorySnapshot(snapshot, LoadedReport, LoadedReportJson);
+    }
+
+    private static bool MatchesHistorySnapshot(ReportHistorySnapshot snapshot, ReportReviewViewModel report, string json)
+    {
+        return snapshot.ReviewSourceName == report.SourceName && snapshot.OutputArtifactPath == report.OutputArtifactPath &&
+            snapshot.ReportJson == json;
     }
 
     private void ClearReportHistory()
@@ -416,9 +437,9 @@ internal sealed partial class ReportPresentationViewModel
                     foreach (ReportHistoryEntryViewModel entry in entries)
                     {
                         iteration.Token.ThrowIfCancellationRequested();
-                        ReportReviewViewModel? report = entry.ReportJson == reportJson && entry.SourceName == current.SourceName &&
-                            entry.ArtifactPath == current.OutputArtifactPath
-                            ? localized : TryReadHistoryReport(entry.ToSnapshot(), language, isLatest: entry.Sequence == 1, iteration.Token);
+                        ReportHistorySnapshot snapshot = entry.ToSnapshot();
+                        ReportReviewViewModel? report = MatchesHistorySnapshot(snapshot, current, reportJson)
+                            ? localized : TryReadHistoryReport(snapshot, language, isLatest: entry.Sequence == 1, iteration.Token);
                         if (report is not null)
                         {
                             rows.Add(entry.Sequence, CreateReportHistoryEntry(entry.Sequence, report, entry.ReportJson, language));
