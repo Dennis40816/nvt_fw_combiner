@@ -71,6 +71,190 @@ public sealed partial class GeneralWorkflowTests
         }
     }
 
+    /// <summary>An incomplete address leaves the selected file name visible in Output Layout.</summary>
+    [AvaloniaFact]
+    public async Task GeneralMergeRejectedEditKeepsSourceFileName()
+    {
+        using var workspace = TempWorkspace.Create("general-rejected-name");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
+
+        Assert.Single(host.Shell.Merge.GeneralMergeMappings).TargetStartAddress = "0x";
+        await host.SettleAsync();
+
+        Assert.False(host.Shell.Merge.CanBuildMerge);
+        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.IsEffectivelyVisible && text.Text == "Source 1 · source.bin");
+    }
+
+    /// <summary>A removal while an edit is rejected withdraws the ranges of the removed file.</summary>
+    [AvaloniaFact]
+    public async Task GeneralMergeRemovalAfterRejectedEditWithdrawsRetainedRanges()
+    {
+        using var workspace = TempWorkspace.Create("general-rejected-removal");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMergeMappingViewModel second = host.Shell.Merge.GeneralMergeMappings[1];
+        second.TargetStartAddress = "0x8000";
+        second.Length = "0x4";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
+            workspace.Write("other.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
+
+        second.Length = "0x";
+        await host.SettleAsync();
+        Assert.True(host.Shell.Merge.RemoveGeneralMapping(host.Shell.Merge.GeneralMergeMappings[0]));
+        await host.SettleAsync();
+
+        Assert.Same(second, Assert.Single(host.Shell.Merge.GeneralMergeMappings));
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.IsEffectivelyVisible && text.Text == "Source 1 · source.bin");
+        Assert.Empty(host.Model.Nodes);
+        Assert.Equal(OutputLayoutNoticeKind.Waiting, host.Model.Notice?.Kind);
+        second.Length = "0x4";
+        await host.SettleAsync();
+        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.IsEffectivelyVisible && text.Text == "Source 1 · other.bin");
+    }
+
+    /// <summary>Another file chosen on a card while an edit is rejected withdraws the replaced file's range.</summary>
+    [AvaloniaFact]
+    public async Task GeneralMergeFileChangeAfterRejectedEditWithdrawsRetainedRanges()
+    {
+        using var workspace = TempWorkspace.Create("general-rejected-replace");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        GeneralMergeMappingViewModel mapping = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
+        mapping.TargetStartAddress = "0x";
+        await host.SettleAsync();
+
+        await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
+            workspace.Write("other.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.IsEffectivelyVisible && text.Text == "Source 1 · source.bin");
+        Assert.Empty(host.Model.Nodes);
+        Assert.Equal(OutputLayoutNoticeKind.Waiting, host.Model.Notice?.Kind);
+        mapping.TargetStartAddress = "0x7000";
+        await host.SettleAsync();
+        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.IsEffectivelyVisible && text.Text == "Source 1 · other.bin");
+    }
+
+    /// <summary>Removing an empty card while an edit is rejected never gives two ranges one source number.</summary>
+    [AvaloniaFact]
+    public async Task GeneralMergeEmptyCardRemovalAfterRejectedEditWithdrawsRetainedRanges()
+    {
+        using var workspace = TempWorkspace.Create("general-rejected-empty-card");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        host.Shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        host.Shell.Merge.GeneralMergeOutputLength = "0x40000";
+        host.Shell.Merge.GeneralMergeOutputFillByte = "0xFF";
+        GeneralMergeMappingViewModel empty = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMergeMappingViewModel first = host.Shell.Merge.GeneralMergeMappings[1];
+        first.TargetStartAddress = "0x7000";
+        first.Length = "0x4";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(first.MappingId,
+            workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]), TestContext.Current.CancellationToken);
+        GeneralMergeMappingViewModel second = host.Shell.Merge.GeneralMergeMappings[2];
+        second.TargetStartAddress = "0x8000";
+        second.Length = "0x4";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
+            workspace.Write("other.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
+        Assert.Contains(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.IsEffectivelyVisible && text.Text == "Source 3 · other.bin");
+
+        second.Length = "0x";
+        await host.SettleAsync();
+        Assert.True(host.Shell.Merge.RemoveGeneralMapping(empty));
+        await host.SettleAsync();
+
+        Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
+            static text => text.IsEffectivelyVisible && text.Text == "Source 2 · source.bin");
+        Assert.Empty(host.Model.Nodes);
+        Assert.Equal(OutputLayoutNoticeKind.Waiting, host.Model.Notice?.Kind);
+        second.Length = "0x4";
+        await host.SettleAsync();
+        string[] shown = [.. host.Panel.GetVisualDescendants().OfType<TextBlock>()
+            .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text ?? string.Empty)];
+        Assert.Contains("Source 1 · source.bin", shown);
+        Assert.Contains("Source 2 · other.bin", shown);
+    }
+
+    /// <summary>An overlapping range is named after the file that is on it now, not the accepted one.</summary>
+    [AvaloniaFact]
+    public async Task GeneralMergeOverlapNamesTheFileOnEachConflictingRange()
+    {
+        using var workspace = TempWorkspace.Create("general-overlap-name");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        GeneralMergeMappingViewModel second = host.Shell.Merge.GeneralMergeMappings[1];
+        second.TargetStartAddress = "0x8000";
+        second.Length = "0x4";
+        await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
+            workspace.Write("other.bin", [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+        Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
+
+        second.TargetStartAddress = "0x7000";
+        await host.SettleAsync();
+        await host.Shell.WorkflowSession.SetSlotFileAsync(second.MappingId,
+            workspace.Write("third.bin", [0x30, 0x31, 0x32, 0x33]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+
+        Assert.False(host.Shell.Merge.CanBuildMerge);
+        string[] shown = [.. host.Panel.GetVisualDescendants().OfType<TextBlock>()
+            .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text ?? string.Empty)];
+        Assert.Contains("Source 1 · source.bin", shown);
+        Assert.Contains("Source 2 · third.bin", shown);
+        Assert.DoesNotContain("Source 2 · other.bin", shown);
+    }
+
+    /// <summary>After an overlap every range comes from the draft, so a third source is named after its current file.</summary>
+    [AvaloniaFact]
+    public async Task GeneralMergeOverlapNamesAnUninvolvedSourceAfterItsCurrentFile()
+    {
+        using var workspace = TempWorkspace.Create("general-overlap-third-name");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        GeneralMergeMappingViewModel second = await AddSourceAsync("0x8000", "other.bin");
+        GeneralMergeMappingViewModel third = await AddSourceAsync("0x9000", "kept.bin");
+        Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
+
+        second.TargetStartAddress = "0x7000";
+        await host.SettleAsync();
+        await host.Shell.WorkflowSession.SetSlotFileAsync(third.MappingId,
+            workspace.Write("new.bin", [0x30, 0x31, 0x32, 0x33]), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+
+        Assert.False(host.Shell.Merge.CanBuildMerge);
+        string[] shown = [.. host.Panel.GetVisualDescendants().OfType<TextBlock>()
+            .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text ?? string.Empty)];
+        Assert.Contains("Source 3 · new.bin", shown);
+        Assert.DoesNotContain("Source 3 · kept.bin", shown);
+
+        async Task<GeneralMergeMappingViewModel> AddSourceAsync(string start, string name)
+        {
+            host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+            GeneralMergeMappingViewModel row = host.Shell.Merge.GeneralMergeMappings[^1];
+            row.TargetStartAddress = start;
+            row.Length = "0x4";
+            await host.Shell.WorkflowSession.SetSlotFileAsync(row.MappingId,
+                workspace.Write(name, [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+            await host.SettleAsync();
+            return row;
+        }
+    }
+
     /// <summary>Syntax and admission rejection preserve the trunk notice, coverage and empty issue list.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
@@ -103,8 +287,7 @@ public sealed partial class GeneralWorkflowTests
         }
         await host.SettleAsync();
 
-        OutputLayoutTreeTestHost.AssertSameCoverage(coverage, host.Shell.Merge.OutputLayout.Current,
-            preparedBefore && !rejectedAdmission ? "source.bin" : null);
+        OutputLayoutTreeTestHost.AssertSameCoverage(coverage, host.Shell.Merge.OutputLayout.Current);
         Assert.False(host.Shell.Merge.CanBuildMerge);
         Assert.False(host.Shell.Merge.BuildMergeCommand.CanExecute(null));
         Assert.False(host.Shell.Merge.PreviewMergeCommand.CanExecute(null));

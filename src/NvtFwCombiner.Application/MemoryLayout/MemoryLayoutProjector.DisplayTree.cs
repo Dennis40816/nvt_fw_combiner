@@ -72,7 +72,7 @@ public static partial class MemoryLayoutProjector
                 roots.Add(DisplayNode(layout, id, MemoryLayoutNodeKind.Input, ranges, file, slot.Key, null, children));
             }
         }
-        if (admission is not null && admission.Issues.Any(static issue => issue.Intersection is not null))
+        if (admission is { HasOverlap: true })
         {
             foreach (GeneralMappingDraftRow mapping in admission.Draft.Rows)
             {

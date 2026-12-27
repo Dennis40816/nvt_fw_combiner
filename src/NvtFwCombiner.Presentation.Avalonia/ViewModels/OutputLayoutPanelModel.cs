@@ -49,7 +49,8 @@ internal sealed class OutputLayoutPanelModel
         OutputLayoutDisplayContext context, ShellTextResources text, FirmwareSlotViewModel[] slots,
         IssueListModel? issues, string summary, MemoryWorkflowDisposition writeDisposition, AuthoringRevision? revision,
         GeneralAuthoringAdmissionResult? admission = null, CapabilityActionAvailability? availability = null,
-        IReadOnlyDictionary<string, int>? mappingNumbers = null, OutputLayoutBankDisplay? bank = null)
+        IReadOnlyDictionary<string, int>? mappingNumbers = null, OutputLayoutBankDisplay? bank = null,
+        GeneralMappingDraftState? acceptedMappings = null)
     {
         bool merge = writeDisposition == MemoryWorkflowDisposition.WillWrite;
         IReadOnlyList<MemoryLayoutConflict> conflicts = context.Layout is { } snapshot
@@ -82,7 +83,7 @@ internal sealed class OutputLayoutPanelModel
             inputErrors: merge ? slots.Where(static slot => slot.IsSemanticStateError && !slot.IsIssueListed)
                 .Select(static slot => slot.OutputLayoutErrorText) : null,
             blockingInputIssueCount: listedErrors,
-            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots), admission: admission, inputSlots: slots)
+            blockedInputListed: MergeIssuePresentationViewModel.ListsBlockedInput(context.Pending, slots), admission: admission, inputSlots: slots, acceptedMappings: acceptedMappings)
         {
             MappingBlocker = blocker,
             // Only a file without its inspection result hides the map; a finished, statusless slot keeps it.
@@ -127,7 +128,7 @@ internal sealed class OutputLayoutPanelModel
         string summaryText = "", bool canRequestIssue = false, OutputLayoutBankDisplay? bank = null,
         IEnumerable<string>? inputErrors = null, IReadOnlyDictionary<string, int>? mappingNumbers = null,
         long blockingInputIssueCount = 0, bool blockedInputListed = false, GeneralAuthoringAdmissionResult? admission = null,
-        FirmwareSlotViewModel[]? inputSlots = null)
+        FirmwareSlotViewModel[]? inputSlots = null, GeneralMappingDraftState? acceptedMappings = null)
     {
         Context = context;
         Text = text;
@@ -154,6 +155,13 @@ internal sealed class OutputLayoutPanelModel
             CapacityLabel = OutputLayoutPanelText.KiB(DisplayCapacity.Value);
             SharedInputHint = replace ? FormatSharedInputHint(layout.AfterSegments, text) : null;
 
+            // A range is named from the row it is drawn from: the rejected draft after an overlap, else the accepted one.
+            string? MappingFileName(string slot)
+            {
+                GeneralMappingDraftRow? drawn = admission?.OverlapRow(slot) ??
+                    acceptedMappings?.Rows.FirstOrDefault(mapping => mapping.MappingId == slot);
+                return System.IO.Path.GetFileName(drawn?.SourceReference);
+            }
             string InputTitle(MemoryLayoutNode node)
             {
                 return node.Kind == MemoryLayoutNodeKind.Bank ||
@@ -161,7 +169,7 @@ internal sealed class OutputLayoutPanelModel
                     ? Text.Format("OutputLayoutBankName", (char)('A' + layout.Banks.ToList().FindIndex(bank => bank.BankId == node.BankId)))
                     : OutputLayoutPanelText.BankInputTitle(node, layout) is { } bankFile ? bankFile
                     : node.SourceSlotId is { } slot && mappingNumbers is not null && mappingNumbers.TryGetValue(slot, out int number)
-                    ? $"{new SourceCardTextResources(Text.Language).Source(number)} · {(inputSlots ?? []).FirstOrDefault(input => input.SlotId == slot)?.DisplayName ?? System.IO.Path.GetFileName(admission?.Draft.Rows.FirstOrDefault(mapping => mapping.MappingId == slot)?.SourceReference)}"
+                    ? $"{new SourceCardTextResources(Text.Language).Source(number)} · {(inputSlots ?? []).FirstOrDefault(input => input.SlotId == slot)?.DisplayName ?? MappingFileName(slot)}"
                     : InputAreas?.Values.FirstOrDefault(input => input.SourceSlotId == node.SourceSlotId) is { } input
                     ? OutputLayoutPanelText.InputTitle(input, layout.WorkflowId == ExperienceIds.AbMerge)
                     : (inputSlots ?? []).FirstOrDefault(input => node.SourceSlotId is not null &&
