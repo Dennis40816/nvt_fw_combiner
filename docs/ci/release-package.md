@@ -315,9 +315,9 @@ runtime version `14.44.35211.0`, 124544 bytes, SHA-256
 `d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066`.
 Copying and manifest generation reject missing/substituted bytes; the policy
 dry-run exercises both negative paths without modifying repository inputs.
-The DLL has role `externalTool`, is included in manifest/hash/SBOM inventories,
-and retains its Microsoft redistribution terms in the shipped third-party
-notices. Confirm publisher eligibility under the applicable Visual Studio
+The DLL has role `externalTool` and a file hash in both the manifest and SBOM.
+The shipped notices retain its Microsoft redistribution terms.
+Confirm publisher eligibility under the applicable Visual Studio
 license before distributing it. Do not require a system-wide Runtime install.
 
 Independent smoke verifies the same fixed identity, then executes the existing
@@ -336,6 +336,26 @@ launcher file, and bind its independent stable three-part version, protocol,
 path, size, and SHA-256. Preview packages produced with `-AllowPrerelease`
 remain schema `1.1` and intentionally omit the managed launcher because they
 are not admissible update payloads. Bootstrap is rejected from both forms.
+
+From 1.3.0, both SPDX documents include dependency packages alongside the
+product and its file hashes. `scripts/locked-components.ps1` reads both lock
+targets for each published project. The application uses Desktop and, for
+stable packages, the managed Launcher. The Distribution Launcher uses its
+own project and the embedded LauncherBootstrap. The reader keeps a package
+ID and resolved version once if the restored `net10.0/win-x64` target has
+runtime, native or resource files beyond NuGet's `_._` placeholders. It pairs
+framework references with exact runtime pack versions in the same assets
+file. Missing assets, unclassified lock entries or unresolved runtime packs
+stop packaging.
+
+The application inventory also includes the CRC worker, its build interpreter
+and PyInstaller versions, and the included repository tool from the external
+tool catalog and its staged manifest. The catalog selects the adjacent DLL.
+Its staged file version supplies the Microsoft runtime version. The packager
+appends the same ordered records to `THIRD-PARTY-NOTICES.txt` before hashing it.
+Only a restored package's `.nuspec` license expression supplies a dependency's
+`licenseDeclared`. Otherwise it is `NOASSERTION`. The inventory does not collect
+individual package license texts or list modules inside the worker executable.
 
 `release.yml` starts automatically when `ci` completes successfully for a
 release pull request merge commit pushed to `main`. Its `workflow_run` CI head,
@@ -421,6 +441,12 @@ Both package paths run `smoke-release.ps1 -SkipUiLaunch` before upload or public
 
 The v1.1.13 headless catalog probe runs in both smoke modes. `-SkipUiLaunch`
 omits only the visible main-window check.
+
+Smoke requires a single product package in historical SBOMs before 1.3.0.
+From 1.3.0 it requires exactly one matching product and at least one dependency.
+Development versions such as `1.3.0-g.9` use the numeric version for this
+boundary and the full version for identity. In both formats the complete
+set of file names and SHA-256 hashes must match the manifest.
 
 After `scripts/package.ps1` produces a ZIP, run the deterministic local smoke before handing it to a reviewer:
 

@@ -67,6 +67,7 @@ SCRIPT_ROLES = {
             "update_source_registry_policy.py",
             "edit_update_source_registry.py",
             "ic_receipt_package.ps1",
+            "locked-components.ps1",
             "package.ps1",
             "package-distribution-launcher.ps1",
             "publish-github.ps1",
