@@ -16,7 +16,9 @@ namespace NvtFwCombiner.DistributionLauncher;
 
 internal sealed partial class LauncherWindow : Window, IDisposable
 {
-    private const string BusyMessage = "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy and try again.";
+    private const string BusyReason = "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\n";
+    private const string BusyMessage = BusyReason + "Close the other copy and try again.";
+    internal const string BusyOnEntryMessage = BusyReason + "Close the other copy, then reopen the Launcher.";
     private const string ReopenForRecovery = "Reopen the Launcher for recovery, or contact support if none is offered.";
     private readonly Action<int> _complete;
     private ManagedDistributionLauncherRecoverySession? _recovery;
@@ -111,6 +113,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         VerifiedBadge.IsVisible = prepared.IsReady;
         bool locationInUse = prepared.Outcome == ManagedFirstInstallationOutcome.RecoveryRequired;
         SetupBenefitsPanel.IsVisible = !locationInUse;
+        SourceStatusText.Classes.Set("warning", !prepared.IsReady);
         if (prepared.IsReady)
         {
             VersionText.Text = prepared.Plan!.Candidate.Package.Version.ToString();
@@ -161,11 +164,10 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                 break;
             case ManagedSetupRecoveryOutcome.Busy:
             case ManagedSetupRecoveryOutcome.NoRecoveryNeeded:
-                RecoveryRootText.Text = $"Folder: {Path.GetFileName(root)}";
-                ToolTip.SetTip(RecoveryRootText, root);
+                RecoveryRootText.Text = FolderFact(RecoveryRootText, root);
                 RecoveryRootText.IsVisible = true;
                 RecoveryStatusText.Text = diagnosis.Outcome == ManagedSetupRecoveryOutcome.Busy
-                    ? BusyMessage
+                    ? BusyOnEntryMessage
                     : "The installed files do not match this Launcher.\nFile: NvtFwCombiner.DistributionLauncher.exe\nOpen this file in the installed folder.";
                 break;
             default:
@@ -416,8 +418,18 @@ internal sealed partial class LauncherWindow : Window, IDisposable
 
     private static string WithFolderTip(TextBlock target, string title, string root, string step)
     {
+        return $"{title}.\n{FolderFact(target, root)}\n{step}";
+    }
+
+    private static string FolderFact(TextBlock target, string root)
+    {
         ToolTip.SetTip(target, root);
-        return $"{title}.\nFolder: {Path.GetFileName(root)}\n{step}";
+        string folder = Path.GetFileName(root);
+        if (folder == ManagedDistributionLauncherHostServices.DefaultManagedRootDirectoryName)
+        {
+            folder = Path.Join(Path.GetFileName(Path.GetDirectoryName(root)), folder);
+        }
+        return $"Folder: {folder}";
     }
 
     private string Describe(ManagedFirstInstallationOutcome outcome, string root)
@@ -491,6 +503,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         {
             _installationPlan = null;
             SetupBenefitsPanel.IsVisible = false;
+            SourceStatusText.Classes.Set("warning", true);
             SourceStatusText.Text = "●  Recovery required";
             ToolTip.SetTip(SourceStatusText, result.ManagedRoot);
             PrimaryButton.Content = "Recovery required";
@@ -499,6 +512,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             return;
         }
         bool checkAgain = result.Outcome is ManagedFirstInstallationOutcome.SourceChanged or ManagedFirstInstallationOutcome.SourceUnavailable;
+        SourceStatusText.Classes.Set("warning", checkAgain);
         SetBusy(false, checkAgain ? "Update source not ready" : "Installation stopped");
         if (checkAgain)
         {

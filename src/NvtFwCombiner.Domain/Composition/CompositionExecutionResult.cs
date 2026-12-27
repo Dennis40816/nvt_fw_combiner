@@ -7,13 +7,13 @@ public sealed class CompositionExecutionResult
 
     private CompositionExecutionResult(
         CompositionExecutionStatus status,
-        byte[] outputBytes,
+        byte[] ownedOutputBytes,
         IReadOnlyList<MutationRecord> mutations,
         IReadOnlyList<CompositionIssue> issues,
         IEnumerable<string> completedOperationIds)
     {
         Status = status;
-        _outputBytes = [.. outputBytes];
+        _outputBytes = ownedOutputBytes;
         Mutations = mutations;
         Issues = issues;
         CompletedOperationIds = Array.AsReadOnly(completedOperationIds.ToArray());
@@ -42,7 +42,13 @@ public sealed class CompositionExecutionResult
     {
         ArgumentNullException.ThrowIfNull(outputBytes);
         ArgumentNullException.ThrowIfNull(mutations);
-        return new CompositionExecutionResult(CompositionExecutionStatus.Succeeded, outputBytes, mutations, issues ?? [],
+        return FromEngineOutput([.. outputBytes], mutations, issues ?? []);
+    }
+
+    internal static CompositionExecutionResult FromEngineOutput(
+        byte[] ownedOutputBytes, IReadOnlyList<MutationRecord> mutations, IReadOnlyList<CompositionIssue> issues)
+    {
+        return new CompositionExecutionResult(CompositionExecutionStatus.Succeeded, ownedOutputBytes, mutations, issues,
             mutations.Select(static mutation => mutation.OperationId));
     }
 

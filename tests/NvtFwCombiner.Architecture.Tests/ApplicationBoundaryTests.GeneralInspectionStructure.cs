@@ -17,7 +17,9 @@ public sealed partial class ApplicationBoundaryTests
 
         Assert.DoesNotContain("_authoringRevision", presentation, StringComparison.Ordinal);
         Assert.Contains("AuthoringSessionState session", authoring, StringComparison.Ordinal);
-        Assert.Contains("CompilationFingerprint", authoring, StringComparison.Ordinal);
+        // The request carries the whole publication identity, compilation fingerprint included.
+        Assert.Contains("RuntimeDependencyReadinessRequest.FromResolvedCapability(plan.Capability, revision)",
+            authoring, StringComparison.Ordinal);
         Assert.Contains("GeneralSelectedFileInspectionResult(", inspection, StringComparison.Ordinal);
         Assert.Contains("GeneralSelectedFileInspectionIssue? Issue", inspection, StringComparison.Ordinal);
     }

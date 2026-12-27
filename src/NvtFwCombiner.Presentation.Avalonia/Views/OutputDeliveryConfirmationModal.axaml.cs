@@ -130,6 +130,7 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         if (sender is CheckBox toggle)
         {
             OutputLayoutVisuals.Resource(toggle, CheckBox.ForegroundProperty,
+                toggle.IsChecked is null ? "NfcWarningTextBrush" :
                 toggle.IsChecked == true ? "NfcTextBrush" : "NfcTextMutedBrush");
         }
     }

@@ -27,8 +27,8 @@ def converted_file(body=BODY, *, target="internal static partial class Support",
     return changed_file(before, after, path)
 
 
-def conversion_report(file, *, support="Support", context=()):
-    return split.e3((*split_pair(attribute="")[:1], file, *context), support)
+def conversion_report(file, *, support="Support", context=(), project=split.ProjectContext()):
+    return split.e3((*split_pair(attribute="")[:1], file, *context), support, context=project)
 
 
 def test_helper_only_partial_converts_in_place_with_static_const_and_nested_members():
@@ -112,9 +112,9 @@ def test_unproven_static_members_prevent_conversion(member):
 
 @pytest.mark.parametrize("context", ["head_sources", "binding_sources"])
 def test_every_support_declaration_must_be_partial_including_unchanged_sources(context):
-    file = replace(converted_file(), **{context: (("OddName.cs", split.source_lines(
+    project = split.ProjectContext(**{context: (("OddName.cs", split.source_lines(
         "namespace N;\ninternal static class Support\n{\n}\n")),)})
-    report = conversion_report(file)
+    report = conversion_report(converted_file(), project=project)
     assert not report["passed"]
     assert report["counts"].get("support_partial_conversion", 0) == 0
 

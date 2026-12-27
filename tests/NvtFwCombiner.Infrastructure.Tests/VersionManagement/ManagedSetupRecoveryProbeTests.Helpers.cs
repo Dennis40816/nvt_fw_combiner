@@ -21,10 +21,8 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         string normalizedRoot = Path.GetFullPath(root);
         string normalizedState = Path.GetFullPath(state ?? @"C:\state\version-manager-state.json");
         string rootName = Path.GetFileName(normalizedRoot);
-        string markerName = Path.GetFileName(
-            FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(normalizedRoot));
-        string stagingName = Path.GetFileName(
-            FileSystemManagedInstallationRootProbe.GetStagingContainerPath(normalizedRoot));
+        string markerName = Path.GetFileName(ManagedSetupPaths.GetTransactionMarkerPath(normalizedRoot));
+        string stagingName = Path.GetFileName(ManagedSetupPaths.GetStagingContainerPath(normalizedRoot));
         return new(
             "1.0",
             "NVT FW Combiner",
@@ -39,14 +37,27 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             "staging");
     }
 
+    private static void AssertMarkerEqual(ManagedSetupTransactionDocument expected, ManagedSetupTransactionDocument actual)
+    {
+        Assert.Equal(expected.SchemaVersion, actual.SchemaVersion);
+        Assert.Equal(expected.Product, actual.Product);
+        Assert.Equal(expected.LauncherSetupProtocolVersion, actual.LauncherSetupProtocolVersion);
+        Assert.Equal(expected.TransactionId, actual.TransactionId);
+        Assert.Equal(expected.ManagedRootIdentity, actual.ManagedRootIdentity);
+        Assert.Equal(expected.StatePathIdentity, actual.StatePathIdentity);
+        Assert.Equal(expected.DistributionLauncherExecutable, actual.DistributionLauncherExecutable);
+        Assert.Equal(expected.PayloadAdmission, actual.PayloadAdmission);
+        Assert.Equal(expected.Candidate, actual.Candidate);
+        Assert.Equal(expected.OwnedPaths, actual.OwnedPaths);
+        Assert.Equal(expected.Phase, actual.Phase);
+    }
+
     private static byte[] CanonicalPreExtractionMarkerBytes(string root, string state)
     {
         const string transaction = "0123456789abcdef0123456789abcdef";
         string rootName = Path.GetFileName(root);
-        string markerName = Path.GetFileName(
-            FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root));
-        string stagingName = Path.GetFileName(
-            FileSystemManagedInstallationRootProbe.GetStagingContainerPath(root));
+        string markerName = Path.GetFileName(ManagedSetupPaths.GetTransactionMarkerPath(root));
+        string stagingName = Path.GetFileName(ManagedSetupPaths.GetStagingContainerPath(root));
         static string Json(string value)
         {
             return JsonSerializer.Serialize(value);
@@ -126,7 +137,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         ManagedFirstInstallationMaterializationResult result = await new FileSystemManagedFirstInstallationRootMaterializer().MaterializeAsync(
             root, state, payload, candidate, ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission), TestContext.Current.CancellationToken);
         Assert.Equal(ManagedFirstInstallationMaterializationIssue.SourceUnavailable, result.Issue);
-        return File.ReadAllBytes(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root));
+        return File.ReadAllBytes(ManagedSetupPaths.GetTransactionMarkerPath(root));
     }
 
     private static async Task<byte[]> CaptureMaterializerPromotedMarkerAsync(bool recordBootstrapLaunch)
@@ -146,7 +157,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             Assert.Equal(ManagedFirstInstallationTransactionIssue.None, await installation.RecordBootstrapLaunchAsync(TestContext.Current.CancellationToken));
         }
         installation.Dispose();
-        return File.ReadAllBytes(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root));
+        return File.ReadAllBytes(ManagedSetupPaths.GetTransactionMarkerPath(root));
     }
 
     private static string LifetimeSuffix(ManagedProcessLifetimeKind kind)

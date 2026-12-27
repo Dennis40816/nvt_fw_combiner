@@ -2,6 +2,7 @@ using Nvt.Core.Launcher.Setup;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
 using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstrapLaunch;
@@ -38,7 +39,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission),
             TestContext.Current.CancellationToken);
         using IManagedPromotedFirstInstallation installation = result.Installation!;
-        string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
+        string marker = ManagedSetupPaths.GetTransactionMarkerPath(root);
         bool replacementBlocked = false;
         try
         {

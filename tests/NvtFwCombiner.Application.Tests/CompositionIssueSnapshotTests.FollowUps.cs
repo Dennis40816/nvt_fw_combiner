@@ -247,7 +247,8 @@ public sealed partial class CompositionIssueSnapshotTests
     {
         CapabilityAdmissionSnapshot admission = new(identity.RouteId!, Hash, Hash, identity.Publication!.Value, identity.Revision,
             CapabilityAuthoringAvailability.Available, true, CapabilityEvidenceStatus.Missing, CapabilityPublicationStatus.Candidate);
-        RuntimeDependencyReadinessSnapshot runtime = new(admission.RouteId, Hash, Hash, admission.ResolutionToken, identity.Revision,
+        RuntimeDependencyReadinessSnapshot runtime = new(
+            new(admission.RouteId, Hash, Hash, admission.ResolutionToken, identity.Revision, []),
             1, DateTimeOffset.UnixEpoch, entries ?? []);
         return CapabilityActionReadinessResolver.Resolve(admission, children ?? [], runtime, 1).Build;
     }

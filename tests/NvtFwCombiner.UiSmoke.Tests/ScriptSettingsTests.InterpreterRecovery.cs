@@ -297,6 +297,37 @@ public sealed partial class ScriptSettingsTests
         _ = Assert.Single(settings.Saves);
     }
 
+    /// <summary>Save waits for the read that is really running, also after the page asked for the catalog again.</summary>
+    [AvaloniaFact]
+    public async Task InterpreterSaveWaitsForTheRunningReadAfterARepeatedLoadRequest()
+    {
+        RecordingCatalog catalog = new() { ReadGate = new() };
+        RecordingInterpreterSettings settings = new();
+        ScriptSettingsViewModel scripts = Model(catalog);
+        bool returned = false;
+        ScriptInterpretersViewModel editor = new(settings, scripts,
+            () => ShellTextResources.For(ShellLanguage.English), () => returned = true);
+        Task first = scripts.LoadCommand.ExecuteAsync(null);
+        await scripts.LoadCommand.ExecuteAsync(null);
+        await editor.LoadCommand.ExecuteAsync(null);
+        editor.PythonPath = @"C:\example\new.exe";
+        Task save = editor.SaveCommand.ExecuteAsync(null);
+        try
+        {
+            Assert.False(save.IsCompleted);
+            Assert.False(returned);
+        }
+        finally
+        {
+            catalog.ReadGate.SetResult();
+            await first;
+            await save;
+        }
+        Assert.True(returned);
+        Assert.Equal(2, catalog.Reads);
+        Assert.False(scripts.NeedsReload);
+    }
+
     /// <summary>A late save applies its receipt and catalog without leaving the user's current section.</summary>
     [AvaloniaTheory]
     [InlineData(false)]

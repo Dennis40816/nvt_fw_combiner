@@ -100,8 +100,8 @@ evidence:                               # a list is: before, the case's own id, 
 candidate-blockers:                     # on every profile; {notes} is what is known of its cases
   evidence-refs: [nt51925-isolated-candidate-pending-owner-evidence]
   rows:                                 # [id, kind, reason]
-    - [nt51925-official-map-and-postbuild, map,          "Official NT51925 evidence remains pending (no independent expected output); candidate geometry follows the owner's TP overview and postbuild flow. {notes}"]
-    - [nt51925-independent-golden,         golden,       "Independent NT51925 full-output Golden cases have not been supplied."]
+    - [nt51925-official-map-and-postbuild, map,          "Official NT51925 evidence remains pending; candidate geometry follows the owner's TP overview and postbuild flow. {notes}"]
+    - [nt51925-independent-golden,         golden,       "Independent NT51925 Golden cases do not cover every candidate route."]
     - [nt51925-r3-owner-approval,          human-review, "Proposed ADR 0084 awaits firmware-owner R3 approval and exact write-range audit."]
   notes:
     fw141:
@@ -109,7 +109,7 @@ candidate-blockers:                     # on every profile; {notes} is what is k
       cascade: "Common FW 1.x cascade: postbuild plus two real BINs agree (owner-reported); no independent expected output (Golden)."
     fw200:
       single:  "Common FW 2.0.0 single: postbuild only, no real BIN; no independent expected output (Golden)."
-      cascade: "Common FW 2.0.0 cascade: postbuild plus three real BINs agree (owner-reported); no independent expected output (Golden)."
+      cascade: "Common FW 2.0.0 cascade: postbuild plus three real BINs agree (owner-reported); a Standard Merge Golden matches after the declared blank-fill mapping, and a Normal CtrlRAM Replace Golden matches outside four CRC words."
 
 # For the current loader only, as in nt51929.compat.yaml.
 metadata-documents:                     # by source folder, in the order of the IC file

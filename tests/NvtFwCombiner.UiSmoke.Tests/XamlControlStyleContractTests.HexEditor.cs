@@ -12,7 +12,8 @@ public sealed partial class XamlControlStyleContractTests
     {
         string viewport = ReadPresentationFile("Views/HexViewportControl.cs");
 
-        Assert.Contains("private const int BytesPerRow = 16", viewport, StringComparison.Ordinal);
+        Assert.Contains("internal const int BytesPerRow = 16", ReadPresentationFile("HexViewport/HexViewportContracts.cs"), StringComparison.Ordinal);
+        Assert.Contains("(AsciiStart - ColumnGap - ByteStart) / HexViewportSnapshot.BytesPerRow", viewport, StringComparison.Ordinal);
         Assert.Contains("rect.X + ((rect.Width - text.Width) / 2)", viewport, StringComparison.Ordinal);
         Assert.Contains("rect.Y + ((rect.Height - text.Height) / 2)", viewport, StringComparison.Ordinal);
         Assert.Contains("GetCellWidth()", viewport, StringComparison.Ordinal);
@@ -76,7 +77,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("InteractionRequested", viewport, StringComparison.Ordinal);
         Assert.Contains("TryHitTestStructuralAscii", viewportStructuralBlocks, StringComparison.Ordinal);
         Assert.Contains("ContainsStructuralPoint", viewportStructuralBlocks, StringComparison.Ordinal);
-        Assert.Contains("IsComparisonRowVisible(snapshot, row) ? RowHeight * 2 : RowHeight", viewportStructuralBlocks, StringComparison.Ordinal);
+        Assert.Contains(
+            "return IsComparisonRowVisible(snapshot, row) ? HexViewportSnapshot.RowHeight * 2 : HexViewportSnapshot.RowHeight;",
+            viewport,
+            StringComparison.Ordinal);
+        Assert.Contains("y += GetRowHeight(snapshot, row);", viewportStructuralBlocks, StringComparison.Ordinal);
+        Assert.Contains("GetRowHeight(snapshot, row) - 2", viewportStructuralBlocks, StringComparison.Ordinal);
         Assert.Contains("HexViewport.TryGetStructuralBlockAt", codeBehind, StringComparison.Ordinal);
         Assert.True(
             codeBehind.IndexOf("HexViewport.TryGetStructuralBlockAt", StringComparison.Ordinal) <

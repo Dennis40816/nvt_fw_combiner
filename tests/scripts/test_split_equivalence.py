@@ -7,7 +7,6 @@ import os
 import subprocess
 import sys
 import tempfile
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -90,8 +89,8 @@ def test_malformed_discovery_fails_closed(value):
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
 def test_synthetic_allowed_and_forbidden_changes(case):
-    files = load_case(case)
-    report = split.e3(files, "Support")
+    files, context = load_case(case)
+    report = split.e3(files, "Support", context=context)
     assert report["passed"] == case["passed"]
     assert report["counts"] == {**case["counts"], "support_partial_conversion": 0}
     assert report["unclassified"] == case["unclassified"]
@@ -101,18 +100,17 @@ def test_synthetic_allowed_and_forbidden_changes(case):
 
 def test_helpers_require_exact_whitespace_and_occurrence_pairing():
     case = next(case for case in CASES if case["name"] == "helper_move")
-    files = load_case(case)
-    old, new = files
+    (old, new), context = load_case(case)
     changed = tuple(line.replace("return 1;", "return  1;") for line in new.after)
     delta = tuple(split.Line(line.side, line.number, line.text.replace("return 1;", "return  1;"))
                   for line in new.lines)
     report = split.e3((old, split.FileDiff(new.status, new.old_path, new.new_path,
-                                         new.before, changed, delta)), "Support")
+                                         new.before, changed, delta)), "Support", context=context)
     assert report["counts"]["helper_move"] == 0
     assert not report["passed"]
     # A single addition cannot justify two removed occurrences.
     duplicate = split.FileDiff(old.status, "Other.cs", "Other.cs", old.before, old.after, old.lines)
-    report = split.e3((old, duplicate, new), "Support")
+    report = split.e3((old, duplicate, new), "Support", context=context)
     assert not report["passed"]
     assert report["counts"]["helper_move"] == 8
     assert {line["file"] for line in report["unclassified"]} == {"Other.cs"}
@@ -120,7 +118,8 @@ def test_helpers_require_exact_whitespace_and_occurrence_pairing():
 
 def test_wrong_support_class_does_not_allow_accessibility_or_moves():
     case = next(case for case in CASES if case["name"] == "support_accessibility")
-    report = split.e3(load_case(case), "OtherSupport")
+    files, context = load_case(case)
+    report = split.e3(files, "OtherSupport", context=context)
     assert not report["passed"]
     assert report["counts"]["support_accessibility"] == 0
     assert report["counts"]["class_declaration"] == 0
@@ -200,14 +199,14 @@ def test_unknown_or_non_relative_project_is_input_error(project):
 
 
 def test_helper_moves_infer_support_but_do_not_accept_non_csharp_targets():
-    files = load_case(next(case for case in CASES if case["name"] == "helper_move"))
-    report = split.e3(files)
+    files, context = load_case(next(case for case in CASES if case["name"] == "helper_move"))
+    report = split.e3(files, context=context)
     assert report["passed"]
     assert report["counts"]["helper_move"] == 8
     old, target = files
     non_source = split.FileDiff(target.status, "Support.txt", "Support.txt", target.before,
                                 target.after, target.lines)
-    report = split.e3((old, non_source))
+    report = split.e3((old, non_source), context=context)
     assert not report["passed"]
     assert report["counts"]["helper_move"] == 0
 
@@ -230,9 +229,9 @@ def test_summary_cannot_claim_a_class_in_an_unchanged_baseline_file_is_new():
             source = {"old.cs": entry["before"], "new.cs": entry["after"],
                       "unchanged.cs": "public sealed partial class New\n{\n}\n"}[path]
             return "a" * 40, source.encode()
-    files = split.read_diff(BaselineGit(ROOT), "base", "head", "project")
-    assert files[0].existing_classes == frozenset({"Old", "New"})
-    report = split.e3(files)
+    files, context = split.read_diff(BaselineGit(ROOT), "base", "head", "project")
+    assert context.existing_classes == frozenset({"Old", "New"})
+    report = split.e3(files, context=context)
     assert not report["passed"]
     assert report["counts"]["class_declaration"] == 0
     assert {line["text"] for line in report["unclassified"]} == {
@@ -420,9 +419,9 @@ def test_added_aliases_and_unapproved_static_usings_are_unclassified(directive):
     "global using static N.Support;"])
 def test_only_added_plain_namespaces_or_the_explicit_support_static_using_pass(directive):
     file = changed_file("namespace N;\n", directive + "\nnamespace N;\n")
-    file = replace(file, head_sources=(("Support.cs", split.source_lines(
+    context = split.ProjectContext(head_sources=(("Support.cs", split.source_lines(
         "namespace N;\ninternal static partial class Support\n{\n}\n")),))
-    report = split.e3((file,), "Support")
+    report = split.e3((file,), "Support", context=context)
     assert report["passed"]
     assert report["counts"]["using"] == 1
     assert sum(report["counts"].values()) == 1

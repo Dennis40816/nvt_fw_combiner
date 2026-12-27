@@ -292,10 +292,10 @@ public sealed partial class CanonicalCapabilityCatalogTests
         var admission =
             CapabilityAdmissionSnapshot.FromResolvedCapability(capability, revision);
 
-        Assert.Equal(Route.RouteId, request.RouteId);
-        Assert.Equal(capability.CapabilityFingerprint, request.CapabilityFingerprint);
-        Assert.Equal(reload.Snapshot!.ResolutionToken, request.ResolutionToken);
-        Assert.Equal(revision, request.AuthoringRevision);
+        Assert.Equal(Route.RouteId, request.PublicationIdentity.RouteId);
+        Assert.Equal(capability.CapabilityFingerprint, request.PublicationIdentity.CapabilityFingerprint);
+        Assert.Equal(reload.Snapshot!.ResolutionToken, request.PublicationIdentity.ResolutionToken);
+        Assert.Equal(revision, request.PublicationIdentity.AuthoringRevision);
         Assert.Equal(revision, admission.AuthoringRevision);
         Assert.Equal(capability.ExecutionAdmitted, admission.ExecutionAdmitted);
         Assert.Equal(capability.Evidence.Value, admission.EvidenceStatus);

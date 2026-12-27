@@ -7089,9 +7089,12 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.write_vstest_discovery(unfiltered, cases)
             names.write_text("\n".join(cases), encoding="utf-8")
             shard = "bootstrap-group01"
-            expected = MODULE.ci_bootstrap_partition(Counter(cases))[shard]
-            self.write_vstest_discovery(selected, tuple(expected.elements()))
+            comparison = "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleRouteComparisonTests"
+            self.write_vstest_discovery(selected, (f"{comparison}+Group01.Case",))
             self.assertEqual(Counter(cases), MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names))
+            self.write_vstest_discovery(selected, (f"{comparison}+Group02.Case",))
+            with self.assertRaisesRegex(RuntimeError, "declared Bootstrap partition"):
+                MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names)
             self.write_vstest_discovery(selected, cases)
             with self.assertRaisesRegex(RuntimeError, "declared Bootstrap partition"):
                 MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names)

@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -72,18 +73,12 @@ public sealed class InputArtifactBinding
 
     internal FileStamp? PayloadStamp => Status?.Inspection?.PayloadStamp;
 
-    /// <summary>The session owns this immutable buffer. An uncaptured binding uses the artifact reader.</summary>
-    internal byte[]? AcceptedBytes
-    {
-        get;
-        init
-        {
-            field = value;
-            CapturedStamp = value is null ? null : FileStamp.FromBytes(value);
-        }
-    }
+    /// <summary>The session owns this immutable snapshot. An uncaptured binding uses the artifact reader.</summary>
+    internal SelectedFileContentInspection? Capture { get; init; }
 
-    internal FileStamp? CapturedStamp { get; private init; }
+    internal byte[]? AcceptedBytes => Capture?.AcceptedByteArray;
+
+    internal FileStamp? CapturedStamp => Capture?.FileStamp;
 
     internal CompiledInputArtifactInspectionResult? AcceptedInspection { get; init; }
 

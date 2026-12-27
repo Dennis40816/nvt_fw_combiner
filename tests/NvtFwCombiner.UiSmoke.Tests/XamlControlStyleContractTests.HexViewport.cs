@@ -100,7 +100,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("input:InputMethod.IsInputMethodEnabled=\"False\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("HexEditorSourceDrop_OnDrop", hexEditor, StringComparison.Ordinal);
         Assert.Contains("Height=\"{Binding HexViewportHeight}\"", hexEditor, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.Tip=\"{Binding EditorStatus}\"", hexEditor, StringComparison.Ordinal);
+        Assert.Contains("ToolTip.Tip=\"{Binding EditorStatusTooltip}\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("Classes=\"hexInspectorHint\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("Classes.error=\"{Binding HasEditFeedback}\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding EditNotice}\"", hexEditor, StringComparison.Ordinal);

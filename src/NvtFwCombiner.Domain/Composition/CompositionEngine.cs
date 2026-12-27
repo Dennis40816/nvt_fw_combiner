@@ -44,6 +44,7 @@ public static partial class CompositionEngine
                 CompositionExecutionResult? externalFailure = await ApplyExternalProcessorAsync(
                         operation,
                         targetBuffer,
+                        before,
                         inputBytes,
                         mutableBuffers,
                         externalProcessor,
@@ -73,12 +74,11 @@ public static partial class CompositionEngine
                 }
             }
 
-            byte[] after = ReadSlice(targetBuffer, operation.TargetRange);
-            mutations.Add(CreateMutationRecord(operation, before, after));
+            mutations.Add(CreateMutationRecord(operation, before, Slice(targetBuffer, operation.TargetRange)));
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return CompositionExecutionResult.Succeeded(
+        return CompositionExecutionResult.FromEngineOutput(
             mutableBuffers[plan.OutputSpaceId],
             mutations,
             issues);

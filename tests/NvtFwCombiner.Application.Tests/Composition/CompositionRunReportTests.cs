@@ -108,12 +108,9 @@ public sealed class CompositionRunReportTests
     public void BundleDeliverySerializesOnlyWhenCommittedEvidenceExists()
     {
         const string sha = "0000000000000000000000000000000000000000000000000000000000000000";
-        CompositionOutputBundleDeliverySummary bundle =
-            CompositionOutputBundleDeliverySummary.FromReceipt(
-                new CompositionOutputBundleCommitReceipt(
-                    @"C:\delivery\bundle",
-                    [new CompositionOutputBundleArtifactReceipt(
-                        "output", null, "output.bin", 1, sha)]));
+        CompositionOutputBundleCommitReceipt bundle = new(
+            @"C:\delivery\bundle",
+            [new CompositionOutputBundleArtifactReceipt("output", null, "output.bin", 1, sha)]);
         CompositionRunReport bundled = CreateReport(bundle);
         CompositionRunReport loose = CreateReport(bundleDelivery: null);
 
@@ -208,7 +205,7 @@ public sealed class CompositionRunReportTests
     }
 
     private static CompositionRunReport CreateReport(
-        CompositionOutputBundleDeliverySummary? bundleDelivery)
+        CompositionOutputBundleCommitReceipt? bundleDelivery)
     {
         return new CompositionRunReport(
             "run",

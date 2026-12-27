@@ -96,26 +96,40 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 Artifact(
                     "additional-delivery",
                     CompiledAdditionalDelivery.AbAFlashCodeKind,
-                    "a.bin",
+                    "a_1.bin",
                     output.AsSpan(0, 2)),
-                Artifact("source", "dp", "input.bin", sourceBytes),
+                Artifact("source", "dp", "input_1.bin", sourceBytes),
             ]);
 
-        CompositionOutputBundleDeliverySummary actual =
-            CompositionRunService.ValidateBundleReceipt(
-                receipt,
-                [source],
-                [Prepared(additional, output.AsMemory(0, 2))],
-                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true));
+        List<CompositionDeliveryArtifact> delivered = [];
+        List<DeliveryArtifactSummary> summaries = [];
+        string outputHash = TestSha256.Compute(output);
+        string additionalHash = TestSha256.Compute(output.AsSpan(0, 2));
+        CompositionOutputBundleCommitReceipt? actual = CompositionRunService.ValidateCommitReceipt(
+            new CompositionOutputCommitReceipt("primary", "output.bin", output.Length, outputHash, receipt),
+            new OutputArtifactSummary("output.bin", output.Length, outputHash, committed: true),
+            [Prepared(additional, output.AsMemory(0, 2))], [source], delivered, summaries);
 
+        Assert.Same(receipt, actual);
         Assert.Equal(
             ["output", "additional-delivery", "source"],
-            actual.Artifacts.Select(static artifact => artifact.Role));
+            actual!.Artifacts.Select(static artifact => artifact.Role));
         Assert.Equal(
             CompiledAdditionalDelivery.AbAFlashCodeKind,
             actual.Artifacts[1].BindingId);
         Assert.Equal(2, actual.Artifacts[1].Size);
-        Assert.Equal(TestSha256.Compute(output.AsSpan(0, 2)), actual.Artifacts[1].Sha256);
+        Assert.Equal(additionalHash, actual.Artifacts[1].Sha256);
+        Assert.Equal<CompositionDeliveryArtifact>(
+            [
+                new CompositionDeliveryArtifact("additional-delivery", additional.DeliveryKind,
+                    Path.Combine(receipt.ResolvedDirectory, "a_1.bin"), "a_1.bin", additionalHash),
+                new CompositionDeliveryArtifact("source", "dp", Path.Combine(receipt.ResolvedDirectory, "input_1.bin"),
+                    "input_1.bin", TestSha256.Compute(sourceBytes)),
+            ],
+            delivered);
+        DeliveryArtifactSummary summary = Assert.Single(summaries);
+        Assert.Equal((additional.DeliveryKind, "a_1.bin", 2L, additionalHash, true, additional.SourceRange),
+            (summary.DeliveryKind, summary.FileName, summary.Size, summary.Sha256, summary.Committed, summary.SourceRange));
     }
 
     /// <summary>A receipt that relabels A-only bytes as a source fails closed.</summary>
@@ -135,12 +149,12 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 Artifact("source", additional.DeliveryKind, "a.bin", output.AsSpan(0, 1)),
             ]);
 
+        string outputHash = TestSha256.Compute(output);
         _ = Assert.Throws<InvalidOperationException>(() =>
-            CompositionRunService.ValidateBundleReceipt(
-                receipt,
-                [],
-                [Prepared(additional, output.AsMemory(0, 1))],
-                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true)));
+            CompositionRunService.ValidateCommitReceipt(
+                new CompositionOutputCommitReceipt("primary", "output.bin", output.Length, outputHash, receipt),
+                new OutputArtifactSummary("output.bin", output.Length, outputHash, committed: true),
+                [Prepared(additional, output.AsMemory(0, 1))], [], [], []));
     }
 
     private static PreparedOutput Prepared(CompositionAdditionalDeliveryPlan delivery, ReadOnlyMemory<byte> bytes)
@@ -269,7 +283,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
         return new InputArtifactBinding(id, id, path, acceptedContentStamp: stamp)
         {
             CompiledSlotId = slotId,
-            AcceptedBytes = bytes,
+            Capture = new SelectedFileContentInspection([.. bytes]),
         };
     }
 

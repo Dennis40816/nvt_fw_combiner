@@ -12,7 +12,8 @@ internal sealed record CompositionRunContext(
     string DeviceContextRefreshSummary,
     ActiveSessionSnapshot? AcceptedSession = null,
     AuthoringSessionState? AuthoringSession = null,
-    AuthoringPublicationLease? PublicationLease = null)
+    AuthoringPublicationLease? PublicationLease = null,
+    string? RulePath = null)
 {
     internal bool IsPublicationCurrent => PublicationLease is not null &&
         AuthoringSession?.IsPublicationCurrent(PublicationLease) == true;

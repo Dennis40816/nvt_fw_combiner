@@ -10,41 +10,20 @@ internal sealed record CtrlRamLaunchRequest(
 
 internal sealed partial class UiLaunchOptions
 {
-    private static bool TakeInputOption(
-        IReadOnlyList<string> args,
-        ref int index,
-        Dictionary<string, string> options,
-        List<CtrlRamLaunchInput> inputs,
-        List<string> issues)
+    private static void AddCtrlRamInput(LaunchParseState parsed, string? value)
     {
-        foreach (string name in new[] { "--workflow", "--ic", "--ic-num", "--base", "--ctrlram", "--dp", "--tp", "--tp-a", "--tp-b" })
+        string[] parts = value?.Split('=', 2) ?? [];
+        if (parts.Length != 2 || parts.Any(string.IsNullOrWhiteSpace))
         {
-            if (!TrySplitValue(args[index], name, out string? inlineValue))
-            {
-                continue;
-            }
-            string? value = TakeOptionValue(args, ref index, name, inlineValue, issues);
-            bool first = options.TryAdd(name, value ?? string.Empty);
-            if (name != "--ctrlram")
-            {
-                if (!first) { issues.Add($"Duplicate option '{name}'."); }
-                return true;
-            }
-            string[] parts = value?.Split('=', 2) ?? [];
-            if (parts.Length != 2 || parts.Any(string.IsNullOrWhiteSpace))
-            {
-                issues.Add("--ctrlram requires <slot-id>=<path>.");
-                return true;
-            }
-            string slotId = parts[0];
-            if (inputs.Any(input => StringComparer.Ordinal.Equals(input.SlotId, slotId)))
-            {
-                issues.Add($"Duplicate CtrlRAM slot '{slotId}'.");
-            }
-            inputs.Add(new(slotId, parts[1]));
-            return true;
+            parsed.Issues.Add("--ctrlram requires <slot-id>=<path>.");
+            return;
         }
-        return false;
+        string slotId = parts[0];
+        if (parsed.CtrlRamInputs.Any(input => StringComparer.Ordinal.Equals(input.SlotId, slotId)))
+        {
+            parsed.Issues.Add($"Duplicate CtrlRAM slot '{slotId}'.");
+        }
+        parsed.CtrlRamInputs.Add(new(slotId, parts[1]));
     }
 
     private static CtrlRamLaunchRequest? ParseCtrlRamRequest(LaunchParseState parsed)
@@ -53,11 +32,11 @@ internal sealed partial class UiLaunchOptions
         List<CtrlRamLaunchInput> inputs = parsed.CtrlRamInputs;
         List<string> issues = parsed.Issues;
         if (options.Count == 0) { return null; }
-        if (options.Keys.Any(name => name is "--dp" or "--tp" or "--tp-a" or "--tp-b"))
+        if (parsed.HasConflictingInputs(CtrlRamKeys))
         {
             issues.Add("Merge input options require the corresponding Merge workflow and cannot be combined with CtrlRAM inputs.");
         }
-        RequireInputOptions(parsed, "DP/CtrlRAM Replace", "--workflow", "--ic", "--ic-num", "--base");
+        RequireInputOptions(parsed, "DP/CtrlRAM Replace", CtrlRamKeys);
         if (options.GetValueOrDefault("--workflow") != ExperienceIds.CtrlRamReplace)
         {
             issues.Add("Input startup supports only --workflow ctrlram-replace.");

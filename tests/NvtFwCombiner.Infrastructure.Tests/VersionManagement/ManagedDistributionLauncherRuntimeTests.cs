@@ -1,5 +1,7 @@
 using Nvt.Core.Launcher.Setup;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using NvtFwCombiner.TestSupport;
+using Recovery = Nvt.Core.Launcher.Recovery;
 using ManagedDistributionPayloadCaptureResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadCaptureResult;
 using ManagedDistributionPayloadEntryAdmissionResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadEntryAdmissionResult;
 using ManagedDistributionPayloadIdentity = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIdentity;
@@ -63,7 +65,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
                 FileSystemManagedFirstInstallationRootMaterializer.DistributionLauncherFileName),
             "distribution-media",
             TestContext.Current.CancellationToken);
-        var probe = new FileSystemManagedInstallationRootProbe();
+        var probe = new Recovery.FileSystemManagedInstallationRootProbe();
 
         ManagedInstallationRootObservation absent = await probe.ObserveAsync(
             root,
@@ -74,7 +76,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             TestContext.Current.CancellationToken);
         Directory.Delete(root);
         await File.WriteAllTextAsync(
-            FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root),
+            ManagedSetupPaths.GetTransactionMarkerPath(root),
             "residue",
             TestContext.Current.CancellationToken);
         ManagedInstallationRootObservation residue = await probe.ObserveAsync(
@@ -92,14 +94,14 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
     {
         await using TemporaryRoot temporary = new();
         string root = Path.Combine(temporary.Path, "NvtFwCombiner");
-        var probe = new FileSystemManagedInstallationRootProbe();
-        _ = Directory.CreateDirectory(
-            FileSystemManagedInstallationRootProbe.GetStagingContainerPath(root));
+        var probe = new Recovery.FileSystemManagedInstallationRootProbe();
+        string staging = ManagedSetupPaths.GetStagingContainerPath(root);
+        _ = Directory.CreateDirectory(staging);
 
         ManagedInstallationRootObservation stagingResidue = await probe.ObserveAsync(
             root,
             TestContext.Current.CancellationToken);
-        Directory.Delete(FileSystemManagedInstallationRootProbe.GetStagingContainerPath(root));
+        Directory.Delete(staging);
         await File.WriteAllTextAsync(root, "foreign", TestContext.Current.CancellationToken);
         ManagedInstallationRootObservation fileDestination = await probe.ObserveAsync(
             root,

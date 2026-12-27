@@ -17,8 +17,6 @@ public sealed partial class HexViewportControl : Control
     private const double LabelToByteGap = 8;
     private const double AsciiWidth = 144;
     private const double ColumnGap = 4;
-    private const double RowHeight = 25;
-    private const int BytesPerRow = 16;
 
     private double _addressWidth = MinimumAddressWidth;
 
@@ -93,17 +91,17 @@ public sealed partial class HexViewportControl : Control
 
         DrawColumnHeader(context);
         double y = ColumnHeaderHeight;
-        var structuralSegments = new Dictionary<int, List<HexViewportStructuralVisualSegment>>();
+        Dictionary<int, List<HexViewportStructuralVisualSegment>> structuralSegments = [];
         foreach (HexViewportRow row in snapshot.Rows)
         {
-            if (DrawAbsentRow(context, row, y)) { y += RowHeight; continue; }
-            CollectStructuralVisualSegments(structuralSegments, row, y);
+            if (DrawAbsentRow(context, row, y)) { y += HexViewportSnapshot.RowHeight; continue; }
+            CollectStructuralVisualSegments(structuralSegments, snapshot, row, y);
             DrawCurrentRow(context, snapshot, row, y);
-            y += RowHeight;
+            y += HexViewportSnapshot.RowHeight;
             if (IsComparisonRowVisible(snapshot, row))
             {
                 DrawReferenceRow(context, row, y);
-                y += RowHeight;
+                y += HexViewportSnapshot.RowHeight;
             }
         }
 
@@ -146,7 +144,7 @@ public sealed partial class HexViewportControl : Control
     {
         double width = double.IsInfinity(availableSize.Width) ? 1080 : availableSize.Width;
         double height = Snapshot is { } snapshot ? snapshot.Rows.Sum(row => GetRowHeight(snapshot, row)) : 0;
-        return new Size(width, ColumnHeaderHeight + Math.Max(RowHeight, height));
+        return new Size(width, ColumnHeaderHeight + Math.Max(HexViewportSnapshot.RowHeight, height));
     }
 
     private void RefreshAddressWidth(HexViewportSnapshot snapshot)
@@ -193,19 +191,19 @@ public sealed partial class HexViewportControl : Control
         IBrush? rowBrush = isSelected ? SelectedRowBrush : row.HasDataChanges ? ChangedRowBrush : null;
         if (rowBrush is not null)
         {
-            DrawRoundedRectangle(context, rowBrush, null, new Rect(0, y, Bounds.Width, RowHeight), 0);
+            DrawRoundedRectangle(context, rowBrush, null, new Rect(0, y, Bounds.Width, HexViewportSnapshot.RowHeight), 0);
         }
 
         if (isSelected)
         {
-            DrawRoundedRectangle(context, SelectedBrush, null, new Rect(0, y, _addressWidth, RowHeight), 3);
+            DrawRoundedRectangle(context, SelectedBrush, null, new Rect(0, y, _addressWidth, HexViewportSnapshot.RowHeight), 3);
         }
 
         DrawText(context, FormatAddress(row.Address), isSelected ? SelectedTextBrush : NormalTextBrush, StrongTypeface, AddressTextStart, y);
         if (row.HasDataChanges || row.HasStructuralBoundary)
         {
             DrawRoundedRectangle(context, ChangedMarkerBrush, null,
-                new Rect(_addressWidth - 10, y + ((RowHeight - 5) / 2), 5, 5), 3);
+                new Rect(_addressWidth - 10, y + ((HexViewportSnapshot.RowHeight - 5) / 2), 5, 5), 3);
         }
 
         DrawCells(context, row.Cells, y, selectedIndex, isReference: false);
@@ -213,8 +211,8 @@ public sealed partial class HexViewportControl : Control
 
     private void DrawReferenceRow(DrawingContext context, HexViewportRow row, double y)
     {
-        DrawRoundedRectangle(context, ReferenceRowBrush, null, new Rect(0, y, Bounds.Width, RowHeight), 0);
-        DrawRoundedRectangle(context, ReferenceMarkerBrush, null, new Rect(2, y + 2, 3, RowHeight - 4), 2);
+        DrawRoundedRectangle(context, ReferenceRowBrush, null, new Rect(0, y, Bounds.Width, HexViewportSnapshot.RowHeight), 0);
+        DrawRoundedRectangle(context, ReferenceMarkerBrush, null, new Rect(2, y + 2, 3, HexViewportSnapshot.RowHeight - 4), 2);
         DrawText(context, FormatReferenceLabel(row.Address), ReferenceTextBrush, StrongTypeface, AddressTextStart, y);
         DrawCells(context, row.Cells, y, selectedIndex: -1, isReference: true);
     }
@@ -343,12 +341,12 @@ public sealed partial class HexViewportControl : Control
 
     private Rect GetAsciiCellRect(int index, double y)
     {
-        return GetCellRect(index, y, AsciiStart + 2, (AsciiWidth - 4) / BytesPerRow);
+        return GetCellRect(index, y, AsciiStart + 2, (AsciiWidth - 4) / HexViewportSnapshot.BytesPerRow);
     }
 
     private static Rect GetCellRect(int index, double y, double start, double width)
     {
-        return new Rect(start + (index * width), y, width, RowHeight);
+        return new Rect(start + (index * width), y, width, HexViewportSnapshot.RowHeight);
     }
 
     private double ByteStart => _addressWidth + ColumnGap;
@@ -356,12 +354,12 @@ public sealed partial class HexViewportControl : Control
 
     private double GetCellWidth()
     {
-        return Math.Max(1, (AsciiStart - ColumnGap - ByteStart) / BytesPerRow);
+        return Math.Max(1, (AsciiStart - ColumnGap - ByteStart) / HexViewportSnapshot.BytesPerRow);
     }
 
     private static double GetRowHeight(HexViewportSnapshot snapshot, HexViewportRow row)
     {
-        return IsComparisonRowVisible(snapshot, row) ? RowHeight * 2 : RowHeight;
+        return IsComparisonRowVisible(snapshot, row) ? HexViewportSnapshot.RowHeight * 2 : HexViewportSnapshot.RowHeight;
     }
 
     private static bool IsComparisonRowVisible(HexViewportSnapshot snapshot, HexViewportRow row)

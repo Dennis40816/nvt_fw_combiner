@@ -28,12 +28,8 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
     {
         try
         {
-            byte[] bytes = await _files.ReadAsync(_path, MaximumBytes, async (stream, token) =>
-            {
-                return stream.Length > MaximumBytes
-                    ? throw new LocalFileTooLargeException("Configuration exceeds its byte limit.")
-                    : await ILocalFileStore.ReadSnapshotBytesAsync(stream, token).ConfigureAwait(false);
-            }, cancellationToken).ConfigureAwait(false);
+            byte[] bytes = await _files.ReadAsync(_path, MaximumBytes,
+                ILocalFileStore.ReadSnapshotBytesAsync, cancellationToken).ConfigureAwait(false);
             return new(Decode(bytes), Convert.ToHexStringLower(SHA256.HashData(bytes)));
         }
         catch (LocalFileNotFoundException)

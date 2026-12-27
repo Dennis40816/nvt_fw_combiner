@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass
 import hashlib
-import json
 from pathlib import Path, PurePosixPath
 import subprocess
 import sys
@@ -353,10 +352,6 @@ class RollingReport:
     scenarios: list[ScenarioReport]
     coverage: dict[str, Any]
     gate: dict[str, Any]
-
-    def payload(self) -> dict[str, Any]:
-        value = asdict(self)
-        return {**value, "deterministicSha256": validation.deterministic_report_sha256(value)}
 
 
 def build_rolling_report(

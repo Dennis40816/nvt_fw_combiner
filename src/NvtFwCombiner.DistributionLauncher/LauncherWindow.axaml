@@ -14,6 +14,14 @@
     Foreground="{DynamicResource NfcTextStrongBrush}"
     Icon="avares://NvtFwCombiner.DistributionLauncher/Assets/AppIcon.ico"
     Title="NVT FW Combiner Setup">
+  <Window.Styles>
+    <Style Selector="TextBlock#SourceStatusText">
+      <Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock#SourceStatusText.warning">
+      <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextBrush}" />
+    </Style>
+  </Window.Styles>
   <Border BorderBrush="{DynamicResource NfcBorderBrush}" BorderThickness="1" CornerRadius="10">
     <Grid RowDefinitions="70,*">
       <Border Grid.Row="0" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1"
@@ -58,12 +66,12 @@
 
             <TextBlock Grid.Row="5" Margin="0,0,0,8" FontSize="15" FontWeight="SemiBold" Text="Install location" />
             <Grid Grid.Row="6" RowSpan="2" ColumnDefinitions="*,46">
-              <Border x:Name="InstallLocationField" Height="48" VerticalAlignment="Top"
+              <Border x:Name="InstallLocationField" MinHeight="48" VerticalAlignment="Top"
                       BorderBrush="{DynamicResource NfcBorderBrush}" BorderThickness="1" CornerRadius="8">
                 <Grid Margin="14,0" ColumnDefinitions="Auto,*">
                   <TextBlock VerticalAlignment="Center" FontSize="18" Foreground="{DynamicResource NfcTextMutedBrush}" Text="▱" />
                   <TextBlock x:Name="InstallLocationText" Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center"
-                             FontSize="14" TextTrimming="CharacterEllipsis" />
+                             FontSize="14" TextWrapping="Wrap" ToolTip.Tip="{Binding $self.Text}" />
                 </Grid>
               </Border>
               <Button x:Name="EditLocationButton" Grid.Column="1" Classes="launcher-icon" HorizontalAlignment="Right"
@@ -76,7 +84,7 @@
 
             <TextBlock x:Name="SourceStatusText" Grid.Row="9" FontSize="14"
                        AutomationProperties.AutomationId="SourceStatusText"
-                       Foreground="{DynamicResource NfcSuccessTextBrush}" Text="●  Checking verified update source…" />
+                       Text="●  Checking verified update source…" />
 
             <Panel x:Name="SetupBenefitsArea" Grid.Row="10" Margin="0,16,0,0">
               <Border x:Name="SetupBenefitsPanel" Padding="18,13" Background="{DynamicResource NfcAccentSurfaceSubtleBrush}"
@@ -96,13 +104,13 @@
           <TextBlock HorizontalAlignment="Center" FontSize="34" FontWeight="Bold" Text="Repair NVT FW Combiner" />
           <TextBlock x:Name="RecoveryIntroText" IsVisible="False" Grid.Row="1" Margin="0,10,0,0" HorizontalAlignment="Center" FontSize="15"
                      Foreground="{DynamicResource NfcTextSecondaryBrush}"
-                     TextAlignment="Center" />
+                     TextAlignment="Center" TextWrapping="Wrap" />
           <Border Grid.Row="3" Padding="18" Background="{DynamicResource NfcAccentSurfaceSubtleBrush}"
                   BorderBrush="{DynamicResource NfcAccentBorderLightBrush}" BorderThickness="1" CornerRadius="8">
             <StackPanel Spacing="8">
               <TextBlock FontSize="15" FontWeight="SemiBold" Text="Installation recovery" />
               <TextBlock x:Name="RecoveryRootText" FontSize="13" Foreground="{DynamicResource NfcTextSecondaryBrush}"
-                         TextTrimming="CharacterEllipsis" />
+                         TextWrapping="Wrap" />
               <TextBlock x:Name="RecoveryStatusText" FontSize="14" TextWrapping="Wrap" Text="Checking installation health…" />
             </StackPanel>
           </Border>

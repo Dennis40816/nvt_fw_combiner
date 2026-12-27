@@ -88,11 +88,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
                 capability,
                 snapshot.AuthoringRevision);
         var runtime = new RuntimeDependencyReadinessSnapshot(
-            admission.RouteId,
-            admission.CapabilityFingerprint,
-            admission.CompilationFingerprint,
-            admission.ResolutionToken,
-            admission.AuthoringRevision,
+            RuntimeDependencyReadinessRequest.FromResolvedCapability(capability, snapshot.AuthoringRevision),
             7,
             DateTimeOffset.UnixEpoch,
             [RuntimeDependencyEntry.Blocked(
@@ -141,11 +137,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
                 capability,
                 snapshot.AuthoringRevision.Next());
         var staleRuntime = new RuntimeDependencyReadinessSnapshot(
-            staleAdmission.RouteId,
-            staleAdmission.CapabilityFingerprint,
-            staleAdmission.CompilationFingerprint,
-            staleAdmission.ResolutionToken,
-            staleAdmission.AuthoringRevision,
+            RuntimeDependencyReadinessRequest.FromResolvedCapability(capability, snapshot.AuthoringRevision.Next()),
             1,
             DateTimeOffset.UnixEpoch,
             [RuntimeDependencyEntry.Blocked(

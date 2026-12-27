@@ -13,6 +13,12 @@ public sealed class GeneralSelectedFileInspection(
     DateTimeOffset? lastWriteTimeUtcHint = null,
     ReadOnlyMemory<byte>? acceptedBytes = null)
 {
+    internal GeneralSelectedFileInspection(string selectedPathHint, SelectedFileContentInspection content)
+        : this(selectedPathHint, content.FileStamp, content.DisplayNameHint, content.LastWriteTimeUtcHint)
+    {
+        Content = content;
+    }
+
     /// <summary>Non-authoritative selected-path hint used for stale-result rejection.</summary>
     public string SelectedPathHint { get; } = !string.IsNullOrWhiteSpace(selectedPathHint)
         ? selectedPathHint
@@ -21,12 +27,13 @@ public sealed class GeneralSelectedFileInspection(
     /// <summary>Accepted length and SHA-256 content identity.</summary>
     public FileStamp FileStamp { get; } = fileStamp;
 
-    internal byte[]? AcceptedByteArray { get; } = acceptedBytes?.ToArray();
+    internal SelectedFileContentInspection? Content { get; } = acceptedBytes is { } bytes
+        ? new SelectedFileContentInspection(bytes.ToArray()) : null;
+
+    internal byte[]? AcceptedByteArray => Content?.AcceptedByteArray;
 
     /// <summary>Immutable complete bytes captured by this exact inspection.</summary>
-    public ReadOnlyMemory<byte>? AcceptedBytes => AcceptedByteArray is null
-        ? (ReadOnlyMemory<byte>?)null
-        : new ReadOnlyMemory<byte>(AcceptedByteArray);
+    public ReadOnlyMemory<byte>? AcceptedBytes => Content?.AcceptedBytes;
 
     /// <summary>Non-authoritative display-name hint.</summary>
     public string? DisplayNameHint { get; } = displayNameHint is null ||
@@ -121,12 +128,7 @@ public sealed class GeneralSelectedFileInspectionService
                         _maximumFileBytes,
                         cancellationToken)
                     .ConfigureAwait(false);
-            return new GeneralSelectedFileInspection(
-                selectedPath,
-                inspected.FileStamp,
-                inspected.DisplayNameHint,
-                inspected.LastWriteTimeUtcHint,
-                inspected.AcceptedBytes);
+            return new GeneralSelectedFileInspection(selectedPath, inspected);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -1,11 +1,11 @@
 # Plan fingerprints of ic/nt51928.yaml, which nt51927.target.yaml states. scripts/apply_ic_plan_fingerprints.py
 # writes them.
 plan-fingerprint:
-  route-7-nt51928-15-ctrlram-replace-4-1-ic-39-nt51928-ctrlram-fw141-single-full-flash: ["b20812fe469fdd4c1709db0f9eb3f10e430f7145a016328af1d34356bcf5669a"]
-  route-7-nt51928-15-ctrlram-replace-4-1-ic-41-nt51928-ctrlram-fw141-single-tp-work-212k: ["7250dbefd0882e624314a6f59e11ab6573c6cc93061ad635a080d915853f8542"]
-  route-7-nt51928-15-ctrlram-replace-4-2-ic-40-nt51928-ctrlram-fw132-twochip-full-flash: ["a769df962af4a73b7fe736feab9ea1e6df35b1681c5fcc11f70642390120d9ff"]
-  route-7-nt51928-15-ctrlram-replace-4-2-ic-42-nt51928-ctrlram-fw132-twochip-tp-work-212k: ["3934589fce854fc55a4eebb16877ddefc4831440c20d140ddb4824b9ab39dec6"]
-  route-7-nt51928-15-ctrlram-replace-4-3-ic-42-nt51928-ctrlram-fw140-threechip-full-flash: ["5c2c437d9a705e2892d397a2129ed271efe6a64766f9cec1bbee27370c6ce369"]
-  route-7-nt51928-15-ctrlram-replace-4-3-ic-44-nt51928-ctrlram-fw140-threechip-tp-work-212k: ["7b9eb5f853b0fa69d7cc8d5bf2e3493868afc640334f155f040738dffa7a6e97"]
-  route-7-nt51928-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
   route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k: ["5c5d21b6b8c41093e2242bc0f791b3975d1282a8f030a82f6583c47ffebf743b", "cb530b383b7bc0056093970c310bbbf217eb8b4ffb82a8b215d536bf25353761"]
+  route-7-nt51928-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
+  route-7-nt51928-15-ctrlram-replace-4-1-ic-41-nt51928-ctrlram-fw141-single-tp-work-212k: ["7250dbefd0882e624314a6f59e11ab6573c6cc93061ad635a080d915853f8542"]
+  route-7-nt51928-15-ctrlram-replace-4-1-ic-39-nt51928-ctrlram-fw141-single-full-flash: ["b20812fe469fdd4c1709db0f9eb3f10e430f7145a016328af1d34356bcf5669a"]
+  route-7-nt51928-15-ctrlram-replace-4-2-ic-42-nt51928-ctrlram-fw132-twochip-tp-work-212k: ["3934589fce854fc55a4eebb16877ddefc4831440c20d140ddb4824b9ab39dec6"]
+  route-7-nt51928-15-ctrlram-replace-4-2-ic-40-nt51928-ctrlram-fw132-twochip-full-flash: ["a769df962af4a73b7fe736feab9ea1e6df35b1681c5fcc11f70642390120d9ff"]
+  route-7-nt51928-15-ctrlram-replace-4-3-ic-44-nt51928-ctrlram-fw140-threechip-tp-work-212k: ["7b9eb5f853b0fa69d7cc8d5bf2e3493868afc640334f155f040738dffa7a6e97"]
+  route-7-nt51928-15-ctrlram-replace-4-3-ic-42-nt51928-ctrlram-fw140-threechip-full-flash: ["5c2c437d9a705e2892d397a2129ed271efe6a64766f9cec1bbee27370c6ce369"]

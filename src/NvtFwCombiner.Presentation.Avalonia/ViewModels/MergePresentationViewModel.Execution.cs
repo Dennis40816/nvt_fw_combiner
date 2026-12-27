@@ -15,7 +15,7 @@ internal sealed partial class MergePresentationViewModel
     private async Task<bool> OpenBuildOutputDeliveryAsync(
         ActiveSessionSnapshot? exactSession = null,
         long? preparationGeneration = null,
-        UserScriptRunPreparationResult.ConfirmationRequired? carriedScripts = null,
+        UserScriptRunPreparation? carriedScripts = null,
         OutputFillByteOptionsViewModel? carriedFill = null)
     {
         CompositionRunContext context = CaptureRunContext(SelectedMergeMode, build: true);
@@ -26,18 +26,19 @@ internal sealed partial class MergePresentationViewModel
         ActiveSessionSnapshot session = exactSession ?? context.AcceptedSession ?? throw new InvalidOperationException(
             "Build output confirmation requires one accepted Merge session.");
         long preparation = preparationGeneration ?? _stateBindings.OutputDelivery.BeginPreparation();
-        UserScriptRunPreparationResult.ConfirmationRequired? scripts = carriedScripts;
+        UserScriptRunPreparation? scripts = carriedScripts;
         (CompositionOutputBundleProposal? proposal, CompositionRefusal? refusal) =
             await Issues.PrepareConfirmationAsync(_compositionServices.OutputNaming, session);
         if (refusal is null && context.Mode == GeneralMergeMode && _scriptPreparation is not null && carriedScripts is null)
         {
-            UserScriptRunPreparationResult result = await _scriptPreparation.PrepareRunAsync(new(), CancellationToken.None);
+            UserScriptRunPreparationResult result = await _scriptPreparation.PrepareRunAsync(
+                new(ruleSkips: _rulePath is null ? null : _scriptSkips.Skipped), CancellationToken.None);
             if (result is UserScriptRunPreparationResult.Refused refused)
             {
                 refusal = new CompositionRefusal([new CompositionIssue("composition.script.preparation-required",
                     new ScriptTextResources(Text.Language).Failure(refused.Failure))]);
             }
-            scripts = result as UserScriptRunPreparationResult.ConfirmationRequired;
+            scripts = result.Prepared;
         }
         if (!IsAcceptedMergeSessionCurrent(context) || !_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
         {
@@ -63,10 +64,10 @@ internal sealed partial class MergePresentationViewModel
             Cancel: null,
             destination => RunMergeAsync(
                 destination,
-                scripts is null ? null : new UserScriptRunPreparationRequest(scripts.Preparation.Revision,
+                scripts is null || scripts.Globals.IsEmpty ? null : new UserScriptRunPreparationRequest(scripts.Revision,
                     allowedScriptHashes: _stateBindings.OutputDelivery.AllowedScriptHashes,
                     skippedScripts: _stateBindings.OutputDelivery.SkippedScripts)),
-            scripts?.Confirmation,
+            scripts,
             fill,
             _scriptSkips), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
         return true;
@@ -77,7 +78,7 @@ internal sealed partial class MergePresentationViewModel
     /// so the confirmation continues on that session, as CtrlRAM does for its version edit.
     /// </summary>
     private async Task<bool> ApplyFillByteAsync(
-        OutputFillByteOptionsViewModel fill, UserScriptRunPreparationResult.ConfirmationRequired? scripts,
+        OutputFillByteOptionsViewModel fill, UserScriptRunPreparation? scripts,
         CompositionRunContext requestContext)
     {
         if (fill.Value is not { } value)
@@ -175,7 +176,7 @@ internal sealed partial class MergePresentationViewModel
     private Task RunGeneralMergeAsync(RunDestination destination, UserScriptRunPreparationRequest? scripts)
     {
         bool build = destination.IsBuild;
-        CompositionRunContext context = CaptureRunContext(GeneralMergeMode, build);
+        CompositionRunContext context = CaptureRunContext(GeneralMergeMode, build) with { RulePath = _rulePath };
         string icId = context.Ic;
         string number = context.Number;
         ActiveSessionSnapshot acceptedSession =
@@ -224,7 +225,8 @@ internal sealed partial class MergePresentationViewModel
                 slotPaths,
                 compositionKind: "Merge",
                 modeId: ExperienceIds.GeneralMerge,
-                experienceId: ExperienceIds.GeneralMerge));
+                experienceId: ExperienceIds.GeneralMerge,
+                rulePath: context.RulePath));
     }
 
     private async Task RunAbMergeAsync(RunDestination destination)

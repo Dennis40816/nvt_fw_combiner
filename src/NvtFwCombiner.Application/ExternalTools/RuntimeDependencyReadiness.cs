@@ -94,30 +94,10 @@ public sealed class RuntimeDependencyReadinessRequest
                 .ThenBy(static dependency => dependency.ToolBindingId, StringComparer.Ordinal),
         ]);
 
-        RouteId = routeId;
-        CapabilityFingerprint = capabilityFingerprint;
-        CompilationFingerprint = compilationFingerprint;
-        ResolutionToken = resolutionToken;
-        AuthoringRevision = authoringRevision;
+        PublicationIdentity = new(routeId, capabilityFingerprint, compilationFingerprint, resolutionToken, authoringRevision);
     }
 
-    /// <summary>Stable exact-route identity.</summary>
-    public string RouteId { get; }
-
-    /// <summary>Reviewed capability-definition fingerprint.</summary>
-    public string CapabilityFingerprint { get; }
-
-    /// <summary>Exact compiled-composition fingerprint.</summary>
-    public string CompilationFingerprint { get; }
-
-    /// <summary>Catalog publication identity.</summary>
-    public ResolutionToken ResolutionToken { get; }
-
-    /// <summary>Authoring-input revision evaluated by this request.</summary>
-    public AuthoringRevision AuthoringRevision { get; }
-
-    internal CapabilityPublicationIdentity PublicationIdentity =>
-        new(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+    internal CapabilityPublicationIdentity PublicationIdentity { get; }
 
     /// <summary>Exact compiled processor dependencies in deterministic order.</summary>
     public IReadOnlyList<ExternalProcessorDependencyReference> Dependencies { get; }
@@ -228,48 +208,21 @@ public sealed class RuntimeDependencyReadinessSnapshot
 {
     private readonly RuntimeDependencyEntry[] _entries;
 
-    /// <summary>Creates one deterministic environment snapshot.</summary>
+    /// <summary>Creates one deterministic environment snapshot for the publication that the request names.</summary>
     public RuntimeDependencyReadinessSnapshot(
-        string routeId,
-        string capabilityFingerprint,
-        string compilationFingerprint,
-        ResolutionToken resolutionToken,
-        AuthoringRevision authoringRevision,
+        RuntimeDependencyReadinessRequest request,
         long generation,
         DateTimeOffset checkedAtUtc,
         IEnumerable<RuntimeDependencyEntry> entries)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(routeId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(capabilityFingerprint);
-        ArgumentException.ThrowIfNullOrWhiteSpace(compilationFingerprint);
+        ArgumentNullException.ThrowIfNull(request);
         ArgumentOutOfRangeException.ThrowIfNegative(generation);
         ArgumentNullException.ThrowIfNull(entries);
-        if (!CapabilityRouteIdentity.IsSha256(capabilityFingerprint))
-        {
-            throw new ArgumentException(
-                "Runtime dependency snapshots require a capability SHA-256 fingerprint.",
-                nameof(capabilityFingerprint));
-        }
-
-        if (!CapabilityRouteIdentity.IsSha256(compilationFingerprint))
-        {
-            throw new ArgumentException(
-                "Runtime dependency snapshots require a compilation SHA-256 fingerprint.",
-                nameof(compilationFingerprint));
-        }
-
         if (checkedAtUtc.Offset != TimeSpan.Zero)
         {
             throw new ArgumentException(
                 "Runtime dependency timestamps must be normalized to UTC.",
                 nameof(checkedAtUtc));
-        }
-
-        if (string.IsNullOrWhiteSpace(resolutionToken.Value))
-        {
-            throw new ArgumentException(
-                "Runtime dependency snapshots require a non-empty resolution token.",
-                nameof(resolutionToken));
         }
 
         RuntimeDependencyEntry[] entrySnapshot = [.. entries];
@@ -294,30 +247,13 @@ public sealed class RuntimeDependencyReadinessSnapshot
                 nameof(entries));
         }
 
-        RouteId = routeId;
-        CapabilityFingerprint = capabilityFingerprint;
-        CompilationFingerprint = compilationFingerprint;
-        ResolutionToken = resolutionToken;
-        AuthoringRevision = authoringRevision;
+        PublicationIdentity = request.PublicationIdentity;
         Generation = generation;
         CheckedAtUtc = checkedAtUtc;
         Entries = Array.AsReadOnly(_entries);
     }
 
-    /// <summary>Stable exact-route identity.</summary>
-    public string RouteId { get; }
-
-    /// <summary>Reviewed capability-definition fingerprint evaluated by this refresh.</summary>
-    public string CapabilityFingerprint { get; }
-
-    /// <summary>Exact compiled-composition fingerprint evaluated by this refresh.</summary>
-    public string CompilationFingerprint { get; }
-
-    /// <summary>Catalog publication evaluated by this refresh.</summary>
-    public ResolutionToken ResolutionToken { get; }
-
-    /// <summary>Authoring-input revision evaluated by this refresh.</summary>
-    public AuthoringRevision AuthoringRevision { get; }
+    private CapabilityPublicationIdentity PublicationIdentity { get; }
 
     /// <summary>Monotonic refresh generation owned by the environment adapter.</summary>
     public long Generation { get; }
@@ -332,7 +268,6 @@ public sealed class RuntimeDependencyReadinessSnapshot
         CapabilityAdmissionSnapshot admission,
         long currentGeneration)
     {
-        return Generation == currentGeneration && admission.PublicationIdentity ==
-            new CapabilityPublicationIdentity(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+        return Generation == currentGeneration && admission.PublicationIdentity == PublicationIdentity;
     }
 }

@@ -11,6 +11,20 @@ namespace NvtFwCombiner.Application.Tests.Authoring;
 /// <summary>General Merge read failures preserve all mapping issues and the accepted session.</summary>
 public sealed partial class GeneralMergePreparationTests
 {
+    /// <summary>A size or fill rule finishes the check; a file that could not be read does not, even beside one.</summary>
+    [Fact]
+    public void OnlyAnUnfinishedCheckIsAnInspectionFailure()
+    {
+        CompositionIssue oversized = new(GeneralAuthoringIssueCodes.FileSizeExceeded, "Synthetic size refusal.");
+        CompositionIssue fillOff = new(CompositionPlanningIssueCodes.MergeFillDisabled, "Synthetic fill refusal.");
+        CompositionIssue unread = new(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, "Synthetic read failure.");
+
+        Assert.Null(new GeneralAuthoringSessionPreparation(null, [oversized]).InspectionFailure);
+        Assert.Null(new GeneralAuthoringSessionPreparation(null, [fillOff]).InspectionFailure);
+        Assert.Equal(unread.Code,
+            new GeneralAuthoringSessionPreparation(null, [oversized, unread]).InspectionFailure?.Code);
+    }
+
     /// <summary>Every unreadable mapping is reported without adopting a readable peer.</summary>
     [Fact]
     public async Task MappingReadFailuresRetainEveryOperationAndPreviousSession()

@@ -1,7 +1,5 @@
 """Delta-review regressions exercise the public E3 classification boundary."""
 
-from dataclasses import replace
-
 import pytest
 
 from split_equivalence_test_support import changed_file, member_move, split, split_pair
@@ -32,10 +30,10 @@ def guarded_report(mode, body=TYPE_BODY, *, directive="", project=(), base=(), s
     elif directive:
         file = changed_file(directive + "\n" + "\n".join(file.before) + "\n",
                             directive + "\n" + "\n".join(file.after) + "\n", file.old_path)
-    file = replace(file, project_sources=tuple((p, split.source_lines(s)) for p, s in project),
-                   base_sources=tuple((p, split.source_lines(s)) for p, s in base))
-    return (split.e3((*topic, file, support), "Support") if mode == "convert" else
-            split.e3((file, support), "Support"))
+    context = split.ProjectContext(project_sources=tuple((p, split.source_lines(s)) for p, s in project),
+                                   base_sources=tuple((p, split.source_lines(s)) for p, s in base))
+    files = (*topic, file, support) if mode == "convert" else (file, support)
+    return split.e3(files, "Support", context=context)
 
 
 @pytest.mark.parametrize("mode", ["move", "convert"])
@@ -147,9 +145,9 @@ def test_nested_delegate_parameters_and_function_pointers_block(mode, declaratio
     context = changed_file("namespace N;\npublic partial class Old\n{\n" + declaration + "}\n",
                            "namespace N;\npublic partial class Old\n{\n" + declaration + "}\n", "Old.Other.cs")
     # Non-type guards intentionally inventory split partials, not unrelated project members.
-    file = converted_file(METHOD_BODY) if mode == "convert" else member_move(METHOD_BODY)[0]
-    file = replace(file, binding_sources=((context.new_path, context.after),))
-    report = conversion_report(file) if mode == "convert" else split.e3((file, member_move(METHOD_BODY)[1]), "Support")
+    project = split.ProjectContext(binding_sources=((context.new_path, context.after),))
+    report = (conversion_report(converted_file(METHOD_BODY), project=project) if mode == "convert" else
+              split.e3(member_move(METHOD_BODY), "Support", context=project))
     assert not report["passed"]
     assert any(c["name"] == "Read" for c in report["collisions"])
 
@@ -160,10 +158,9 @@ def test_changed_partial_of_unrelated_declaring_type_blocks_its_unchanged_nested
     source = "namespace N;\npublic partial class Other\n{\n" + TYPE_BODY + "}\n"
     partial = changed_file("namespace N;\npublic partial class Other\n{\n}\n",
                            "namespace N;\npublic partial class Other\n{\n\n}\n", "Other.Part.cs")
-    file = converted_file(TYPE_BODY) if mode == "convert" else member_move(TYPE_BODY)[0]
-    file = replace(file, **{"project_sources" if revision == "head" else "base_sources":
-                           (("Other.cs", split.source_lines(source)),)})
-    report = (conversion_report(file, context=(partial,)) if mode == "convert" else
-              split.e3((file, member_move(TYPE_BODY)[1], partial), "Support"))
+    sources = (("Other.cs", split.source_lines(source)),)
+    project = split.ProjectContext(**{"project_sources" if revision == "head" else "base_sources": sources})
+    report = (conversion_report(converted_file(TYPE_BODY), context=(partial,), project=project) if mode == "convert" else
+              split.e3((*member_move(TYPE_BODY), partial), "Support", context=project))
     assert not report["passed"]
     assert any(c["declaring_type"] == "Other" and c["rule"] == "c" for c in report["collisions"])

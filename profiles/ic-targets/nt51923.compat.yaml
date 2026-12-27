@@ -23,7 +23,6 @@ gap-ids:                               # [start, id]: the ranges gap-id does not
   - [0x100,   gap-offset0100]
   - [0x28800, gap-diff-offset28800]
 
-region-kinds: {fw-config-backup-copy: header}   # today's files call this FWConfig copy a header
 full-flash-dp-region-space: dp-input            # and the DP operation range a file range
 metadata-membership: no                         # every field of a layout is selected
 

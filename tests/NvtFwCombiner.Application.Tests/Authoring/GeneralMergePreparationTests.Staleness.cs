@@ -100,7 +100,7 @@ public sealed partial class GeneralMergePreparationTests
         Assert.True(session.CurrentAuthoringRevision.Value > emptyRevision.Value);
         Assert.False(session.IsPublicationCurrent(revoked));
         Assert.Same(prepared.AcceptedSession, session.CurrentSnapshot);
-        Assert.Equal(session.CurrentAuthoringRevision, prepared.Readiness!.AuthoringRevision);
+        Assert.Equal(session.CurrentAuthoringRevision, prepared.Readiness!.PublicationIdentity.AuthoringRevision);
     }
 
     /// <summary>Invalidating derived results revokes a pending preparation even when no session is active.</summary>

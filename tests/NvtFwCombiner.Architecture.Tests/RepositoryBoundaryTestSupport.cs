@@ -233,23 +233,39 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static string ReadPostbuildCatalog()
     {
-        const string prefix = "  document-json: ";
-        string document = ReadLines("profiles/ic-files/ic/nt51950.yaml")
-            .SkipWhile(static line => line != "disclosure-postbuild:")
-            .Skip(1)
-            .TakeWhile(static line => line.StartsWith("  ", StringComparison.Ordinal))
-            .Single(line => line.StartsWith(prefix, StringComparison.Ordinal));
-        return JsonSerializer.Deserialize<string>(document[prefix.Length..])!;
+        return ReadText("profiles/ic-targets/documents/nt51950-diffdlm-policies.json");
     }
 
     internal static string ReadFlashMapCatalogPartials()
     {
-        string directory = Path.Combine(Root.FullName, "profiles", "ic-files", "ic");
+        // The build generates the flash maps from these blocks. Other text in the target files does not count.
+        string directory = Path.Combine(Root.FullName, "profiles", "ic-targets");
         return string.Join(Environment.NewLine, Directory.EnumerateFiles(directory, "*.yaml")
-            .SelectMany(static path => File.ReadLines(path)
-                .SkipWhile(static line => line != "flash-maps:")
-                .Skip(1)
-                .TakeWhile(static line => line.StartsWith("  ", StringComparison.Ordinal))));
+            .Order(StringComparer.Ordinal)
+            .SelectMany(static path => ReadYamlBlocks(path, "map:", "flash-maps:", "flash-map-proof:")));
+    }
+
+    /// <summary>The lines indented under each of the keys, without comments.</summary>
+    private static IEnumerable<string> ReadYamlBlocks(string path, params string[] keys)
+    {
+        int? blockIndent = null;
+        foreach (string line in File.ReadLines(path))
+        {
+            string text = line.Split('#')[0].TrimEnd();
+            if (text.Length == 0)
+            {
+                continue;
+            }
+
+            int indent = text.Length - text.TrimStart().Length;
+            if (indent > blockIndent)
+            {
+                yield return text;
+                continue;
+            }
+
+            blockIndent = keys.Contains(text.TrimStart()) ? indent : null;
+        }
     }
 
     internal static (int Line, string[] Cells) FindMarkdownTableRow(string relativePath, string firstCell)

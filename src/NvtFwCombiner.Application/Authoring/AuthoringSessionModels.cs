@@ -412,6 +412,15 @@ public sealed class AuthoringCapabilityCatalogSnapshot
 /// <summary>Selected-file state for one resolved slot definition.</summary>
 public sealed record AuthoringSlotState
 {
+    internal AuthoringSlotState(string definitionId, GeneralSelectedFileInspection inspection)
+        : this(definitionId, inspection.SelectedPathHint, inspection.FileStamp, AuthoringSlotLifecycle.Verified)
+    {
+        GeneralInspection = inspection;
+        AcceptedByteArray = ValidateAcceptedBytes(inspection.AcceptedByteArray);
+    }
+
+    internal GeneralSelectedFileInspection? GeneralInspection { get; }
+
     internal AuthoringSlotState(
         string definitionId,
         string? selectedPath,
@@ -452,14 +461,14 @@ public sealed record AuthoringSlotState
         FileStamp = fileStamp;
         Lifecycle = lifecycle;
         BlockingIssue = blockingIssue;
-        AcceptedByteArray = acceptedBytes?.ToArray();
-        if (AcceptedByteArray is not null &&
-            (fileStamp is null || AcceptedByteArray.LongLength != fileStamp.Value.AcceptedLength))
-        {
-            throw new ArgumentException(
-                "Accepted bytes must match one accepted file stamp.",
-                nameof(acceptedBytes));
-        }
+        AcceptedByteArray = ValidateAcceptedBytes(acceptedBytes?.ToArray());
+    }
+
+    private byte[]? ValidateAcceptedBytes(byte[]? acceptedBytes)
+    {
+        return acceptedBytes is not null && (FileStamp is null || acceptedBytes.LongLength != FileStamp.Value.AcceptedLength)
+            ? throw new ArgumentException("Accepted bytes must match one accepted file stamp.", nameof(acceptedBytes))
+            : acceptedBytes;
     }
 
     /// <summary>Referenced canonical slot-definition identity.</summary>

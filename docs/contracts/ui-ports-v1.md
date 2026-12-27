@@ -86,7 +86,10 @@ The request owns normalized `AllowedScriptHashes` for this attempt and nullable
 `UserScriptRunPreparation(Revision, Globals, Interpreters)`: ordered existing
 `UserScriptSequenceStep` values with empty parameters, existing timeout defaults and
 path-free interpreter descriptors. Interpreter selection remains the catalog's one known
-interpreter per language; an absent automatic interpreter returns `InterpreterNotFound`.
+interpreter per language. A selected script without one returns `InterpreterNotFound`.
+The preparation's `Choices` retains skipped scripts for Build settings and marks
+changed [saved skips](saved-composition-rule-v3.md#skipped-global-scripts) with
+an undecided `Run`. The screen requires a decision before accepting consent.
 `Confirmation` carries `Application.UserScripts.UserScriptConfirmations` with every missing
 `UserScriptConfirmation("rule.script.approval-required", Subject) { Sha256 }` at once.
 Consent is hash-based, so aliases of allowed bytes need no additional grant.

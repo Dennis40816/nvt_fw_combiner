@@ -84,8 +84,7 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
         }
 
         if (!Adopt(result)) { return; }
-        if (Scripts.LoadCommand.ExecutionTask is { IsCompleted: false } loading) { await loading; }
-        if (await Scripts.ReloadCatalogAsync()) { _back(); }
+        if (await Scripts.RefreshCatalogAsync()) { _back(); }
     }
 
     private bool Adopt(UserScriptInterpreterSettingsResult result)

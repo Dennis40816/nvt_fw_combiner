@@ -21,6 +21,13 @@ public interface ISelectedFileContentInspector
         long maximumBytes,
         CancellationToken cancellationToken,
         SelectedFileContentInspectionMode mode = SelectedFileContentInspectionMode.CaptureBytes);
+
+    /// <summary>Transfers the buffer and stamp from one stable read. The adapter must relinquish write access.</summary>
+    protected static SelectedFileContentInspection FromStableRead(
+        FileStamp stamp, string displayNameHint, byte[]? ownedBytes)
+    {
+        return new SelectedFileContentInspection(ownedBytes, stamp, displayNameHint);
+    }
 }
 
 /// <summary>Requested payload lifetime for complete selected-file inspection.</summary>
@@ -112,6 +119,17 @@ public sealed class SelectedFileChangedDuringInspectionException : IOException
 /// </summary>
 public sealed record SelectedFileContentInspection
 {
+    internal SelectedFileContentInspection(byte[] ownedBytes)
+        : this(ownedBytes, FileStamp.FromBytes(ownedBytes))
+    {
+    }
+
+    internal SelectedFileContentInspection(byte[]? ownedBytes, FileStamp stamp, string? displayNameHint = null)
+        : this(stamp, displayNameHint)
+    {
+        AcceptedByteArray = ownedBytes;
+    }
+
     /// <summary>Creates one content-authoritative inspection result.</summary>
     public SelectedFileContentInspection(
         FileStamp fileStamp,

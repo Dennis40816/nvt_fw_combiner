@@ -137,8 +137,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         {
             Assert.Empty(result.Report.Issues);
             Assert.Equal<byte>([1, 0xFF, 0xFF, 2], result.OutputBytes.ToArray());
-            CompositionOutputBundleDeliverySummary bundle = Assert.IsType<CompositionOutputBundleDeliverySummary>(result.Report.BundleDelivery);
-            CompositionOutputBundleDeliveredArtifactSummary copy = Assert.Single(bundle.Artifacts, static file => file.Role == "source");
+            CompositionOutputBundleCommitReceipt bundle = Assert.IsType<CompositionOutputBundleCommitReceipt>(result.Report.BundleDelivery);
+            CompositionOutputBundleArtifactReceipt copy = Assert.Single(bundle.Artifacts, static file => file.Role == "source");
             Assert.Equal("tail-input", copy.BindingId);
             byte[] delivered = await File.ReadAllBytesAsync(Path.Combine(bundle.ResolvedDirectory, copy.DeliveredFileName),
                 TestContext.Current.CancellationToken);

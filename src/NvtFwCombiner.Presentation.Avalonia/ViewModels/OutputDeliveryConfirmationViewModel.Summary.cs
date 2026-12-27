@@ -43,8 +43,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     public bool HasGeneratedInputs => Confirmation?.HasGeneratedInputs == true;
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
     // The fill byte message shows once, under the fill byte field; every other message keeps the full-width row above the buttons.
-    public bool HasFillByteFix => FillByteOptions is { IsValid: false };
-    public bool HasBlockingMessage => HasValidationMessage && !HasFillByteFix;
+    public bool HasBlockingMessage => FillByteOptions?.HasValidation == true ? BlockingScript is not null : HasValidationMessage;
     public bool ShowsBundleContents => BundleEnabled && AdditionalDeliveryEnabled;
     public string DeliveryDescription => BundleEnabled && !AdditionalDeliveryEnabled
         ? Text.FormatOutputBundleContents(Sources.Count, HasTpFirmware) : Text.OutputDeliveryBundleLabel;

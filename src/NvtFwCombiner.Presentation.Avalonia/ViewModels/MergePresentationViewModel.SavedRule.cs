@@ -157,7 +157,6 @@ internal sealed partial class MergePresentationViewModel
         _rulePath = path;
         _ruleIc = path is null ? null : SelectedIc;
         CurrentRuleName = name;
-        _scriptSkips.HasRule = path is not null;
         if (path is null)
         {
             _scriptSkips.Skipped = [];

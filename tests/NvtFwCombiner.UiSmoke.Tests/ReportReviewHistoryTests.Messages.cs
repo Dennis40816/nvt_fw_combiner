@@ -44,7 +44,7 @@ public sealed partial class ReportReviewHistoryTests
         reports.NotifyReportSaveFailed("destination.json");
         Assert.Equal(text.Format("ReportSaveFailedDestinationToast", "destination.json"), reports.ReportToastText);
         Assert.DoesNotContain("raw save failure", reports.ReportToastText, StringComparison.Ordinal);
-        reports.NotifyReportSaveFailed("destination.json", "raw save failure");
+        reports.NotifyReportSaveFailed("destination.json", new IOException("raw save failure"));
         Assert.DoesNotContain("raw save failure", reports.ReportToastText, StringComparison.Ordinal);
         Assert.Equal("raw save failure", reports.ReportToast.Diagnostic);
         reports.NotifyReportSaveFailed();

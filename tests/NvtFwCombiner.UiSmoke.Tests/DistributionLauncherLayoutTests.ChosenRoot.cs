@@ -46,7 +46,7 @@ public sealed partial class DistributionLauncherLayoutTests
                 saved.State!, chosenRoot, expected));
             byte[] savedBytes = File.ReadAllBytes(host.StatePath);
             Assert.False(Directory.Exists(host.ManagedRoot));
-            Assert.False(File.Exists(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(chosenRoot)));
+            Assert.False(File.Exists(ManagedSetupPaths.GetTransactionMarkerPath(chosenRoot)));
 
             using ManagedDistributionLauncherHostServices nextHost = CreateHost(workspace);
             ManagedDistributionLauncherHostResult next = await nextHost.RunAsync(token);

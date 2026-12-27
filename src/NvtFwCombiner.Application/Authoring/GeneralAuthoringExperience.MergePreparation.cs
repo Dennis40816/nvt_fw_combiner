@@ -30,10 +30,9 @@ internal sealed partial class GeneralAuthoringExperience
                 : null;
             if (row.AcceptedFileStamp is { } stamp &&
                 selected?.FileStamp == stamp && selected.SelectedPath == row.SourceReference &&
-                selected.AcceptedBytes is { } bytes)
+                selected.GeneralInspection is { AcceptedBytes: not null } inspection)
             {
-                inspections.Add(row.MappingId, new GeneralSelectedFileInspection(
-                    row.SourceReference, stamp, acceptedBytes: bytes));
+                inspections.Add(row.MappingId, inspection);
             }
         }
 

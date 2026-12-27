@@ -49,7 +49,8 @@ public sealed partial class DistributionLauncherLayoutTests
             _ = await WaitForActionAsync(window, window.Show);
             TextBlock intro = window.FindControl<TextBlock>("RecoveryIntroText")!;
             Assert.True(intro.IsVisible);
-            Assert.Equal("A previous setup did not finish.\nFolder: NvtFwCombiner\nReview the recovery action below.", intro.Text);
+            string suffix = Path.Combine(Path.GetFileName(workspace.Root), "NvtFwCombiner");
+            Assert.Equal($"A previous setup did not finish.\nFolder: {suffix}\nReview the recovery action below.", intro.Text);
             Assert.Equal(host.ManagedRoot, ToolTip.GetTip(intro));
             Assert.Equal(string.Empty, window.FindControl<TextBlock>("OutcomeText")!.Text);
             window.Close();
@@ -72,7 +73,7 @@ public sealed partial class DistributionLauncherLayoutTests
         _ = await PrepareMediaAsync(workspace);
         await InterruptBeforeBootstrapAsync(workspace);
         using ManagedDistributionLauncherHostServices host = CreateHost(workspace);
-        string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(host.ManagedRoot);
+        string marker = ManagedSetupPaths.GetTransactionMarkerPath(host.ManagedRoot);
         byte[] before = File.ReadAllBytes(marker);
         ManagedDistributionLauncherHostResult entry = await host.RunAsync(TestContext.Current.CancellationToken);
         Assert.Equal(ManagedLauncherEntryOutcome.RecoveryRequired, entry.Entry?.Outcome);
@@ -109,7 +110,7 @@ public sealed partial class DistributionLauncherLayoutTests
             prepared.Plan!, stop.Token, new InterruptAtLaunch(stop));
         Assert.Equal(ManagedFirstInstallationLaunchIssue.Cancelled, result.LaunchFailure?.Issue);
         Assert.False(File.Exists(host.StatePath));
-        Assert.True(File.Exists(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(host.ManagedRoot)));
+        Assert.True(File.Exists(ManagedSetupPaths.GetTransactionMarkerPath(host.ManagedRoot)));
     }
 
     private sealed class InterruptAtLaunch(CancellationTokenSource stop) : IProgress<ManagedFirstInstallationProgress>
@@ -162,7 +163,7 @@ public sealed partial class DistributionLauncherLayoutTests
         InstalledLauncherResult launcher = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
             .VerifyAsync(host.ManagedRoot, expected, TestContext.Current.CancellationToken);
         Assert.True(launcher.IsVerified, launcher.Issue.ToString());
-        Assert.False(File.Exists(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(host.ManagedRoot)));
+        Assert.False(File.Exists(ManagedSetupPaths.GetTransactionMarkerPath(host.ManagedRoot)));
         await ExecutableImageRelease.WaitAsync(host.ManagedRoot, cancellationToken: TestContext.Current.CancellationToken);
     }
 
