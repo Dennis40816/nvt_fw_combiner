@@ -155,6 +155,8 @@ public sealed partial class XamlControlStyleContractTests
             Grid activity = Assert.IsType<Grid>(modal.FindControl<Control>("SystemActivityRoot"));
             ScrollViewer timeline = Assert.IsType<ScrollViewer>(modal.FindControl<Control>("SystemActivityTimelineViewport"));
             Button close = Assert.IsType<Button>(modal.FindControl<Control>("CloseButton"));
+            // The design draws the cross thinner than the shared close button.
+            Assert.Equal(1.35, Assert.Single(close.GetVisualDescendants().OfType<ShapePath>()).StrokeThickness);
 
             // Shared shell follows the owner-approved Run reports reference; compact layout retains its fit gate.
             Assert.InRange(surface.Bounds.Width, 1391.5, 1392.5);

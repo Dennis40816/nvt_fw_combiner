@@ -243,7 +243,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             LegacyCombinerBlockArgument? unsafeBlock = source.Blocks.FirstOrDefault(block =>
                 block.SourceOffset > 0 && checked(block.SourceOffset + block.FirmwareRange.Length) > length);
             LegacyCombinerDiffDlmPolicy? diffDlmPolicy =
-                commandPlan?.Profile.DiffDlmPolicy is { } candidate &&
+                commandPlan?.DiffDlmPolicy is { } candidate &&
                 StringComparer.Ordinal.Equals(candidate.SourceFileName, source.SourceFileName)
                     ? candidate
                     : null;

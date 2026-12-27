@@ -41,7 +41,7 @@
                 AutomationProperties.Name="{Binding Text.CloseLabel}"
                 Command="{Binding CloseCommand}"
                 ToolTip.Tip="{Binding Text.CloseLabel}">
-              <Path Width="10" Height="10" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
+              <Path Width="10" Height="10" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" StrokeThickness="1.35" />
             </Button>
           </Grid>
         </Border>

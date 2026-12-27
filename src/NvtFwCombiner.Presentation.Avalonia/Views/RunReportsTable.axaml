@@ -30,7 +30,8 @@
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
     <Border x:Name="RunReportsTableSurface" Classes="messageCenterList">
-      <Grid RowDefinitions="40,Auto">
+      <!-- The header fill would paint over the rounded frame, so clip to the radius inside its 1 px border. -->
+      <Border CornerRadius="7" ClipToBounds="True"><Grid RowDefinitions="40,Auto">
         <!-- Size the header columns against the same viewport as rows when the scrollbar takes space. -->
         <Border Width="{Binding #ReportListScroll.Viewport.Width}" HorizontalAlignment="Left"
             Background="{DynamicResource NfcSurfaceSubtleBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
@@ -49,7 +50,7 @@
         </ScrollViewer>
         <TextBlock Grid.Row="1" Margin="20,24" Classes="mutedText" HorizontalAlignment="Center"
             IsVisible="{Binding IsReportHistoryEmpty}" Text="{Binding Text.NoReportHistoryLabel}" />
-      </Grid>
+      </Grid></Border>
     </Border>
   </Grid>
 </UserControl>

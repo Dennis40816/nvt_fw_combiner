@@ -36,9 +36,7 @@ public static partial class LegacyCombinerPostbuildPlanCompiler
                 "Topology count is outside the selected postbuild plan.");
         }
 
-        LegacyCombinerDiffDlmPolicy? policy = branch == LegacyCombinerPostbuildBranch.Cascade
-            ? profile.DiffDlmPolicy
-            : null;
+        LegacyCombinerDiffDlmPolicy? policy = profile.GetDiffDlmPolicy(branch);
         IReadOnlyList<LegacyCombinerPostbuildCommand> resolvedCommands = policy is null
             ? commands
             : ExpandDiffDlmPolicy(commands, policy, topologyCount);
