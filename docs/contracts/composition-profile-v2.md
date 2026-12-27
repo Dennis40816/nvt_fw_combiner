@@ -18,7 +18,8 @@ The legacy JSON profile schemas are [`composition-profile-v2.schema.json`](compo
 [`composition-profile-v2.15.schema.json`](composition-profile-v2.15.schema.json), and
 [`composition-profile-v2.16.schema.json`](composition-profile-v2.16.schema.json), and
 [`composition-profile-v2.17.schema.json`](composition-profile-v2.17.schema.json).
-Built-in workflows use the YAML rules in `profiles/ic-files/rules/`.
+Built-in workflows use the YAML rules in `profiles/ic-files/rules/` and the rules the build writes
+from `profiles/ic-targets/`.
 See the [IC onboarding steps](../architecture/adding-ic-merge-replace-workflow.md#standard-merge-steps).
 
 ## Boundary

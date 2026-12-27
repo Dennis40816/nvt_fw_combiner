@@ -136,9 +136,9 @@ public sealed partial class DistributionLauncherLayoutTests
 
     /// <summary>Failed completion replaces Setup or Recovery with one message until Close is invoked.</summary>
     [AvaloniaTheory]
-    [InlineData(12, "Another NVT FW Combiner process is active.")]
-    [InlineData(13, "Installation health could not be checked completely.")]
-    [InlineData(14, "NVT FW Combiner could not be started.")]
+    [InlineData(12, "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy, then reopen the Launcher.")]
+    [InlineData(13, "Installation health could not be checked completely.\nLauncher exit code: 13\nCheck the installation drive, then reopen the Launcher.")]
+    [InlineData(14, "NVT FW Combiner could not be started.\nLauncher exit code: 14\nReopen the Launcher. If it still fails, contact support.")]
     [InlineData(15, "The Launcher setup payload is unavailable.")]
     [InlineData(16, "The Launcher setup payload did not pass verification.")]
     [InlineData(17, "NVT FW Combiner is already running or is still closing. Close it, then open the Launcher again.")]
@@ -257,11 +257,11 @@ public sealed partial class DistributionLauncherLayoutTests
     [AvaloniaTheory]
     [InlineData(ManagedSetupRecoveryOutcome.ManualInterventionRequired, "Setup cannot recover automatically.", "Copy the Launcher to an empty local folder and open it there.", false)]
     [InlineData(ManagedSetupRecoveryOutcome.HealthUnavailable, "Setup could not check the installation.", "Copy the Launcher to an empty local folder and open it there.", false)]
-    [InlineData(ManagedSetupRecoveryOutcome.Busy, "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy and try again.", null, false)]
+    [InlineData(ManagedSetupRecoveryOutcome.Busy, "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy, then reopen the Launcher.", null, false)]
     [InlineData(ManagedSetupRecoveryOutcome.NoRecoveryNeeded, "The installed files do not match this Launcher.\nFile: NvtFwCombiner.DistributionLauncher.exe\nOpen this file in the installed folder.", null, false)]
     [InlineData(ManagedSetupRecoveryOutcome.ManualInterventionRequired, "Setup cannot recover automatically.", "Contact support with the folder path.", true)]
     [InlineData(ManagedSetupRecoveryOutcome.HealthUnavailable, "Setup could not check the installation.", "Check the folder and drive, then reopen the Launcher.", true)]
-    [InlineData(ManagedSetupRecoveryOutcome.Busy, "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy and try again.", null, true)]
+    [InlineData(ManagedSetupRecoveryOutcome.Busy, "Another copy is running.\nReason: NVT FW Combiner or the Launcher is open\nClose the other copy, then reopen the Launcher.", null, true)]
     [InlineData(ManagedSetupRecoveryOutcome.NoRecoveryNeeded, "The installed files do not match this Launcher.\nFile: NvtFwCombiner.DistributionLauncher.exe\nOpen this file in the installed folder.", null, true)]
     public async Task RecoveryWithoutPlanShowsApplicableGuidance(
         ManagedSetupRecoveryOutcome outcome, string status, string? step, bool hasSavedState)
@@ -275,8 +275,9 @@ public sealed partial class DistributionLauncherLayoutTests
         ManagedSetupRecoveryDiagnosis diagnosis = Assert.IsType<ManagedSetupRecoveryDiagnosis>(Activator.CreateInstance(
             typeof(ManagedSetupRecoveryDiagnosis), BindingFlags.Instance | BindingFlags.NonPublic,
             binder: null, args: [outcome, null, null], culture: null));
+        string suffix = Path.Combine(hasSavedState ? "Production" : "Validation", "NvtFwCombiner");
         ManagedDistributionLauncherRecoverySession recovery = new(
-            workspace.PathFor("Installed"),
+            Path.Combine(workspace.Root, "Engineering tools", "Display firmware", "Desktop installations", suffix),
             new JsonVersionManagerStateStore(statePath),
             (_, _) => ValueTask.FromResult(diagnosis),
             (_, _, _, _) => throw new NotSupportedException(),
@@ -284,7 +285,7 @@ public sealed partial class DistributionLauncherLayoutTests
         using LauncherWindow window = new(
             new ManagedDistributionLauncherHostResult(null, null, recovery, ManagedDistributionPayloadIssue.None),
             workspace.Root, static _ => { });
-        string expected = step is null ? status : $"{status}\nFolder: Installed\n{step}";
+        string expected = step is null ? status : $"{status}\nFolder: {suffix}\n{step}";
         TextBlock recoveryStatus = window.FindControl<TextBlock>("RecoveryStatusText")!;
         TaskCompletionSource presented = new(TaskCreationOptions.RunContinuationsAsynchronously);
         recoveryStatus.PropertyChanged += (_, change) =>
@@ -304,7 +305,8 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.Equal(expected, recoveryStatus.Text);
         Assert.Equal(step is null ? null : recovery.ManagedRoot, ToolTip.GetTip(recoveryStatus));
         TextBlock root = window.FindControl<TextBlock>("RecoveryRootText")!;
-        Assert.Equal(step is null ? "Folder: Installed" : string.Empty, root.Text ?? string.Empty);
+        Assert.Equal(step is null ? $"Folder: {suffix}" : string.Empty, root.Text ?? string.Empty);
+        Assert.Equal(step is null ? recovery.ManagedRoot : null, ToolTip.GetTip(root));
         Assert.Equal(step is null, root.IsVisible);
         Assert.Equal(string.Empty, window.FindControl<TextBlock>("OutcomeText")!.Text);
         Assert.False(window.FindControl<Button>("PrimaryButton")!.IsEnabled);

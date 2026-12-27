@@ -15,7 +15,7 @@ public sealed partial class HexViewportControl
         set => SetValue(ColumnHeaderLabelProperty, value);
     }
 
-    private double ColumnHeaderHeight => ColumnHeaderLabel is null ? 0 : RowHeight;
+    private double ColumnHeaderHeight => ColumnHeaderLabel is null ? 0 : HexViewport.HexViewportSnapshot.RowHeight;
 
     internal Rect GetColumnHeaderTextBounds(int column)
     {
@@ -33,7 +33,7 @@ public sealed partial class HexViewportControl
     {
         if (ColumnHeaderLabel is not { } label) { return; }
         DrawText(context, label, NormalTextBrush, StrongTypeface, AddressTextStart, 0);
-        for (int column = 0; column < BytesPerRow; column++)
+        for (int column = 0; column < HexViewport.HexViewportSnapshot.BytesPerRow; column++)
         {
             context.DrawText(ColumnHeaderText(column), GetColumnHeaderTextBounds(column).TopLeft);
         }

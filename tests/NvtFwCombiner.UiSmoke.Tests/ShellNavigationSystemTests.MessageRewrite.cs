@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
@@ -57,7 +58,7 @@ public sealed partial class ShellNavigationSystemTests
         center.ShowSystemInformationCommand.Execute(null);
         center.OpenCommand.Execute(null);
         string[] completedTitles = chinese
-            ? ["應用程式已啟動。", "Preview 已完成。", "Build 已完成。"]
+            ? ["應用程式已啟動。", "預覽已完成。", "建置已完成。"]
             : ["The application started.", "Preview completed.", "Build completed."];
         foreach (string title in completedTitles)
         {
@@ -65,7 +66,7 @@ public sealed partial class ShellNavigationSystemTests
             Assert.DoesNotContain(center.ActivityItems, row => row.Title == title);
         }
         string[] failureTitles = chinese
-            ? ["Preview 需要確認。\n請開啟「執行報告」查看詳細內容。", "Build 失敗。\n請開啟「執行報告」查看詳細內容。"]
+            ? ["預覽需要確認。\n請開啟「執行報告」查看詳細內容。", "建置失敗。\n請開啟「執行報告」查看詳細內容。"]
             : ["Preview needs attention.\nOpen Run reports for details.", "Build failed.\nOpen Run reports for details."];
         foreach (string title in failureTitles)
         {
@@ -73,6 +74,10 @@ public sealed partial class ShellNavigationSystemTests
             Assert.Equal(SystemActivitySeverity.Error, Assert.Single(center.ActivityItems, row => row.Title == title).Severity);
         }
         host.Render();
+        foreach (string title in failureTitles)
+        {
+            AssertActivityLines(host.Window, title);
+        }
         string capture = $"message-center-completion-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}";
         host.Capture(capture + "-default");
         center.ToggleDebugActivityCommand.Execute(null);
@@ -88,12 +93,32 @@ public sealed partial class ShellNavigationSystemTests
         host.Render();
         string[] translatedTitles = chinese
             ? ["The application started.", "Preview completed.", "Build completed."]
-            : ["應用程式已啟動。", "Preview 已完成。", "Build 已完成。"];
+            : ["應用程式已啟動。", "預覽已完成。", "建置已完成。"];
         foreach (string title in translatedTitles)
         {
             // The same saved entries must acquire the other language's approved sentences.
             _ = Assert.Single(center.ActivityItems, row => row.Title == title);
         }
+    }
+
+    private static void AssertActivityLines(Window window, string message)
+    {
+        Border row = Assert.Single(window.GetVisualDescendants().OfType<Border>(), border =>
+            border.IsEffectivelyVisible && border.Classes.Contains("activityRow") &&
+            border.DataContext is MessageCenterActivityItem item && item.Title == message);
+        TextBlock title = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && block.Classes.Contains("activityTitle"));
+        TextBlock detail = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && block.Classes.Contains("activityDetail"));
+        string[] expected = message.Split('\n', 2);
+        Assert.Equal(expected[0], title.Text);
+        // Debug activity adds the source on its own line under the guidance.
+        string source = ((MessageCenterActivityItem)row.DataContext!).Category;
+        Assert.Equal(source.Length == 0 ? expected[1] : $"{expected[1]}\n{source}", detail.Text);
+        Assert.Equal(FontWeight.Bold, title.FontWeight);
+        Assert.Equal(FontWeight.Normal, detail.FontWeight);
+        Assert.True(window.TryFindResource("NfcTextMutedBrush", window.ActualThemeVariant, out object? muted));
+        Assert.Equal(muted, detail.Foreground);
     }
 
     /// <summary>Active warning text is visible in System activity and follows the current snapshot.</summary>
@@ -127,7 +152,7 @@ public sealed partial class ShellNavigationSystemTests
             static _ => { });
         string catalogMessage = blockedCatalog
             ? chinese
-                ? "功能目錄無法使用。\n目前沒有有效的目錄快照；Build 需要有效快照。\n請在「系統活動」按「重新整理」。"
+                ? "功能目錄無法使用。\n目前沒有有效的目錄快照；建置需要有效快照。\n請在「系統活動」按「重新整理」。"
                 : "The capability catalog is unavailable.\nNo valid catalog snapshot is active; Build requires one.\nSelect Refresh in System activity."
             : chinese
                 ? "功能目錄無法重新整理。\n目前仍使用先前有效的目錄。\n請在「系統活動」按「重新整理」。"
@@ -177,7 +202,7 @@ public sealed partial class ShellNavigationSystemTests
         {
             // The previous long copy cannot satisfy the exact row or rendered-title checks.
             MessageCenterActivityItem row = Assert.Single(center.ActivityItems, item => item.Title == message);
-            Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == message);
+            AssertActivityLines(host.Window, message);
             bool isError = errorMessages.Contains(message, StringComparer.Ordinal);
             Assert.Equal(isError ? SystemActivitySeverity.Error : SystemActivitySeverity.Warning, row.Severity);
             Assert.Equal(isError ? (chinese ? "錯誤" : "Error") : (chinese ? "警告" : "Warning"), row.Status);
@@ -260,8 +285,7 @@ public sealed partial class ShellNavigationSystemTests
                 Assert.Contains(entry.Diagnostic!.Message, history.ToolTip, StringComparison.Ordinal);
                 Assert.Contains(modal.GetVisualDescendants().OfType<Border>(),
                     border => AutomationProperties.GetName(border) == history.AccessibleText);
-                Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(),
-                    block => block.IsEffectivelyVisible && block.Text == history.Title);
+                AssertActivityLines(host.Window, history.Title);
             }
         }
         center.ToggleDebugActivityCommand.Execute(null);

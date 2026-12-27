@@ -20,7 +20,7 @@ public sealed partial class HexViewportControl
     private static void DrawText(DrawingContext context, string value, IBrush brush, Typeface typeface, double x, double y)
     {
         FormattedText text = CreateText(value, brush, typeface);
-        context.DrawText(text, new Point(x, y + ((RowHeight - text.Height) / 2)));
+        context.DrawText(text, new Point(x, y + ((HexViewport.HexViewportSnapshot.RowHeight - text.Height) / 2)));
     }
 
     private FormattedText MissingByteText => CreateText("--", ReferenceTextBrush, NormalTypeface);
@@ -29,7 +29,7 @@ public sealed partial class HexViewportControl
 
     private static FormattedText[] CreateHexTextCache(IBrush brush, Typeface typeface)
     {
-        var result = new FormattedText[256];
+        FormattedText[] result = new FormattedText[256];
         for (int value = 0; value < result.Length; value++)
         {
             result[value] = CreateText(value.ToString("X2", CultureInfo.InvariantCulture), brush, typeface);
@@ -40,7 +40,7 @@ public sealed partial class HexViewportControl
 
     private static CellText CreateCellText(IBrush brush, Typeface typeface, IBrush? asciiBrush = null)
     {
-        var ascii = new FormattedText[128];
+        FormattedText[] ascii = new FormattedText[128];
         for (int value = 0; value < ascii.Length; value++)
         {
             char character = ResolveAsciiCharacter((byte)value, isReference: false);

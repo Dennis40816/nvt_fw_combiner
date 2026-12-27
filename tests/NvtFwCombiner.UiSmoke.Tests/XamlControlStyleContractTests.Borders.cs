@@ -34,10 +34,10 @@ public sealed partial class XamlControlStyleContractTests
         [
             ApprovedOutline("Resources/MainWindowReportTemplates.axaml", "Setter", "Selector", "Label.reportBadge"),
             ApprovedOutline("Resources/MainWindowReportPanels.axaml", "Border", "IsVisible", "{Binding LoadedReport.HasPrimaryIssue}"),
-            ApprovedOutline("Resources/MainWindowReportHistoryTemplates.axaml", "Border", "Classes", "reportResult"),
+            ApprovedOutline("Resources/MainWindowReportPanels.axaml", "Setter", "Selector", "Border.reportResult"),
             ApprovedOutline("Resources/MainWindowReportAuditTemplates.axaml", "Button", xaml + "Name", "RawReportCopyButton"),
             ApprovedOutline("Views/FirmwareSlotCard.axaml", "Border", "IsVisible", "{Binding !HasIssueCard}"),
-            ApprovedOutline("Views/RunReportsTable.axaml", "Border", xaml + "Name", "RunReportsTableSurface"),
+            ApprovedOutline("Styles/MessageCenterStyles.axaml", "Setter", "Selector", "Border.messageCenterList"),
             ApprovedOutline("Views/OutputDeliveryConfirmationModal.axaml", "Border", xaml + "Name", "BuildWarningsPanel"),
             ApprovedOutline("Views/IssueDetailsCard.axaml", "Setter", "Selector", "Border.icDetailCard"),
             ApprovedOutline("Views/IssueDetailsCard.axaml", "Setter", "Selector", "Border.icDetailHeroIcon"),

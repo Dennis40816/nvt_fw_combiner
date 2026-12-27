@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -19,7 +20,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Preserves the approved four-column Config editor geometry in both shipped themes.</summary>
+    /// <summary>Checks the two-part editor, per-map addresses and keyboard actions in both shipped themes.</summary>
     [AvaloniaTheory]
     [InlineData(false, false, 1672, 941)]
     [InlineData(true, false, 1672, 941)]
@@ -28,15 +29,15 @@ public sealed partial class XamlControlStyleContractTests
         bool useDarkTheme, bool traditionalChinese, double width, double height)
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        MainWindowViewModel viewModel = await Task.Run(async () =>
+        (MainWindowViewModel viewModel, IReadOnlyList<EventBufferFormatOutputEffect> effects) = await Task.Run(async () =>
         {
             CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(), null, IsolatedLocalState.CreateDirectory(),
                 configurationPath: workspace.PathFor("config.json"));
             IEventBufferFormatConfigurationSession session = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
             Assert.True((await session.SaveAsync([.. session.CreateDefaultsDraft().Select(entry => entry! with { AliasName = "Desay" })],
                 TestContext.Current.CancellationToken)).Succeeded);
-            return CreateEventBufferReferenceViewModel(session,
-                traditionalChinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+            return (CreateEventBufferReferenceViewModel(session,
+                traditionalChinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English), session.Catalog.OutputEffects);
         }, TestContext.Current.CancellationToken);
         viewModel.OpenSettingsCommand.Execute(null);
         viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
@@ -85,18 +86,45 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(16, pageTitle.FontSize);
             Assert.Equal(viewModel.Text.EventBufferFormatSubtitle, ToolTip.GetTip(pageTitle));
             AssertEventBufferFits(EventBufferBounds(pageTitle, window), editorBounds);
+            TextBlock Label(string text)
+            {
+                return Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
+                    control => control.IsEffectivelyVisible && control.Text == text);
+            }
+
+            Assert.DoesNotContain(editor.GetVisualDescendants().OfType<TextBlock>(), control =>
+                control.IsEffectivelyVisible && control.Text == viewModel.Text.EventBufferFormatBuiltInLabel);
             ComboBox identity = Assert.Single(editor.GetVisualDescendants().OfType<ComboBox>(),
                 control => control.DataContext is EventBufferFormatDraftRowViewModel);
             TextBox alias = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(), control => control.Text == "Desay");
             Assert.Equal("Desay", Assert.IsType<EventBufferFormatIdentity>(identity.SelectedItem).DisplayName);
             Assert.Equal(13, identity.FontSize);
             Assert.Equal(13, alias.FontSize);
+            Assert.Equal(viewModel.Text.EventBufferFormatAliasPlaceholder, alias.PlaceholderText);
+            TextBlock placeholder = Assert.Single(alias.GetVisualDescendants().OfType<TextBlock>(), control => control.Name == "PART_Placeholder");
+            Assert.Equal(1, placeholder.Opacity);
+            AssertBrushMatchesThemeToken(placeholder.Foreground, "NfcTextMutedBrush", useDarkTheme);
+            Assert.Equal(default, alias.BorderThickness);
+            Assert.Equal(default, identity.BorderThickness);
+            AssertBrushMatchesThemeToken(alias.Background, "NfcSurfaceSubtleBrush", useDarkTheme);
+            AssertBrushMatchesThemeToken(identity.Background, "NfcSurfaceSubtleBrush", useDarkTheme);
             Rect identityBounds = EventBufferBounds(identity, window);
             Rect aliasBounds = EventBufferBounds(alias, window);
-            Assert.True(aliasBounds.Left > identityBounds.Right);
-            Assert.InRange(Math.Abs(identityBounds.Center.Y - aliasBounds.Center.Y), 0, 8);
-            Assert.InRange(aliasBounds.Height, 40, 48);
-            Assert.InRange(identityBounds.Width, aliasBounds.Width * .75, aliasBounds.Width * 1.1);
+            Assert.True(aliasBounds.Top > identityBounds.Bottom);
+            Assert.Equal(identityBounds.Left, aliasBounds.Left);
+            Assert.Equal(identityBounds.Size, aliasBounds.Size);
+            Assert.Equal(32, aliasBounds.Height);
+            TextBlock idLabel = Label(viewModel.Text.EventBufferFormatUniqueIdLabel);
+            TextBlock valuesLabel = Label(viewModel.Text.EventBufferFormatRecognitionValuesLabel);
+            Assert.Equal(viewModel.Text.EventBufferFormatIdentityHint, ToolTip.GetTip(idLabel));
+            Assert.Equal(viewModel.Text.EventBufferFormatRecognitionValuesHint, ToolTip.GetTip(valuesLabel));
+            foreach (TextBlock label in new[] { idLabel, Label(viewModel.Text.EventBufferFormatAliasLabel), valuesLabel })
+            {
+                Assert.Equal(13, label.FontSize);
+                Rect bounds = EventBufferBounds(label, window);
+                Assert.Equal(EventBufferBounds(idLabel, window).Left, bounds.Left);
+                Assert.True(bounds.Right < identityBounds.Left);
+            }
             foreach (string byteLabel in new[] { "0x97", "0xA6" })
             {
                 TextBlock chipText = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
@@ -105,55 +133,73 @@ public sealed partial class XamlControlStyleContractTests
                 Button removeValue = Assert.Single(chip.GetVisualDescendants().OfType<Button>());
                 Assert.Equal($"{viewModel.Text.EventBufferFormatRemoveValueLabel} {byteLabel}",
                     AutomationProperties.GetName(removeValue));
+                Assert.Equal(viewModel.Text.EventBufferFormatRemoveValueLabel, ToolTip.GetTip(removeValue));
+                Assert.Equal(new Size(24, 24), removeValue.Bounds.Size);
+                AssertBrushMatchesThemeToken(Assert.Single(removeValue.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()).Stroke,
+                    "NfcDangerTextBrush", useDarkTheme);
                 Assert.Equal(13, chipText.FontSize);
                 AssertEventBufferFits(EventBufferBounds(chipText, window), EventBufferBounds(chip, window));
-                if (width >= 1600)
-                {
-                    Assert.InRange(Math.Abs(EventBufferBounds(chipText, window).Center.Y - aliasBounds.Center.Y), 0, 4);
-                }
+                Assert.True(EventBufferBounds(chip, window).Top > aliasBounds.Bottom);
             }
             Assert.All(editor.GetVisualDescendants().OfType<TextBox>().Where(control => control.IsEffectivelyVisible),
                 control => AssertEventBufferFits(EventBufferBounds(control, window), editorBounds));
-            TextBlock outputEffect = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
-                control => control.DataContext is EventBufferFormatDraftRowViewModel && control.Text == Assert.Single(viewModel.Settings.EventBufferFormatRows).OutputEffect);
-            Assert.Equal(13, outputEffect.FontSize);
-            Grid outputEffectRow = outputEffect.GetVisualAncestors().OfType<Grid>().First();
-            AssertEventBufferFits(EventBufferBounds(outputEffect, window), EventBufferBounds(outputEffectRow, window));
+            Rect heading = EventBufferBounds(Label(viewModel.Text.EventBufferFormatOutputStartLabel), window);
+            Assert.True(heading.Left > identityBounds.Right);
+            Grid[] lines = [.. editor.GetVisualDescendants().OfType<Grid>()
+                .Where(grid => grid.DataContext is EventBufferFormatOutputPresentation)];
+            Assert.Equal(effects.Count, lines.Length);
+            double previousBottom = heading.Bottom;
+            foreach ((EventBufferFormatOutputEffect effect, Grid line) in effects.Zip(lines))
+            {
+                Rect bounds = EventBufferBounds(line, window);
+                AssertEventBufferFits(bounds, editorBounds);
+                Assert.True(bounds.Top >= previousBottom);
+                previousBottom = bounds.Bottom;
+                TextBlock[] fields = [.. line.Children.OfType<TextBlock>()];
+                Assert.Equal([effect.MemberId, effect.CapacityBytes == 512 * 1024 ? "512 KB" : "1 MB", $"0x{effect.TpBRange.Start:X}"],
+                    fields.Select(field => field.Text));
+                Assert.Equal(line.FindResource("NfcTechnicalFontFamily"), fields[2].FontFamily);
+                Assert.All(fields, field => AssertEventBufferFits(EventBufferBounds(field, window), bounds));
+                Assert.DoesNotContain(editor.GetVisualDescendants().OfType<TextBlock>(), control =>
+                    control.Text?.Contains(effect.MapId, StringComparison.Ordinal) == true);
+            }
             Button save = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
                 control => ReferenceEquals(control.Command, viewModel.Settings.SaveEventBufferFormatCommand));
             Button discard = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
                 control => ReferenceEquals(control.Command, viewModel.Settings.DiscardEventBufferFormatChangesCommand));
             Button restore = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
                 control => ReferenceEquals(control.Command, viewModel.Settings.RestoreEventBufferFormatDefaultsCommand));
-            // The two hints are tooltips of their column headers, not lines under the table.
-            Assert.All(
-                [
-                    (viewModel.Text.EventBufferFormatUniqueIdLabel, viewModel.Text.EventBufferFormatIdentityHint),
-                    (viewModel.Text.EventBufferFormatRecognitionValuesLabel, viewModel.Text.EventBufferFormatRecognitionValuesHint),
-                ],
-                pair => Assert.Equal(pair.Item2, ToolTip.GetTip(Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
-                    block => block.Classes.Contains("configHeader") && block.Text == pair.Item1))));
             Rect saveBounds = EventBufferBounds(save, window);
             Assert.InRange(saveBounds.Bottom, height - 125, height - 5);
             Assert.InRange(Math.Abs(EventBufferBounds(discard, window).Center.Y - saveBounds.Center.Y), 0, 2);
-            Assert.InRange(Math.Abs(EventBufferBounds(restore, window).Center.Y - saveBounds.Center.Y), 0, 2);
+            Assert.True(EventBufferBounds(discard, window).Right < saveBounds.Left);
+            Assert.Contains("textAction", restore.Classes);
+            Assert.InRange(Math.Abs(EventBufferBounds(restore, window).Center.Y - EventBufferBounds(pageTitle, window).Center.Y), 0, 2);
             Assert.All<Button>([save, discard, restore], control =>
             {
-                // Preserve the shared semantic-action style, including its existing 13-point text.
                 Assert.Equal(13, control.FontSize);
                 AssertEventBufferFits(EventBufferBounds(control, window), editorBounds);
                 Assert.False(string.IsNullOrWhiteSpace(control.GetValue(AutomationProperties.NameProperty)));
             });
-            Assert.False(save.IsEnabled);
-            Assert.False(discard.IsEnabled);
-            Assert.True(restore.IsEnabled);
+            Assert.False(save.IsEffectivelyEnabled);
+            Assert.False(discard.IsEffectivelyEnabled);
+            Assert.True(restore.IsEffectivelyEnabled);
+            Assert.Empty(viewModel.Settings.EventBufferFormatDraftStatus);
             Assert.DoesNotContain(editor.GetVisualDescendants().OfType<Button>(), control => control.Name == "IcFilesEntry");
             Button reload = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
                 control => ReferenceEquals(control.Command, viewModel.Settings.ReloadEventBufferFormatCommand));
             Assert.True(reload.IsEffectivelyEnabled);
             Assert.Equal(viewModel.Text.EventBufferFormatReloadLabel, AutomationProperties.GetName(reload));
             Assert.Equal(viewModel.Text.EventBufferFormatReloadHint, AutomationProperties.GetHelpText(reload));
+            Assert.Equal(viewModel.Text.EventBufferFormatReloadHint, ToolTip.GetTip(reload));
+            Assert.True(EventBufferBounds(reload, window).Left > EventBufferBounds(restore, window).Right);
             AssertEventBufferFits(EventBufferBounds(reload, window), editorBounds);
+            Avalonia.Controls.Shapes.Path reloadIcon = Assert.Single(
+                reload.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
+            TextBlock restoreText = Assert.Single(restore.GetVisualDescendants().OfType<TextBlock>());
+            double iconCentre = EventBufferInkCentre(frame, EventBufferBounds(reloadIcon, window));
+            double textCentre = EventBufferInkCentre(frame, EventBufferBounds(restoreText, window));
+            Assert.InRange(Math.Abs(iconCentre - textCentre), 0, 0.5);
 
             // Exercise production bindings and keyboard commands, not just the draft methods.
             EventBufferFormatDraftRowViewModel row = Assert.Single(viewModel.Settings.EventBufferFormatRows);
@@ -164,6 +210,8 @@ public sealed partial class XamlControlStyleContractTests
             PressSettingsControl(window, Action(row.BeginAddRecognitionValueCommand));
             RenderSettingsVersion(window);
             Assert.True(row.IsAddingRecognitionValue);
+            Assert.False(Action(row.BeginAddRecognitionValueCommand).IsEffectivelyVisible);
+            Assert.Equal(viewModel.Text.EventBufferFormatAddLabel, Action(row.AddRecognitionValueCommand).Content);
             TextBox byteInput = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(),
                 control => control.IsEffectivelyVisible && control.Text == "0x");
             Assert.Same(byteInput, window.FocusManager?.GetFocusedElement());
@@ -189,9 +237,13 @@ public sealed partial class XamlControlStyleContractTests
             PressSettingsControl(window, remove);
             RenderSettingsVersion(window);
             Assert.Equal([0xA6, 0x84], row.RecognitionValues);
-            Assert.True(save.IsEnabled);
+            Assert.True(save.IsEffectivelyEnabled);
             Assert.False(reload.IsEffectivelyEnabled);
-            Assert.Equal(viewModel.Text.EventBufferFormatUnsavedChangesLabel, viewModel.Settings.EventBufferFormatDraftStatus);
+            AssertBrushMatchesThemeToken(Assert.Single(reload.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()).Stroke,
+                "NfcTextDisabledBrush", useDarkTheme);
+            Rect unsaved = EventBufferBounds(Label(viewModel.Text.EventBufferFormatUnsavedChangesLabel), window);
+            Assert.True(unsaved.Right < EventBufferBounds(discard, window).Left);
+            Assert.InRange(Math.Abs(unsaved.Center.Y - saveBounds.Center.Y), 0, 2);
             _ = alias.Focus(NavigationMethod.Tab);
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
             window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
@@ -266,6 +318,30 @@ public sealed partial class XamlControlStyleContractTests
         return new(Assert.IsType<Point>(control.TranslatePoint(new Point(), window)), control.Bounds.Size);
     }
 
+    // Vertical centre of the drawn pixels of one control, so the check follows what the eye sees.
+    private static double EventBufferInkCentre(Avalonia.Media.Imaging.Bitmap frame, Rect bounds)
+    {
+        Rect around = bounds.Inflate(2);
+        PixelRect region = new((int)around.Left, (int)around.Top, (int)around.Width, (int)around.Height);
+        int stride = region.Width * 4;
+        byte[] pixels = new byte[stride * region.Height];
+        GCHandle handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            frame.CopyPixels(region, handle.AddrOfPinnedObject(), pixels.Length, stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        // The first pixel is background, so any clearly different pixel is drawn content.
+        int[] rows = [.. Enumerable.Range(0, region.Height).Where(y => Enumerable.Range(0, region.Width).Any(x =>
+            Enumerable.Range(0, 3).Any(channel => Math.Abs(pixels[(y * stride) + (x * 4) + channel] - pixels[channel]) > 48)))];
+        Assert.NotEmpty(rows);
+        return region.Y + ((rows[0] + rows[^1] + 1) / 2.0);
+    }
+
     private static void AssertEventBufferFits(Rect control, Rect container)
     {
         Assert.True(control.Width > 0 && control.Height > 0);
@@ -309,6 +385,9 @@ public sealed partial class XamlControlStyleContractTests
             acquisition.SetResult(session);
             await viewModel.Settings.EventBufferFormatLoadTask;
             RenderSettingsVersion(window);
+            TextBlock badge = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(),
+                control => control.IsEffectivelyVisible && control.Text == viewModel.Text.EventBufferFormatBuiltInLabel);
+            Assert.Equal(viewModel.Text.EventBufferFormatBuiltInHint, ToolTip.GetTip(badge));
             Assert.Equal(viewModel.Settings.EventBufferFormatRows.Count, modal.ObservedEventBufferFormatRowCount);
             Assert.False(save.IsEffectivelyEnabled);
             Assert.True(restore.IsEffectivelyEnabled);
@@ -322,6 +401,8 @@ public sealed partial class XamlControlStyleContractTests
             RenderSettingsVersion(window);
             PressSettingsControl(window, save);
             await Assert.IsType<Task>(viewModel.Settings.SaveEventBufferFormatCommand.ExecutionTask, exactMatch: false);
+            RenderSettingsVersion(window);
+            Assert.False(badge.IsEffectivelyVisible);
             Assert.Equal(viewModel.Settings.EventBufferFormatRows.Count, modal.ObservedEventBufferFormatRowCount);
             Assert.Equal(EventBufferFormatConfigurationStatus.Ready, session.Current.Status);
             Assert.False(session.Current.UsesBuiltInDefaults);

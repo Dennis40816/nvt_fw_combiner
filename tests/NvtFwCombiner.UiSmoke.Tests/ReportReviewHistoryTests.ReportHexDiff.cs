@@ -15,12 +15,12 @@ public sealed partial class ReportReviewHistoryTests
     public void ReportHexDiffUsesVerifiedAndPersistedReplayBytes()
     {
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult();
-        var report = ReportReviewViewModel.FromJsonCancellable(
+        var report = ReportReviewViewModel.FromJson(
             CompositionRunReportJson.Serialize(result),
             "preview report",
             outputArtifactPath: null,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
 
         Assert.True(report.HexDiff.IsAvailable);
@@ -48,7 +48,8 @@ public sealed partial class ReportReviewHistoryTests
         Assert.True(currentChangedCell.IsDataChanged);
         Assert.Equal(0, report.HexDiff.RangeScrollMaximum);
 
-        var reopened = ReportReviewViewModel.FromJson(CompositionRunReportJson.Serialize(result), "persisted report");
+        var reopened = ReportReviewViewModel.FromJson(
+            CompositionRunReportJson.Serialize(result), "persisted report", cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(reopened.HexDiff.IsAvailable);
         Assert.True(reopened.HexDiff.IsReportedRangeMode);
         Assert.Equal("Replayable Report Hex Diff", reopened.HexDiff.AvailabilityTitle);
@@ -76,12 +77,12 @@ public sealed partial class ReportReviewHistoryTests
             outputSize: result.OutputSize,
             outputSha256: result.OutputSha256,
             compositionKind: "Replace");
-        var noDifferenceReport = ReportReviewViewModel.FromJsonCancellable(
+        var noDifferenceReport = ReportReviewViewModel.FromJson(
             noDifferenceJson,
             "no difference report",
             outputArtifactPath: null,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
         Assert.True(noDifferenceReport.HexDiff.IsAvailable);
         Assert.False(noDifferenceReport.HexDiff.HasDifferenceWorkspace);
@@ -186,12 +187,12 @@ public sealed partial class ReportReviewHistoryTests
 
         foreach ((string name, string json) in invalidReports)
         {
-            var report = ReportReviewViewModel.FromJsonCancellable(
+            var report = ReportReviewViewModel.FromJson(
                 json,
                 name,
                 outputArtifactPath: null,
-                result.InspectionSnapshot,
                 ShellLanguage.English,
+                result.InspectionSnapshot,
                 TestContext.Current.CancellationToken);
 
             Assert.False(report.HexDiff.IsAvailable);
@@ -211,7 +212,7 @@ public sealed partial class ReportReviewHistoryTests
             outputSha256: "historical-output-sha",
             (0x100, 0x140, 0x40, 4));
 
-        var report = ReportReviewViewModel.FromJson(json, "historical report");
+        var report = ReportReviewViewModel.FromJson(json, "historical report", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(report.HexDiff.IsAvailable);
         Assert.False(report.HexDiff.IsReportedRangeMode);
@@ -244,7 +245,8 @@ public sealed partial class ReportReviewHistoryTests
             beforeBytes[tamperIndex] ^= 0xFF;
             replay["BeforeBytes"] = Convert.ToBase64String(beforeBytes);
 
-            var report = ReportReviewViewModel.FromJson(root.ToJsonString(), "tampered replay");
+            var report = ReportReviewViewModel.FromJson(
+                root.ToJsonString(), "tampered replay", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.False(report.HexDiff.IsAvailable);
             Assert.True(report.HexDiff.HasNoViewportBytes);
@@ -269,13 +271,15 @@ public sealed partial class ReportReviewHistoryTests
         shortenedReplay["BeforeSha256"] = Convert.ToHexStringLower(SHA256.HashData(before));
         shortenedReplay["AfterSha256"] = Convert.ToHexStringLower(SHA256.HashData(after));
 
-        var shortened = ReportReviewViewModel.FromJson(shortenedRoot.ToJsonString(), "shortened replay");
+        var shortened = ReportReviewViewModel.FromJson(
+            shortenedRoot.ToJsonString(), "shortened replay", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(shortened.HexDiff.IsAvailable);
 
         JsonNode countRoot = JsonNode.Parse(CompositionRunReportJson.Serialize(result))!;
         countRoot["OutputDifferences"]!.AsArray()[0]!["ChangedByteCount"] = 1;
-        var wrongCount = ReportReviewViewModel.FromJson(countRoot.ToJsonString(), "wrong changed count");
+        var wrongCount = ReportReviewViewModel.FromJson(
+            countRoot.ToJsonString(), "wrong changed count", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(wrongCount.HexDiff.IsAvailable);
     }
@@ -286,7 +290,8 @@ public sealed partial class ReportReviewHistoryTests
     {
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult(changeLength: 0x200);
         ReportHexDiffViewModel diff = ReportReviewViewModel.FromJson(
-            CompositionRunReportJson.Serialize(result), "persisted long range").HexDiff;
+            CompositionRunReportJson.Serialize(result), "persisted long range",
+            cancellationToken: TestContext.Current.CancellationToken).HexDiff;
         Assert.Equal(12, diff.ViewportSnapshot.Rows.Count);
         long address = diff.ViewportSnapshot.Rows[10].Address;
         diff.ViewportInteractionCommand.Execute(new HexViewportInteractionIntent(
@@ -306,7 +311,8 @@ public sealed partial class ReportReviewHistoryTests
     public void ReportHexDiffKeepsLongRangeScrollingLocalAndBounded()
     {
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult(changeLength: 0x200);
-        var report = ReportReviewViewModel.FromJson(CompositionRunReportJson.Serialize(result), "persisted long range");
+        var report = ReportReviewViewModel.FromJson(
+            CompositionRunReportJson.Serialize(result), "persisted long range", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(report.HexDiff.IsReportedRangeMode);
         ReportHexDiffRangeViewModel range = Assert.IsType<ReportHexDiffRangeViewModel>(report.HexDiff.SelectedRange);
@@ -364,12 +370,12 @@ public sealed partial class ReportReviewHistoryTests
             outputSize: result.OutputSize,
             outputSha256: result.OutputSha256);
 
-        var report = ReportReviewViewModel.FromJsonCancellable(
+        var report = ReportReviewViewModel.FromJson(
             json,
             "large report",
             outputArtifactPath: null,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
 
         Assert.True(report.HexDiff.IsAvailable);
@@ -390,12 +396,12 @@ public sealed partial class ReportReviewHistoryTests
         Assert.True(distantSelection.IsSelected);
         Assert.Equal(2, report.HexDiff.MaterializedRangeCount);
 
-        var independentReport = ReportReviewViewModel.FromJsonCancellable(
+        var independentReport = ReportReviewViewModel.FromJson(
             json,
             "independent large report",
             outputArtifactPath: null,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
         ReportHexDiffRangeViewModel foreignRange = independentReport.HexDiff.Ranges[9_000];
         Assert.False(report.HexDiff.SelectRangeCommand.CanExecute(foreignRange));
@@ -410,12 +416,12 @@ public sealed partial class ReportReviewHistoryTests
             runId: "another-run",
             outputSize: result.OutputSize,
             outputSha256: result.OutputSha256);
-        var mismatch = ReportReviewViewModel.FromJsonCancellable(
+        var mismatch = ReportReviewViewModel.FromJson(
             mismatchedJson,
             "mismatched report",
             outputArtifactPath: null,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
         Assert.False(mismatch.HexDiff.IsAvailable);
         Assert.True(mismatch.HexDiff.HasNoViewportBytes);

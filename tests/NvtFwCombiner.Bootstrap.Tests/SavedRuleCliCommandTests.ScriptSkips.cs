@@ -31,20 +31,57 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Equal(script.Sha256, skipped["Script"]!["Sha256"]!.GetValue<string>());
     }
 
-    /// <summary>A changed script the rule meant to leave out is not run, even with consent.</summary>
+    /// <summary>Only an unskipped script requires an installed interpreter.</summary>
     [Fact]
-    public async Task RunRefusesWhenASkippedScriptHasChanged()
+    public async Task RunNeedsAnInterpreterOnlyWhenTheGlobalRuns()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         (string state, UserScriptIdentity script) = await GeneralMergeCliCommandTests.ConfigureScriptAsync(workspace, resize: false);
+        await SetMissingInterpreterAsync(workspace, state);
+
+        CliRunResult selected = await RunScriptRuleAsync(workspace, state, ["--allow-global-scripts"]);
+        Assert.Equal(1, selected.ExitCode);
+        Assert.Contains("InterpreterNotFound", selected.Error, StringComparison.Ordinal);
+        Assert.False(File.Exists(workspace.PathFor("out.bin")));
+
+        CliRunResult skipped = await RunScriptRuleAsync(workspace, state, [], WithSkips((script.Name, script.Sha256)));
+        Assert.True(skipped.ExitCode == 0, skipped.Error);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        byte[] published = await File.ReadAllBytesAsync(workspace.PathFor("out.bin"), TestContext.Current.CancellationToken);
+        Assert.Equal<byte>([2, 3, 0x5A, 0x5A, 4, 5, 0x5A, 1], published);
+    }
+
+    /// <summary>A changed skip takes precedence over a missing interpreter, even with consent.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunRefusesWhenASkippedScriptHasChanged(bool missingInterpreter)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, UserScriptIdentity script) = await GeneralMergeCliCommandTests.ConfigureScriptAsync(workspace, resize: false);
+
+        if (missingInterpreter)
+        {
+            await SetMissingInterpreterAsync(workspace, state);
+        }
 
         CliRunResult run = await RunScriptRuleAsync(workspace, state, ["--allow-global-scripts"],
             WithSkips((script.Name, new string('0', 64))));
 
         Assert.Equal(1, run.ExitCode);
         Assert.Contains($"'{script.Name}', but its content here has changed", run.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("InterpreterNotFound", run.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(workspace.PathFor("ran")));
         Assert.False(File.Exists(workspace.PathFor("out.bin")));
+    }
+
+    private static async Task SetMissingInterpreterAsync(TempWorkspace workspace, string state)
+    {
+        IUserScriptInterpreterSettingsRepository settings = CompositionHostServices.Create(state).UserScriptInterpreterSettings;
+        UserScriptInterpreterSettingsResult.Ready before = Assert.IsType<UserScriptInterpreterSettingsResult.Ready>(
+            await settings.ReadInterpreterSettingsAsync(TestContext.Current.CancellationToken));
+        _ = Assert.IsType<UserScriptInterpreterSettingsResult.Ready>(await settings.SaveInterpreterSettingsAsync(
+            new(new(null, workspace.PathFor("missing.exe")), before.Revision), TestContext.Current.CancellationToken));
     }
 
     /// <summary>A skip of a script this computer does not have leaves the configured scripts alone.</summary>

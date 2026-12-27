@@ -1750,7 +1750,7 @@ def layout_uses(tree, file, layout):
 
 # No built layout selects from this file any more (profiles/ic-targets replaced its consumers).
 # Delete the entry together with the file.
-UNSELECTED_PARTS = {"parts/nt51929.facts.yaml"}
+UNSELECTED_PARTS: set[str] = set()
 
 
 def declaration_usage_checks(tree):

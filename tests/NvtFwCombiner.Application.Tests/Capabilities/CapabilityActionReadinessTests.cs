@@ -185,11 +185,13 @@ public sealed partial class CapabilityActionReadinessTests
     {
         CapabilityAdmissionSnapshot admission = Admission();
         var stale = new RuntimeDependencyReadinessSnapshot(
-            admission.RouteId,
-            admission.CapabilityFingerprint,
-            admission.CompilationFingerprint,
-            new ResolutionToken("catalog:stale"),
-            admission.AuthoringRevision,
+            new RuntimeDependencyReadinessRequest(
+                admission.RouteId,
+                admission.CapabilityFingerprint,
+                admission.CompilationFingerprint,
+                new ResolutionToken("catalog:stale"),
+                admission.AuthoringRevision,
+                []),
             generation: 2,
             DateTimeOffset.UnixEpoch,
             [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.14.0")]);
@@ -214,11 +216,13 @@ public sealed partial class CapabilityActionReadinessTests
     {
         CapabilityAdmissionSnapshot admission = Admission(authoringRevision: 2);
         var stale = new RuntimeDependencyReadinessSnapshot(
-            admission.RouteId,
-            admission.CapabilityFingerprint,
-            admission.CompilationFingerprint,
-            admission.ResolutionToken,
-            new AuthoringRevision(1),
+            new RuntimeDependencyReadinessRequest(
+                admission.RouteId,
+                admission.CapabilityFingerprint,
+                admission.CompilationFingerprint,
+                admission.ResolutionToken,
+                new AuthoringRevision(1),
+                []),
             generation: 3,
             DateTimeOffset.UnixEpoch,
             [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.14.0")]);
@@ -233,7 +237,7 @@ public sealed partial class CapabilityActionReadinessTests
         Assert.Equal(
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
             result.Build.PrimaryBlocker!.Code);
-        Assert.Equal(new AuthoringRevision(2), result.AuthoringRevision);
+        Assert.Equal(new AuthoringRevision(2), result.PublicationIdentity.AuthoringRevision);
     }
 
     /// <summary>A completed refresh from an older environment generation cannot win after replacement.</summary>
@@ -242,11 +246,13 @@ public sealed partial class CapabilityActionReadinessTests
     {
         CapabilityAdmissionSnapshot admission = Admission(authoringRevision: 4);
         var stale = new RuntimeDependencyReadinessSnapshot(
-            admission.RouteId,
-            admission.CapabilityFingerprint,
-            admission.CompilationFingerprint,
-            admission.ResolutionToken,
-            admission.AuthoringRevision,
+            new RuntimeDependencyReadinessRequest(
+                admission.RouteId,
+                admission.CapabilityFingerprint,
+                admission.CompilationFingerprint,
+                admission.ResolutionToken,
+                admission.AuthoringRevision,
+                []),
             generation: 7,
             DateTimeOffset.UnixEpoch,
             [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.14.0")]);
@@ -270,11 +276,13 @@ public sealed partial class CapabilityActionReadinessTests
     {
         CapabilityAdmissionSnapshot admission = Admission();
         var stale = new RuntimeDependencyReadinessSnapshot(
-            admission.RouteId,
-            admission.CapabilityFingerprint,
-            new string('c', 64),
-            admission.ResolutionToken,
-            admission.AuthoringRevision,
+            new RuntimeDependencyReadinessRequest(
+                admission.RouteId,
+                admission.CapabilityFingerprint,
+                new string('c', 64),
+                admission.ResolutionToken,
+                admission.AuthoringRevision,
+                []),
             generation: 1,
             DateTimeOffset.UnixEpoch,
             []);
@@ -290,7 +298,7 @@ public sealed partial class CapabilityActionReadinessTests
         Assert.Equal(
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
             result.Build.PrimaryBlocker!.Code);
-        Assert.Equal(admission.CompilationFingerprint, result.CompilationFingerprint);
+        Assert.Equal(admission.CompilationFingerprint, result.PublicationIdentity.CompilationFingerprint);
     }
 
     /// <summary>Exact execution blockers survive projection while non-applicable work stays ignored.</summary>
@@ -517,63 +525,28 @@ public sealed partial class CapabilityActionReadinessTests
 
         var entry =
             RuntimeDependencyEntry.Ready("processor", "tool");
-        _ = Assert.Throws<ArgumentException>(() =>
+        // A snapshot takes its identity from the request, so the request assertions above cover it.
+        _ = Assert.Throws<ArgumentNullException>(() =>
             new RuntimeDependencyReadinessSnapshot(
-                "route-ctrlram",
-                "not-a-sha256",
-                new string('b', 64),
-                Token,
-                new AuthoringRevision(0),
+                null!,
                 generation: 1,
                 DateTimeOffset.UnixEpoch,
                 [entry]));
         _ = Assert.Throws<ArgumentException>(() =>
             new RuntimeDependencyReadinessSnapshot(
-                "route-ctrlram",
-                new string('a', 64),
-                "not-a-sha256",
-                Token,
-                new AuthoringRevision(0),
-                generation: 1,
-                DateTimeOffset.UnixEpoch,
-                [entry]));
-        _ = Assert.Throws<ArgumentException>(() =>
-            new RuntimeDependencyReadinessSnapshot(
-                "route-ctrlram",
-                new string('a', 64),
-                new string('b', 64),
-                Token,
-                new AuthoringRevision(0),
+                Request(),
                 generation: 1,
                 new DateTimeOffset(2026, 7, 27, 12, 0, 0, TimeSpan.FromHours(8)),
                 [entry]));
         _ = Assert.Throws<ArgumentException>(() =>
             new RuntimeDependencyReadinessSnapshot(
-                "route-ctrlram",
-                new string('a', 64),
-                new string('b', 64),
-                default,
-                new AuthoringRevision(0),
-                generation: 1,
-                DateTimeOffset.UnixEpoch,
-                [entry]));
-        _ = Assert.Throws<ArgumentException>(() =>
-            new RuntimeDependencyReadinessSnapshot(
-                "route-ctrlram",
-                new string('a', 64),
-                new string('b', 64),
-                Token,
-                new AuthoringRevision(0),
+                Request(),
                 generation: 1,
                 DateTimeOffset.UnixEpoch,
                 [null!]));
         _ = Assert.Throws<ArgumentException>(() =>
             new RuntimeDependencyReadinessSnapshot(
-                "route-ctrlram",
-                new string('a', 64),
-                new string('b', 64),
-                Token,
-                new AuthoringRevision(0),
+                Request(),
                 generation: 1,
                 DateTimeOffset.UnixEpoch,
                 [entry, entry]));
@@ -614,14 +587,21 @@ public sealed partial class CapabilityActionReadinessTests
         params RuntimeDependencyEntry[] entries)
     {
         return new RuntimeDependencyReadinessSnapshot(
+            Request(),
+            generation: 1,
+            DateTimeOffset.UnixEpoch,
+            entries);
+    }
+
+    private static RuntimeDependencyReadinessRequest Request()
+    {
+        return new RuntimeDependencyReadinessRequest(
             "route-ctrlram",
             new string('a', 64),
             new string('b', 64),
             Token,
             new AuthoringRevision(0),
-            generation: 1,
-            DateTimeOffset.UnixEpoch,
-            entries);
+            []);
     }
 
     private sealed class ColdRuntimeProvider : IRuntimeDependencyReadinessProvider
@@ -633,11 +613,7 @@ public sealed partial class CapabilityActionReadinessTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             return ValueTask.FromResult(new RuntimeDependencyReadinessSnapshot(
-                request.RouteId,
-                request.CapabilityFingerprint,
-                request.CompilationFingerprint,
-                request.ResolutionToken,
-                request.AuthoringRevision,
+                request,
                 generation,
                 DateTimeOffset.UnixEpoch,
                 request.Dependencies.Select(static dependency => RuntimeDependencyEntry.Blocked(

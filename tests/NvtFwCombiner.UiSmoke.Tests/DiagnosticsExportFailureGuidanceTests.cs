@@ -177,8 +177,8 @@ public sealed class DiagnosticsExportFailureGuidanceTests
 
         string expected = chinese ? "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。"
             : "System activity could not be exported.\nSelect Export and choose another local folder.";
-        // Before deduplication both the activity row and footer match this visible text.
-        _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
+        // Before deduplication both the activity row and footer showed this message.
+        AssertShownOnce(modal, expected);
         // Preservation: the existing activity row retains the failure, and the action matches its wording.
         _ = Assert.Single(center.ActivityItems, item => item.Title == expected && item.IsError);
         // Export is an icon button, so its tooltip carries the word the failure message asks the user to select.
@@ -201,7 +201,16 @@ public sealed class DiagnosticsExportFailureGuidanceTests
         center.ShowErrorActivityCommand.Execute(null);
         host.Render();
         // Before deduplication this also finds two messages in the Errors filter.
-        _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
+        AssertShownOnce(modal, expected);
+    }
+
+    // The activity row splits a message into a headline and guidance. The footer would repeat both in one block.
+    private static void AssertShownOnce(MessageCenterModal modal, string message)
+    {
+        string[] lines = message.Split('\n', 2);
+        TextBlock[] visible = [.. modal.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible)];
+        _ = Assert.Single(visible, block => block.Text?.StartsWith(lines[0], StringComparison.Ordinal) == true);
+        _ = Assert.Single(visible, block => block.Text?.EndsWith(lines[1], StringComparison.Ordinal) == true);
     }
 
     private sealed class FailingDiagnosticsExporter : ISystemDiagnosticsExporter

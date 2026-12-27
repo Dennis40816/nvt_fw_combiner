@@ -141,7 +141,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(initial.IsPublicationCurrent);
         Assert.True(rebound.IsPublicationCurrent);
         Assert.Equal(secondBase, viewModel.Replace.ReplaceBaseSlot.FilePath);
-        Assert.Equal(accepted.AuthoringRevision, readiness.AuthoringRevision);
+        Assert.Equal(accepted.AuthoringRevision, readiness.PublicationIdentity.AuthoringRevision);
         Assert.NotNull(accepted.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
         Assert.True(readiness.Build.IsAvailable, readiness.Build.PrimaryBlocker?.Message);
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);

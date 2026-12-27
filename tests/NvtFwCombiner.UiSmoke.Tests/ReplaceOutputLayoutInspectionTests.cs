@@ -61,7 +61,7 @@ public sealed class ReplaceOutputLayoutInspectionTests
             block => block.IsEffectivelyVisible && block.Text == issue.Sentence);
         TextBlock issues = host.Panel.FindControl<TextBlock>("LayoutIssues")!;
         Assert.True(issues.IsEffectivelyVisible);
-        Assert.Equal(chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue", issues.Text);
+        Assert.Equal(chinese ? "有 1 個輸入問題阻擋建置" : "Blocked by 1 input issue", issues.Text);
         Assert.Equal(string.Join(Environment.NewLine, issues.Text, host.Shell.Text.FileFact("one-byte-reference.bin"), host.Shell.Text.Get("MemoryReviewIssues")),
             host.Shell.Replace.ReplaceReadinessStatus);
         Assert.False(host.Panel.FindControl<NvtFwCombiner.Presentation.Avalonia.Views.OutputLayoutRowList>("LayoutTree")!.IsVisible);

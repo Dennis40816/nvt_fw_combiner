@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Markup.Xaml;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -18,6 +19,13 @@ public sealed partial class App : global::Avalonia.Application
 
     private static Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> _startupPreferences =
         Task.FromResult((ShellPreferenceSnapshot.Default, (string?)null));
+
+    // Fluent fixes placeholders at half opacity inside its template, near 2:1. A style cannot override that value.
+    static App()
+    {
+        _ = TemplatedControl.TemplateAppliedEvent.AddClassHandler<TextBox>(static (_, args) =>
+            args.NameScope.Find<TextBlock>("PART_Placeholder")?.Opacity = 1);
+    }
 
     /// <summary>Sets the dependency graph, UI startup state, and opt-in trace before framework initialization.</summary>
     internal static void SetStartup(

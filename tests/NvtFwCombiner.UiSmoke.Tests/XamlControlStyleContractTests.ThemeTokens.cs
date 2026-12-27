@@ -223,8 +223,8 @@ public sealed partial class XamlControlStyleContractTests
             string kicker = chinese ? "流程" : "WORKFLOW";
             Assert.Equal([kicker, kicker], kickers.Select(text => text.Text));
             Assert.Equal([chinese ? "取代" : "Replace", chinese ? "合併" : "Merge"], titles.Select(text => text.Text));
-            Assert.Equal([chinese ? "選擇取代流程。" : "Choose a replacement workflow.",
-                chinese ? "Standard、AB Code 與自訂流程。" : "Standard, AB Code, and Customized workflows."],
+            Assert.Equal([chinese ? "選擇替換流程。" : "Choose a replacement workflow.",
+                chinese ? "Standard、AB Code 與 Customized Merge 流程。" : "Standard, AB Code, and Customized workflows."],
                 Headings("pageSubtitle").Select(text => text.Text));
             Assert.True(host.Bounds(titles[0]).Right < host.Bounds(titles[1]).Left);
             Assert.Equal(host.Bounds(titles[0]).Y, host.Bounds(titles[1]).Y);

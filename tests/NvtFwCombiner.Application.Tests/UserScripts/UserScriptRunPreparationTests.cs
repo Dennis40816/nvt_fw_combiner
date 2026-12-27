@@ -108,6 +108,38 @@ public sealed class UserScriptRunPreparationTests
             result.Confirmation.Confirmations.Select(static item => item.Sha256));
     }
 
+    /// <summary>A saved skip of different content needs a choice even when the new hash is allowed.</summary>
+    [Fact]
+    public async Task ChangedRuleSkipRequiresAChoiceBeforeConsent()
+    {
+        UserScriptCatalogSnapshot snapshot = await SnapshotAsync();
+        UserScriptIdentity first = snapshot.Globals[0].Script;
+        UserScriptIdentity second = snapshot.Globals[1].Script;
+        UserScriptRunPreparationResult.ConfirmationRequired result = Assert.IsType<UserScriptRunPreparationResult.ConfirmationRequired>(
+            UserScriptRunPreparation.FromCatalog(snapshot, new(allowedScriptHashes: [first.Sha256],
+                ruleSkips: [new(first.Name, new string('0', 64)), second])));
+
+        Assert.Equal(first.Name, Assert.Single(result.Confirmation.Confirmations).Subject);
+        Assert.Null(result.Preparation.Choices[0].Run);
+        Assert.False(result.Preparation.Choices[1].Run);
+    }
+
+    /// <summary>The first diagnostic follows the saved rule even when this machine runs scripts in reverse order.</summary>
+    [Fact]
+    public async Task ChangedScriptsKeepRuleDiagnosticOrderAndCatalogExecutionOrder()
+    {
+        UserScriptCatalogSnapshot snapshot = await SnapshotAsync();
+        UserScriptIdentity first = snapshot.Globals[0].Script;
+        UserScriptIdentity second = snapshot.Globals[1].Script;
+        UserScriptRunPreparationResult.ConfirmationRequired result = Assert.IsType<UserScriptRunPreparationResult.ConfirmationRequired>(
+            UserScriptRunPreparation.FromCatalog(snapshot, new(ruleSkips:
+                [new(second.Name, first.Sha256), new(first.Name, second.Sha256)])));
+
+        Assert.Equal(second, result.Preparation.FirstChangedScript);
+        Assert.Equal([first, second], result.Preparation.Choices.Select(static choice => choice.Script));
+        Assert.All(result.Preparation.Choices, static choice => Assert.Null(choice.Run));
+    }
+
     /// <summary>The accepted request owns a copy of the skip identities for this run only.</summary>
     [Fact]
     public void AcceptedExecutionOwnsRunSkips()
