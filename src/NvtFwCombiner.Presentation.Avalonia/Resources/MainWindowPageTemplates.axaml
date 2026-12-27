@@ -108,9 +108,9 @@
 <DataTemplate x:Key="SettingsVersionRowTemplate" DataType="vm:SettingsVersionRowViewModel">
   <Border Classes="versionTableRow">
     <StackPanel>
-      <Grid MinHeight="58" Margin="14,0" ColumnDefinitions="1.1*,1.4*,1*,Auto,32,32" ColumnSpacing="{DynamicResource NfcSpace12}">
+      <Grid MinHeight="58" Margin="14,0" ColumnDefinitions="{x:Static views:SettingsModal.VersionTableColumns}" ColumnSpacing="{DynamicResource NfcSpace12}">
         <TextBlock VerticalAlignment="Center" Classes="bodyStrongText versionRowPrimary" Text="{Binding VersionLabel}" />
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+        <Grid Grid.Column="1" VerticalAlignment="Center" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace8}">
           <Ellipse
               Width="8"
               Height="8"
@@ -119,9 +119,9 @@
               Classes.available="{Binding IsAvailable}"
               Classes.damaged="{Binding IsDamaged}"
               Classes.healthy="{Binding IsHealthyInstalled}" />
-          <TextBlock VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap"
+          <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap"
                      ToolTip.Tip="{Binding StatusTip}" AutomationProperties.HelpText="{Binding StatusTip}" />
-        </StackPanel>
+        </Grid>
         <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="technicalCaption versionRowPublished" Text="{Binding PublishedLabel}" />
         <Panel Grid.Column="3" MinWidth="88">
           <Button

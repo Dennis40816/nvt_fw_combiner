@@ -194,6 +194,10 @@ internal sealed partial class SettingsViewModel
     [NotifyPropertyChangedFor(nameof(CanConfirmEventBufferFormatClose))]
     public partial bool IsEventBufferFormatCloseConfirmationOpen { get; private set; }
 
+    /// <summary>Explains what discarding the draft means for the requested action.</summary>
+    [ObservableProperty]
+    public partial string DraftDiscardConfirmationDetail { get; private set; } = string.Empty;
+
     [ObservableProperty]
     public partial string EventBufferFormatStatus { get; private set; } = string.Empty;
 
@@ -233,22 +237,33 @@ internal sealed partial class SettingsViewModel
 
     internal bool RequestSettingsClose()
     {
-        if (IsEventBufferFormatBusy || IsToolchainBusy) { return false; }
+        if (IsEventBufferFormatBusy || IsToolchainBusy || !CanLeaveSettingsDrafts(restarting: false)) { return false; }
+        InvalidateToolchainOperations();
+        return true;
+    }
 
+    private bool CanLeaveSettingsDrafts(bool restarting)
+    {
         if (HasEventBufferFormatUnsavedChanges)
         {
             SelectedSection = SettingsSection.EventBufferFormat;
+            ShowDraftDiscardDetail(restarting, _textProvider().EventBufferFormatDiscardConfirmationDetail);
             IsEventBufferFormatCloseConfirmationOpen = true;
             return false;
         }
         if (HasToolchainUnsavedChanges)
         {
             SelectedSection = SettingsSection.Toolchain;
+            ShowDraftDiscardDetail(restarting, _textProvider().ToolchainDiscardDetail);
             IsToolchainCloseConfirmationOpen = true;
             return false;
         }
-        InvalidateToolchainOperations();
         return true;
+    }
+
+    private void ShowDraftDiscardDetail(bool restarting, string closing)
+    {
+        DraftDiscardConfirmationDetail = restarting ? _textProvider().Get("DraftRestartDiscardDetail") : closing;
     }
 
     private void BeginEventBufferFormatLoad()
@@ -543,7 +558,7 @@ internal sealed partial class SettingsViewModel
         EventBufferFormatDraftEntry?[] leftEntries = [.. left];
         return right is not null && leftEntries.Length == right.Count && leftEntries.Zip(right).All(pair =>
             pair.First?.UniqueId == pair.Second?.UniqueId &&
-            pair.First?.AliasName == pair.Second?.AliasName &&
+            (pair.First?.AliasName ?? string.Empty) == (pair.Second?.AliasName ?? string.Empty) &&
             (pair.First?.RecognitionValues ?? []).SequenceEqual(pair.Second?.RecognitionValues ?? []));
     }
 }

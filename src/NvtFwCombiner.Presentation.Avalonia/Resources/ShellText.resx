@@ -947,6 +947,9 @@ Review the AB input issues.</value>
   <data name="EventBufferFormatRemoveValueLabel" xml:space="preserve">
     <value>Remove recognition value</value>
   </data>
+  <data name="DraftRestartDiscardDetail" xml:space="preserve">
+    <value>Your draft will be discarded. Then start the version change again.</value>
+  </data>
   <data name="EventBufferFormatRestoreDefaultsLabel" xml:space="preserve">
     <value>Restore defaults</value>
   </data>
@@ -1009,6 +1012,9 @@ Add a recognition value.</value>
   <data name="ExitDetail" xml:space="preserve">
     <value>{0}
 Choose Cancel or Exit. Your source files will be kept.</value>
+  </data>
+  <data name="ExitSettingsDetail" xml:space="preserve">
+    <value>Unsaved Settings changes will be lost.</value>
   </data>
   <data name="ExitUnsavedHexFact" xml:space="preserve"><value>Hex Editor changes: not saved</value></data>
   <data name="ExitTitle" xml:space="preserve">

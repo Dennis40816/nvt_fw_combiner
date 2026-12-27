@@ -121,7 +121,7 @@
       </Grid>
     </Border>
 
-    <Border Classes="statusNotice warning" IsVisible="{Binding Settings.HasRetentionReview}">
+    <Border Padding="12" Classes="statusNotice warning" IsVisible="{Binding Settings.HasRetentionReview}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
         <TextBlock VerticalAlignment="Center" Classes="bodyStrongText" Text="{Binding Settings.RetentionReviewMessage}" TextWrapping="Wrap" />
         <Button
@@ -236,7 +236,7 @@
       </Grid>
       <Border x:Name="VersionTableSurface" Classes="panelSurface versionTableSurface">
         <StackPanel>
-          <Grid Classes="versionTableHeader" ColumnDefinitions="1.1*,1.4*,1*,Auto,32,32" ColumnSpacing="{DynamicResource NfcSpace12}">
+          <Grid Classes="versionTableHeader" ColumnDefinitions="{x:Static views:SettingsModal.VersionTableColumns}" ColumnSpacing="{DynamicResource NfcSpace12}">
             <TextBlock Classes="fieldLabel versionTableHeaderText" Text="{Binding Settings.VersionColumnLabel}" />
             <TextBlock Grid.Column="1" Classes="fieldLabel versionTableHeaderText" Text="{Binding Settings.StatusColumnLabel}" />
             <TextBlock Grid.Column="2" Classes="fieldLabel versionTableHeaderText" Text="{Binding Settings.PublishedColumnLabel}" />
@@ -251,7 +251,7 @@
                  ToolTip.Tip="{Binding Settings.InventorySummaryTip}" AutomationProperties.HelpText="{Binding Settings.InventorySummaryTip}" />
     </StackPanel>
 
-    <Border Classes="statusNotice error" IsVisible="{Binding Settings.IsVersionConfirmationOpen}">
+    <Border Padding="12" Classes="statusNotice error" IsVisible="{Binding Settings.IsVersionConfirmationOpen}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
         <StackPanel Spacing="{DynamicResource NfcSpace4}">
           <TextBlock Classes="sectionTitle" Text="{Binding Settings.VersionConfirmationTitle}" />

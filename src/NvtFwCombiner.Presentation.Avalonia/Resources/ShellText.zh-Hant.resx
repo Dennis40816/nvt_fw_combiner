@@ -947,6 +947,9 @@ IC：{0} · 模式：{1}
   <data name="EventBufferFormatRemoveValueLabel" xml:space="preserve">
     <value>移除辨識值</value>
   </data>
+  <data name="DraftRestartDiscardDetail" xml:space="preserve">
+    <value>將捨棄草稿，之後請再切換一次版本。</value>
+  </data>
   <data name="EventBufferFormatRestoreDefaultsLabel" xml:space="preserve">
     <value>還原預設值</value>
   </data>
@@ -1009,6 +1012,9 @@ IC：{0} · 模式：{1}
   <data name="ExitDetail" xml:space="preserve">
     <value>{0}
 請選「取消」或「離開」。來源檔案會保留。</value>
+  </data>
+  <data name="ExitSettingsDetail" xml:space="preserve">
+    <value>「設定」中未儲存的變更將會遺失。</value>
   </data>
   <data name="ExitUnsavedHexFact" xml:space="preserve"><value>十六進位編輯器的修改：未儲存</value></data>
   <data name="ExitTitle" xml:space="preserve">

@@ -218,21 +218,8 @@ public sealed partial class VersionManagementSettingsTests
     [Fact]
     public void UnadmittedDirectoryCannotAppearAsOrdinaryInstalledVersion()
     {
-        VersionManagementSnapshot initial = Snapshot(retentionReviewDue: false);
         ManagedAppVersion unknownVersion = ManagedAppVersion.Parse("0.10.7");
-        ManagedVersionInventory inventory = ManagedVersionInventory.Create(
-        [
-            .. initial.Inventory.Versions,
-            new InstalledVersionSnapshot(
-                unknownVersion,
-                "unadmitted-directory",
-                ManagedVersionIntegrity.Damaged,
-                ManagedVersionDamageReason.UnexpectedPath,
-                IsActive: false,
-                IsLastKnownGood: false,
-                ManagedVersionAdmissionState.Unadmitted),
-        ]);
-        initial = initial with { Inventory = inventory };
+        VersionManagementSnapshot initial = WithUnadmittedVersion(Snapshot(retentionReviewDue: false), unknownVersion);
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", new RecordingVersionExperience(initial)),
             ShellPreferenceSnapshot.Default);
@@ -558,6 +545,25 @@ public sealed partial class VersionManagementSettingsTests
             VersionManagerStateLoadIssue.None);
     }
 
+    internal static VersionManagementSnapshot WithUnadmittedVersion(VersionManagementSnapshot initial, ManagedAppVersion version)
+    {
+        return initial with
+        {
+            Inventory = ManagedVersionInventory.Create(
+            [
+                .. initial.Inventory.Versions,
+                new InstalledVersionSnapshot(
+                    version,
+                    "unadmitted-directory",
+                    ManagedVersionIntegrity.Damaged,
+                    ManagedVersionDamageReason.UnexpectedPath,
+                    IsActive: false,
+                    IsLastKnownGood: false,
+                    ManagedVersionAdmissionState.Unadmitted),
+            ]),
+        };
+    }
+
     private static ManagedVersionAdmission Admission(string version)
     {
         return new(ManagedAppVersion.Parse(version), $"identity-{version}", Hash);
@@ -585,6 +591,10 @@ public sealed partial class VersionManagementSettingsTests
         internal List<bool> DeleteConfirmations { get; } = [];
 
         internal List<ManagedAppVersion> Installations { get; } = [];
+
+        internal Task InstallRelease { get; init; } = Task.CompletedTask;
+
+        internal VersionManagementSnapshot? InitializeResult { get; set; }
 
         internal List<ManagedAppVersion> Activations { get; } = [];
 
@@ -617,7 +627,7 @@ public sealed partial class VersionManagementSettingsTests
 
         public ValueTask<VersionManagementSnapshot> InitializeAsync(CancellationToken cancellationToken, bool isReadOnly = false)
         {
-            return ValueTask.FromResult(Current);
+            return ValueTask.FromResult(InitializeResult ?? Current);
         }
 
         public ValueTask<VersionManagementSnapshot> InitializeAfterManagedReadyAsync(
@@ -663,16 +673,17 @@ public sealed partial class VersionManagementSettingsTests
             return ValueTask.FromResult(Current);
         }
 
-        public ValueTask<VersionInstallOperationResult> InstallAsync(
+        public async ValueTask<VersionInstallOperationResult> InstallAsync(
             ManagedAppVersion version,
             CancellationToken cancellationToken)
         {
             Installations.Add(version);
+            await InstallRelease;
             if (InstallIssue != ManagedVersionInstallIssue.None)
             {
-                return ValueTask.FromResult(new VersionInstallOperationResult(
+                return new VersionInstallOperationResult(
                     new(null, InstallIssue, WasAlreadyInstalled: false),
-                    Current));
+                    Current);
             }
             VersionManagerState state = Current.State!;
             ManagedVersionAdmission admission = Admission(version.ToString());
@@ -693,9 +704,9 @@ public sealed partial class VersionManagementSettingsTests
                     IsActive: false,
                     IsLastKnownGood: false)]);
             Current = Current with { State = state, Inventory = inventory };
-            return ValueTask.FromResult(new VersionInstallOperationResult(
+            return new VersionInstallOperationResult(
                 new(admission, ManagedVersionInstallIssue.None, WasAlreadyInstalled: false),
-                Current));
+                Current);
         }
 
         public ValueTask<VersionDeleteOperationResult> DeleteAsync(
@@ -774,7 +785,7 @@ public sealed partial class VersionManagementSettingsTests
         }
     }
 
-    private sealed class RecordingStableLauncherHandoff(bool started) : IStableLauncherHandoff
+    internal sealed class RecordingStableLauncherHandoff(bool started) : IStableLauncherHandoff
     {
         internal int Attempts { get; private set; }
 
