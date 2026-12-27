@@ -54,13 +54,16 @@ asks for consent to the scripts it runs.
   opened, it keeps the stored entries.
 - A Build replaces the entries of every script name it lists. Entries for names
   this computer does not configure are kept.
-- A name that is configured only with other content is listed checked in the app.
-  CLI `run` refuses it, also with `--allow-global-scripts`, until the rule is
-  saved again. A name that is not configured is ignored.
+- When the same name has different content, Build settings opens the script
+  details and names the changed script. Choose whether to run or skip that
+  version before continuing. Ordinary consent alone cannot run it.
+  CLI `run` refuses it even with `--allow-global-scripts` until the rule is
+  saved again. If that script also lacks an interpreter, the CLI reports
+  the changed content first. A name that is not configured is ignored.
 - A choice that is not saved yet is dropped when the IC changes or every source
   is removed.
-- The app needs an interpreter for every configured script, also a skipped one,
-  before it shows Build settings. CLI `run` does not check skipped scripts.
+- Both entry points apply saved skips before checking interpreters. A skipped
+  script stays available in Build settings. Selecting it requires its interpreter.
 
 ## Reading and writing
 
@@ -96,7 +99,10 @@ The build uses the same default filename, checks and delivery options as
 `customized-merge build`. Choose `--output <path>` or `--bundle-parent
 <existing-directory>` with optional `--bundle-name <plain-folder-name>`.
 Either form accepts `--report <path>`. Output and report paths must preserve
-the rule file and all bound BINs.
+the rule file and all bound BINs. When the app saves a report to a local path
+in the session that built it, it protects those files and every file delivered
+by that run. After a restart, Report History retains only the primary output
+path for this check.
 
 ## Compatibility
 

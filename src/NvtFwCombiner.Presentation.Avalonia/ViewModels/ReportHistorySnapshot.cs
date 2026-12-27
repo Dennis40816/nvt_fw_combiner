@@ -13,6 +13,10 @@ internal sealed class ReportHistorySnapshot(
 
     public string ReportJson { get; } = reportJson ?? throw new ArgumentNullException(nameof(reportJson));
 
+    // Keep local source paths with the session, outside the exported report and persisted history.
+    internal IReadOnlyList<string> ProtectedPaths { get; init; } =
+        string.IsNullOrWhiteSpace(outputArtifactPath) ? [] : [outputArtifactPath];
+
     public string OutputArtifactPath { get; } = outputArtifactPath ??
         throw new ArgumentNullException(nameof(outputArtifactPath));
 

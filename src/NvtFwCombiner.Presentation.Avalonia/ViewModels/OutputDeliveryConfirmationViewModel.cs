@@ -15,7 +15,7 @@ internal sealed record OutputDeliveryRequest(
     Func<Task<bool>>? PrepareModeSpecificAsync,
     Action? Cancel,
     Func<RunDestination, Task> ExecuteAsync,
-    UserScriptConfirmations? Scripts = null,
+    UserScriptRunPreparation? Scripts = null,
     OutputFillByteOptionsViewModel? FillByte = null,
     ScriptSkipChoice? ScriptSkips = null);
 
@@ -27,34 +27,27 @@ internal sealed class ScriptSkipChoice
     // The IC the choice belongs to; another IC starts without one.
     public string? Ic { get; set; }
 
-    // With no rule open every new Build starts with all scripts checked.
-    public bool HasRule { get; set; }
-
-    public bool Runs(UserScriptIdentity script)
-    {
-        return !HasRule || !Skipped.Contains(script);
-    }
-
     // A listed name takes the choice of this Build; a script this computer does not list keeps its entry.
-    public void TakeBuild(IReadOnlyList<ScriptRunRow> listed)
+    public void TakeBuild(IReadOnlyList<ScriptRunRow> listed, IEnumerable<UserScriptIdentity> skipped)
     {
         Skipped = [.. Skipped.Where(old => listed.All(row => row.Identity.Name != old.Name)),
-            .. listed.Where(static row => !row.IsRun).Select(static row => row.Identity).Distinct()];
+            .. skipped.Distinct()];
     }
 }
 
-internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action selectionChanged, bool run) : ObservableObject
+internal sealed class ScriptRunRow(UserScriptBuildChoice choice, Action selectionChanged) : ObservableObject
 {
-    public UserScriptIdentity Identity { get; } = new(confirmation.Subject, confirmation.Sha256!);
+    public UserScriptIdentity Identity => choice.Script;
+    internal UserScriptStoreFailure? Failure => choice.Failure;
 
-    public bool IsRun
+    public bool? IsRun
     {
-        get;
+        get => choice.Run;
         set
         {
-            if (SetProperty(ref field, value)) { selectionChanged(); }
+            if (SetProperty(ref choice, choice with { Run = value })) { selectionChanged(); }
         }
-    } = run;
+    }
 }
 
 /// <summary>Shared pre-delivery confirmation state for every GUI Build entry point.</summary>
@@ -145,9 +138,15 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public string ValidationMessage
     {
-        get => field.Length != 0 ? field :
-            _nameEditReverted ? Text.Format("OutputDeliveryNameRestored", NameFieldLabel(_revertedName.Field),
-                _revertedName.Entered, _revertedName.Restored) : string.Empty;
+        get => BlockingScript switch
+        {
+            { Failure: { } failure } => new ScriptTextResources(Text.Language).Failure(failure),
+            { } row => Text.Format("ScriptSkippedContentChanged", row.Identity.Name),
+            null when field.Length != 0 => field,
+            null when _nameEditReverted => Text.Format("OutputDeliveryNameRestored", NameFieldLabel(_revertedName.Field),
+                _revertedName.Entered, _revertedName.Restored),
+            null => string.Empty,
+        };
         private set;
     } = string.Empty;
 
@@ -166,13 +165,15 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public IReadOnlyList<ScriptRunRow> ScriptRows { get; private set; } = [];
     public bool HasScripts => ScriptRows.Count != 0;
-    public bool NeedsScriptConsent => ScriptRows.Any(static row => row.IsRun);
-    public string ScriptConsentSummary =>
-        Text.FormatScriptConsentSummary(ScriptRows.Count(static row => row.IsRun), ScriptRows.Count);
+    private ScriptRunRow? BlockingScript => ScriptRows.FirstOrDefault(static row => row.IsRun is null || row.Failure is not null);
+    public bool NeedsScriptConsent => ScriptRows.Any(static row => row.IsRun == true);
+    public string ScriptConsentSummary => !NeedsScriptConsent && BlockingScript is not null
+        ? Text.Get("ScriptChoiceRequired")
+        : Text.FormatScriptConsentSummary(ScriptRows.Count(static row => row.IsRun == true), ScriptRows.Count);
     internal IEnumerable<UserScriptIdentity> SkippedScripts =>
-        ScriptRows.Where(static row => !row.IsRun).Select(static row => row.Identity);
+        ScriptRows.Where(static row => row.IsRun == false).Select(static row => row.Identity);
     internal IEnumerable<string> AllowedScriptHashes =>
-        ScriptRows.Where(static row => row.IsRun).Select(static row => row.Identity.Sha256);
+        ScriptRows.Where(static row => row.IsRun == true).Select(static row => row.Identity.Sha256);
 
     [ObservableProperty]
     public partial bool AreScriptDetailsExpanded { get; set; }
@@ -182,7 +183,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         ScriptsConsented = false;
         OnPropertyChanged(nameof(ScriptConsentSummary));
         OnPropertyChanged(nameof(NeedsScriptConsent));
-        OnPropertyChanged(nameof(CanConfirm));
+        NotifyValidation();
     }
 
     [ObservableProperty]
@@ -190,7 +191,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public partial bool ScriptsConsented { get; set; }
 
     public bool CanConfirm => IsScriptLengthConfirmation ||
-        ((!NeedsScriptConsent || ScriptsConsented) && ProposalIsCurrent && IsOutputNameValid && (FillByteOptions?.IsValid ?? true) &&
+        (BlockingScript is null && (!NeedsScriptConsent || ScriptsConsented) &&
+         ProposalIsCurrent && IsOutputNameValid && (FillByteOptions?.IsValid ?? true) &&
          (!BundleEnabled || IsBundleDestinationValid));
 
     public IRelayCommand CancelCommand { get; }
@@ -233,13 +235,12 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (!keepConsent)
         {
             ScriptRows = request.Scripts is { } scripts
-                ? [.. scripts.Confirmations.Select(item => new ScriptRunRow(item, ScriptSelectionChanged,
-                    request.ScriptSkips?.Runs(new(item.Subject, item.Sha256!)) ?? true))] : [];
+                ? [.. scripts.Choices.Select(choice => new ScriptRunRow(choice, ScriptSelectionChanged))] : [];
             ScriptSelectionChanged();
             OnPropertyChanged(nameof(ScriptRows));
             OnPropertyChanged(nameof(HasScripts));
         }
-        AreScriptDetailsExpanded = false;
+        AreScriptDetailsExpanded = BlockingScript is not null;
         VendorOptions.Open(request.Proposal.VendorOptions);
         AreSourcesExpanded = false;
         IsBundleDestinationEditing = false;
@@ -362,7 +363,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
-        request.ScriptSkips?.TakeBuild(ScriptRows);
+        request.ScriptSkips?.TakeBuild(ScriptRows, SkippedScripts);
         await request.ExecuteAsync(destination);
     }
 
@@ -549,7 +550,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(IsBundleDestinationValid));
         OnPropertyChanged(nameof(ValidationMessage));
         OnPropertyChanged(nameof(HasValidationMessage));
-        OnPropertyChanged(nameof(HasFillByteFix));
         OnPropertyChanged(nameof(FillByteValidationMessage));
         OnPropertyChanged(nameof(HasBlockingMessage));
         OnPropertyChanged(nameof(CanConfirm));
