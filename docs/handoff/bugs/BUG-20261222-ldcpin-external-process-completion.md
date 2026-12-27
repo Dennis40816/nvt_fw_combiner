@@ -43,3 +43,16 @@ keep that directory in use after the direct child exits. Only the first test has
 Correction: Both tests now pass `Path.GetTempPath()` to `CmdScript` with the absolute script path. The background
 process still inherits the output pipe. The cleanup classification, cancellation and timing assertions are unchanged.
 The corrected tests passed locally on 2026-12-26. This change does not resolve the other timeouts or unconfirmed terminations.
+
+## 2026-12-26: Two lifetime tests report TerminationUnconfirmed
+
+Both tests expect `OutputStreamHeldOpen`. Both got `TerminationUnconfirmed` in one full Infrastructure run on the
+IC switch branch:
+
+- `NvtFwCombiner.Infrastructure.Tests.ExternalTools.SystemExternalProcessRunnerLifetimeTests.OrphanHoldingOutputAfterExitStopsWithoutDetachingAndKeepsText`
+- `NvtFwCombiner.Infrastructure.Tests.ExternalTools.SystemExternalProcessRunnerLifetimeTests.UncooperativeReaderIsDetachedAtDeadlineAndObservedLater`
+
+The two tests then ran ten times on each of two trees, in alternation. The switch branch passed 20 of 20 test runs.
+`1.3.x` at `d1047f946` passed 19 of 20: `UncooperativeReaderIsDetachedAtDeadlineAndObservedLater` failed with the
+same result. The two trees have no difference in the external-process code or its tests, so the switch does not
+cause the failure. No timeout or assertion changed. Cause not diagnosed.

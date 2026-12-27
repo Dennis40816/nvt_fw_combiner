@@ -1,7 +1,7 @@
 # Firmware Family Contract 1.1 through 1.3 successors
 
-Built-in workflows use the embedded layouts from `profiles/ic-files/ic/`
-and shared parts from `profiles/ic-files/parts/` for physical firmware facts.
+Built-in workflows use the embedded layouts that the build generates from
+`profiles/ic-targets/` for physical firmware facts.
 See the [IC onboarding steps](../architecture/adding-ic-merge-replace-workflow.md#standard-merge-steps).
 
 The legacy JSON family contract uses [`firmware-family-v1.schema.json`](firmware-family-v1.schema.json).

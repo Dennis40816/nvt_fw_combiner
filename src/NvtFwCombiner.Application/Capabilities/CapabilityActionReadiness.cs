@@ -73,11 +73,7 @@ public sealed record CapabilityAdmissionSnapshot
             throw new ArgumentException("Inspection-only compilation cannot admit execution.", nameof(compilationEligibility));
         }
 
-        RouteId = routeId;
-        CapabilityFingerprint = capabilityFingerprint;
-        CompilationFingerprint = compilationFingerprint;
-        ResolutionToken = resolutionToken;
-        AuthoringRevision = authoringRevision;
+        PublicationIdentity = new(routeId, capabilityFingerprint, compilationFingerprint, resolutionToken, authoringRevision);
         AuthoringAvailability = authoringAvailability;
         ExecutionAdmitted = executionAdmitted;
         ExecutionBlocker = executionBlocker;
@@ -87,22 +83,21 @@ public sealed record CapabilityAdmissionSnapshot
     }
 
     /// <summary>Stable exact-route identity.</summary>
-    public string RouteId { get; }
+    public string RouteId => PublicationIdentity.RouteId;
 
     /// <summary>Reviewed capability-definition fingerprint.</summary>
-    public string CapabilityFingerprint { get; }
+    public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 
     /// <summary>Exact compiled-composition fingerprint.</summary>
-    public string CompilationFingerprint { get; }
+    public string CompilationFingerprint => PublicationIdentity.CompilationFingerprint!;
 
     /// <summary>Catalog publication identity.</summary>
-    public ResolutionToken ResolutionToken { get; }
+    public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
 
     /// <summary>Current authoring-input revision.</summary>
-    public AuthoringRevision AuthoringRevision { get; }
+    public AuthoringRevision AuthoringRevision => PublicationIdentity.AuthoringRevision;
 
-    internal CapabilityPublicationIdentity PublicationIdentity =>
-        new(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+    internal CapabilityPublicationIdentity PublicationIdentity { get; }
 
     /// <summary>Shared UI/CLI authoring policy.</summary>
     public CapabilityAuthoringAvailability AuthoringAvailability { get; }
@@ -338,18 +333,30 @@ public sealed class CapabilityActionAvailability
 }
 
 /// <summary>Shared Preview/Build projection for one exact route and authoring revision.</summary>
-public sealed record CapabilityActionReadinessSnapshot(
-    string RouteId,
-    string CapabilityFingerprint,
-    string CompilationFingerprint,
-    ResolutionToken ResolutionToken,
-    AuthoringRevision AuthoringRevision,
-    long RuntimeDependencyGeneration,
-    CapabilityActionAvailability Preview,
-    CapabilityActionAvailability Build)
+public sealed record CapabilityActionReadinessSnapshot
 {
-    internal CapabilityPublicationIdentity PublicationIdentity =>
-        new(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+    internal CapabilityActionReadinessSnapshot(
+        CapabilityPublicationIdentity publicationIdentity,
+        long runtimeDependencyGeneration,
+        CapabilityActionAvailability preview,
+        CapabilityActionAvailability build)
+    {
+        PublicationIdentity = publicationIdentity;
+        RuntimeDependencyGeneration = runtimeDependencyGeneration;
+        Preview = preview;
+        Build = build;
+    }
+
+    internal CapabilityPublicationIdentity PublicationIdentity { get; init; }
+
+    /// <summary>Environment generation the Build blockers were resolved against.</summary>
+    public long RuntimeDependencyGeneration { get; }
+
+    /// <summary>Check-time Preview state.</summary>
+    public CapabilityActionAvailability Preview { get; init; }
+
+    /// <summary>Check-time Build state.</summary>
+    public CapabilityActionAvailability Build { get; }
 }
 
 /// <summary>States what an authoring page can start and, for Build, why it cannot.</summary>
@@ -670,11 +677,7 @@ public static class CapabilityActionReadinessResolver
             build);
 
         return new CapabilityActionReadinessSnapshot(
-            admission.RouteId,
-            admission.CapabilityFingerprint,
-            admission.CompilationFingerprint,
-            admission.ResolutionToken,
-            admission.AuthoringRevision,
+            admission.PublicationIdentity,
             currentRuntimeDependencyGeneration,
             new CapabilityActionAvailability(preview),
             new CapabilityActionAvailability(build));

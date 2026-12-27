@@ -22,6 +22,25 @@ else:
     import ic_files_static_trace as static_trace
 
 
+# Owner 2026-12-26 (Q413): NT51925 sentences that still said no Golden exists. The frozen V2 text stays.
+_APPROVED_BLOCKER_TEXT = (
+    ("Official NT51925 evidence remains pending (no independent expected output); ",
+     "Official NT51925 evidence remains pending; "),
+    ("Independent NT51925 full-output Golden cases have not been supplied.",
+     "Independent NT51925 Golden cases do not cover every candidate route."),
+    ("Common FW 2.0.0 cascade: postbuild plus three real BINs agree (owner-reported); "
+     "no independent expected output (Golden).",
+     "Common FW 2.0.0 cascade: postbuild plus three real BINs agree (owner-reported); a Standard Merge Golden "
+     "matches after the declared blank-fill mapping, and a Normal CtrlRAM Replace Golden matches outside four CRC words."),
+)
+
+
+def blocker_reason(reason):
+    for old, new in _APPROVED_BLOCKER_TEXT:
+        reason = reason.replace(old, new)
+    return reason
+
+
 def profile_value(profile, map_id, dynamic=False, publish_static=False, trace_layouts=None,
                   include_native=True):
     return {
@@ -35,7 +54,7 @@ def profile_value(profile, map_id, dynamic=False, publish_static=False, trace_la
                 {
                     "blocker-id": blocker["blockerId"],
                     "kind": blocker["kind"],
-                    "reason": blocker["reason"],
+                    "reason": blocker_reason(blocker["reason"]),
                     "evidence-refs": blocker["evidenceRefs"],
                 }
                 for blocker in profile["promotion"]["blockers"]

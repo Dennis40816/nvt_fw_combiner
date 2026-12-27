@@ -22,7 +22,8 @@ public sealed partial class ReportReviewHistoryTests
                 ["ResultLength"] = 20,
             }),
         };
-        ReportReviewViewModel report = ReportReviewViewModel.FromJson(root.ToJsonString(), "script.json");
+        ReportReviewViewModel report = ReportReviewViewModel.FromJson(
+            root.ToJsonString(), "script.json", cancellationToken: TestContext.Current.CancellationToken);
         Assert.StartsWith(fact + " · No output was published.\n", report.PrimaryIssue.Detail, StringComparison.Ordinal);
     }
 
@@ -47,7 +48,8 @@ public sealed partial class ReportReviewHistoryTests
             ["UnexpectedLengthIssueCode"] = "DP_NONSTANDARD_SIZE_WARNING",
         };
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
-        ReportReviewViewModel report = ReportReviewViewModel.FromJson(root.ToJsonString(), "dp-report.json", language: language);
+        ReportReviewViewModel report = ReportReviewViewModel.FromJson(
+            root.ToJsonString(), "dp-report.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         ReportLineViewModel issue = Assert.Single(report.Issues);
         Assert.StartsWith("panel.bin · ", issue.Detail, StringComparison.Ordinal);
         Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), issue.Detail, StringComparison.Ordinal);
@@ -56,11 +58,13 @@ public sealed partial class ReportReviewHistoryTests
 
         root["SourceEnvelope"]!["ActualSourceLength"] = 0x40001;
         root["SourceEnvelope"]!["ActualOutputLength"] = 0x80000;
-        ReportReviewViewModel extended = ReportReviewViewModel.FromJson(root.ToJsonString(), "longer-tp.json", language: language);
+        ReportReviewViewModel extended = ReportReviewViewModel.FromJson(
+            root.ToJsonString(), "longer-tp.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Contains("262,145\u00a0" + (chinese ? "位元組" : "bytes"), Assert.Single(extended.Issues).Detail, StringComparison.Ordinal);
 
         Assert.True(root.AsObject().Remove("SourceEnvelope"));
-        ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(root.ToJsonString(), "old-dp-report.json", language: language);
+        ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(
+            root.ToJsonString(), "old-dp-report.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         ReportLineViewModel legacyIssue = Assert.Single(legacy.Issues);
         Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", legacyIssue.IssueSummary, StringComparison.Ordinal);
         Assert.DoesNotContain("standard capacity", legacyIssue.IssueSummary, StringComparison.Ordinal);
@@ -73,7 +77,7 @@ public sealed partial class ReportReviewHistoryTests
             ["Evidence"] = new JsonObject { ["AddressSpaceId"] = "source", ["ActualLength"] = 0xC0000 },
         });
         ReportReviewViewModel withActualOnly = ReportReviewViewModel.FromJson(
-            root.ToJsonString(), "dp-actual-only.json", language: language);
+            root.ToJsonString(), "dp-actual-only.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), Assert.Single(withActualOnly.Issues).Detail, StringComparison.Ordinal);
     }
     /// <summary>Verifies successful runs with warning diagnostics do not render as blocking issues.</summary>
@@ -109,7 +113,7 @@ public sealed partial class ReportReviewHistoryTests
             message: "Processor completed with a review note.",
             operationId: "run-postbuild");
 
-        var report = ReportReviewViewModel.FromJson(json, "severity-warning.json");
+        var report = ReportReviewViewModel.FromJson(json, "severity-warning.json", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(report.HasWarningsWithoutBlockingIssues);
         Assert.False(report.HasPrimaryIssue);
@@ -130,7 +134,7 @@ public sealed partial class ReportReviewHistoryTests
             severity: null,
             message: "Input ctrlram-input was truncated.");
 
-        var report = ReportReviewViewModel.FromJson(json, "legacy-warning.json");
+        var report = ReportReviewViewModel.FromJson(json, "legacy-warning.json", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(report.HasWarningsWithoutBlockingIssues);
         Assert.False(report.HasPrimaryIssue);

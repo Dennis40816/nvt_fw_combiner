@@ -328,7 +328,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("Resources/MainWindowReportAuditTemplates.axaml", "Name", "RawReportCopyButton", "semanticAction secondary iconButton codeBlockCopy")]
     [InlineData("Resources/MainWindowShellPanels.axaml", "Command", "{Binding GoBackCommand}", "semanticAction iconButton shellBack")]
     [InlineData("Resources/MainWindowPageTemplates.axaml", "Command", "{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}", "semanticAction secondary")]
-    [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}", "semanticAction danger")]
+    [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}", "textAction danger")]
     [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding GoToCommand}", "semanticAction inlineEdit iconButton hexGoToAddress")]
     [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding FindAsciiCommand}", "semanticAction inlineEdit iconButton hexAsciiSearch")]
     [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding UndoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
@@ -515,6 +515,7 @@ public sealed partial class XamlControlStyleContractTests
             selector => Assert.Contains(":focus-visible", selector, StringComparison.Ordinal));
         Assert.Contains("BorderThickness\" Value=\"2", focusVisible, StringComparison.Ordinal);
         Assert.Contains("NfcAccentBorderStrongBrush", focusVisible, StringComparison.Ordinal);
+        Assert.Contains("NfcNavFocusRingShadow", ExtractStyle(styles, "RadioButton.activityFilter"), StringComparison.Ordinal);
     }
 
     private static void AssertGlobalButtonThemeAndFocusContract(string styles)

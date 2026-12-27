@@ -456,7 +456,7 @@ public sealed partial class OutputConfirmationTests
             Assert.Empty(vm.AdditionalSuggestedFileName);
             string expectedA = rawA == 0xA3 ? "0xA3 - Auto STLA v1" : rawA == 0xF1 ? "0xF1 - My_vendor" : "0x97 - Auto Desay";
             string expectedB = rawB == 0xA4 ? "0xA4 - Auto INX v7" : rawB == 0xF2 ? "0xF2 - My_vendor" : "0xA6 - Auto Desay Palminfo";
-            string eventLabel = chineseDark ? "Event Buffer 格式" : "Event Buffer Format";
+            string eventLabel = chineseDark ? "事件緩衝區格式" : "Event Buffer Format";
             Assert.Equal([new OutputConfirmationCheck("TP A", $"{eventLabel}: {expectedA}"),
                 new OutputConfirmationCheck("TP B", $"{eventLabel}: {expectedB}")], vm.EventBufferChecks);
             Assert.Equal((chineseDark ? "預期 DP 大小" : "Expected DP size") + ": " +
@@ -535,7 +535,7 @@ public sealed partial class OutputConfirmationTests
                 Control checks = Assert.IsType<Border>(modal.FindControl<Border>("SourceChecksPanel"));
                 Assert.True(checks.IsVisible);
                 ItemsControl eventRows = Assert.IsType<ItemsControl>(modal.FindControl<ItemsControl>("OutputEventBufferFormatChecks"));
-                string eventLabel = chineseDark ? "Event Buffer 格式" : "Event Buffer Format";
+                string eventLabel = chineseDark ? "事件緩衝區格式" : "Event Buffer Format";
                 TextBlock[] eventValues = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(eventRows).OfType<TextBlock>()
                     .Where(block => block.Text?.StartsWith(eventLabel, StringComparison.Ordinal) == true)];
                 Assert.Equal(2, eventValues.Length);

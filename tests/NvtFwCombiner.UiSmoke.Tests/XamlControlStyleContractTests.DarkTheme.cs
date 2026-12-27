@@ -27,6 +27,8 @@ public sealed partial class XamlControlStyleContractTests
             AssertContrast(app, theme, "NfcTextStrongBrush", "NfcAppBackgroundBrush", 7.0);
             AssertContrast(app, theme, "NfcTextBrush", "NfcSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcTextMutedBrush", "NfcSurfaceBrush", 4.5);
+            // Placeholder text on the tinted input fill.
+            AssertContrast(app, theme, "NfcTextMutedBrush", "NfcSurfaceSubtleBrush", 4.5);
             AssertContrast(app, theme, "NfcAccentStrongBrush", "NfcAccentSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcSuccessTextBrush", "NfcSuccessSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcWarningTextBrush", "NfcWarningSurfaceBrush", 4.5);
@@ -41,12 +43,13 @@ public sealed partial class XamlControlStyleContractTests
             AssertContrast(app, theme, "NfcControllerInputTextBrush", "NfcReferenceInputSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcSurfaceBrush", "NfcAccentBrush", 4.5);
             AssertContrast(app, theme, "NfcSurfaceBrush", "NfcAccentStrongBrush", 4.5);
-            // The address and size text of a conflict row in Output layout.
+            AssertContrast(app, theme, "NfcMemoryTextSecondaryBrush", "NfcMemoryPanelSurfaceBrush", 4.5);
+            AssertContrast(app, theme, "NfcMemoryTextSecondaryBrush", "NfcSurfaceSubtleBrush", 4.5);
             AssertContrast(app, theme, "NfcTextMutedBrush", "NfcCriticalSurfaceBrush", 4.5);
         }
     }
 
-    /// <summary>Setup pairs the Core primary label with its accent background in both themes.</summary>
+    /// <summary>Setup keeps its primary action and source status readable in both themes.</summary>
     [AvaloniaFact]
     public void LauncherPrimaryActionKeepsReadableCoreLabel()
     {
@@ -60,6 +63,8 @@ public sealed partial class XamlControlStyleContractTests
         foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
             AssertContrast(launcher, theme, "Nvt.Button.PrimaryLabelBrush", "NfcAccentBrush", 4.5);
+            AssertContrast(launcher, theme, "NfcWarningTextBrush", "NfcSurfaceBrush", 4.5);
+            AssertContrast(launcher, theme, "NfcSuccessTextBrush", "NfcSurfaceBrush", 4.5);
         }
     }
 
@@ -69,22 +74,20 @@ public sealed partial class XamlControlStyleContractTests
         return Assert.IsType<SolidColorBrush>(resource);
     }
 
-    private static void AssertContrast(
-        Avalonia.Application app,
-        ThemeVariant theme,
-        string foregroundKey,
-        string backgroundKey,
-        double minimum)
+    private static void AssertContrast(Avalonia.Application app, ThemeVariant theme,
+        string foregroundKey, string backgroundKey, double minimum)
     {
-        Color foreground = ResolveBrush(app, foregroundKey, theme).Color;
-        Color background = ResolveBrush(app, backgroundKey, theme).Color;
-        double lighter = Math.Max(RelativeLuminance(foreground), RelativeLuminance(background));
-        double darker = Math.Min(RelativeLuminance(foreground), RelativeLuminance(background));
-        double ratio = (lighter + 0.05) / (darker + 0.05);
+        AssertContrast(ResolveBrush(app, foregroundKey, theme).Color, ResolveBrush(app, backgroundKey, theme).Color,
+            minimum, $"{theme} {foregroundKey} on {backgroundKey}");
+    }
 
-        Assert.True(
-            ratio >= minimum,
-            $"{theme} {foregroundKey} on {backgroundKey} contrast was {ratio:F2}:1; expected at least {minimum:F1}:1.");
+    internal static void AssertContrast(Color foreground, Color background, double minimum, string description)
+    {
+        double first = RelativeLuminance(foreground);
+        double second = RelativeLuminance(background);
+        double ratio = (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
+        Assert.True(ratio >= minimum,
+            $"{description} contrast was {ratio:F2}:1; expected at least {minimum:F1}:1.");
     }
 
     private static double RelativeLuminance(Color color)

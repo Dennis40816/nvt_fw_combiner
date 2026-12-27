@@ -86,7 +86,8 @@ public sealed class ReportHistoryConfirmationTests
 
         // Previously the confirmation retained the old object while localization replaced the collection entry.
         Assert.Same(reports.ReportHistoryEntries[0], reports.PendingHistoryDeletion);
-        Assert.Equal("自訂合併", reports.PendingHistoryDeletion!.RunType);
+        Assert.NotSame(pending, reports.PendingHistoryDeletion);
+        Assert.Equal("Customized Merge", reports.PendingHistoryDeletion!.RunType);
         reports.ConfirmReportHistoryDeletionCommand.Execute(null);
         // Previously removal after the language switch found no matching object and left both entries behind.
         Assert.Equal("retained.json", Assert.Single(reports.ReportHistoryEntries).SourceName);

@@ -42,7 +42,7 @@ public sealed partial class CompositionRunServiceTests
     }
 
     private static (CompositionRunService Service, CompositionRunRequest Request, FakeOutputWriter Writer)
-        CreateTpMaximumRun(int sourceLength)
+        CreateTpSourceViewRun(int sourceLength)
     {
         var source = new AddressSpace(
             "tp-input",
@@ -65,15 +65,15 @@ public sealed partial class CompositionRunServiceTests
         CompiledComposition composition = CreateCompiledComposition(
             plan,
             new TestCompiledCompositionIdentity(
-                "synthetic-tp-maximum",
+                "synthetic-tp-view",
                 "1.0.0",
                 "NT-SYNTHETIC",
                 ExperienceIds.StandardMerge,
                 ExperienceIds.StandardMerge,
                 CompositionKind.Merge),
-            "synthetic-tp-maximum.bin",
-            inputLengthRequirement: new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes),
+            "synthetic-tp-view.bin",
+            inputLengthRequirement: new CompiledSourceViewCoverageInputLengthRequirement(),
+            nonReferenceArtifactClass: CompiledInputArtifactClass.TpFirmware,
             nvtEndFlagStart: 0xFFC);
         byte[] tpBytes = new byte[sourceLength];
         if (sourceLength >= 0x1000)
@@ -96,7 +96,7 @@ public sealed partial class CompositionRunServiceTests
             new FakeClock([FirstTimestamp, SecondTimestamp, ThirdTimestamp, FourthTimestamp]),
             writer);
         var request = new CompositionRunRequest(
-            "run-tp-maximum",
+            "run-tp-view",
             composition,
             [new InputArtifactBinding(
                 source.AddressSpaceId,
@@ -104,7 +104,7 @@ public sealed partial class CompositionRunServiceTests
                 "tp-artifact",
                 "tp.bin",
                 CompiledInputArtifactClass.TpFirmware)],
-            "synthetic-tp-maximum.bin");
+            "synthetic-tp-view.bin");
         return (service, request, writer);
     }
 

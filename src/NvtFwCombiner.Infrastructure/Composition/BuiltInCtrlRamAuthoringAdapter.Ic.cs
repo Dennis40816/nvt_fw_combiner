@@ -56,10 +56,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         ];
         V2RuntimeReferenceReplaceFirmwareVersionEdit? firmwareVersionEdit =
             CtrlRamV2FirmwareVersionAdapter.Create(context.FirmwareVersionWritePlan);
-        LegacyCombinerDiffDlmPolicy? diffDlmPolicy =
-            context.CommandPlan?.Branch == LegacyCombinerPostbuildBranch.Cascade
-                ? context.PostbuildProfile?.DiffDlmPolicy
-                : null;
+        LegacyCombinerDiffDlmPolicy? diffDlmPolicy = context.CommandPlan?.DiffDlmPolicy;
         TpCtrlRamPostbuildSource? diffDlmSource = diffDlmPolicy is null
             ? null
             : context.SelectedSources.SingleOrDefault(source =>

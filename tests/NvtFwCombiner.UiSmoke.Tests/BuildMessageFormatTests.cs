@@ -67,7 +67,7 @@ public sealed class BuildMessageFormatTests
     /// <summary>Refresh and additional-blocker states retain their bilingual meaning and values.</summary>
     [Theory]
     [InlineData(false, "Build is paused while diagnostics refresh.", "1 more blocker: next", "2 more blockers: next")]
-    [InlineData(true, "診斷重新整理期間暫停 Build。", "另有 1 個阻擋原因：next", "另有 2 個阻擋原因：next")]
+    [InlineData(true, "診斷重新整理期間暫停建置。", "另有 1 個阻擋原因：next", "另有 2 個阻擋原因：next")]
     public void BuildStatesKeepLocalizedMeaning(bool chinese, string paused, string oneMore, string multiple)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);

@@ -823,14 +823,23 @@ Select Export and choose another local folder.</value>
   <data name="ErrorsLabel" xml:space="preserve">
     <value>Errors</value>
   </data>
+  <data name="EventBufferFormatAddLabel" xml:space="preserve">
+    <value>Add</value>
+  </data>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>Add value</value>
   </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>Alias name</value>
   </data>
+  <data name="EventBufferFormatAliasPlaceholder" xml:space="preserve">
+    <value>Add alias</value>
+  </data>
+  <data name="EventBufferFormatBuiltInHint" xml:space="preserve">
+    <value>No custom event-buffer-format.v1.json exists. Changes apply after saving.</value>
+  </data>
   <data name="EventBufferFormatBuiltInLabel" xml:space="preserve">
-    <value>Using built-in defaults. No custom event-buffer-format.v1.json exists. Changes apply after saving.</value>
+    <value>Built-in defaults</value>
   </data>
   <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
     <value>A recognition value is assigned to multiple identities.
@@ -909,12 +918,6 @@ Review the draft and select Save and apply.</value>
   </data>
   <data name="EventBufferFormatNoUnsavedChangesLabel" xml:space="preserve">
     <value>No unsaved changes</value>
-  </data>
-  <data name="EventBufferFormatOutputAppliesToLabel" xml:space="preserve">
-    <value>Applies to</value>
-  </data>
-  <data name="EventBufferFormatOutputEffectLabel" xml:space="preserve">
-    <value>Output effect</value>
   </data>
   <data name="EventBufferFormatOutputStartLabel" xml:space="preserve">
     <value>TP B start</value>
@@ -1207,7 +1210,7 @@ Check the affected mappings.</value></data>
   </data>
   <data name="HexEditorAsciiSearchNotFoundDetail" xml:space="preserve">
     <value>The ASCII text was not found.
-Search: {0}; in-memory BIN: {1:N0} bytes.
+{2} · Search: {0}, in-memory BIN: {1:N0} bytes.
 Enter different ASCII text.</value>
   </data>
   <data name="HexEditorAsciiSearchWrappedLabel" xml:space="preserve">
@@ -1312,7 +1315,7 @@ Retry the edit.</value>
   </data>
   <data name="HexEditorInputExceedsRangeDetail" xml:space="preserve">
     <value>The bytes do not fit the selected range.
-Selection: {0} through {1}, inclusive.
+{2} · Selection: {0} through {1}, inclusive.
 Enter fewer bytes.</value>
   </data>
   <data name="HexEditorInsertByteCountLabel" xml:space="preserve">
@@ -1335,37 +1338,37 @@ Enter fewer bytes.</value>
   </data>
   <data name="HexEditorInvalidAddressDetail" xml:space="preserve">
     <value>The address format is invalid.
-Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
+{3} · Start: {0}, End: {1}, in-memory BIN: {2:N0} bytes.
 Enter a hexadecimal address with the 0x prefix, such as 0x10.</value>
   </data>
   <data name="HexEditorInvalidAsciiSearchDetail" xml:space="preserve">
     <value>The search text contains unsupported characters.
-Expected: printable ASCII text.
+Expected: printable ASCII text
 Enter printable ASCII text in Find ASCII.</value>
   </data>
   <data name="HexEditorDocumentFullDetail" xml:space="preserve">
     <value>The BIN is already at its size limit.
-Requested: {0:#,0.############################}; room left: {1:N0} bytes; in-memory BIN: {2:N0} bytes.
+{3} · Requested: {0:#,0.############################}, room left: {1:N0} bytes, in-memory BIN: {2:N0} bytes.
 Undo an insert, or open a smaller BIN.</value>
   </data>
   <data name="HexEditorInsertExceedsRoomDetail" xml:space="preserve">
     <value>The BIN has no room for that many bytes.
-Requested: {0:#,0.############################}; room left: {1:N0} bytes; in-memory BIN: {2:N0} bytes.
+{3} · Requested: {0:#,0.############################}, room left: {1:N0} bytes, in-memory BIN: {2:N0} bytes.
 Enter a whole number from 1 to {1:N0}.</value>
   </data>
   <data name="HexEditorInvalidByteCountDetail" xml:space="preserve">
     <value>The requested byte count cannot be inserted.
-Requested: {0:#,0.############################}; per-insert limit: {1:N0}; in-memory BIN: {2:N0} bytes.
+{3} · Requested: {0:#,0.############################}, per-insert limit: {1:N0}, in-memory BIN: {2:N0} bytes.
 Enter a whole number from 1 to {1:N0}.</value>
   </data>
   <data name="HexEditorInvalidByteDetail" xml:space="preserve">
     <value>The byte value is invalid.
-Submitted: {0}.
+Submitted: {0}
 Enter one hexadecimal byte, such as A5.</value>
   </data>
   <data name="HexEditorInvalidRangeDetail" xml:space="preserve">
     <value>The selected range is invalid.
-Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
+{3} · Start: {0}, End: {1}, in-memory BIN: {2:N0} bytes.
 Set End at or after Start within the in-memory BIN.</value>
   </data>
   <data name="HexEditorNoChangedBlocksDetail" xml:space="preserve">
@@ -1373,12 +1376,12 @@ Set End at or after Start within the in-memory BIN.</value>
   </data>
   <data name="HexEditorNothingToRedoDetail" xml:space="preserve">
     <value>There is no change to redo.
-Redo history: {0} changes.
+Redo history: {0} changes
 Select Undo before using Redo.</value>
   </data>
   <data name="HexEditorNothingToUndoDetail" xml:space="preserve">
     <value>There is no change to undo.
-Undo history: {0} changes.
+Undo history: {0} changes
 Make an edit before using Undo.</value>
   </data>
   <data name="HexEditorOverwriteGuidance" xml:space="preserve">
@@ -1780,7 +1783,9 @@ Continue with the other Inputs.</value>
     <value>{0:N0} missing bytes</value>
   </data>
   <data name="IssueHexMissingBytes" xml:space="preserve">
-    <value>{0} is missing: {1:N0} bytes past the end of the file.</value>
+    <value>The BIN is too short.
+{2} is missing {1:N0} bytes in {0}.
+Select a complete, compatible BIN.</value>
   </data>
   <data name="IssueHexSummary" xml:space="preserve">
     <value>Read-only · {0:N0} of {1:N0} bytes</value>
@@ -3090,6 +3095,14 @@ Save a local copy.</value>
   <data name="ReportStartupHint" xml:space="preserve"><value>Correct the startup arguments or select Load report.</value></data>
   <data name="ReportStartupInputFailed" xml:space="preserve"><value>The startup settings could not be applied.</value></data>
   <data name="ReportStartupInputHint" xml:space="preserve"><value>Check the IC, Number and files specified at startup.</value></data>
+  <data name="ReportStartupIcUnavailable" xml:space="preserve">
+    <value>Unavailable IC: {0}
+Set --ic to an available value ({1}).</value>
+  </data>
+  <data name="ReportStartupNumberUnavailable" xml:space="preserve">
+    <value>Unavailable IC Number: {0}
+For {1}, set --ic-num to an available value ({2}).</value>
+  </data>
   <data name="ReportStartupSource" xml:space="preserve">
     <value>No report was loaded.</value>
   </data>
@@ -4175,6 +4188,17 @@ Open Settings → Version before trying again.</value>
   <data name="VersionDeleted" xml:space="preserve">
     <value>Version {0} deleted.</value>
   </data>
+  <data name="VersionDeleting" xml:space="preserve">
+    <value>Deleting version {0}…</value>
+  </data>
+  <data name="VersionFailedActivation" xml:space="preserve">
+    <value>Failed to start</value>
+  </data>
+  <data name="VersionFailedActivationTip" xml:space="preserve">
+    <value>This version failed to start.
+Version: {0}
+Use a working version.</value>
+  </data>
   <data name="VersionInstall" xml:space="preserve">
     <value>Install</value>
   </data>
@@ -4186,11 +4210,17 @@ Open Settings → Version before trying again.</value>
 Version: {0} · Status unavailable
 Open Settings → Version before trying again.</value>
   </data>
+  <data name="VersionInstalled" xml:space="preserve">
+    <value>Version {0} installed.</value>
+  </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
     <value>Installed · Verified</value>
   </data>
+  <data name="VersionInstalling" xml:space="preserve">
+    <value>Installing version {0}…</value>
+  </data>
   <data name="VersionInventorySummary" xml:space="preserve">
-    <value>{0} healthy · {1} damaged</value>
+    <value>{0} healthy · {1} with problems</value>
   </data>
   <data name="VersionInventoryUnavailable" xml:space="preserve">
     <value>Inventory unavailable</value>
@@ -4217,6 +4247,11 @@ Review the rows marked for recovery.</value>
   <data name="VersionOpenOtherLauncher" xml:space="preserve">
     <value>Version settings belong to a copy in another folder. Run that copy, or its Launcher if it was installed.</value>
   </data>
+  <data name="VersionPackageUnavailable" xml:space="preserve">
+    <value>The update package is unavailable.
+Version: {0} · {1}
+Check the update source, then select Check now.</value>
+  </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>Check, install, and switch verified application versions.</value>
   </data>
@@ -4229,6 +4264,9 @@ Select Retry to start the launcher.</value>
     <value>The stable launcher could not be started.
 Pending switch: unconfirmed; an ongoing clear may still change it
 Close the application.</value>
+  </data>
+  <data name="VersionPreparingActivation" xml:space="preserve">
+    <value>Preparing to switch to version {0}…</value>
   </data>
   <data name="VersionRecoveryCleared" xml:space="preserve">
     <value>The stable launcher could not be started.
@@ -4387,7 +4425,11 @@ Approve only scripts you trust.</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptConsentPartial" xml:space="preserve"><value>Allow {0} of {1} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptConsentNone" xml:space="preserve"><value>No global script will run for this Build</value></data>
+  <data name="ScriptChoiceRequired" xml:space="preserve"><value>Choose whether to run or skip each changed script</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
+  <data name="ScriptSkippedContentChanged" xml:space="preserve"><value>A script skipped by the rule has changed.
+Script: {0}.
+Check it to run this version or clear it to skip it.</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length.</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published.
 Retry Build and confirm the length change.</value></data>
@@ -4526,17 +4568,17 @@ Select “Save rule” again.</value>
 Retry the same rule action.</value></data>
   <data name="HexEditorAddressOutOfRangeDetail" xml:space="preserve">
     <value>The address is outside the in-memory BIN.
-Start: {0}; End: {1}; in-memory BIN: {2:N0} bytes.
+{3} · Start: {0}, End: {1}, in-memory BIN: {2:N0} bytes.
 Enter an address within the in-memory BIN using the 0x prefix.</value>
   </data>
   <data name="HexEditorInvalidBytesDetail" xml:space="preserve">
     <value>The byte sequence is invalid.
-Submitted: {0}.
+Submitted: {0}
 Enter complete hexadecimal byte pairs, such as A5 5A.</value>
   </data>
   <data name="HexEditorFileOperationFailedContextDetail" xml:space="preserve">
     <value>The Hex operation could not be completed.
-Selected path: {0}.
+Selected path: {0}
 {1}</value>
   </data>
   <data name="HexEditorRetryOpenAction" xml:space="preserve">
@@ -4551,17 +4593,17 @@ Select Browse to choose a BIN.</value>
   </data>
   <data name="HexEditorNoParentFolderDetail" xml:space="preserve">
     <value>The BIN has no usable parent folder.
-Selected path: {0}.
+File: {0}
 Select a BIN in a local folder.</value>
   </data>
   <data name="HexEditorDocumentTooLargeDetail" xml:space="preserve">
     <value>The BIN is too large for Hex Editor.
-Selected BIN: {0}; limit: {2:N0} bytes.
+{0} · Limit: {2:N0} bytes.
 Select a smaller BIN.</value>
   </data>
   <data name="HexEditorInvalidOutputDestinationDetail" xml:space="preserve">
     <value>The output destination is invalid.
-Selected destination: {0}.
+Destination: {0}
 Choose a BIN filename in a valid folder.</value>
   </data>
   <data name="ReplaceSelectionSingleCount" xml:space="preserve">
@@ -4569,7 +4611,7 @@ Choose a BIN filename in a valid folder.</value>
   </data>
   <data name="HexEditorAddressOutOfRangeValueDetail" xml:space="preserve">
     <value>The address is outside the in-memory BIN.
-Address: {0}; in-memory BIN: {2:N0} bytes.
+{3} · Address: {0}, in-memory BIN: {2:N0} bytes.
 Enter an address within the in-memory BIN using the 0x prefix.</value>
   </data>
   <data name="ReplaceSelectionBaseMissing" xml:space="preserve">
@@ -4595,7 +4637,7 @@ Reopen Build settings.</value>
   </data>
   <data name="HexEditorOpenFailedDetail" xml:space="preserve">
     <value>The BIN could not be opened.
-Selected BIN: {0}.
+File: {0}
 Select a readable BIN.</value>
   </data>
   <data name="ReplaceSelectionCount" xml:space="preserve">
@@ -4608,7 +4650,7 @@ Select a BIN for an area you want to replace.</value>
   </data>
   <data name="HexEditorOutputExistsDetail" xml:space="preserve">
     <value>A BIN already exists at the output destination.
-Output: {0}.
+Output: {0}
 Choose a different output name.</value>
   </data>
   <data name="ReplaceSelectionCtrlRamMissing" xml:space="preserve">
@@ -4621,7 +4663,7 @@ Select a BIN for one CtrlRAM region.</value>
   </data>
   <data name="HexEditorInvalidAddressValueDetail" xml:space="preserve">
     <value>The address format is invalid.
-Address: {0}; in-memory BIN: {2:N0} bytes.
+{3} · Address: {0}, in-memory BIN: {2:N0} bytes.
 Enter a hexadecimal address with the 0x prefix, such as 0x10.</value>
   </data>
   <data name="HexEditorNoOutputDestinationDetail" xml:space="preserve">
@@ -4634,7 +4676,7 @@ Review the missing inputs listed below.</value>
   </data>
   <data name="HexEditorSaveFailedDetail" xml:space="preserve">
     <value>The edited BIN could not be saved.
-Output: {0}.
+Output: {0}
 Choose a new writable output path.</value>
   </data>
   <data name="ReportUnknownIssue" xml:space="preserve">
@@ -4664,6 +4706,9 @@ Load the original report file.</value>
   <data name="ReportInputSizeFacts" xml:space="preserve">
     <value>{0} · {1}</value>
   </data>
+  <data name="ReportSaveProtectedDestinationToast" xml:space="preserve"><value>The report could not be saved.
+{0} belongs to this run and cannot be overwritten.
+Choose another file.</value></data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
     <value>The report could not be saved.
 Destination: {0}.

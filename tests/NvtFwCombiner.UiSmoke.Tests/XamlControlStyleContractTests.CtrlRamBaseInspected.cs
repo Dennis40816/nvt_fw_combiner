@@ -105,9 +105,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.DoesNotContain("Margin", inspected, StringComparison.Ordinal);
 
             slot.ApplyExperienceText(ShellTextResources.For(ShellLanguage.ChineseTraditional));
-            Assert.Equal("基礎檔已檢查", slot.SemanticStateLabel);
+            Assert.Equal("基底檔已檢查", slot.SemanticStateLabel);
             Assert.Equal(
-                "已檢查基礎韌體；請至少選擇一個 CtrlRAM 取代檔，才能編譯確切操作。",
+                "已檢查基底韌體；請至少選擇一個 CtrlRAM 替換檔，才能編譯確切操作。",
                 slot.SemanticStateDetail);
             slot.ApplyExperienceText(text);
             Dispatcher.UIThread.RunJobs();

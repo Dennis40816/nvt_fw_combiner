@@ -29,23 +29,28 @@ public sealed class IcCompilationPublicationTests
 
     /// <summary>Postbuild plan, topology, section and write authority remain exact.</summary>
     [Theory]
-    [InlineData("tool")]
-    [InlineData("section")]
-    [InlineData("write")]
-    [InlineData("topology")]
-    public void IcReferenceProofRefusesChangedOwnerFacts(string changedFact)
+    [InlineData("tool", "plan", "The selected postbuild plan does not match the compiled processor and tool binding.")]
+    [InlineData("topology", "plan", "The selected postbuild plan topology does not match the compiled resolved map.")]
+    [InlineData("section", "composition",
+        "The compiled processor write ranges and sections do not match the exact planner-owned postbuild authority. " +
+        "Expected ranges [[1, 3)/2], actual [[1, 3)/2]; " +
+        "expected sections [WriteRangeSectionIdentity { SectionId = tp-ctrlram-replacement, Range = [1, 3)/2, SourceRange =  }], " +
+        "actual [WriteRangeSectionIdentity { SectionId = foreign-section, Range = [1, 3)/2, SourceRange =  }].")]
+    [InlineData("write", "composition",
+        "The compiled processor write ranges and sections do not match the exact planner-owned postbuild authority. " +
+        "Expected ranges [[1, 3)/2], actual [[0, 4)/4, [1, 3)/2]; " +
+        "expected sections [WriteRangeSectionIdentity { SectionId = tp-ctrlram-replacement, Range = [1, 3)/2, SourceRange =  }], " +
+        "actual [WriteRangeSectionIdentity { SectionId = tp-ctrlram-replacement, Range = [1, 3)/2, SourceRange =  }].")]
+    public void IcReferenceProofRefusesChangedOwnerFacts(string changedFact, string parameter, string message)
     {
         CompiledComposition composition = IcCompilationContractTestFixture.Runtime(changedFact: changedFact);
         LegacyCombinerPostbuildCommandPlan plan = CompositionRunRequestV2TestSupport.CreateSyntheticPostbuildPlan();
 
-        CompiledComposition legacy = IcCompilationContractTestFixture.LegacyRuntime(ExperienceIds.CtrlRamReplace, changedFact);
-        ArgumentException legacyRefusal = Assert.Throws<ArgumentException>(() =>
-            RuntimeReferenceCompilationProof.CreateLegacyPostbuild(legacy, plan));
-        ArgumentException icRefusal = Assert.Throws<ArgumentException>(() =>
+        ArgumentException refusal = Assert.Throws<ArgumentException>(() =>
             RuntimeReferenceCompilationProof.CreateLegacyPostbuild(composition, plan));
 
-        Assert.Equal(legacyRefusal.ParamName, icRefusal.ParamName);
-        Assert.Equal(legacyRefusal.Message, icRefusal.Message);
+        Assert.Equal(parameter, refusal.ParamName);
+        Assert.Equal($"{message} (Parameter '{parameter}')", refusal.Message);
     }
 
     /// <summary>Logical IC output consumes only the named, reviewed publication family binding.</summary>

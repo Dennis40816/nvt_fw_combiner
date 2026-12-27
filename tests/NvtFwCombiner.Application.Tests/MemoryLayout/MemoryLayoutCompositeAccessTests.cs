@@ -18,7 +18,6 @@ public sealed partial class MemoryLayoutCompositeAccessTests
     {
         CompiledComposition layout = Parent(16, runtime: false);
         CompiledComposition local = Parent(8, runtime: true);
-        var definition = new BankReferenceReplaceDefinition(layout, local);
         var reference = new FirmwareArtifactPayload("reference-base", new byte[16]);
         var plan = new CompositionPlan(ImageInitialization.Reference("output", "reference-base", 16),
             [new AddressSpace("reference-base", 16, AddressSpaceMutability.Immutable),
@@ -27,14 +26,15 @@ public sealed partial class MemoryLayoutCompositeAccessTests
             new CompiledReferenceBank(index == 0 ? "a-bank" : "b-bank", $"bank-{index}-work",
                 new ByteRange(index * 8, 8),
                 new FirmwareArtifactPayload($"ab-replace/bank-{index}/reference", new byte[8]).Identity, local))];
-        var context = new RuntimeReferenceBankReplaceV2CompilationContext(layout, reference.Identity, definition, plan, banks);
+        (IcPhysicalMapCompilationContext context, IcReferenceBankCompilationContext obligations) =
+            BankContext(layout, reference.Identity, plan, banks);
         V2CompiledCompositionDetails source = layout.V2Details;
-        var provenance = new V2CompilationProvenance(source.Provenance.Bundle, source.Provenance.ProfileEntry,
-            context, source.Provenance.Promotion, ["synthetic-evidence"], [], []);
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(
+            context, source.Provenance.Promotion, ["synthetic-evidence"]);
         var composition = CompiledComposition.CreateV2(plan, new V2CompiledCompositionDetails(
-            definition.DefinitionId, definition.Version, ExperienceIds.CtrlRamReplace, CompositionKind.Replace,
+            "synthetic-bank-profile", "1.0.0", ExperienceIds.CtrlRamReplace, CompositionKind.Replace,
             provenance, Inputs(16), source.RegionAccessContract, source.OutputNamingRequirement));
-        FirmwareImageMap map = context.ResolvedMap.ImageMap;
+        FirmwareImageMap map = source.Provenance.ResolvedMap.ImageMap;
         Assert.Empty(source.RegionAccessContract.GetReadOnlyRanges(map));
 
         MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> facts = MemoryLayoutFactProjection.ProjectReadOnlyRanges(
@@ -50,7 +50,7 @@ public sealed partial class MemoryLayoutCompositeAccessTests
             versions.Values.Select(static location => (location.FieldId, location.OutputRange.Range)));
         Assert.Same(plan, composition.Plan);
         Assert.Same(source.RegionAccessContract, composition.V2Details.RegionAccessContract);
-        Assert.Equal(selectedBankCount, context.Banks.Count);
+        Assert.Equal(selectedBankCount, obligations.Banks.Count);
     }
 
     /// <summary>Malformed declarations and a carrier beyond the actual output extent are unavailable.</summary>
@@ -67,6 +67,20 @@ public sealed partial class MemoryLayoutCompositeAccessTests
         Assert.Equal(MemoryLayoutFactStatus.Unavailable, facts.Status);
         Assert.Equal(MemoryLayoutFactUnavailableReason.OutputLocationNotResolved, facts.UnavailableReason);
         Assert.Empty(facts.Values);
+    }
+
+    private static (IcPhysicalMapCompilationContext Context, IcReferenceBankCompilationContext Obligations) BankContext(
+        CompiledComposition layout, FirmwareArtifactIdentity reference, CompositionPlan plan,
+        CompiledReferenceBank[] banks)
+    {
+        IcPhysicalMapCompilationContext physical = (IcPhysicalMapCompilationContext)layout.V2Details.Provenance.Context;
+        IcCompilationIdentity identity = physical.IcIdentity!;
+        IcReferenceBankCompilationContext obligations = new(identity, layout, reference, plan, banks,
+            new ByteRange(0, banks[0].OutputRange.Length), BankReferenceFinalizationKind.RestoreAddresses);
+        IcPhysicalMapCompilationContext context = new(identity, ExperienceIds.CtrlRamReplace, physical.MapId,
+            physical.Geometry, physical.Banks, bankReference: obligations,
+            topologyRequirement: physical.TopologyRequirement, resolvedMap: layout.V2Details.Provenance.ResolvedMap);
+        return (context, obligations);
     }
 
     private static CompiledInputContract Inputs(long capacity)
@@ -110,13 +124,14 @@ public sealed partial class MemoryLayoutCompositeAccessTests
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = Assert.IsType<
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>(family.ResolveMap(
                 new FirmwareMapResolutionInputs("NT-SYNTHETIC", mode, capacity, null, [])).ResolvedMap);
-        V2CompilationContext context = runtime
-            ? new RuntimeReferenceReplaceV2CompilationContext(resolved, allowsConditionalProcessor: false)
-            : new ResolvedMapV2CompilationContext(resolved);
-        var provenance = new V2CompilationProvenance(
-            new ProfileBundleIdentity("synthetic-bundle", "1.0.0", new string('a', 64), "test-binding"),
-            new ProfileBundleEntryIdentity("synthetic-profile", new string('b', 64)), context,
-            new CompiledProfilePromotion(CompiledProfilePromotionStage.Supported, []), ["synthetic-evidence"], [], []);
+        IcPhysicalMapCompilationContext context = IcPhysicalContextTestFactory.FromResolvedMap(resolved,
+            banks: runtime ? [] :
+            [
+                new("a-bank", "a-bank", new ByteRange(0, bankLength)),
+                new("b-bank", "b-bank", new ByteRange(bankLength, bankLength)),
+            ]);
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(context,
+            new CompiledProfilePromotion(CompiledProfilePromotionStage.Supported, []), ["synthetic-evidence"]);
         var details = new V2CompiledCompositionDetails(
             runtime ? "synthetic-ctrlram-replace-local" : "synthetic-ab-layout", "1.0.0", mode,
             runtime ? CompositionKind.Replace : CompositionKind.Merge, provenance, Inputs(capacity),

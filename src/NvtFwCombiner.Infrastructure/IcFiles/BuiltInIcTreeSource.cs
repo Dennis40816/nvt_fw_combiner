@@ -61,6 +61,7 @@ internal sealed partial class BuiltInIcTreeSource
             VerifyInventory(names, expected);
             Dictionary<string, string> text = new(StringComparer.Ordinal);
             Dictionary<string, (int Length, string Sha256)> rawFiles = new(StringComparer.Ordinal);
+            Dictionary<string, string> hashes = new(StringComparer.Ordinal);
             long total = 0;
             foreach (string path in expected.Keys.Order(StringComparer.Ordinal))
             {
@@ -71,32 +72,33 @@ internal sealed partial class BuiltInIcTreeSource
                     throw Refuse(BuiltInIcTreeRefusalCode.TreeTooLarge, path);
                 }
 
-                text.Add(path, Decode(raw, path));
-                rawFiles.Add(path, (raw.Length, Convert.ToHexStringLower(SHA256.HashData(raw))));
+                string content = Decode(raw, path);
+                string rawHash = Convert.ToHexStringLower(SHA256.HashData(raw));
+                text.Add(path, content);
+                rawFiles.Add(path, (raw.Length, rawHash));
+                // H1 is formatter-canonical UTF-8/LF text. Those are the release bytes unless a CRLF was replaced.
+                hashes.Add(path, raw.AsSpan().IndexOf("\r\n"u8) < 0
+                    ? rawHash
+                    : Convert.ToHexStringLower(SHA256.HashData(StrictUtf8.GetBytes(content))));
             }
 
             VerifyReceiptFiles(receipt, rawFiles);
-            Dictionary<string, string> verifiedHashes = new(StringComparer.Ordinal);
-            foreach ((string path, string content) in text)
+            foreach ((string path, string hash) in hashes)
             {
-                // H1 is formatter-canonical UTF-8/LF text, not release raw bytes.
-                string hash = Convert.ToHexStringLower(SHA256.HashData(StrictUtf8.GetBytes(content)));
                 if (!StringComparer.Ordinal.Equals(hash, expected[path].Sha256))
                 {
                     throw Refuse(BuiltInIcTreeRefusalCode.HashMismatch, path);
                 }
-
-                verifiedHashes.Add(path, hash);
             }
 
             VerifyLock(text["ic-files.lock.yaml"], expected);
-            VerifyTreeDigest(receipt, expected, verifiedHashes);
-            ImmutableDictionary<string, string> hashes = verifiedHashes.ToImmutableDictionary(StringComparer.Ordinal);
+            VerifyTreeDigest(receipt, expected, hashes);
             BuiltInIcTreeCapture capture = new(
                 new IcTreeSourceIdentity(receipt.TreeDigest, expected.Count, receipt.SchemaVersion),
                 [.. text.OrderBy(static pair => pair.Key, StringComparer.Ordinal)
                     .Select(static pair => new IcFileSource(pair.Key, pair.Value))],
-                hashes, expected.Where(static pair => pair.Value.Locked).ToImmutableDictionary(
+                hashes.ToImmutableDictionary(StringComparer.Ordinal),
+                expected.Where(static pair => pair.Value.Locked).ToImmutableDictionary(
                     static pair => pair.Key, static pair => pair.Value.Sha256, StringComparer.Ordinal),
                 receipt.UnitHashes.ToImmutableDictionary(StringComparer.Ordinal), total, receiptSha256);
             return new BuiltInIcTreeCaptureResult(capture, null);
@@ -217,20 +219,15 @@ internal sealed partial class BuiltInIcTreeSource
     private byte[] ReadResource(string name)
     {
         using Stream stream = _access.Open(name) ?? throw Refuse(BuiltInIcTreeRefusalCode.MissingResource, name);
-        using MemoryStream buffer = new();
-        byte[] chunk = new byte[8192];
-        int count;
-        while ((count = stream.Read(chunk)) != 0)
+        // An embedded resource knows its length, so the bytes go straight into the final array.
+        if (stream.Length > MaximumFileBytes)
         {
-            if (buffer.Length + count > MaximumFileBytes)
-            {
-                throw Refuse(BuiltInIcTreeRefusalCode.FileTooLarge, name);
-            }
-
-            buffer.Write(chunk, 0, count);
+            throw Refuse(BuiltInIcTreeRefusalCode.FileTooLarge, name);
         }
 
-        return buffer.ToArray();
+        byte[] raw = new byte[stream.Length];
+        stream.ReadExactly(raw);
+        return raw;
     }
 
     private static string Decode(byte[] raw, string path)

@@ -14,9 +14,6 @@ public sealed partial class CompiledComposition
         return details.Provenance.Context switch
         {
             IcPhysicalMapCompilationContext ic => CalculateIcPhysicalCompilationFingerprint(composition, ic),
-            RuntimeReferenceReplaceV2CompilationContext runtimeReference => CalculateMapBoundV2CompilationFingerprint(composition, runtimeReference),
-            RuntimeReferenceBankReplaceV2CompilationContext bankReference => CalculateMapBoundV2CompilationFingerprint(composition, bankReference),
-            ResolvedMapV2CompilationContext resolvedMap => CalculateMapBoundV2CompilationFingerprint(composition, resolvedMap),
             LogicalOutputV2CompilationContext logical => CalculateLogicalOutputV2CompilationFingerprint(composition, logical),
             _ => throw new InvalidOperationException("Unknown profile-bundle-v2 compilation context."),
         };

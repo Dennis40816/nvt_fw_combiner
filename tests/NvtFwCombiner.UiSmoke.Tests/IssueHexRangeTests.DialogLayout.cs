@@ -19,14 +19,16 @@ public sealed partial class IssueHexRangeTests
     [Theory]
     [InlineData(64, 32, 64, "")]
     [InlineData(96, 32, 64, "")]
-    [InlineData(48, 32, 64, "[0x30, 0x40) is missing: 16 bytes past the end of the file.")]
-    [InlineData(0, 32, 64, "[0x20, 0x40) is missing: 32 bytes past the end of the file.")]
-    [InlineData(16, 32, 64, "[0x20, 0x40) is missing: 32 bytes past the end of the file.")]
-    [InlineData(4096, 4032, 4160, "[0x1000, 0x1040) is missing: 64 bytes past the end of the file.")]
-    public void MissingMessageUsesOnlyTheAbsentIntersection(int length, int start, int end, string expected)
+    [InlineData(48, 32, 64, "synthetic.bin is missing 16\u00a0bytes in [0x30, 0x40).")]
+    [InlineData(0, 32, 64, "synthetic.bin is missing 32\u00a0bytes in [0x20, 0x40).")]
+    [InlineData(16, 32, 64, "synthetic.bin is missing 32\u00a0bytes in [0x20, 0x40).")]
+    [InlineData(4096, 4032, 4160, "synthetic.bin is missing 64\u00a0bytes in [0x1000, 0x1040).")]
+    public void MissingMessageUsesOnlyTheAbsentIntersection(int length, int start, int end, string fact)
     {
+        ArgumentNullException.ThrowIfNull(fact);
         IssueHexRangeViewModel model = Range(new byte[length], new ByteRange(start, end - start));
-        Assert.Equal(!string.IsNullOrEmpty(expected), model.HasMissingBytes);
+        string expected = fact.Length == 0 ? string.Empty : $"The BIN is too short.\n{fact}\nSelect a complete, compatible BIN.";
+        Assert.Equal(fact.Length > 0, model.HasMissingBytes);
         Assert.Equal(expected, model.MissingBytesMessage);
         Assert.Equal(MergeIssueText.SourceRange(model.Range, model.Text), model.SourceRangeLabel);
     }
@@ -58,13 +60,14 @@ public sealed partial class IssueHexRangeTests
             Assert.NotNull(chip.BorderBrush);
             Assert.Equal(new CornerRadius(4), chip.CornerRadius);
             Assert.Equal(chinese ? "來源 [0xFC0, 0x1040)" : "Source [0xFC0, 0x1040)", Assert.IsType<TextBlock>(chip.Child).Text);
-            Assert.Equal(chinese ? "唯讀 · 64 / 128 bytes" : "Read-only · 64 of 128 bytes", model.Summary);
+            Assert.Equal(chinese ? "唯讀 · 64 / 128 位元組" : "Read-only · 64 of 128 bytes", model.Summary);
             Border notice = modal.FindControl<Border>("MissingBytesNotice")!;
             Assert.True(notice.IsEffectivelyVisible);
             Assert.Contains("hexInspectorHint", notice.Classes);
             TextBlock message = Assert.Single(notice.GetVisualDescendants().OfType<TextBlock>());
-            Assert.Equal(chinese ? "[0x1000, 0x1040) 缺少：64 位元組超出檔案結尾。"
-                : "[0x1000, 0x1040) is missing: 64 bytes past the end of the file.", message.Text);
+            Assert.Equal(chinese
+                ? "BIN 長度不足。\nsynthetic.bin：[0x1000, 0x1040) 缺少 64\u00a0位\u2060元\u2060組。\n請改選完整且相容的 BIN。"
+                : "The BIN is too short.\nsynthetic.bin is missing 64\u00a0bytes in [0x1000, 0x1040).\nSelect a complete, compatible BIN.", message.Text);
             Assert.Equal(model.MissingBytesMessage, message.Text);
             global::Avalonia.Controls.Shapes.Path icon = Assert.Single(notice.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>());
             Assert.Equal(new Size(20, 20), icon.Bounds.Size);

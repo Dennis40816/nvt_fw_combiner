@@ -204,7 +204,7 @@ public sealed partial class RunAndHexEditorTests
         "Output ready; report unavailable")]
     [InlineData(
         "ChineseTraditional",
-        "Build 輸出已寫入，報告無法使用",
+        "建置輸出已寫入，報告無法使用",
         "位元組",
         "報告無法使用：輸出寫入後已取消。",
         "輸出已就緒，報告無法使用")]
@@ -269,21 +269,21 @@ public sealed partial class RunAndHexEditorTests
     [InlineData(
         nameof(OverflowException),
         "ChineseTraditional",
-        "Build 輸出已寫入，報告無法使用",
+        "建置輸出已寫入，報告無法使用",
         "位元組",
         "報告無法使用：Synthetic post-commit failure.",
         "輸出已就緒，報告無法使用")]
     [InlineData(
         nameof(JsonException),
         "ChineseTraditional",
-        "Build 輸出已寫入，報告無法使用",
+        "建置輸出已寫入，報告無法使用",
         "位元組",
         "報告無法使用：Synthetic post-commit failure.",
         "輸出已就緒，報告無法使用")]
     [InlineData(
         nameof(UnauthorizedAccessException),
         "ChineseTraditional",
-        "Build 輸出已寫入，報告無法使用",
+        "建置輸出已寫入，報告無法使用",
         "位元組",
         "報告無法使用：Synthetic post-commit failure.",
         "輸出已就緒，報告無法使用")]
@@ -485,7 +485,7 @@ public sealed partial class RunAndHexEditorTests
         string generatedJson = ReportJsonSamples.Succeeded(
             runId: "generated-report",
             startedAtUtc: "2026-07-02T00:00:00Z");
-        var generated = ReportReviewViewModel.FromJson(generatedJson, "build report");
+        var generated = ReportReviewViewModel.FromJson(generatedJson, "build report", cancellationToken: TestContext.Current.CancellationToken);
         RecordReportNotifications(reports, notifications);
         failOpen = true;
 
@@ -565,7 +565,7 @@ public sealed partial class RunAndHexEditorTests
         string hookJson = ReportJsonSamples.Succeeded(
             runId: "hook-report",
             startedAtUtc: "2026-07-02T00:00:00Z");
-        var hookReport = ReportReviewViewModel.FromJson(hookJson, "preview report");
+        var hookReport = ReportReviewViewModel.FromJson(hookJson, "preview report", cancellationToken: TestContext.Current.CancellationToken);
         bool publishFromHook = false;
         ReportPresentationViewModel? reports = null;
         reports = new ReportPresentationViewModel(
@@ -583,7 +583,7 @@ public sealed partial class RunAndHexEditorTests
         string openedJson = ReportJsonSamples.Succeeded(
             runId: "opened-report",
             startedAtUtc: "2026-07-03T00:00:00Z");
-        var opened = ReportReviewViewModel.FromJson(openedJson, "build report");
+        var opened = ReportReviewViewModel.FromJson(openedJson, "build report", cancellationToken: TestContext.Current.CancellationToken);
         publishFromHook = true;
 
         reports.PublishGeneratedReport(opened, openedJson, "Build", show: true);
@@ -1221,7 +1221,7 @@ public sealed partial class RunAndHexEditorTests
     /// <summary>The global progress surface names the active Preview or Build in the selected language.</summary>
     [Theory]
     [InlineData("English", "Preview in progress", "Build in progress")]
-    [InlineData("ChineseTraditional", "正在預覽", "正在建立")]
+    [InlineData("ChineseTraditional", "正在預覽", "正在建置")]
     public async Task CompositionProgressNamesTheActiveAction(
         string languageName,
         string previewLabel,

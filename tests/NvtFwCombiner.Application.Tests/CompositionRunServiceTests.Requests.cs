@@ -296,9 +296,7 @@ public sealed partial class CompositionRunServiceTests
                     "short-safe",
                     artifactId,
                     "short-input.bin",
-                    inputPaddingByte is null
-                        ? CompiledInputArtifactClass.Auxiliary
-                        : CompiledInputArtifactClass.DpFirmware),
+                    CompiledInputArtifactClass.Auxiliary),
             ],
             "padded.bin",
             icNumberSelection: new IcNumberSelection(
@@ -348,13 +346,11 @@ public sealed partial class CompositionRunServiceTests
                 nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary),
             [
                 new InputArtifactBinding(
-                    "reference-base", "reference-safe", "reference-artifact", "reference-base.bin",
+                    "reference-base", "reference-base", "reference-artifact", "reference-base.bin",
                     CompiledInputArtifactClass.ReferenceImage),
                 new InputArtifactBinding(
-                    "ctrlram-input", "ctrlram-safe", ctrlRamArtifactId, "ctrlram-input.bin",
-                    inputOversizePolicy == InputOversizePolicy.TruncateWithWarning
-                        ? CompiledInputArtifactClass.CtrlRamReplacement
-                         : CompiledInputArtifactClass.Auxiliary),
+                    "ctrlram-input", "ctrlram-input", ctrlRamArtifactId, "ctrlram-input.bin",
+                    CompiledInputArtifactClass.CtrlRamReplacement),
             ],
             "ctrlram.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["SYNTHETIC"]));
@@ -443,7 +439,7 @@ public sealed partial class CompositionRunServiceTests
                 "numeric.bin",
                 IcNumberInputMode.NumericSelector),
             [new InputArtifactBinding(
-                "reference-base", "reference-safe", "reference-artifact", "reference-base.bin",
+                "reference-base", "reference-base", "reference-artifact", "reference-base.bin",
                 CompiledInputArtifactClass.ReferenceImage)],
             "numeric.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.NumericSelector, [icCount]));
@@ -458,10 +454,10 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.ReferenceImage),
             new InputArtifactBinding(
                 "dp-replacement", "dp-safe", "dp-artifact", "dp-replacement.bin",
-                CompiledInputArtifactClass.DpFirmware),
+                CompiledInputArtifactClass.Auxiliary),
             new InputArtifactBinding(
                 "ldc-replacement", "ldc-safe", "ldc-artifact", "ldc-replacement.bin",
-                CompiledInputArtifactClass.DpFirmware),
+                CompiledInputArtifactClass.Auxiliary),
         ];
     }
 }

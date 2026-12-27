@@ -35,7 +35,7 @@ public sealed class OutputDeliverySourceTooltipTests
         OutputDeliveryConfirmationViewModel vm = await CreateViewModelAsync(workspace, chineseDark);
         var modal = new OutputDeliveryConfirmationModal { DataContext = vm, IsOpen = true };
         modal.FindControl<ItemsControl>("SourceFilesList")!.ItemsSource = vm.InputRows.Select(input =>
-            input with { Warning = hasWarning ? (chineseDark ? "Build 前請確認輸入。" : "Review input before Build.") : string.Empty });
+            input with { Warning = hasWarning ? (chineseDark ? "建置前請確認輸入。" : "Review input before Build.") : string.Empty });
         var window = new Window
         {
             Content = modal,

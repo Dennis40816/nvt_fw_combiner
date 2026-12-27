@@ -29,7 +29,7 @@ public static partial class MemoryLayoutProjector
             {
                 CtrlRamRegionRole role = ResolveCtrlRamRegionRole(region);
                 ByteRange physicalRange = role == CtrlRamRegionRole.DiffDlm &&
-                    commandPlan is { Branch: LegacyCombinerPostbuildBranch.Cascade, Profile.DiffDlmPolicy: { } policy }
+                    commandPlan is { DiffDlmPolicy: { } policy }
                         ? policy.GetActiveTargetRange(commandPlan.TopologyCount)
                         : region.Range;
                 return new CtrlRamRegion(
@@ -59,10 +59,7 @@ public static partial class MemoryLayoutProjector
         IcNumberSelection selection,
         TpCtrlRamPostbuildSource source)
     {
-        LegacyCombinerDiffDlmPolicy? diffDlmPolicy =
-            commandPlan?.Branch == LegacyCombinerPostbuildBranch.Cascade
-                ? commandPlan.Profile.DiffDlmPolicy
-                : null;
+        LegacyCombinerDiffDlmPolicy? diffDlmPolicy = commandPlan?.DiffDlmPolicy;
         bool requiresDiffNfMerge = diffDlmPolicy is not null &&
             StringComparer.Ordinal.Equals(
                 source.SourceFileName,

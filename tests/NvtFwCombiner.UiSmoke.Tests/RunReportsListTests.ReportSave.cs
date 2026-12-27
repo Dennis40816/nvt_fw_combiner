@@ -29,10 +29,22 @@ public sealed partial class RunReportsListTests
         reports.LoadReportJson(json, "source.json");
         reports.LocalFiles = new LocalFileStore();
         string destination = workspace.Write("atomic-local-report.json", "older report"u8.ToArray());
+
+        await SaveLocalReportAsync(reports, destination);
+
+        Assert.Equal(json, await File.ReadAllTextAsync(destination, TestContext.Current.CancellationToken));
+        Assert.Equal(reports.Text.FormatReportSavedToast("atomic-local-report.json"),
+            reports.ReportToastText);
+        Assert.Equal(chinese ? "報告已儲存：atomic-local-report.json"
+            : "Report saved: atomic-local-report.json", reports.ReportToastText);
+    }
+
+    internal static async Task SaveLocalReportAsync(ReportPresentationViewModel reports, string destination)
+    {
         using IStorageFile file = DispatchProxy.Create<IStorageFile, ReportStorageProxy>();
         ((ReportStorageProxy)file).Call = (method, _) => method switch
         {
-            "get_Name" => "atomic-local-report.json",
+            "get_Name" => Path.GetFileName(destination),
             "get_Path" => new Uri(destination),
             "OpenWriteAsync" => throw new Xunit.Sdk.XunitException("Local reports must use the atomic file store."),
             "Dispose" => null,
@@ -42,12 +54,6 @@ public sealed partial class RunReportsListTests
         ((ReportStorageProxy)picker).Call = (_, _) => Task.FromResult<IStorageFile?>(file);
 
         await new ReportModal { DataContext = reports }.SaveReportAsync(picker);
-
-        Assert.Equal(json, await File.ReadAllTextAsync(destination, TestContext.Current.CancellationToken));
-        Assert.Equal(reports.Text.FormatReportSavedToast("atomic-local-report.json"),
-            reports.ReportToastText);
-        Assert.Equal(chinese ? "報告已儲存：atomic-local-report.json"
-            : "Report saved: atomic-local-report.json", reports.ReportToastText);
     }
 
     /// <summary>A failed local precommit keeps the original report file and never publishes success.</summary>
@@ -61,19 +67,8 @@ public sealed partial class RunReportsListTests
             LocalFiles = new CancelledLocalFileStore(),
         };
         reports.LoadReportJson(ReportJsonSamples.Succeeded(), "source.json");
-        using IStorageFile file = DispatchProxy.Create<IStorageFile, ReportStorageProxy>();
-        ((ReportStorageProxy)file).Call = (method, _) => method switch
-        {
-            "get_Name" => "existing.json",
-            "get_Path" => new Uri(destination),
-            "OpenWriteAsync" => throw new Xunit.Sdk.XunitException("Local reports must not open the provider stream."),
-            "Dispose" => null,
-            _ => throw new NotSupportedException(method),
-        };
-        IStorageProvider picker = DispatchProxy.Create<IStorageProvider, ReportStorageProxy>();
-        ((ReportStorageProxy)picker).Call = (_, _) => Task.FromResult<IStorageFile?>(file);
 
-        await new ReportModal { DataContext = reports }.SaveReportAsync(picker);
+        await SaveLocalReportAsync(reports, destination);
 
         Assert.Equal("original", await File.ReadAllTextAsync(destination, TestContext.Current.CancellationToken));
         Assert.Equal(reports.Text.Format("ReportSaveFailedDestinationToast", "existing.json"), reports.ReportToastText);
@@ -256,7 +251,7 @@ public sealed partial class RunReportsListTests
 
         public ValueTask WriteAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
         {
-            return new LocalFileStore().WriteAsync(path, bytes, new CancellationToken(canceled: true));
+            throw new NotSupportedException();
         }
 
         public ValueTask<LocalFileDestinationInfo> InspectDestinationAsync(string path, CancellationToken cancellationToken)
@@ -267,7 +262,7 @@ public sealed partial class RunReportsListTests
         public ValueTask WriteAsync(string path, ReadOnlyMemory<byte> bytes,
             LocalFileWriteOptions options, CancellationToken cancellationToken)
         {
-            throw new NotSupportedException();
+            return new LocalFileStore().WriteAsync(path, bytes, options, new CancellationToken(canceled: true));
         }
 
         public ValueTask<bool> RefersToSameFileAsync(string first, string second, CancellationToken cancellationToken)

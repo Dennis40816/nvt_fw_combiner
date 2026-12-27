@@ -105,9 +105,9 @@ public sealed class ApprovedInputMessageTests
         // A row without evidence keeps the sentence alone.
         Assert.DoesNotContain(Environment.NewLine, sentence, StringComparison.Ordinal);
         CompositionRunReport report = ReportInputFeedbackTests.Report([issue], [new(0, CompositionSlotIds.ReplaceBase, evidence)]);
-        ReportReviewViewModel review = ReportReviewViewModel.FromReportCancellable(report, false, "live", null, null, language,
+        ReportReviewViewModel review = ReportReviewViewModel.FromReportCancellable(report, "live", null, null, language,
             TestContext.Current.CancellationToken);
-        string hint = chinese ? "請選擇大小符合要求的 BIN，再重試 Build。" : "Select a BIN that matches the required size and retry Build.";
+        string hint = chinese ? "請選擇大小符合要求的 BIN，再重試建置。" : "Select a BIN that matches the required size and retry Build.";
         Assert.Equal(new[] { facts, hint }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
         Assert.Equal(hint, review.NextStepDetail);
         // The short-input row (item 20) keeps its approved decimal-only facts line.
@@ -130,10 +130,10 @@ public sealed class ApprovedInputMessageTests
         CompositionIssue issue = new(code, "Opaque short diagnostic", "source");
         InputDiagnosticSummary diagnostic = new(0, inputId, new(inputId, 1, 2, new ByteRange(0, 2), null));
         CompositionRunReport source = ReportInputFeedbackTests.Report([issue], [diagnostic]);
-        ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(source, false, "live",
+        ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(source, "live",
             null, null, language, TestContext.Current.CancellationToken);
         ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(source),
-            "saved.json", language: language);
+            "saved.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         string sentence = chinese ? "所選 BIN 太短。"
             : "The selected BIN is too short.";
         string expectedTitle = sentence;
@@ -151,7 +151,7 @@ public sealed class ApprovedInputMessageTests
 
         CompositionRunReport withoutEvidence = ReportInputFeedbackTests.Report([issue]);
         ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(withoutEvidence),
-            "legacy.json", language: language);
+            "legacy.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(chinese ? "所選 BIN 太短。" : "The selected BIN is too short.", Assert.Single(legacy.Issues).IssueSummary);
         Assert.DoesNotContain(inputName, legacy.SummaryIssueDescriptions, StringComparison.Ordinal);
     }
@@ -199,7 +199,7 @@ public sealed class ApprovedInputMessageTests
     /// <summary>Stale-file guidance appears once and preserves the producer's blocking state.</summary>
     [Theory]
     [InlineData(false, "The file changed during inspection.\nSelect it again before Build.", "")]
-    [InlineData(true, "檔案在檢查期間已變更。\n請重新選取後再 Build。", "")]
+    [InlineData(true, "檔案在檢查期間已變更。\n請重新選取後再建置。", "")]
     public void StaleInputKeepsBlockingSentence(bool chinese, string expected, string action)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -218,7 +218,7 @@ public sealed class ApprovedInputMessageTests
     /// <summary>The approved CtrlRAM explanation preserves EOF and ignored-tail guidance.</summary>
     [Theory]
     [InlineData(false, "Use a complete base BIN; short files stop at their end and extra bytes are ignored.")]
-    [InlineData(true, "請使用完整的基底 BIN；較短的檔案讀到結尾為止，超出的 bytes 會忽略。")]
+    [InlineData(true, "請使用完整的基底 BIN；較短的檔案讀到結尾為止，超出的位元組會忽略。")]
     public void CtrlRamExplanationUsesApprovedSentence(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;

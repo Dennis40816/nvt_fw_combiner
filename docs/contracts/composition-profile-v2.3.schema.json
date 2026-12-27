@@ -143,38 +143,6 @@
                 "acceptance": {
                   "properties": {
                     "normalization": {
-                      "properties": { "kind": { "const": "pad-shorter" } },
-                      "required": ["kind"]
-                    }
-                  },
-                  "required": ["normalization"]
-                }
-              },
-              "required": ["acceptance"]
-            }
-          }
-        },
-        "required": ["inputSlots"]
-      },
-      "then": {
-        "properties": {
-          "compositionKind": { "const": "replace" },
-          "experience": {
-            "properties": { "experienceId": { "const": "dp-replace" } }
-          },
-          "processorStages": { "maxItems": 0 }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "inputSlots": {
-            "contains": {
-              "properties": {
-                "acceptance": {
-                  "properties": {
-                    "normalization": {
                       "properties": { "kind": { "const": "truncate-ctrlram" } },
                       "required": ["kind"]
                     }
@@ -405,10 +373,6 @@
                   "lengthRule": {
                     "oneOf": [
                       {
-                        "properties": { "kind": { "const": "tp-maximum-256k" } },
-                        "required": ["kind"]
-                      },
-                      {
                         "properties": {
                           "kind": { "const": "exact-bytes" },
                           "bytes": { "type": "integer", "minimum": 1, "maximum": 262144 }
@@ -439,8 +403,7 @@
                     "properties": {
                       "kind": {
                         "enum": [
-                          "exact-resolved-map-capacity",
-                          "normal-dp-extract-with-warning"
+                          "exact-resolved-map-capacity"
                         ]
                       }
                     },
@@ -489,67 +452,6 @@
           "then": {
             "properties": { "artifactClass": { "const": "ctrlram-replacement" } }
           }
-        },
-        {
-          "if": {
-            "properties": {
-              "acceptance": {
-                "properties": {
-                  "normalization": {
-                    "properties": { "kind": { "const": "pad-shorter" } },
-                    "required": ["kind"]
-                  }
-                }
-              }
-            }
-          },
-          "then": {
-            "properties": { "artifactClass": { "const": "dp-firmware" } }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "acceptance": {
-                "properties": {
-                  "lengthRule": {
-                    "properties": { "kind": { "const": "normal-dp-extract-with-warning" } },
-                    "required": ["kind"]
-                  }
-                }
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "artifactClass": { "const": "dp-firmware" },
-              "acceptance": {
-                "properties": {
-                  "normalization": {
-                    "properties": { "kind": { "const": "none" } },
-                    "required": ["kind"]
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "acceptance": {
-                "properties": {
-                  "lengthRule": {
-                    "properties": { "kind": { "const": "tp-maximum-256k" } },
-                    "required": ["kind"]
-                  }
-                }
-              }
-            }
-          },
-          "then": {
-            "properties": { "artifactClass": { "const": "tp-firmware" } }
-          }
         }
       ]
     },
@@ -588,31 +490,6 @@
             "minimumBytes": { "type": "integer", "minimum": 1 },
             "maximumBytes": { "type": "integer", "minimum": 1 }
           }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "issueCode"],
-          "properties": {
-            "kind": { "const": "normal-dp-extract-with-warning" },
-            "issueCode": { "$ref": "#/$defs/issueCode" },
-            "expectedInputLengths": {
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 8,
-              "uniqueItems": true,
-              "items": { "type": "integer", "minimum": 1 }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "maximumBytes"],
-          "properties": {
-            "kind": { "const": "tp-maximum-256k" },
-            "maximumBytes": { "const": 262144 }
-          }
         }
       ]
     },
@@ -623,16 +500,6 @@
           "additionalProperties": false,
           "required": ["kind"],
           "properties": { "kind": { "const": "none" } }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "fillByte", "evidenceRef"],
-          "properties": {
-            "kind": { "const": "pad-shorter" },
-            "fillByte": { "type": "integer", "minimum": 0, "maximum": 255 },
-            "evidenceRef": { "$ref": "#/$defs/id" }
-          }
         },
         {
           "type": "object",

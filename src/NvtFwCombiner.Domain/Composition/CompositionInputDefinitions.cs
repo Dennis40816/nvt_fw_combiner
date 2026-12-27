@@ -50,23 +50,11 @@ internal sealed record SourceViewCoverageInputLengthDefinition : InputLengthRequ
 
     internal SourceViewCoverageInputLengthDefinition(
         IReadOnlyList<long>? expectedOuterLengths = null,
-        string? unexpectedOuterLengthIssueCode = null,
-        long? requiredEndExclusive = null,
-        string? shortInputIssueCode = null,
-        long? maximumBytes = null)
+        string? unexpectedOuterLengthIssueCode = null)
     {
         DomainInvariant.Reject(
             expectedOuterLengths is not null && unexpectedOuterLengthIssueCode is null,
             "Expected outer lengths and their warning issue code must be declared together.");
-        DomainInvariant.Reject(
-            (requiredEndExclusive is null) != (shortInputIssueCode is null) ||
-            requiredEndExclusive is <= 0 or > int.MaxValue,
-            "An explicit required end and its blocking issue code must be declared together within the in-memory limit.");
-        DomainInvariant.Reject(
-            maximumBytes is <= 0 or > int.MaxValue ||
-            (maximumBytes is not null && (requiredEndExclusive is not null ||
-             expectedOuterLengths is not null || unexpectedOuterLengthIssueCode is not null)),
-            "Source-view maximum length must fit the in-memory limit and cannot carry another coverage policy.");
 
         _expectedOuterLengths = expectedOuterLengths is null
             ? []
@@ -79,25 +67,14 @@ internal sealed record SourceViewCoverageInputLengthDefinition : InputLengthRequ
                 unexpectedOuterLengthIssueCode,
                 nameof(unexpectedOuterLengthIssueCode));
         }
-        InputLengthPolicyLimits.ValidateExpectedOuterLengthCoverage(_expectedOuterLengths, requiredEndExclusive);
 
         ExpectedOuterLengths = Array.AsReadOnly(_expectedOuterLengths);
         UnexpectedOuterLengthIssueCode = unexpectedOuterLengthIssueCode;
-        RequiredEndExclusive = requiredEndExclusive;
-        ShortInputIssueCode = shortInputIssueCode;
-        MaximumBytes = maximumBytes;
     }
 
     internal IReadOnlyList<long> ExpectedOuterLengths { get; }
 
     internal string? UnexpectedOuterLengthIssueCode { get; }
-
-    internal long? RequiredEndExclusive { get; }
-
-    internal string? ShortInputIssueCode { get; }
-
-    internal long? MaximumBytes { get; }
-
 }
 
 /// <summary>Domain-owned canonical input-slot definition before map-dependent lowering.</summary>
@@ -193,10 +170,6 @@ internal sealed class CompositionInputSlotDefinition
         switch (lengthRequirement)
         {
             case SourceViewCoverageInputLengthDefinition sourceView:
-                if (sourceView.ShortInputIssueCode is { } shortInputIssueCode)
-                {
-                    _ = CanonicalPolicyValueRules.RequireIssueCode(shortInputIssueCode, nameof(shortInputIssueCode));
-                }
                 if (sourceView.UnexpectedOuterLengthIssueCode is { } unexpectedOuterLengthIssueCode)
                 {
                     _ = CanonicalPolicyValueRules.RequireIssueCode(
@@ -205,12 +178,6 @@ internal sealed class CompositionInputSlotDefinition
                 }
                 break;
             case CompiledSourceViewCoverageInputLengthRequirement sourceView:
-                if (sourceView.ShortInputIssueCode is { } compiledShortInputIssueCode)
-                {
-                    _ = CanonicalPolicyValueRules.RequireIssueCode(
-                        compiledShortInputIssueCode,
-                        nameof(compiledShortInputIssueCode));
-                }
                 if (sourceView.UnexpectedOuterLengthIssueCode is { } compiledOuterLengthIssueCode)
                 {
                     _ = CanonicalPolicyValueRules.RequireIssueCode(
@@ -224,9 +191,6 @@ internal sealed class CompositionInputSlotDefinition
 
         switch (normalization)
         {
-            case CompiledPadShorterInputNormalization padded:
-                _ = CanonicalPolicyValueRules.RequireCanonicalId(padded.EvidenceRef, nameof(padded.EvidenceRef));
-                break;
             case CompiledTruncateCtrlRamInputNormalization truncated:
                 _ = CanonicalPolicyValueRules.RequireIssueCode(
                     truncated.WarningIssueCode,
@@ -252,16 +216,6 @@ internal sealed class CompositionInputSlotDefinition
             "TP firmware requires one approved unnormalized section or exact length rule.");
 
         DomainInvariant.Reject(
-            artifactClass != CompiledInputArtifactClass.TpFirmware &&
-            lengthRequirement switch
-            {
-                SourceViewCoverageInputLengthDefinition { MaximumBytes: not null } => true,
-                CompiledSourceViewCoverageInputLengthRequirement { MaximumBytes: not null } => true,
-                _ => false,
-            },
-            "The fixed 256 KiB rule is restricted to TP firmware.");
-
-        DomainInvariant.Reject(
             artifactClass == CompiledInputArtifactClass.DpFirmware &&
             lengthRequirement is not (ResolvedMapCapacityInputLengthDefinition or
                 CompiledExactResolvedMapCapacityInputLengthRequirement or
@@ -277,27 +231,9 @@ internal sealed class CompositionInputSlotDefinition
             "Reference images require exact map capacity without normalization.");
 
         DomainInvariant.Reject(
-            normalization is CompiledPadShorterInputNormalization &&
-            artifactClass != CompiledInputArtifactClass.DpFirmware,
-            "Short-input padding is restricted to DP firmware.");
-
-        DomainInvariant.Reject(
-            normalization is CompiledPadShorterInputNormalization &&
-            lengthRequirement is not (ResolvedMapCapacityInputLengthDefinition or
-                CompiledExactResolvedMapCapacityInputLengthRequirement),
-            "Short-input padding requires exact resolved-map capacity.");
-
-        DomainInvariant.Reject(
             normalization is CompiledTruncateCtrlRamInputNormalization &&
             artifactClass != CompiledInputArtifactClass.CtrlRamReplacement,
             "CtrlRAM truncation requires a CtrlRAM replacement artifact.");
-
-        DomainInvariant.Reject(
-            lengthRequirement is SourceViewCoverageInputLengthDefinition { RequiredEndExclusive: not null } &&
-            (artifactClass is CompiledInputArtifactClass.ReferenceImage or
-                CompiledInputArtifactClass.CtrlRamReplacement ||
-             normalization is not CompiledNoInputNormalization),
-            "Declared-prefix input authority is restricted to unnormalized immutable Merge sources.");
 
         DomainInvariant.Reject(
             (artifactClass is CompiledInputArtifactClass.ReferenceImage or
@@ -310,16 +246,8 @@ internal sealed class CompositionInputSlotDefinition
 
     private static bool IsApprovedTpLengthRequirement(InputLengthRequirementDefinition lengthRequirement)
     {
-        return lengthRequirement is SourceViewCoverageInputLengthDefinition
-        {
-            MaximumBytes: null or <= InputLengthPolicyLimits.MaximumTpFirmwareBytes,
-            RequiredEndExclusive: null or <= InputLengthPolicyLimits.MaximumTpFirmwareBytes,
-        } or
-            CompiledSourceViewCoverageInputLengthRequirement
-        {
-            MaximumBytes: null or <= InputLengthPolicyLimits.MaximumTpFirmwareBytes,
-            RequiredEndExclusive: null or <= InputLengthPolicyLimits.MaximumTpFirmwareBytes,
-        } or
+        return lengthRequirement is SourceViewCoverageInputLengthDefinition or
+            CompiledSourceViewCoverageInputLengthRequirement or
             CompiledExactBytesInputLengthRequirement
         {
             Bytes: <= InputLengthPolicyLimits.MaximumTpFirmwareBytes,

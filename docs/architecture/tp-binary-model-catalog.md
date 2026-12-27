@@ -32,7 +32,7 @@ Evidence sources, identified by IDs in the
 - `flashmap-2026-07-25` for flash-layout review;
 - `tddi-flash-header-sheet` for header-layout review;
 - documented owner aliases already recorded in the
-  `flash-maps` declarations in `profiles/ic-files/ic/`.
+  `flash-maps` built from `profiles/ic-targets/` by `scripts/ic_targets.py`.
 
 All ranges below use half-open notation. For example, `[0x0000, 0x0004)` means bytes `0x0000` through `0x0003`.
 

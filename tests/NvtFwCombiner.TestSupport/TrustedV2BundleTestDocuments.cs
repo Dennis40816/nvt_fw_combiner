@@ -142,7 +142,7 @@ public static class TrustedV2BundleTestDocuments
                   "cardinality": "exactly-one",
                   "acceptedExtensions": [".bin"],
                   "acceptance": {
-                    "lengthRule": { "kind": "tp-maximum-256k", "maximumBytes": 262144 },
+                    "lengthRule": { "kind": "exact-bytes", "bytes": 262144 },
                     "normalization": { "kind": "none" }
                   }
                 }

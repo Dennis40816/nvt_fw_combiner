@@ -201,7 +201,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Optional LDC input", ShellTextResources.For(ShellLanguage.English).MergeLdcSlotDescription, StringComparison.Ordinal);
         var text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
         Assert.Contains("可選擇 LDC 輸入", text.MergeLdcSlotDescription, StringComparison.Ordinal);
-        Assert.Equal("LDC 取代 BIN 檔案", text.GetReplaceInputText(CompositionAddressSpaceIds.LdcReplacement,
+        Assert.Equal("LDC 替換 BIN 檔案", text.GetReplaceInputText(CompositionAddressSpaceIds.LdcReplacement,
             ReplaceInputRole.Dp, ReplaceRegionGroup.Other, "LDC", "Declared detail", null).Title);
         Assert.DoesNotContain("InputSelectionNextActionKind.LoadPrerequisite", dynamicText, StringComparison.Ordinal);
         Assert.Contains("InputSelectionNextActionKind.LoadArtifactFirst", dynamicText, StringComparison.Ordinal);
@@ -274,11 +274,11 @@ public sealed partial class XamlControlStyleContractTests
             "Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.",
             english.GetReplaceMemorySummary(ExperienceIds.CtrlRamReplace));
         Assert.Equal(
-            "實色標示已選取的 CtrlRAM 區域；斜線表示資料仍保留自基礎韌體。",
+            "實色標示已選取的 CtrlRAM 區域；斜線表示資料仍保留自基底韌體。",
             text.GetReplaceMemorySummary(ExperienceIds.CtrlRamReplace));
-        Assert.Contains("來源 BIN 檔案對應", mappedReadiness, StringComparison.Ordinal);
+        Assert.Contains("來源 BIN 檔案映射", mappedReadiness, StringComparison.Ordinal);
         Assert.Contains("空白輸出映像", mappedReadiness, StringComparison.Ordinal);
-        Assert.Contains("來源 BIN 檔案對應", emptyMappingReadiness, StringComparison.Ordinal);
+        Assert.Contains("來源 BIN 檔案映射", emptyMappingReadiness, StringComparison.Ordinal);
         Assert.All(localizedGuidance, guidance =>
             Assert.All(untranslatedUiPhrases, phrase =>
                 Assert.DoesNotContain(phrase, guidance, StringComparison.OrdinalIgnoreCase)));

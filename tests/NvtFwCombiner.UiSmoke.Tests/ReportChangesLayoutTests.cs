@@ -337,8 +337,8 @@ public sealed class ReportChangesLayoutTests
         CompositionRunResult result = ShellViewModelTestData.CreateHistoricalReplaceInspectionResult();
         JsonNode root = JsonNode.Parse(CompositionRunReportJson.Serialize(result))!;
         root["RunId"] = "other-run";
-        ReportReviewViewModel mismatch = ReportReviewViewModel.FromJsonCancellable(root.ToJsonString(), "mismatch.json", null,
-            result.InspectionSnapshot, chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English,
+        ReportReviewViewModel mismatch = ReportReviewViewModel.FromJson(root.ToJsonString(), "mismatch.json", null,
+            chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English, result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
         host.Shell.Reports.PublishGeneratedReport(mismatch, root.ToJsonString(), "Build", show: false);
         OpenChanges(host.Window, host.Shell);

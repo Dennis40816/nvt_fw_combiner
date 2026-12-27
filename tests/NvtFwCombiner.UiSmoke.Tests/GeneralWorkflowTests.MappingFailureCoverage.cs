@@ -41,7 +41,7 @@ public sealed partial class GeneralWorkflowTests
         mapping.Length = "invalid";
         await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
         Assert.False(shell.Merge.CanBuildMerge);
-        OutputLayoutTreeTestHost.AssertSameCoverage(coverage, shell.Merge.OutputLayout.Current, "source.bin");
+        OutputLayoutTreeTestHost.AssertSameCoverage(coverage, shell.Merge.OutputLayout.Current);
         shell.Merge.SelectedMergeMode = mode;
         shell.WorkflowSession.SelectedIc = ic;
         Assert.Equal(mode, shell.Merge.SelectedMergeMode);
@@ -143,9 +143,7 @@ public sealed partial class GeneralWorkflowTests
             await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
             Assert.False(shell.Merge.CanBuildMerge);
             Assert.False(shell.Merge.PreviewMergeCommand.CanExecute(null));
-            // An out-of-bounds value still parses, so the panel keeps the file name.
-            OutputLayoutTreeTestHost.AssertSameCoverage(coverage, shell.Merge.OutputLayout.Current,
-                change.EndsWith("-bounds", StringComparison.Ordinal) ? null : "source.bin");
+            OutputLayoutTreeTestHost.AssertSameCoverage(coverage, shell.Merge.OutputLayout.Current);
             _ = naming.Release.TrySetResult();
             await preparing.WaitAsync(TestContext.Current.CancellationToken);
             string output = workspace.PathFor("stale.bin");

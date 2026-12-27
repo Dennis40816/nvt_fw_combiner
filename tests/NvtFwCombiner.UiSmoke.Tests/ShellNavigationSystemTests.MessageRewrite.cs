@@ -57,7 +57,7 @@ public sealed partial class ShellNavigationSystemTests
         center.ShowSystemInformationCommand.Execute(null);
         center.OpenCommand.Execute(null);
         string[] completedTitles = chinese
-            ? ["應用程式已啟動。", "Preview 已完成。", "Build 已完成。"]
+            ? ["應用程式已啟動。", "預覽已完成。", "建置已完成。"]
             : ["The application started.", "Preview completed.", "Build completed."];
         foreach (string title in completedTitles)
         {
@@ -65,7 +65,7 @@ public sealed partial class ShellNavigationSystemTests
             Assert.DoesNotContain(center.ActivityItems, row => row.Title == title);
         }
         string[] failureTitles = chinese
-            ? ["Preview 需要確認。\n請開啟「執行報告」查看詳細內容。", "Build 失敗。\n請開啟「執行報告」查看詳細內容。"]
+            ? ["預覽需要確認。\n請開啟「執行報告」查看詳細內容。", "建置失敗。\n請開啟「執行報告」查看詳細內容。"]
             : ["Preview needs attention.\nOpen Run reports for details.", "Build failed.\nOpen Run reports for details."];
         foreach (string title in failureTitles)
         {
@@ -88,7 +88,7 @@ public sealed partial class ShellNavigationSystemTests
         host.Render();
         string[] translatedTitles = chinese
             ? ["The application started.", "Preview completed.", "Build completed."]
-            : ["應用程式已啟動。", "Preview 已完成。", "Build 已完成。"];
+            : ["應用程式已啟動。", "預覽已完成。", "建置已完成。"];
         foreach (string title in translatedTitles)
         {
             // The same saved entries must acquire the other language's approved sentences.
@@ -127,7 +127,7 @@ public sealed partial class ShellNavigationSystemTests
             static _ => { });
         string catalogMessage = blockedCatalog
             ? chinese
-                ? "功能目錄無法使用。\n目前沒有有效的目錄快照；Build 需要有效快照。\n請在「系統活動」按「重新整理」。"
+                ? "功能目錄無法使用。\n目前沒有有效的目錄快照；建置需要有效快照。\n請在「系統活動」按「重新整理」。"
                 : "The capability catalog is unavailable.\nNo valid catalog snapshot is active; Build requires one.\nSelect Refresh in System activity."
             : chinese
                 ? "功能目錄無法重新整理。\n目前仍使用先前有效的目錄。\n請在「系統活動」按「重新整理」。"

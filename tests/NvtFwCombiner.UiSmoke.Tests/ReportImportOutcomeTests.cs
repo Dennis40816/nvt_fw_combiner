@@ -130,7 +130,7 @@ public sealed class ReportImportOutcomeTests
             }
             json = root.ToJsonString();
         }
-        var report = ReportReviewViewModel.FromJson(json, "serialized.json");
+        var report = ReportReviewViewModel.FromJson(json, "serialized.json", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(expected, report.Status);
         Assert.False(report.IsOutcomeUnknown);
         Assert.Contains("Recorded issue", Assert.Single(report.Issues).CodeBlock, StringComparison.Ordinal);

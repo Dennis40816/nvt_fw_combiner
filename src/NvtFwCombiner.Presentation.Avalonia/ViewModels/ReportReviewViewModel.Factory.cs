@@ -9,40 +9,8 @@ internal sealed partial class ReportReviewViewModel
         encoderShouldEmitUTF8Identifier: false,
         throwOnInvalidBytes: true);
 
-    public static ReportReviewViewModel FromJson(
-        string json,
-        string sourceName,
-        string? outputArtifactPath = null,
-        ShellLanguage language = ShellLanguage.English)
-    {
-        return FromJsonCore(
-            json,
-            sourceName,
-            outputArtifactPath,
-            inspectionSnapshot: null,
-            language,
-            CancellationToken.None);
-    }
-
-    internal static ReportReviewViewModel FromJsonCancellable(
-        string json,
-        string sourceName,
-        string? outputArtifactPath,
-        ShellLanguage language,
-        CancellationToken cancellationToken)
-    {
-        return FromJsonCore(
-            json,
-            sourceName,
-            outputArtifactPath,
-            inspectionSnapshot: null,
-            language,
-            cancellationToken);
-    }
-
     internal static ReportReviewViewModel FromReportCancellable(
         CompositionRunReport report,
-        bool suppressOutput,
         string sourceName,
         string? outputArtifactPath,
         CompositionRunInspectionSnapshot? inspectionSnapshot,
@@ -52,7 +20,7 @@ internal sealed partial class ReportReviewViewModel
         ArgumentNullException.ThrowIfNull(report);
         cancellationToken.ThrowIfCancellationRequested();
         return Present(
-            ReportReadModel.FromReport(report, suppressOutput, cancellationToken),
+            ReportReadModel.FromReport(report, cancellationToken),
             sourceName,
             reportJsonUtf8ByteCount: null,
             outputArtifactPath,
@@ -61,30 +29,14 @@ internal sealed partial class ReportReviewViewModel
             cancellationToken);
     }
 
-    internal static ReportReviewViewModel FromJsonCancellable(
+    /// <summary>Reads report JSON. Any inspection snapshot belongs to the current session only.</summary>
+    public static ReportReviewViewModel FromJson(
         string json,
         string sourceName,
-        string? outputArtifactPath,
-        CompositionRunInspectionSnapshot? inspectionSnapshot,
-        ShellLanguage language,
-        CancellationToken cancellationToken)
-    {
-        return FromJsonCore(
-            json,
-            sourceName,
-            outputArtifactPath,
-            inspectionSnapshot,
-            language,
-            cancellationToken);
-    }
-
-    private static ReportReviewViewModel FromJsonCore(
-        string json,
-        string sourceName,
-        string? outputArtifactPath,
-        CompositionRunInspectionSnapshot? inspectionSnapshot,
-        ShellLanguage language,
-        CancellationToken cancellationToken)
+        string? outputArtifactPath = null,
+        ShellLanguage language = ShellLanguage.English,
+        CompositionRunInspectionSnapshot? inspectionSnapshot = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         cancellationToken.ThrowIfCancellationRequested();
@@ -159,10 +111,13 @@ internal sealed partial class ReportReviewViewModel
             cancellationToken: cancellationToken);
     }
 
+    internal IReadOnlyList<string> ProtectedPaths { get; set; } = [];
+
     internal ReportReviewViewModel Relocalize(ShellLanguage language, CancellationToken cancellationToken)
     {
         return new(_report, SourceName, language, ReportJsonUtf8ByteCount, OutputArtifactPath, InspectionSnapshot,
-            _failure, IsEmpty, cancellationToken);
+            _failure, IsEmpty, cancellationToken)
+        { ProtectedPaths = ProtectedPaths };
     }
 
     private static ReportReviewViewModel Unknown(string sourceName, long bytes, ShellLanguage language)
@@ -175,8 +130,9 @@ internal sealed partial class ReportReviewViewModel
         string sourceName,
         string message,
         string issueTitle = "report-json",
-        ShellLanguage language = ShellLanguage.English)
+        ShellLanguage language = ShellLanguage.English,
+        (string Ic, string? Number, string Choices)? unavailable = null)
     {
-        return new(null, sourceName, language, failure: (issueTitle, message));
+        return new(null, sourceName, language, failure: (issueTitle, message, unavailable));
     }
 }

@@ -314,16 +314,16 @@ public sealed partial class CompositionRunRequestV2Tests
             [
                 new InputArtifactBinding(
                     "reference-source",
-                    "reference",
+                    "reference-source",
                     "reference-artifact",
                     "base.bin",
                     CompiledInputArtifactClass.ReferenceImage),
                 new InputArtifactBinding(
                     "dp-source",
-                    "dp",
+                    "dp-source",
                     "dp-artifact",
                     "dp.bin",
-                    CompiledInputArtifactClass.DpFirmware),
+                    CompiledInputArtifactClass.CtrlRamReplacement),
             ],
             "v2-output.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
@@ -420,12 +420,12 @@ public sealed partial class CompositionRunRequestV2Tests
                     CompiledInputSlotTestFactory.Create(
                         "dp-slot",
                         "dp",
-                        CompiledInputArtifactClass.DpFirmware,
+                        CompiledInputArtifactClass.CtrlRamReplacement,
                         required: true,
-                        CompiledInputSlotCardinality.ExactlyOne,
+                        CompiledInputSlotCardinality.OneOrMore,
                         [".bin"],
-                        new CompiledExactResolvedMapCapacityInputLengthRequirement(4),
-                        new CompiledPadShorterInputNormalization(0, "synthetic-dp-padding")),
+                        new CompiledBoundedInputLengthRequirement(1, 4),
+                        new CompiledNoInputNormalization()),
                 ],
                 [
                     new CompiledInputSpaceBinding(
@@ -435,7 +435,7 @@ public sealed partial class CompositionRunRequestV2Tests
                     new CompiledInputSpaceBinding(
                         "dp-source",
                         "dp-slot",
-                        CompiledInputInstancePolicy.Singleton),
+                        CompiledInputInstancePolicy.PerBinding),
                 ]),
             plan: new CompositionPlan(
                 ImageInitialization.Reference("output-image", "reference-source", 4),
@@ -478,20 +478,9 @@ public sealed partial class CompositionRunRequestV2Tests
             modeId,
             topologyRequirement: topologyRequirement,
             requestedTopology: requestedTopology);
-        var provenance = new V2CompilationProvenance(
-            new ProfileBundleIdentity(
-                "bundle-v2",
-                "1.0.0",
-                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "release-binding"),
-            new ProfileBundleEntryIdentity(
-                "profile-entry",
-                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
-            new ResolvedMapV2CompilationContext(resolvedMap),
-            promotion,
-            ["profile-evidence"],
-            [],
-            []);
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(
+            IcPhysicalContextTestFactory.FromResolvedMap(resolvedMap),
+            promotion, ["profile-evidence"]);
         var output = new CompiledOutputNamingRequirement(
             outputTemplate,
             allowOverride: allowOutputOverride,

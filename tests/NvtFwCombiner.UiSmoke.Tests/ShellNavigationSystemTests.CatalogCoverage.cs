@@ -36,7 +36,7 @@ public sealed partial class ShellNavigationSystemTests
         mapping.Length = "invalid";
         await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
         Assert.False(shell.Merge.CanBuildMerge);
-        OutputLayoutTreeTestHost.AssertSameCoverage(accepted, shell.Merge.OutputLayout.Current, "source.bin");
+        OutputLayoutTreeTestHost.AssertSameCoverage(accepted, shell.Merge.OutputLayout.Current);
 
         if (retainReplaceRoutes)
         {

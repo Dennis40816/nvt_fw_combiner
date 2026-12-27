@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.MemoryLayout;
 
@@ -41,12 +42,9 @@ public sealed partial class MemoryLayoutProjectorTests
             ],
             [CompositionOperation.CopyRange("copy-dp", 100, "dp-input", new ByteRange(0, sourceLength),
                 "output-image", new ByteRange(0, sourceLength), OverlapPolicy.Reject, "retain complete DP")]);
-        V2CompilationProvenance provenance = new(
-            new ProfileBundleIdentity("bundle-standard-merge", "1.0.0", new string('a', 64), "test-binding"),
-            new ProfileBundleEntryIdentity("profile-standard-merge", new string('b', 64)),
-            new ResolvedMapV2CompilationContext(map, envelope),
-            new CompiledProfilePromotion(CompiledProfilePromotionStage.ExecutableCandidate, []),
-            ["test-evidence"], [], []);
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(
+            IcPhysicalContextTestFactory.FromResolvedMap(map, envelope),
+            new CompiledProfilePromotion(CompiledProfilePromotionStage.ExecutableCandidate, []), ["test-evidence"]);
         V2CompiledCompositionDetails details = new(
             "profile-standard-merge", "1.0.0", ExperienceIds.StandardMerge,
             CompositionKind.Merge, provenance, inputContract,

@@ -7,9 +7,9 @@ public sealed partial class CompiledCompositionTests
 {
     /// <summary>Verifies every supported Replace IC-number policy is represented without null or unknown states.</summary>
     [Theory]
-    [InlineData(IcNumberInputMode.SingleSelector, "04b137325e8a390f7d5d8bfc88bb9a3f6fb4b5aacb493edba6246e9c5f903a78")]
-    [InlineData(IcNumberInputMode.CascadeSelector, "13a1ca29348fb58c160bc26830b2bf18262a081016ee472042bc175f1f91fbe4")]
-    [InlineData(IcNumberInputMode.NumericSelector, "caa7f5479911154e375f52b290255f111f9d9e53f9617ef8c1d16025c67abb2f")]
+    [InlineData(IcNumberInputMode.SingleSelector, "0df8e0a1ecac523b2cc3c6222fe56300bc5580b2223f6d7c64af9b4a5c039087")]
+    [InlineData(IcNumberInputMode.CascadeSelector, "06cf7ac9d657fdcb92b97bb0ccbef1fc971b042a2fa457f85a61e80ceac03206")]
+    [InlineData(IcNumberInputMode.NumericSelector, "cae80098966ffe43c36175b1238c7044c6626bbb737b11e967217fe73552691a")]
     public void ReplaceAcceptsExplicitIcNumberPolicies(
         IcNumberInputMode inputMode,
         string expectedFingerprint)
@@ -74,7 +74,7 @@ public sealed partial class CompiledCompositionTests
             CreateMerge(profileId: "profile-b"),
             CreateMerge(profileVersion: "1.0.1"),
             CreateMerge(icId: "NT-OTHER"),
-            CreateMerge(modeId: "alternate"),
+            CreateMerge(modeId: "ab-merge"),
             CreateMerge(experienceId: "customized-merge"),
             CreateMerge(defaultOutputFileName: "alternate.bin"),
             CreateReplace(IcNumberInputMode.SingleSelector),
@@ -350,7 +350,7 @@ public sealed partial class CompiledCompositionTests
         string profileId = "profile-a",
         string profileVersion = "1.0.0",
         string icId = "NT-SYNTHETIC",
-        string modeId = "standard",
+        string modeId = "standard-merge",
         string experienceId = "standard-merge",
         string defaultOutputFileName = "output.bin",
         byte initializationFillByte = 0,
@@ -426,9 +426,9 @@ public sealed partial class CompiledCompositionTests
                 CompiledInputArtifactClass.ReferenceImage),
             resolvedMap: CreateResolvedMap(
                 "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-                modeId: "replace"),
+                modeId: "ctrlram-replace"),
             plan: plan,
-            modeId: "replace",
+            modeId: "ctrlram-replace",
             experienceId: "ctrlram-replace",
             compositionKind: CompositionKind.Replace,
             icNumberInputMode: inputMode,

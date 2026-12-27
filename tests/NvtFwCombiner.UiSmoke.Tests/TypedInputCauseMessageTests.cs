@@ -111,10 +111,10 @@ public sealed class TypedInputCauseMessageTests
         const string code = InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable;
         CompositionIssue issue = new(code, "Opaque required BIN diagnostic: 123 bytes", "source");
         CompositionRunReport source = ReportInputFeedbackTests.Report([issue]);
-        ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(source, false, "live",
+        ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(source, "live",
             null, null, language, TestContext.Current.CancellationToken);
         ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(source),
-            "saved.json", language: language);
+            "saved.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
 
         ReportReviewViewModel[] reviews = [live, reopened];
         foreach (ReportReviewViewModel review in reviews)

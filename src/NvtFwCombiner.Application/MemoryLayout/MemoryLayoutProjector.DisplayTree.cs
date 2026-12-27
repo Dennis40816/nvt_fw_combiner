@@ -72,12 +72,11 @@ public static partial class MemoryLayoutProjector
                 roots.Add(DisplayNode(layout, id, MemoryLayoutNodeKind.Input, ranges, file, slot.Key, null, children));
             }
         }
-        if (admission is not null)
+        if (admission is { HasOverlap: true })
         {
-            foreach (GeneralMappingDraftRow mapping in admission.Draft.Rows.Where(mapping =>
-                admission.Issues.Any(issue => issue.Intersection is not null && issue.MappingIds.Contains(mapping.MappingId))))
+            foreach (GeneralMappingDraftRow mapping in admission.Draft.Rows)
             {
-                // A rejected edit keeps the accepted session, so an existing node must move to the draft's range.
+                // The accepted layout can predate any of the draft's sources, including those outside the conflict.
                 int index = roots.FindIndex(root => root.SourceSlotId == mapping.MappingId);
                 MemoryLayoutNode node = DisplayNode(layout,
                     index < 0 ? DisplayId(MemoryLayoutNodeKind.Input, mapping.MappingId, layout.AddressSpaceId, mapping.TargetRange.Start) : roots[index].Id,
