@@ -10,11 +10,8 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
-using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
 using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
 using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
-using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
-using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -96,27 +93,10 @@ public sealed partial class VersionManagementSettingsTests
     public async Task InstallFinishingAfterConfirmedExitAsksNothingAndStartsTheLauncher()
     {
         using var workspace = TempWorkspace.Create("hex-version-install-exit");
-        UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
-        VersionManagementSnapshot initial = Snapshot(retentionReviewDue: false);
-        initial = initial with
-        {
-            Catalog = UpdateCatalogFixtures.Catalog([available]),
-            VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
-            SourceStatus = VersionSourceStatus.Connected,
-        };
-        var inner = new RecordingVersionExperience(initial);
+        ManagedAppVersion available = ManagedAppVersion.Parse("0.10.6");
+        VersionManagementSnapshot initial = AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false };
         var installRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        IVersionManagementExperience experience =
-            DispatchProxy.Create<IVersionManagementExperience, WindowLifetimeStorageProxy>();
-        ((WindowLifetimeStorageProxy)experience).Call = (method, args) =>
-            method == nameof(IVersionManagementExperience.InstallAsync)
-                ? new ValueTask<VersionInstallOperationResult>(InstallAsync())
-                : typeof(IVersionManagementExperience).GetMethod(method)!.Invoke(inner, args);
-        async Task<VersionInstallOperationResult> InstallAsync()
-        {
-            await installRelease.Task;
-            return await inner.InstallAsync(available.Version, CancellationToken.None);
-        }
+        var experience = new RecordingVersionExperience(initial) { InstallRelease = installRelease.Task };
 
         var handoff = new GatedWindowLifetimeHandoff();
         using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
@@ -128,24 +108,32 @@ public sealed partial class VersionManagementSettingsTests
         await window.StartupWork;
         MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
         _ = await HexEditorDiscardConfirmationTests.OpenDirtyDocumentAsync(shell, workspace.Write("source.bin", [0x10]));
-        shell.Settings.ApplyVersionSnapshot(initial);
+        shell.OpenSettingsCommand.Execute(null);
+        shell.Settings.SelectSectionCommand.Execute(SettingsSection.Version);
+        await shell.Settings.WhenOperationsIdleAsync();
         SettingsVersionRowViewModel candidate = Assert.Single(shell.Settings.VersionRows,
-            row => row.Version == available.Version);
+            row => row.Version == available);
         shell.Settings.RequestVersionPrimaryActionCommand.Execute(candidate);
         Task install = shell.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+        shell.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        await shell.Settings.EventBufferFormatLoadTask;
+        Assert.Single(shell.Settings.EventBufferFormatRows).AliasName = "Unpublished";
 
         window.Close();
         (_, Button exit) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
         Assert.True(shell.Navigation.IsExitConfirmationOpen);
         HexEditorDiscardConfirmationTests.Press(window, exit);
         Assert.Equal(WindowClosePhase.Draining, window.ClosePhase);
+        Assert.True(shell.Settings.HasEventBufferFormatUnsavedChanges);
         installRelease.SetResult();
 
         Task first = await Task.WhenAny(handoff.Entered, closed.Task)
             .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
         Assert.False(shell.Navigation.IsNavigationClearConfirmationOpen);
+        Assert.False(shell.Settings.IsEventBufferFormatCloseConfirmationOpen);
+        Assert.False(shell.Settings.IsToolchainCloseConfirmationOpen);
         Assert.Same(handoff.Entered, first);
-        Assert.Equal([available.Version], inner.Activations);
+        Assert.Equal([available], experience.Activations);
         handoff.Release(started: true);
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await install.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);

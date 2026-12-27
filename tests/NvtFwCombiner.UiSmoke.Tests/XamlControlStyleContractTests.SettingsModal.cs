@@ -320,7 +320,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("x:Name=\"VersionPageRoot\" Spacing=\"28\"", versionPage, StringComparison.Ordinal);
         Assert.Contains("ColumnDefinitions=\"Auto,*,Auto,Auto\"", versionPage, StringComparison.Ordinal);
         Assert.Contains("ColumnDefinitions=\"40,*,Auto,Auto\"", versionPage, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(pageTemplates + versionPage, "ColumnDefinitions=\"1.1*,1.4*,1*,Auto,32,32\""));
+        Assert.Equal(2, CountOccurrences(pageTemplates + versionPage, "ColumnDefinitions=\"{x:Static views:SettingsModal.VersionTableColumns}\""));
         Assert.Contains("NfcFontSize16", ExtractStyle(versionStyles, "TextBlock.versionPageTitle"), StringComparison.Ordinal);
         Assert.Contains("FontSize\" Value=\"18", ExtractStyle(versionStyles, "TextBlock.versionSectionTitle"), StringComparison.Ordinal);
         Assert.Contains("BorderThickness\" Value=\"2", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);

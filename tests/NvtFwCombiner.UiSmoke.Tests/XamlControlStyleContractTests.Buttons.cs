@@ -377,7 +377,7 @@ public sealed partial class XamlControlStyleContractTests
             button => button.IsEffectivelyVisible && button.Classes.Contains("primary"));
         host.Capture($"button-roles-hex-{theme}");
 
-        shell.Navigation.RequestExitConfirmation(static () => { });
+        shell.Navigation.RequestExitConfirmation(static () => { }, shell.HasSelectedFiles, hasSettingsDraft: false);
         host.Render();
         Button navigate = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
             button => button.Command == shell.Navigation.ConfirmNavigationAndClearCommand);
