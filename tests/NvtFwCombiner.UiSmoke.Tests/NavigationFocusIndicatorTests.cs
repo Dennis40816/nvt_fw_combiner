@@ -31,6 +31,48 @@ public sealed class NavigationFocusIndicatorTests
     /// that keeps the underline clear of the focus ring drawn just outside the tab's own bottom edge.</summary>
     private const double UnderlineBottomGap = 3;
 
+    /// <summary>Each selected activity filter keeps its border and gains a separate ring only on keyboard focus.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SelectedActivityFiltersShowAnOuterRingOnlyForKeyboardFocus(bool dark)
+    {
+        using var workspace = TempWorkspace.Create("activity-filter-focus");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1536, 864, dark);
+        Window window = host.Window;
+        host.Shell.MessageCenter.OpenCommand.Execute(null);
+        host.Shell.MessageCenter.ShowSystemInformationCommand.Execute(null);
+        host.Render();
+        Color ring = Assert.IsType<BoxShadows>(window.FindResource(window.ActualThemeVariant, "NfcNavFocusRingShadow"))[0].Color;
+        RadioButton[] filters = [.. window.GetVisualDescendants().OfType<RadioButton>()
+            .Where(button => button.GroupName == "SystemActivityFilter")];
+        Assert.Equal(3, filters.Length);
+        foreach (RadioButton filter in filters)
+        {
+            Point center = host.Bounds(filter).Center;
+            window.MouseMove(center);
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            window.MouseMove(new Point(1, 1));
+            host.Render();
+            Assert.True(filter.IsChecked);
+            ContentPresenter presenter = Assert.Single(filter.GetVisualDescendants().OfType<ContentPresenter>(),
+                item => item.Name == "PART_ContentPresenter");
+            object? selected = filter.FindResource(filter.ActualThemeVariant, "NfcAccentBorderStrongBrush");
+            Assert.Same(selected, presenter.BorderBrush);
+            PixelRect outside = RingHaloRegion(window, filter, outset: 4);
+            Assert.Equal(0, CountColorPixels(window, outside, ring, tolerance: 24));
+
+            _ = window.FocusManager?.Focus(null);
+            Assert.True(filter.Focus(NavigationMethod.Tab));
+            // The first pass lays out the ring. The second one draws the frame that contains it.
+            host.Render();
+            host.Render();
+            Assert.True(filter.IsChecked);
+            Assert.Same(selected, presenter.BorderBrush);
+            Assert.True(CountColorPixels(window, outside, ring, tolerance: 24) > 20);
+        }
+    }
 
     /// <summary>Keyboard focus on Home persists after Merge becomes selected; only Merge shows the selected underline
     /// and Home's focus ring is a separate, visibly distinct indicator, in both themes.</summary>

@@ -117,7 +117,6 @@
           <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
                             HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ContentTemplate="{TemplateBinding ContentTemplate}"
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-          <Border Name="NodeMask" Background="{DynamicResource NfcMemoryPanelSurfaceBrush}" Opacity="0" IsHitTestVisible="False" CornerRadius="{TemplateBinding CornerRadius}" />
           <Border Name="NodeOutline" IsHitTestVisible="False" CornerRadius="{TemplateBinding CornerRadius}" />
         </Panel>
       </ControlTemplate>
@@ -145,18 +144,19 @@
   </Style>
   <Style Selector="Button.layoutNodeRow.problem"><Setter Property="Background" Value="{DynamicResource NfcCriticalSurfaceBrush}" /></Style>
   <Style Selector="Button.layoutNodeRow.problem TextBlock.layoutNodeAddress"><Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}" /></Style>
-  <Style Selector="Button.layoutNodeRow /template/ Border#NodeMask">
+  <Style Selector="Button.layoutNodeRow Border.layoutNodePaint">
     <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12" /></Transitions></Setter>
-  </Style>
-  <Style Selector="Button.layoutNodeRow.dimmed /template/ Border#NodeMask"><Setter Property="Opacity" Value="0.58" /></Style>
-  <Style Selector="Button.layoutNodeRow.dimmed:pointerover /template/ Border#NodeMask, Button.layoutNodeRow.dimmed:pressed /template/ Border#NodeMask, Button.layoutNodeRow.dimmed:focus-visible /template/ Border#NodeMask">
-    <Setter Property="Opacity" Value="0.15" />
   </Style>
   <Style Selector="Border.layoutNodeMask"><Setter Property="Opacity" Value="0.58" /></Style>
   <Style Selector="Button.layoutNodeSegment.dimmed:pointerover Border.layoutNodeMask, Button.layoutNodeSegment.dimmed:pressed Border.layoutNodeMask"><Setter Property="Opacity" Value="0.25" /></Style>
-  <!-- A solid segment dims by its fill alone, so its rounded corner is antialiased once. -->
-  <Style Selector="Button.layoutNodeSegment.solid.dimmed Border.layoutNodePaint"><Setter Property="Opacity" Value="0.42" /></Style>
-  <Style Selector="Button.layoutNodeSegment.solid.dimmed:pointerover Border.layoutNodePaint, Button.layoutNodeSegment.solid.dimmed:pressed Border.layoutNodePaint"><Setter Property="Opacity" Value="0.75" /></Style>
+  <!-- Dimming only the fill keeps row text readable and antialiases each solid segment's corners once. -->
+  <Style Selector="Button.layoutNodeRow.dimmed Border.layoutNodePaint, Button.layoutNodeSegment.solid.dimmed Border.layoutNodePaint">
+    <Setter Property="Opacity" Value="0.42" />
+  </Style>
+  <Style Selector="Button.layoutNodeRow.dimmed:pointerover Border.layoutNodePaint, Button.layoutNodeRow.dimmed:pressed Border.layoutNodePaint, Button.layoutNodeRow.dimmed:focus-visible Border.layoutNodePaint,
+                   Button.layoutNodeSegment.solid.dimmed:pointerover Border.layoutNodePaint, Button.layoutNodeSegment.solid.dimmed:pressed Border.layoutNodePaint">
+    <Setter Property="Opacity" Value="0.75" />
+  </Style>
   <Style Selector="TextBlock.layoutNodeBarLabel">
     <!-- The reference asks for 500; Segoe UI has no 500 face and the reference renders it as Semibold. -->
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" /><Setter Property="FontWeight" Value="SemiBold" />
@@ -181,7 +181,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" /><Setter Property="BorderThickness" Value="2" /><Setter Property="Margin" Value="2" />
   </Style>
   <Style Selector="Button.layoutNodeSegment:disabled, Button.layoutNodeRow:disabled"><Setter Property="Opacity" Value="0.5" /></Style>
-  <Style Selector="views|OutputLayoutPanel.reducedMotion Button.layoutNodeRow, views|OutputLayoutPanel.reducedMotion Button.layoutNodeRow /template/ Border#NodeMask">
+  <Style Selector="views|OutputLayoutPanel.reducedMotion Button.layoutNodeRow, views|OutputLayoutPanel.reducedMotion Button.layoutNodeRow Border.layoutNodePaint">
     <Setter Property="Transitions"><Transitions /></Setter>
   </Style>
 </Styles>
