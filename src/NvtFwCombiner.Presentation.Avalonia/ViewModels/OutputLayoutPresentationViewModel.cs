@@ -72,13 +72,19 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
         IEnumerable<GeneralMergeMappingViewModel>? mappings = null, IssueListModel? issues = null)
     {
         FirmwareSlotViewModel[] currentSlots = [.. slots];
-        OutputLayoutDisplayContext context = authoring?.ExactCapability is not null
+        // A rejected edit keeps the accepted session. Its layout stays only while its ranges are still on the cards'
+        // files; after an overlap the rows are drawn from the rejected draft instead.
+        GeneralMappingDraftState? accepted = (authoring?.DraftState as GeneralMergeDraftState)?.Mappings;
+        bool stale = accepted is not null && mappings is not null && accepted.Rows.Any(row =>
+            admission?.OverlapRow(row.MappingId) is null &&
+            !mappings.Any(card => card.MappingId == row.MappingId && card.FilePath == row.SourceReference));
+        OutputLayoutDisplayContext context = authoring?.ExactCapability is not null && !stale
             ? UiCompositionRunner.GetMemoryDisplay(authoring, text)
             : UiCompositionRunner.GetPendingMemoryDisplay(text, currentSlots, fallbackPrerequisite, authoring, requiredAddressSpaces);
         Publish(OutputLayoutPanelModel.CreatePublication(context, text, currentSlots, issues, summaryText,
             MemoryWorkflowDisposition.WillWrite, authoring?.AuthoringRevision, admission, availability,
             mappingNumbers: mappings?.ToDictionary(static mapping => mapping.MappingId, static mapping => mapping.Index,
-                StringComparer.Ordinal)), text);
+                StringComparer.Ordinal), acceptedMappings: accepted), text);
     }
 }
 
