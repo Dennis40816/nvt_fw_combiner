@@ -25,6 +25,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData(false, false, 1672, 941)]
     [InlineData(true, false, 1672, 941)]
     [InlineData(false, true, 980, 640)]
+    [InlineData(false, false, 940, 640)]
     public async Task EventBufferFormatReferenceGeometryRendersInBothThemes(
         bool useDarkTheme, bool traditionalChinese, double width, double height)
     {
@@ -114,6 +115,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(identityBounds.Left, aliasBounds.Left);
             Assert.Equal(identityBounds.Size, aliasBounds.Size);
             Assert.Equal(32, aliasBounds.Height);
+            Assert.True(aliasBounds.Width >= 100, $"The inputs are cut off at {aliasBounds.Width}.");
             TextBlock idLabel = Label(viewModel.Text.EventBufferFormatUniqueIdLabel);
             TextBlock valuesLabel = Label(viewModel.Text.EventBufferFormatRecognitionValuesLabel);
             Assert.Equal(viewModel.Text.EventBufferFormatIdentityHint, ToolTip.GetTip(idLabel));
@@ -144,7 +146,15 @@ public sealed partial class XamlControlStyleContractTests
             Assert.All(editor.GetVisualDescendants().OfType<TextBox>().Where(control => control.IsEffectivelyVisible),
                 control => AssertEventBufferFits(EventBufferBounds(control, window), editorBounds));
             Rect heading = EventBufferBounds(Label(viewModel.Text.EventBufferFormatOutputStartLabel), window);
-            Assert.True(heading.Left > identityBounds.Right);
+            if (width > 940)
+            {
+                Assert.True(heading.Left > identityBounds.Right);
+            }
+            else
+            {
+                // The narrow card shows the start addresses under the recognition values.
+                Assert.True(heading.Top > aliasBounds.Bottom && heading.Left < identityBounds.Right);
+            }
             Grid[] lines = [.. editor.GetVisualDescendants().OfType<Grid>()
                 .Where(grid => grid.DataContext is EventBufferFormatOutputPresentation)];
             Assert.Equal(effects.Count, lines.Length);

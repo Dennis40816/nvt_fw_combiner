@@ -207,8 +207,8 @@
   <Style Selector="Border.sourceCard StackPanel#SlotIdentity">
     <Setter Property="Margin" Value="0,0,144,0" />
   </Style>
-  <Style Selector="Border.sourceCard StackPanel#SlotActions">
-    <Setter Property="VerticalAlignment" Value="Top" />
+  <Style Selector="Border.sourceCard StackPanel#SlotActions.hasFile Button">
+    <Setter Property="Margin" Value="0,45,0,0" />
   </Style>
   <Style Selector="Border.sourceCard Button#BrowseButton">
     <Setter Property="TabIndex" Value="1" />

@@ -24,6 +24,28 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Production source-card geometry, selection state, focus and explicit ready wording.</summary>
 public sealed class CustomizedMergeSourceCardTests
 {
+    /// <summary>A message under the fields makes the card taller without moving its actions onto a field.</summary>
+    [AvaloniaFact]
+    public async Task SourceActionsStayPutWhenTheCardShowsAnError()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("source-card-error");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
+            workspace, width: 940, height: 1100, dark: false, chinese: false);
+        await host.LoadGeneralAsync(workspace);
+        FirmwareSlotCard card = Assert.Single(Cards(host));
+        Button[] actions = [card.FindControl<Button>("BrowseButton")!, card.FindControl<Button>("ClearButton")!];
+        Point[] before = [.. actions.Select(button => button.TranslatePoint(default, Frame(card))!.Value)];
+        double height = card.Bounds.Height;
+        TextBox[] fields = [.. card.GetVisualDescendants().OfType<TextBox>().Where(box => box.IsEffectivelyVisible)];
+
+        fields[1].Text = "0x";
+        await host.SettleAsync();
+
+        Assert.True(card.Bounds.Height > height);
+        Assert.Equal(before, actions.Select(button => button.TranslatePoint(default, Frame(card))!.Value));
+        Assert.All(actions, button => Assert.DoesNotContain(fields, box => host.Bounds(box).Intersects(host.Bounds(button))));
+    }
+
     /// <summary>Loaded and empty sources use the same card at narrow and wide widths in both languages.</summary>
     [AvaloniaTheory]
     [InlineData(960, false, false)]
