@@ -127,7 +127,7 @@ public sealed class MemoryCoveragePublicationTests
         host.Render();
         Assert.Same(panel, host.Panel);
         Assert.Same(host.Shell.Merge.OutputLayout.Current.Panel, panel.Model);
-        Assert.Equal("等待來源對應", host.Model.Notice!.Title);
+        Assert.Equal("等待來源映射", host.Model.Notice!.Title);
         Assert.Equal(host.Shell.Text.GetPendingInputText(MemoryPendingPrerequisite.GeneralMergeSourceMapping).Detail,
             host.Model.Notice.Reason);
         AssertCompletePanel(host.Shell.Merge.OutputLayout.Current);

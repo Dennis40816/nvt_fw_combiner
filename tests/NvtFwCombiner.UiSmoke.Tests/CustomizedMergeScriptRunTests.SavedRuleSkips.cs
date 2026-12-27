@@ -75,7 +75,7 @@ public sealed partial class CustomizedMergeScriptRunTests
         OutputDeliveryConfirmationModal modal = Assert.Single(container.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
         ScrollViewer details = modal.FindControl<ScrollViewer>("ScriptConsentDetails")!;
         Assert.True(details.IsEffectivelyVisible);
-        Assert.Contains(chinese ? "腳本：example.ps1" : "Script: example.ps1", dialog.ValidationMessage, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "指令碼：example.ps1" : "Script: example.ps1", dialog.ValidationMessage, StringComparison.Ordinal);
         CheckBox consent = modal.FindControl<CheckBox>("ScriptConsentToggle")!;
         consent.IsChecked = true;
         Assert.True(dialog.ScriptsConsented);

@@ -267,8 +267,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         {
             try
             {
-                return ReportReviewViewModel.FromJsonCancellable(
-                    json, sourceName, outputArtifactPath, language, cancellationToken);
+                return ReportReviewViewModel.FromJson(json, sourceName, outputArtifactPath, language, cancellationToken: cancellationToken);
             }
             catch (Exception exception) when (materializationErrorsAsReport && IsReportMaterializationException(exception))
             {
@@ -293,7 +292,6 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
 
     internal async Task<ReportReviewViewModel> ProjectReportAsync(
         CompositionRunReport report,
-        bool suppressOutput,
         string sourceName,
         string? outputArtifactPath,
         CancellationToken cancellationToken,
@@ -308,7 +306,6 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
             {
                 return ReportReviewViewModel.FromReportCancellable(
                     report,
-                    suppressOutput,
                     sourceName,
                     outputArtifactPath,
                     inspectionSnapshot,
@@ -489,7 +486,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         LoadedReport.ProtectedPaths = [.. slotPaths.Values.Append(rulePath).OfType<string>()];
         LoadedReportJson = json;
         CaptureLoadedReportInHistory();
-        SetReportToast(Text.Format("ReportRunFailedToast", action));
+        SetReportToast(Text.FormatReportRunToast(action, failed: true));
         NotifyReportChanged();
     }
 
@@ -675,8 +672,8 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(action);
         ShellTextResources text = Text;
         string toastTitle = text.ReportToastTitle;
-        string toastText = report.IsPartialDelivery ? report.OutcomeMessage : report.HasKnownBlockingOutcome
-            ? text.Format("ReportRunFailedToast", action) : text.FormatReportGeneratedToast(action);
+        string toastText = report.IsPartialDelivery ? report.OutcomeMessage
+            : text.FormatReportRunToast(action, report.HasKnownBlockingOutcome);
         bool open = show && !report.IsEmpty;
         if (open)
         {

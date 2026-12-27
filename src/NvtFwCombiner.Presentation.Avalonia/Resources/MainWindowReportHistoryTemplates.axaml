@@ -17,7 +17,7 @@
             <Binding Path="RunDate" /><Binding Path="RunType" /><Binding Path="Status" /><Binding Path="Issues" />
           </MultiBinding>
         </AutomationProperties.Name>
-        <Grid Margin="20,0" ColumnDefinitions="200*,110*,210*,150*,90*,228*">
+        <Grid Margin="20,0" ColumnDefinitions="{x:Static views:RunReportsTable.ReportColumns}">
           <views:ReportTableText Classes="bodyText" Text="{Binding RunDate}" />
           <views:ReportTableText Grid.Column="1" Classes="bodyText" Text="{Binding Ic}" />
           <views:ReportTableText Grid.Column="2" Classes="bodyText" Text="{Binding RunType}" />

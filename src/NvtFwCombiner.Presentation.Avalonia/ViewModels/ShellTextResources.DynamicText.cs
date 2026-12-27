@@ -475,9 +475,15 @@ internal sealed partial class ShellTextResources
             : Format("ReportSavedToast", destinationName);
     }
 
-    public string FormatReportGeneratedToast(string action)
+    internal string FormatReportRunToast(string action, bool failed)
     {
-        return Format("ReportGeneratedToast", action);
+        string label = action switch
+        {
+            "Build" => BuildActionLabel,
+            "Preview" => SelectLanguage(action, "預覽"),
+            _ => action,
+        };
+        return Format(failed ? "ReportRunFailedToast" : "ReportGeneratedToast", label);
     }
 
     public string FormatReportSaveFailedToast(string? destinationName)

@@ -177,7 +177,7 @@ public sealed class AbMergeBlockingIssueCaptureTests
         Assert.Equal(["DP_AB BIN", "TPA BIN", "TPB BIN", $"TPA BIN · {chipCount}", $"TPB BIN · {chipCount}"], issue.LocationChips);
         Assert.Equal(1, list.Model.ErrorCount);
         Assert.Equal(1, host.Model.ErrorCount);
-        string blocked = chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue";
+        string blocked = chinese ? "有 1 個輸入問題阻擋建置" : "Blocked by 1 input issue";
         Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
         _ = Assert.Single(host.Panel.GetVisualDescendants().OfType<TextBlock>(), text =>
             text.IsEffectivelyVisible && text.Text == blocked);

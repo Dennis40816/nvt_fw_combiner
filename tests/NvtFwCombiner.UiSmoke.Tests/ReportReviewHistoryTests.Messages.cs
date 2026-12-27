@@ -107,7 +107,8 @@ public sealed partial class ReportReviewHistoryTests
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var text = ShellTextResources.For(language);
-        var incomplete = ReportReviewViewModel.FromJson("{}", "old.json", language: language);
+        var incomplete = ReportReviewViewModel.FromJson(
+            "{}", "old.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(text.Get("ReportOutcomeUnknown"), incomplete.OutcomeTitle);
         Assert.Equal(text.Format("ReportIncompleteOutcome", "old.json"), incomplete.OutcomeDetail);
         Assert.Equal(text.Get("ReportRawHint"), incomplete.NextStepDetail);
@@ -125,7 +126,8 @@ public sealed partial class ReportReviewHistoryTests
         {
             string severity = code == CompositionIssueCodes.InputAddressSpaceTruncated ? "warning" : "error";
             string json = ReportJsonSamples.CtrlRamWarning(issueCode: code, severity: severity, message: "raw diagnostic", operationId: "step");
-            var report = ReportReviewViewModel.FromJson(json, "run.json", language: language);
+            var report = ReportReviewViewModel.FromJson(
+                json, "run.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(text.Get(title), report.NextStepTitle);
             string expected = text.Get(hint);
             Assert.Equal(expected, report.NextStepDetail);
@@ -142,7 +144,8 @@ public sealed partial class ReportReviewHistoryTests
                         ["AddressSpaceId"] = CompositionAddressSpaceIds.ReferenceBase,
                         ["OriginalFileName"] = "base.bin",
                     });
-                    ReportReviewViewModel named = ReportReviewViewModel.FromJson(withBase.ToJsonString(), "run.json", language: language);
+                    ReportReviewViewModel named = ReportReviewViewModel.FromJson(
+                        withBase.ToJsonString(), "run.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
                     Assert.Equal(text.Format("MergeIssueFileFacts", "Base", "base.bin") + " · " + report.OutcomeDetail, named.OutcomeDetail);
                 }
             }
@@ -170,7 +173,8 @@ public sealed partial class ReportReviewHistoryTests
                         ["SourceRange"] = new JsonObject { ["Start"] = 0, ["Length"] = 8, ["EndExclusive"] = 8 },
                     },
                 });
-                var withEvidence = ReportReviewViewModel.FromJson(root.ToJsonString(), "run.json", language: language);
+                var withEvidence = ReportReviewViewModel.FromJson(
+                    root.ToJsonString(), "run.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
                 string boundary = text.Format(code == CompositionIssueCodes.InputAddressSpaceTruncated
                     ? "ReportDiagnosticRange" : "ReportDiagnosticEnd", code == CompositionIssueCodes.InputAddressSpaceTruncated ? "[0x0, 0x8)" : "0x8");
                 Assert.Equal($"clock.bin · {text.FormatInvariant("ReportDiagnosticRead", 16)} · {boundary}", withEvidence.OutcomeDetail);
@@ -181,7 +185,7 @@ public sealed partial class ReportReviewHistoryTests
                     [new CompositionIssue(code, "raw diagnostic", "step", severity)],
                     [new InputDiagnosticSummary(0, "ctrlram-input", new InputDiagnosticEvidence("ctrlram-input", 16, 8, new ByteRange(0, 8), null))],
                     inputs: [new("ctrlram-input", "slot", 16, "abc", "clock.bin")]);
-                var live = ReportReviewViewModel.FromReportCancellable(typed, false, "run.json", null, null, language,
+                var live = ReportReviewViewModel.FromReportCancellable(typed, "run.json", null, null, language,
                     TestContext.Current.CancellationToken);
                 Assert.Equal(withEvidence.NextStepDetail, live.NextStepDetail);
                 Assert.Equal(withEvidence.OutcomeDetail, live.OutcomeDetail);
@@ -190,13 +194,16 @@ public sealed partial class ReportReviewHistoryTests
         }
         JsonNode blockedRoot = JsonNode.Parse(ReportJsonSamples.CtrlRamWarning(severity: "error"))!;
         blockedRoot["Output"]!["Size"] = 0;
-        var blocked = ReportReviewViewModel.FromJson(blockedRoot.ToJsonString(), "run.json", language: language);
+        var blocked = ReportReviewViewModel.FromJson(
+            blockedRoot.ToJsonString(), "run.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(text.Format("ReportNoOutputHint", "run.json"), blocked.OutcomeDetail);
         JsonNode outputRoot = JsonNode.Parse(ReportJsonSamples.CtrlRamWarning(severity: "error"))!;
         outputRoot["Output"]!["Size"] = 8;
-        var withOutput = ReportReviewViewModel.FromJson(outputRoot.ToJsonString(), "run.json", language: language);
+        var withOutput = ReportReviewViewModel.FromJson(
+            outputRoot.ToJsonString(), "run.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(text.FormatInvariant("ReportReviewIssuesHint", 1, "run.json"), withOutput.OutcomeDetail);
-        var warning = ReportReviewViewModel.FromJson(ReportJsonSamples.CtrlRamWarning(issueCode: "other-warning"), "run.json", language: language);
+        var warning = ReportReviewViewModel.FromJson(ReportJsonSamples.CtrlRamWarning(issueCode: "other-warning"), "run.json", language: language,
+            cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(text.Get("ReportFirstWarningAction"), warning.NextStepDetail);
         ReportLineViewModel unknown = Assert.Single(warning.Issues);
         Assert.Equal(text.Get("ReportUnknownWarning"), unknown.IssueSummary);
@@ -219,7 +226,8 @@ public sealed partial class ReportReviewHistoryTests
             JsonNode difference = root["OutputDifferences"]![0]!;
             difference["Classification"] = classification;
             difference["Explanation"] = null;
-            var report = ReportReviewViewModel.FromJson(root.ToJsonString(), "changes.json", language: language);
+            var report = ReportReviewViewModel.FromJson(
+                root.ToJsonString(), "changes.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
             ReportLineViewModel row = Assert.Single(report.OutputDifferences);
             Assert.Equal(text.Get("ReportDifferenceReviewRequired"), report.ByteDifferenceTitle);
             Assert.Equal(text.FormatInvariant("ReportDifferenceReviewDetail", 0, 1), report.ByteDifferenceDetail);
@@ -241,7 +249,8 @@ public sealed partial class ReportReviewHistoryTests
             Assert.Contains(range.Result, range.Tooltip, StringComparison.Ordinal);
             Assert.DoesNotContain("\n", range.Reason, StringComparison.Ordinal);
             root["Output"]!["Size"] = 3;
-            var invalid = ReportReviewViewModel.FromJson(root.ToJsonString(), "invalid-bounds.json", language: language);
+            var invalid = ReportReviewViewModel.FromJson(
+                root.ToJsonString(), "invalid-bounds.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(text.FormatInvariant("ReportHexDiffInvalidRange", 3, "invalid-bounds.json"),
                 invalid.HexDiff.AvailabilityDetail);
         }
@@ -249,17 +258,18 @@ public sealed partial class ReportReviewHistoryTests
         JsonNode hashRange = hashes["OutputDifferences"]![0]!;
         hashRange["BeforeHexPreview"] = null;
         hashRange["AfterHexPreview"] = null;
-        var hashReport = ReportReviewViewModel.FromJson(hashes.ToJsonString(), "hash-only.json", language: language);
+        var hashReport = ReportReviewViewModel.FromJson(
+            hashes.ToJsonString(), "hash-only.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         ReportLineViewModel hashRow = Assert.Single(hashReport.OutputDifferences);
-        Assert.Equal(chinese ? "來源位元組已複製至DP 取代資料。" : "Source bytes copied into DP payload.", hashRow.Reason);
+        Assert.Equal(chinese ? "來源位元組已複製至DP 替換資料。" : "Source bytes copied into DP payload.", hashRow.Reason);
         Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceReviewRequired"), StringComparison.Ordinal);
         Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceReviewBadge"), StringComparison.Ordinal);
         Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceNeedsReview"), StringComparison.Ordinal);
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult();
         JsonNode mismatchRoot = JsonNode.Parse(CompositionRunReportJson.Serialize(result))!;
         mismatchRoot["RunId"] = "other-run";
-        var mismatch = ReportReviewViewModel.FromJsonCancellable(mismatchRoot.ToJsonString(), "mismatch.json", null,
-            result.InspectionSnapshot, language, TestContext.Current.CancellationToken);
+        var mismatch = ReportReviewViewModel.FromJson(mismatchRoot.ToJsonString(), "mismatch.json", null,
+            language, result.InspectionSnapshot, TestContext.Current.CancellationToken);
         Assert.True(mismatch.HexDiff.IsReportedRangeMode);
         Assert.Equal(mismatch.HexDiff.AvailabilityDetail, mismatch.HexDiff.AvailabilitySummary);
         Assert.DoesNotContain(result.OutputSha256, mismatch.HexDiff.AvailabilitySummary, StringComparison.Ordinal);

@@ -128,7 +128,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.Equal(FirmwareSlotSemanticState.Verified, initialCode.SemanticState);
         Assert.Equal("已驗證", initialCode.SemanticStateLabel);
         Assert.Equal(
-            "Ready：所選 BIN 已通過輸入檢查。",
+            "已就緒：所選 BIN 已通過輸入檢查。",
             initialCode.InputInspectionStatus);
     }
 

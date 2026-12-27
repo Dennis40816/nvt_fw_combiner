@@ -23,6 +23,9 @@ public sealed partial class RunReportsTable : UserControl
         InitializeComponent();
     }
 
+    /// <summary>Each header or row grid needs its own column definitions.</summary>
+    public static ColumnDefinitions ReportColumns => new("200*,110*,210*,150*,90*,228*");
+
     private void Table_OnGotFocus(object? sender, RoutedEventArgs e)
     {
         if (e.Source is Button button && _reports?.IsReportModalOpen == false &&

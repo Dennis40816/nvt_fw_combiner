@@ -185,7 +185,9 @@ public sealed partial class ReportReviewHistoryTests
                 await Assert.IsType<Task>(shell.Reports.RelocalizationTask, exactMatch: false);
                 ReportHistoryEntryViewModel entry = Assert.Single(shell.Reports.RunReportEntries,
                     item => item.SourceName == "customized.json");
-                Assert.Equal(chinese ? "自訂合併" : "Customized Merge", entry.RunType);
+                Assert.Equal("Customized Merge", entry.RunType);
+                Assert.Equal(chinese ? "載入失敗" : "Load failed",
+                    Assert.Single(shell.Reports.RunReportEntries, item => item.SourceName == "unreadable.json").ResultLabel);
                 Assert.Equal(original, shell.Reports.ExportReportHistory());
                 Assert.Equal(bytes, shell.Reports.ReportHistoryTotalBytes);
                 Assert.Empty(shell.Reports.LoadedReportJson);

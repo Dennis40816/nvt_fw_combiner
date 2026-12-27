@@ -20,16 +20,15 @@ public sealed partial class UiPerformanceObservationTests
         CompositionRunResult result = WithReport(source, report);
         string json = CompositionRunReportJson.Serialize(result);
 
-        _ = ReportReviewViewModel.FromJsonCancellable(
+        _ = ReportReviewViewModel.FromJson(
             json,
             "warm persisted report",
             result.CommittedOutputId,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             CancellationToken.None);
         _ = ReportReviewViewModel.FromReportCancellable(
             report,
-            suppressOutput: false,
             "warm live report",
             result.CommittedOutputId,
             result.InspectionSnapshot,
@@ -38,12 +37,12 @@ public sealed partial class UiPerformanceObservationTests
 
         long jsonAllocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         long jsonTimestamp = Stopwatch.GetTimestamp();
-        var persisted = ReportReviewViewModel.FromJsonCancellable(
+        var persisted = ReportReviewViewModel.FromJson(
             json,
             "measured persisted report",
             result.CommittedOutputId,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             CancellationToken.None);
         TimeSpan jsonElapsed = Stopwatch.GetElapsedTime(jsonTimestamp);
         long jsonAllocated = GC.GetAllocatedBytesForCurrentThread() - jsonAllocatedBefore;
@@ -52,7 +51,6 @@ public sealed partial class UiPerformanceObservationTests
         long typedTimestamp = Stopwatch.GetTimestamp();
         var live = ReportReviewViewModel.FromReportCancellable(
             report,
-            suppressOutput: false,
             "measured live report",
             result.CommittedOutputId,
             result.InspectionSnapshot,
@@ -97,12 +95,12 @@ public sealed partial class UiPerformanceObservationTests
         int coldGen2Before = GC.CollectionCount(2);
         long coldAllocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         long coldTimestamp = Stopwatch.GetTimestamp();
-        var cold = ReportReviewViewModel.FromJsonCancellable(
+        var cold = ReportReviewViewModel.FromJson(
             json,
             "cold large preview report",
             outputArtifactPath: null,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
         TimeSpan coldElapsed = Stopwatch.GetElapsedTime(coldTimestamp);
         long coldAllocated = GC.GetAllocatedBytesForCurrentThread() - coldAllocatedBefore;
@@ -117,12 +115,12 @@ public sealed partial class UiPerformanceObservationTests
         int warmGen2Before = GC.CollectionCount(2);
         long warmAllocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         long warmTimestamp = Stopwatch.GetTimestamp();
-        var warm = ReportReviewViewModel.FromJsonCancellable(
+        var warm = ReportReviewViewModel.FromJson(
             json,
             "warm large preview report",
             outputArtifactPath: null,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
         TimeSpan warmElapsed = Stopwatch.GetElapsedTime(warmTimestamp);
         long warmAllocated = GC.GetAllocatedBytesForCurrentThread() - warmAllocatedBefore;

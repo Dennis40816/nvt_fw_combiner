@@ -4428,7 +4428,7 @@ Approve only scripts you trust.</value></data>
   <data name="ScriptChoiceRequired" xml:space="preserve"><value>Choose whether to run or skip each changed script</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
   <data name="ScriptSkippedContentChanged" xml:space="preserve"><value>A script skipped by the rule has changed.
-Script: {0}.
+Script: {0}
 Check it to run this version or clear it to skip it.</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length.</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published.
