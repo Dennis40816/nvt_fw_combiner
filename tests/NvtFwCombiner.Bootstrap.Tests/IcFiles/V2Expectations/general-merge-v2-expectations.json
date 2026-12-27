@@ -2,25 +2,6 @@
   "schemaVersion": 1,
   "description": "Values captured from the V2 compile path before V2 retirement (item 53 step 1), refreshed after merging 1.3.0 (item 46 Customized Merge rename): every field except normalizedReportSha256 of the delivered-report comparisons was verified equal to the earlier V2 capture after reversing the rename; the rewritten values come from the IC path, which the live V2 comparison on 1.3.0 matched. capabilityFingerprint, v2CapabilityFingerprint are V2-only and keep their original capture. Hashes, lengths, fingerprints, ids and codes only.",
   "methods": {
-    "CurrentIcSavedMergeReloadsUnchangedAndRefusesRetainedV2Compilation": {
-      "route=NT51950-general-merge-retained-v2": {
-        "v2RunSucceeded": true,
-        "v2RunStatus": "Succeeded",
-        "v2OutcomeStatus": "Succeeded",
-        "v2OutputFileName": "nt51950-customized-merge.bin",
-        "v2OutputLength": 4,
-        "v2OutputSha256": "3b42afaa18db8e1d2b890b1fa10bc81d7cc645ff317d1a97908b0bbbeab7ba2d",
-        "v2RunIssueCodes": [],
-        "v2CapabilityFingerprint": "057ccd978c1efbd1c65d2f57e6edf27ceecfe594ff6247ee53c60b726634356b",
-        "v2RulePlanFingerprint": "188abc1c8472c20da732610ab63e832a1cf14e9234a343b9bd1837806653ef7f",
-        "v2Eligibility": "V2PlanCompiled",
-        "icBindRefusalCode": "capability.compilation.source-mismatch",
-        "icPlannerRefusalIssueCodes": [
-          "customized-merge.v2-candidate.compilation-unexpected"
-        ],
-        "icPlannerPlanIsNull": true
-      }
-    },
     "DraftRetainsCompleteV2PlanAndOutput": {
       "ic=NT51917;custom=false": {
         "rulePlanFingerprint": "581e82169671fa99e1db569b11106c22646c747040dddcef9fa482c08c3d57a1",

@@ -46,8 +46,8 @@ facts and separate owner approval. NT51920, NT51930 and NT51931 remain retired.
 This amendment does not promote support or declare a release.
 
 The 1.3.0 IC switch requires older Customized Merge rules to be recreated.
-Under the 2026-12-12 owner decision, `saved-rule validate` and `saved-rule mappings`
-require the current exact parent for 2.0 files. [Saved Rule 3.0](docs/contracts/saved-composition-rule-v3.md)
+Under the 2026-12-27 owner decision, Saved Rule 2.0 is retired: `saved-rule validate`, `saved-rule mappings`
+and `run` refuse a 2.0 file with `saved-rule.v2.unsupported`. [Saved Rule 3.0](docs/contracts/saved-composition-rule-v3.md)
 checks the IC against the current Customized Merge catalog on each use.
 The CLI builds a script-free 3.0 rule with `run <rule.json>` and one
 `--slot name=path` per distinct slot through the same Customized Merge session.
@@ -920,15 +920,13 @@ owner ranges, Combiner 1.13 B-code behavior, and golden evidence.
 Home lists Customized Merge after Standard Merge and AB Code. The Merge Mode
 menu shows Standard, AB Code and Customized for ICs that admit all three.
 The CLI command and workflow ID are `customized-merge`. Only persisted
-[reports](docs/contracts/composition-report-v1.md) and
-[Saved Rule v2 documents](docs/contracts/saved-composition-rule-v2.md#exact-parent-binding)
-recognize the former ID.
+[reports](docs/contracts/composition-report-v1.md) recognize the former ID.
 
 Customized Merge is an advanced authoring surface, not a separate executor. User rows compile to
 checked `copy-range` operations; fixed profile stages may add the other closed primitives. Dragging a
 range in UI is equivalent to editing typed mapping data. `customized-merge preview` and
 `customized-merge build` accept manual mappings only. `saved-rule validate` and `saved-rule mappings`
-inspect v2 and v3 documents without executing them. `run` binds v3 slots to files and builds
+inspect 3.0 documents without executing them and refuse 2.0 files. `run` binds v3 slots to files and builds
 the resulting draft. It refuses rules with scripts before reading any BIN.
 The Desktop Customized Merge page opens and saves script-free
 [3.0 rules](docs/contracts/saved-composition-rule-v3.md). Every slot must have

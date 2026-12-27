@@ -16,7 +16,7 @@ internal static class SavedRuleV3Codec
     internal static SavedRuleInspection Read(JsonElement root, IcBuiltInFirmwareSource? source)
     {
         SavedRuleValidationIssue? issue = ReadRule(root, out SavedRuleV3? rule) ?? Validate(rule!, source);
-        return issue is null ? new(null, rule, []) : new(null, null, [issue]);
+        return issue is null ? new(rule, []) : new(null, [issue]);
     }
 
     private static SavedRuleValidationIssue? ReadRule(JsonElement root, out SavedRuleV3? rule)
@@ -149,7 +149,7 @@ internal static class SavedRuleV3Codec
     private static SavedRuleValidationIssue? Validate(SavedRuleV3 rule, IcBuiltInFirmwareSource? source)
     {
         return source?.ReadGeneralMergeParent(rule.Ic) is
-            BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Available
+            BuiltInFirmwareSourceResult<GeneralMergeParent>.Available
             ? rule.ValidateLayout()
             : new(SavedRuleIssueCodes.IcUnavailable, $"IC '{rule.Ic}' does not offer Customized Merge.", "$.ic");
     }

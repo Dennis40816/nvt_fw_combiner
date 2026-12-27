@@ -15,7 +15,6 @@
       "owner": "CanonicalSha256.Compute in NvtFwCombiner.Domain (extend-owner). The owner allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; total counts may only shrink.",
       "files": {
         "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
-        "src/NvtFwCombiner.Application/Authoring/SavedCompositionRuleV2ContentHasher.cs": 1,
         "src/NvtFwCombiner.Application/Capabilities/CapabilityDefinitionFingerprint.cs": 1,
         "src/NvtFwCombiner.Application/Configuration/EventBufferFormatConfigurationSession.cs": 1,
         "src/NvtFwCombiner.Application/ExternalTools/LegacyCombinerPostbuildPlanCompiler.Fingerprint.cs": 1,
@@ -44,7 +43,6 @@
       "owner": "CanonicalSha256.Compute owns digest hex formatting. Its allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; other formatting counts may only shrink.",
       "files": {
         "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
-        "src/NvtFwCombiner.Application/Authoring/SavedCompositionRuleV2ContentHasher.cs": 1,
         "src/NvtFwCombiner.Application/Capabilities/CapabilityDefinitionFingerprint.cs": 1,
         "src/NvtFwCombiner.Application/Composition/CompositionRunService.OutputDifferenceBytes.cs": 1,
         "src/NvtFwCombiner.Application/Configuration/EventBufferFormatConfigurationSession.cs": 1,

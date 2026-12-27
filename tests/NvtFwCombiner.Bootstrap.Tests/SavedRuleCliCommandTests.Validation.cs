@@ -52,7 +52,7 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Equal(1, result.ExitCode);
         Assert.Contains(SchemaVersionUnsupported, result.Error, StringComparison.Ordinal);
         Assert.Contains(
-            "Saved Rule v1 is retired; migrate the document to Saved Rule v2",
+            "Saved Rule 1.0 is retired. Rebuild the rule in Customized Merge and save it again.",
             result.Error,
             StringComparison.Ordinal);
         Assert.DoesNotContain("Rule:", result.Output, StringComparison.Ordinal);
@@ -72,7 +72,7 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Equal(1, result.ExitCode);
         Assert.Contains(SchemaVersionUnsupported, result.Error, StringComparison.Ordinal);
         Assert.Contains("needs a newer NFC", result.Error, StringComparison.Ordinal);
-        Assert.DoesNotContain("v1 is retired", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("1.0 is retired", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Inspection preserves actionable storage and JSON failure categories.</summary>

@@ -9,8 +9,8 @@ For current totals, count `routes` and distinct `icId` values in the
 [capability policy](../contracts/canonical-capability-policy-v1.json).
 For each selector, filter by `workflowId` and `authoring.value = available` first.
 NT51925 owns isolated maps and families. Removing the NT51926
-candidate changes the IC tree and Customized Merge parent identities. Saved Rule inspection in
-1.3.0 matches the exact parent after [rename compatibility](../contracts/saved-composition-rule-v2.md#exact-parent-binding). NT51920, NT51930 and NT51931
+candidate changes the IC tree and Customized Merge parent identities. 1.3.0 retires
+[Saved Rule 2.0](../contracts/saved-composition-rule-v2.md), and a 3.0 rule has no parent binding. NT51920, NT51930 and NT51931
 remain retired; NT51925 has no AB Merge, Customized Merge or DP
 Replace registration. Build requires valid inputs and runtime dependencies.
 

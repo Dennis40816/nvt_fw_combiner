@@ -7,6 +7,14 @@
 - Amended by: 2026-08-09 complete legacy-architecture retirement
 - Issue: #250
 
+2026-12-27 amendment. Saved Rule 2.0 is retired
+([ADR 0015](0015-canonical-firmware-map-and-compiled-composition.md)). No path checks a 2.0 access
+envelope. The older statements about Saved Rule v2 below are history.
+
+2026-12-27 amendment. Saved Rule 2.0 is retired
+([ADR 0015](0015-canonical-firmware-map-and-compiled-composition.md)). No path checks a 2.0 access
+envelope. The older statements about Saved Rule v2 below are history.
+
 2026-12-12 amendment (v3 item 19). General admission intersects the Application
 and Trusted Parent limits. [Saved Rule v2 inspection](../contracts/saved-composition-rule-v2.md#resource-limit-resolution)
 checks the document's access envelope separately. Saved Rules no longer enter

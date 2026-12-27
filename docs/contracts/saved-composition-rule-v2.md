@@ -1,5 +1,9 @@
 # Saved Composition Rule Contract 2.0
 
+Retired in 1.3.0. NFC refuses a 2.0 file with `saved-rule.v2.unsupported`. The text below is
+historical contract evidence. It has no production parser. Use
+[Saved Rule 3.0](saved-composition-rule-v3.md).
+
 The executable schema is
 [`saved-composition-rule-v2.schema.json`](saved-composition-rule-v2.schema.json). A saved rule is a
 reviewed, constrained overlay on one trusted Customized Merge profile. It is not an
@@ -7,7 +11,7 @@ alternate executor or script format.
 
 ## Runtime version policy
 
-Production validation and mapping inspection support this format and
+Production validation and mapping inspection support
 [Saved Rule 3.0](saved-composition-rule-v3.md). Saved Composition Rule JSON v1 remains historical contract evidence, but
 has no production parser, projection, import, migration, or emission path.
 `saved-rule validate` and `saved-rule mappings` reject a v1 document with
