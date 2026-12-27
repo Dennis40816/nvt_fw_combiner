@@ -134,22 +134,6 @@ public sealed class LegacyCombinerDiffDlmPolicy
                 nameof(evidenceRefs));
         }
 
-        for (int icCount = minimumIcCount; icCount <= maximumIcCount; icCount++)
-        {
-            long activeEnd = checked(
-                targetBase +
-                ((icCount + activeRecordCountOffset) * targetRecordStride));
-            long expectedBackupStart = fixedFirmwareConfigBackupStart ??
-                AlignUp(activeEnd, firmwareConfigBackupAlignment);
-            if (!firmwareConfigBackupAuthority.Contains(
-                    new ByteRange(expectedBackupStart, firmwareConfigBackupLength)))
-            {
-                throw new ArgumentException(
-                    "FWConfig Backup authority must contain every supported Backup envelope.",
-                    nameof(firmwareConfigBackupAuthority));
-            }
-        }
-
         PolicyId = policyId;
         SourceFileName = sourceFileName;
         StagedArtifactId = stagedArtifactId;
@@ -167,6 +151,17 @@ public sealed class LegacyCombinerDiffDlmPolicy
         FirmwareConfigBackupAuthority = firmwareConfigBackupAuthority;
         FixedFirmwareConfigBackupStart = fixedFirmwareConfigBackupStart;
         EvidenceRefs = Array.AsReadOnly(_evidenceRefs);
+
+        for (int icCount = minimumIcCount; icCount <= maximumIcCount; icCount++)
+        {
+            if (!firmwareConfigBackupAuthority.Contains(
+                    new ByteRange(GetExpectedFirmwareConfigBackupStart(icCount), firmwareConfigBackupLength)))
+            {
+                throw new ArgumentException(
+                    "FWConfig Backup authority must contain every supported Backup envelope.",
+                    nameof(firmwareConfigBackupAuthority));
+            }
+        }
     }
 
     /// <summary>Stable canonical policy id.</summary>
