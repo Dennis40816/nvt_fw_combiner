@@ -131,6 +131,12 @@ public sealed class LegacyCombinerPostbuildProfile
     /// <summary>Optional canonical count-dependent DiffDLM preservation policy.</summary>
     public LegacyCombinerDiffDlmPolicy? DiffDlmPolicy { get; }
 
+    /// <summary>The one rule for where the DiffDLM policy applies: the cascade branch only.</summary>
+    internal LegacyCombinerDiffDlmPolicy? GetDiffDlmPolicy(LegacyCombinerPostbuildBranch branch)
+    {
+        return branch == LegacyCombinerPostbuildBranch.Cascade ? DiffDlmPolicy : null;
+    }
+
     /// <summary>Declares request selection or topology derived from the canonical base FWConfig.</summary>
     public TopologySelectionSource TopologySource { get; }
 
@@ -256,8 +262,7 @@ public sealed class LegacyCombinerPostbuildProfile
         {
             _profile = profile;
             Selector = selector;
-            if (selector.Branch == LegacyCombinerPostbuildBranch.Cascade &&
-                profile.DiffDlmPolicy is { } policy)
+            if (profile.GetDiffDlmPolicy(selector.Branch) is { } policy)
             {
                 _countedShapes = Enumerable.Range(
                         Math.Max(selector.MinimumCount, policy.MinimumIcCount),

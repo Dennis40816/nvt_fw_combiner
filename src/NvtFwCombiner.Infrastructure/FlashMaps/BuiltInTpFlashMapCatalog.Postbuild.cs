@@ -70,8 +70,7 @@ internal static partial class BuiltInTpFlashMapCatalog
                 long mappedRequiredLength = blocks.Max(block =>
                     checked(block.SourceOffset + block.FirmwareRange.Length));
                 LegacyCombinerDiffDlmPolicy? diffDlmPolicy =
-                    plan.Branch == LegacyCombinerPostbuildBranch.Cascade &&
-                    plan.Profile.DiffDlmPolicy is { } candidate &&
+                    plan.DiffDlmPolicy is { } candidate &&
                     StringComparer.Ordinal.Equals(candidate.SourceFileName, group.Key)
                         ? candidate
                         : null;
@@ -100,10 +99,7 @@ internal static partial class BuiltInTpFlashMapCatalog
     {
         IReadOnlyList<LegacyCombinerBlockArgument> blocks =
             LegacyCombinerPostbuildPlanCompiler.GetStagedFileBlocks(plan);
-        LegacyCombinerDiffDlmPolicy? policy =
-            plan.Branch == LegacyCombinerPostbuildBranch.Cascade
-                ? plan.Profile.DiffDlmPolicy
-                : null;
+        LegacyCombinerDiffDlmPolicy? policy = plan.DiffDlmPolicy;
         return policy is null
             ? blocks
             :
