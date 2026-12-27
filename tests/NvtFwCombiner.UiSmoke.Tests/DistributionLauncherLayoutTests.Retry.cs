@@ -216,6 +216,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Button primary = window.FindControl<Button>("PrimaryButton")!;
         Border badge = window.FindControl<Border>("VerifiedBadge")!;
         TextBlock version = window.FindControl<TextBlock>("VersionText")!;
+        TextBlock status = window.FindControl<TextBlock>("SourceStatusText")!;
         FieldInfo? planField = typeof(LauncherWindow).GetField("_installationPlan", BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(planField);
         Assert.False(badge.IsVisible);
@@ -223,6 +224,8 @@ public sealed partial class DistributionLauncherLayoutTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, setup.PrepareCount);
+        Assert.Equal("●  Update source not ready", status.Text);
+        AssertStatusBrush(status, "NfcWarningTextBrush");
         Assert.Equal("Check again", primary.Content);
         Assert.True(primary.IsEnabled);
         Assert.Equal("Unavailable", version.Text);
@@ -232,6 +235,8 @@ public sealed partial class DistributionLauncherLayoutTests
         primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(2, setup.PrepareCount);
+        Assert.Equal("●  Update source verified", status.Text);
+        AssertStatusBrush(status, "NfcSuccessTextBrush");
         Assert.Equal("Install", primary.Content);
         Assert.True(primary.IsEnabled);
         Assert.Equal(prepared.Plan!.Candidate.Package.Version.ToString(), version.Text);
@@ -241,6 +246,8 @@ public sealed partial class DistributionLauncherLayoutTests
         primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, setup.InstallCount);
+        Assert.Equal("●  Update source not ready", status.Text);
+        AssertStatusBrush(status, "NfcWarningTextBrush");
         Assert.Null(planField.GetValue(window));
         Assert.Equal("Check again", primary.Content);
         Assert.True(primary.IsEnabled);
@@ -258,6 +265,7 @@ public sealed partial class DistributionLauncherLayoutTests
         primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(4, setup.PrepareCount);
+        AssertStatusBrush(status, "NfcSuccessTextBrush");
         Assert.Equal("Install", primary.Content);
         Assert.True(primary.IsEnabled);
         Assert.Equal(prepared.Plan.Candidate.Package.Version.ToString(), version.Text);
@@ -393,8 +401,9 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.True(window.FindControl<Button>("EditLocationButton")!.IsEnabled);
         Assert.Equal(chosenRoot, window.FindControl<TextBlock>("InstallLocationText")!.Text);
         TextBlock outcome = window.FindControl<TextBlock>("OutcomeText")!;
+        string suffix = Path.Combine(Path.GetFileName(workspace.Root), "NvtFwCombiner");
         Assert.Equal(
-            "This location is in use.\nFolder: NvtFwCombiner\nChoose another location, or copy this Launcher next to the NvtFwCombiner folder and open it there to finish the earlier setup.",
+            $"This location is in use.\nFolder: {suffix}\nChoose another location, or copy this Launcher next to the NvtFwCombiner folder and open it there to finish the earlier setup.",
             outcome.Text);
         Assert.Equal(new Size(window.MinWidth, window.MinHeight), window.ClientSize);
         Assert.True(outcome.IsEffectivelyVisible);
@@ -405,11 +414,19 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.True(outcome.TranslatePoint(default, window)!.Value.Y + outcome.Bounds.Height <= window.ClientSize.Height);
         Assert.False(window.FindControl<Border>("VerifiedBadge")!.IsVisible);
         Assert.False(window.FindControl<Border>("SetupBenefitsPanel")!.IsVisible);
-        Assert.Equal("●  Location in use", window.FindControl<TextBlock>("SourceStatusText")!.Text);
+        TextBlock status = window.FindControl<TextBlock>("SourceStatusText")!;
+        Assert.Equal("●  Location in use", status.Text);
+        AssertStatusBrush(status, "NfcWarningTextBrush");
         primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(2, setup.PrepareCount);
         window.Close();
+    }
+
+    private static void AssertStatusBrush(TextBlock status, string key)
+    {
+        Assert.True(status.TryFindResource(key, status.ActualThemeVariant, out object? brush));
+        Assert.Same(brush, status.Foreground);
     }
 
     private sealed class RetrySetup(ManagedFirstInstallationPlan? plan, ManagedFirstInstallationOutcome failure)

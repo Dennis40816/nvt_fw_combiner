@@ -128,9 +128,11 @@ internal sealed partial class App : Avalonia.Application
     {
         string? message = exitCode switch
         {
-            DistributionLauncherExitCode.Busy => "Another NVT FW Combiner process is active.",
-            DistributionLauncherExitCode.HealthUnavailable => "Installation health could not be checked completely.",
-            DistributionLauncherExitCode.LaunchFailed => "NVT FW Combiner could not be started.",
+            DistributionLauncherExitCode.Busy => LauncherWindow.BusyOnEntryMessage,
+            DistributionLauncherExitCode.HealthUnavailable =>
+                $"Installation health could not be checked completely.\nLauncher exit code: {(int)exitCode}\nCheck the installation drive, then reopen the Launcher.",
+            DistributionLauncherExitCode.LaunchFailed =>
+                $"NVT FW Combiner could not be started.\nLauncher exit code: {(int)exitCode}\nReopen the Launcher. If it still fails, contact support.",
             DistributionLauncherExitCode.PayloadUnavailable => "The Launcher setup payload is unavailable.",
             DistributionLauncherExitCode.PayloadInvalid => "The Launcher setup payload did not pass verification.",
             DistributionLauncherExitCode.TerminationUnconfirmed => "NVT FW Combiner is already running or is still closing. Close it, then open the Launcher again.",

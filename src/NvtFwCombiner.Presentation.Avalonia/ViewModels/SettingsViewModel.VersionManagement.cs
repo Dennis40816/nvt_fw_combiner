@@ -97,9 +97,7 @@ internal sealed partial class SettingsViewModel
             return;
         }
         using WindowOperationRegistration windowOperation = BeginWindowOperation();
-        using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
-        if (await RecheckPendingActivationStatusAsync(deadline.Token) !=
-                PendingActivationRecoveryStatus.ConfirmedKept ||
+        if (await RecheckPendingActivationWithDeadlineAsync() != PendingActivationRecoveryStatus.ConfirmedKept ||
             !CanRetryPendingActivation || !_windowMayPublish() || closeQuestions != CloseQuestionCount)
         {
             return;
@@ -307,8 +305,7 @@ internal sealed partial class SettingsViewModel
             VersionManagementSnapshot? recovered = null;
             if (PendingRecoveryStatus == PendingActivationRecoveryStatus.Unknown)
             {
-                using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
-                if (await RecheckPendingActivationStatusAsync(deadline.Token) == PendingActivationRecoveryStatus.Unknown)
+                if (await RecheckPendingActivationWithDeadlineAsync() == PendingActivationRecoveryStatus.Unknown)
                 {
                     return;
                 }
@@ -637,6 +634,7 @@ internal sealed partial class SettingsViewModel
             }
             if (action is VersionConfirmationAction.Delete or VersionConfirmationAction.DeleteLastKnownGood)
             {
+                VersionOperationStatus = _textProvider().Format("VersionDeleting", row.Version);
                 VersionDeleteOperationResult deleted = await _versionManagement.DeleteAsync(
                     row.Version,
                     rollbackLossConfirmed: action == VersionConfirmationAction.DeleteLastKnownGood,
@@ -645,6 +643,7 @@ internal sealed partial class SettingsViewModel
                 ApplyVersionSnapshot(deleted.Snapshot);
                 if (deleted.OperationIssue == VersionDeleteOperationIssue.RollbackConfirmationRequired)
                 {
+                    VersionOperationStatus = string.Empty;
                     BeginConfirmation(row, VersionConfirmationAction.DeleteLastKnownGood);
                     return;
                 }
@@ -665,6 +664,7 @@ internal sealed partial class SettingsViewModel
             }
             if (action == VersionConfirmationAction.Install)
             {
+                VersionOperationStatus = _textProvider().Format("VersionInstalling", row.Version);
                 VersionInstallOperationResult installed = await _versionManagement.InstallAsync(
                     row.Version,
                     CancellationToken.None);
@@ -676,8 +676,9 @@ internal sealed partial class SettingsViewModel
                     {
                         ManagedVersionInstallIssue.StateUnavailable => _textProvider().Format("VersionInstallUnavailable", row.Version),
                         ManagedVersionInstallIssue.CleanupIncomplete => _textProvider().Format("VersionCleanupIncomplete", row.Version),
+                        ManagedVersionInstallIssue.PackageUnavailable =>
+                            _textProvider().Format("VersionPackageUnavailable", row.Version, FormatPackageSelfTestIssue(installed.Install.Issue)),
                         ManagedVersionInstallIssue.None or
-                        ManagedVersionInstallIssue.PackageUnavailable or
                         ManagedVersionInstallIssue.PackageMismatch or
                         ManagedVersionInstallIssue.UnsafeArchive or
                         ManagedVersionInstallIssue.InvalidPayload or
@@ -691,12 +692,14 @@ internal sealed partial class SettingsViewModel
                     };
                     return;
                 }
+                VersionOperationStatus = _textProvider().Format("VersionInstalled", row.Version);
             }
 
             // Asked here, not at the version question: nothing is saved yet, and edits made during an install count.
             int closeQuestions = CloseQuestionCount;
             if (!await CanRestartAsync()) { return; }
 
+            VersionOperationStatus = _textProvider().Format("VersionPreparingActivation", row.Version);
             try
             {
                 _ = await _versionManagement.PrepareActivationAsync(row.Version, CancellationToken.None);
@@ -707,7 +710,12 @@ internal sealed partial class SettingsViewModel
                 VersionOperationStatus = _textProvider().Format("VersionActivationUnavailable", row.Version);
                 return;
             }
-            if (closeQuestions != CloseQuestionCount) { return; }
+            if (closeQuestions != CloseQuestionCount)
+            {
+                if (!await WaitForWindowPublicationAsync()) { return; }
+                _ = await RecheckPendingActivationWithDeadlineAsync();
+                return;
+            }
             // Durable acceptance is a window lifecycle decision even while screen publication is suspended.
             ActivationRequested?.Invoke(this, EventArgs.Empty);
             if (!await WaitForWindowPublicationAsync() ||
@@ -731,6 +739,12 @@ internal sealed partial class SettingsViewModel
         _handoffFailureGeneration++;
         _hasFailedStableLauncherHandoff = true;
         return await RecheckPendingActivationStatusAsync(recoveryToken);
+    }
+
+    private async Task<PendingActivationRecoveryStatus> RecheckPendingActivationWithDeadlineAsync()
+    {
+        using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
+        return await RecheckPendingActivationStatusAsync(deadline.Token);
     }
 
     internal async Task<PendingActivationRecoveryStatus> RecheckPendingActivationStatusAsync(
@@ -827,7 +841,8 @@ internal sealed partial class SettingsViewModel
             ManagedVersionAdmissionState.RecoveryCandidate => "VersionRecoveryPending",
             ManagedVersionAdmissionState.Unadmitted => "VersionUnmanagedRecovery",
             ManagedVersionAdmissionState.Admitted when active => ActiveVersionStatus(damaged),
-            ManagedVersionAdmissionState.Admitted when damaged => "VersionDamaged",
+            ManagedVersionAdmissionState.Admitted when damaged =>
+                local?.DamageReason == ManagedVersionDamageReason.FailedActivation ? "VersionFailedActivation" : "VersionDamaged",
             ManagedVersionAdmissionState.Admitted => "VersionInstalledVerified",
             _ => snapshot.VerifiedCandidate?.Version == version
                 ? "VersionAvailableVerified" : "AvailableLabel",
