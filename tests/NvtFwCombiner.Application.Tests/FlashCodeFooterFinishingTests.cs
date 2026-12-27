@@ -130,7 +130,9 @@ public sealed class FlashCodeFooterFinishingTests
                 [new CompiledAdditionalDelivery(CompiledAdditionalDelivery.AbAFlashCodeKind, new ByteRange(0, 4), "{name}.bin", ["name"])]));
         }
         CompositionRunRequest request = new("footer-test", composition, inputs.Select(pair => new InputArtifactBinding(
-            pair.Key, pair.Key, pair.Key, pair.Key + ".bin", replace && pair.Key == "source" ? CompiledInputArtifactClass.ReferenceImage : CompiledInputArtifactClass.Auxiliary)), "customer.bin");
+            pair.Key, pair.Key, pair.Key, pair.Key + ".bin", replace && pair.Key == "source" ? CompiledInputArtifactClass.ReferenceImage
+                : workflow == ExperienceIds.CtrlRamReplace ? CompiledInputArtifactClass.CtrlRamReplacement
+                : CompiledInputArtifactClass.Auxiliary)), "customer.bin");
         if (additional) { request.PreparedOutputName = new("customer.bin", Naming("customer.bin"), []); }
         return (request, inputs, replace ? [1, 2, 9, 8, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]);
     }

@@ -207,8 +207,14 @@ public sealed partial class CompositionIssueSnapshotTests
         params MemoryLayoutOutputWrite[] writes)
     {
         CapabilityRouteIdentity route = capability.Identity;
-        AuthoringSlotState[] slots = [.. capability.CompiledComposition.V2Details.InputContract.Slots.Select(static requirement =>
-            new AuthoringSlotState(requirement.SlotId, null, null, AuthoringSlotLifecycle.Empty, null))];
+        CompiledInputContract contract = capability.CompiledComposition.V2Details.InputContract;
+        // A per-binding slot publishes one state per binding, under the binding's address space.
+        AuthoringSlotState[] slots = [.. contract.Slots.SelectMany(requirement => contract.SpaceBindings
+                .Where(binding => binding.SlotId == requirement.SlotId &&
+                    binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding)
+                .Select(static binding => binding.AddressSpaceId)
+                .DefaultIfEmpty(requirement.SlotId))
+            .Select(static id => new AuthoringSlotState(id, null, null, AuthoringSlotLifecycle.Empty, null))];
         ActiveSessionSnapshot session = new(route.WorkflowId,
             new(route.RouteId, capability.CapabilityFingerprint, null, capability.ResolutionToken, revision),
             true, route.IcId, route.IcCountVariant, route.MapVariant,

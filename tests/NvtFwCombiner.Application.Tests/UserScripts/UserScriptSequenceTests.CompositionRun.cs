@@ -454,8 +454,11 @@ public sealed partial class UserScriptSequenceTests
             validationRequirements: payload is null ? [] : [CompiledValidationRequirements.FirmwareConfigBackupVersion(
                 "verify-version", "synthetic.version.invalid", "synthetic.version.mismatch", 0x27, 0x04)],
             nvtEndFlagStart: payload is null ? null : 0x1000);
+        // A CtrlRAM Replace context names each binding after its address space.
+        bool ctrlRam = experience == ExperienceIds.CtrlRamReplace;
         CompositionRunRequest request = new("script-run", compiled,
-            [new InputArtifactBinding("source", "payload", "payload", "payload.bin", CompiledInputArtifactClass.Auxiliary)],
+            [new InputArtifactBinding("source", ctrlRam ? "source" : "payload", "payload", "payload.bin",
+                ctrlRam ? CompiledInputArtifactClass.CtrlRamReplacement : CompiledInputArtifactClass.Auxiliary)],
             "output.bin", userScriptRequest: intent ?? new(7, steps.Select(static step => step.Script.Sha256)))
         {
             ConfirmScriptOutputLengthAsync = confirmLength,

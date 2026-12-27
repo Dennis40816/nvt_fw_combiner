@@ -69,10 +69,7 @@ public static partial class MemoryLayoutProjector
                 map = mapContext.Geometry;
                 SourceEnvelopeExtent? envelope = mapContext.SourceEnvelope;
                 capacity = envelope?.ActualOutputLength ?? map.CapacityBytes;
-                if (initialization.Capacity != capacity ||
-                    (mapContext is MapBoundV2CompilationContext legacy &&
-                        (map.CapacityBytes != legacy.ResolvedMap.CapacityBytes ||
-                         (envelope is null && map.CapacityBytes != capacity))))
+                if (initialization.Capacity != capacity)
                 {
                     throw new ArgumentException(
                         "Compiled output and resolved physical-map capacities must agree.", nameof(capability));

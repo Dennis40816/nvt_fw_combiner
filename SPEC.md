@@ -869,17 +869,12 @@ normalization policy. The engine pads or normalizes only a transient execution
 snapshot; source BIN files are never modified. Unapproved oversized input still
 fails closed.
 
-Legacy compatibility profiles may declare a reviewed declared-prefix oversize policy
-only when all source views, metadata extraction, and processor reads are bounded
-inside that prefix. The actual source hash and length remain report evidence;
-the execution snapshot exposes only the declared span and reports ignored
-trailing bytes. This policy never grants padding, never changes operation ranges,
-and never applies because a UI label or filename resembles an approved profile.
-The first `v0.9.14` AB compatibility pilot used this policy for DP_AB beyond
-`0x80000` and TPA/TPB beyond `0x40000`. ADR 0045 retains bounded section
-projection for TPA/TPB but requires a complete DP AB seed to match a declared
-container variant; current built-ins use the generic source-view contract below
-rather than this workflow-named compatibility rule.
+The declared-prefix oversize policy of the legacy compatibility profiles is
+retired, and a profile that names it is refused. The first `v0.9.14` AB
+compatibility pilot used it for DP_AB beyond `0x80000` and TPA/TPB beyond
+`0x40000`. ADR 0045 retains bounded section projection for TPA/TPB but requires
+a complete DP AB seed to match a declared container variant; current built-ins
+use the generic source-view contract below.
 
 ADR 0045 supersedes workflow-named section admission with one generic
 source-view-coverage contract. Initial Code, DP, TP, LDC, TPA, and TPB normally

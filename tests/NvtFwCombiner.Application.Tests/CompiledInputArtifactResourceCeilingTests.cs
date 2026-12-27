@@ -38,9 +38,9 @@ public sealed class CompiledInputArtifactResourceCeilingTests
         Assert.Equal(expectedMaximum, maximum);
     }
 
-    /// <summary>Padding permits short input only: the read admits no more than one footer beyond the exact length.</summary>
+    /// <summary>Padding permits short input only: the read admits no more than one footer beyond the declared length.</summary>
     [Fact]
-    public void PaddedExactInputStillUsesItsExactLengthAsTheMaximum()
+    public void PaddedInputStillUsesItsDeclaredLengthAsTheMaximum()
     {
         CompiledComposition composition = Composition(sourceLength: 64, inputPaddingByte: 0xFF);
 
@@ -53,36 +53,26 @@ public sealed class CompiledInputArtifactResourceCeilingTests
 
     /// <summary>Explicit compiled maxima are reused as narrower resource limits.</summary>
     [Fact]
-    public void ExplicitBoundedAndSourceViewMaximaNarrowTheHardCeiling()
+    public void ExplicitBoundedMaximumNarrowsTheHardCeiling()
     {
         CompiledComposition bounded = Composition(
             inputLengthRequirement: new CompiledBoundedInputLengthRequirement(1, 75_000_000));
-        CompiledComposition sourceView = Composition(
-            inputLengthRequirement: new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: 200_000));
 
         Assert.Equal(
             75_000_016,
             CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
                 bounded,
                 InputSpaceId));
-        Assert.Equal(
-            200_016,
-            CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
-                sourceView,
-                InputSpaceId));
     }
 
-    /// <summary>Prefix coverage and diagnostic outer lengths do not invent a maximum.</summary>
+    /// <summary>Source-view coverage and diagnostic outer lengths do not invent a maximum.</summary>
     [Fact]
-    public void DeclaredPrefixAndExpectedOuterLengthsDoNotBecomeResourceMaxima()
+    public void SourceViewExpectedOuterLengthsDoNotBecomeResourceMaxima()
     {
         CompiledComposition composition = Composition(
             inputLengthRequirement: new CompiledSourceViewCoverageInputLengthRequirement(
                 expectedOuterLengths: [16, 32],
-                unexpectedOuterLengthIssueCode: "TEST_OUTER_LENGTH",
-                requiredEndExclusive: 16,
-                shortInputIssueCode: "TEST_SHORT_INPUT"));
+                unexpectedOuterLengthIssueCode: "TEST_OUTER_LENGTH"));
 
         long maximum = CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
             composition,

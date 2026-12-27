@@ -78,16 +78,11 @@ public sealed partial class CompiledCompositionTests
             [".bin"], new CompiledSourceViewCoverageInputLengthRequirement([12, 16], "DP_SIZE"), new CompiledNoInputNormalization());
         CompiledInputSlotRequirement tp = CompiledInputSlotTestFactory.Create(
             "tp", "tp", CompiledInputArtifactClass.TpFirmware, true, CompiledInputSlotCardinality.ExactlyOne,
-            [".bin"], new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes), new CompiledNoInputNormalization());
+            [".bin"], new CompiledSourceViewCoverageInputLengthRequirement(), new CompiledNoInputNormalization());
         CompiledInputSlotRequirement exactTp = CompiledInputSlotTestFactory.Create(
             "tp-exact", "tp", CompiledInputArtifactClass.TpFirmware, true, CompiledInputSlotCardinality.ExactlyOne,
             [".bin"], new CompiledExactBytesInputLengthRequirement(InputLengthPolicyLimits.MaximumTpFirmwareBytes),
             new CompiledNoInputNormalization());
-        CompiledInputSlotRequirement padded = CompiledInputSlotTestFactory.Create(
-            "dp-padded", "dp", CompiledInputArtifactClass.DpFirmware, true, CompiledInputSlotCardinality.ExactlyOne,
-            [".bin"], new CompiledExactResolvedMapCapacityInputLengthRequirement(16),
-            new CompiledPadShorterInputNormalization(0xFF, "pad-evidence"));
         CompiledInputSlotRequirement truncated = CompiledInputSlotTestFactory.Create(
             "ctrlram", "ctrlram", CompiledInputArtifactClass.CtrlRamReplacement, true,
             CompiledInputSlotCardinality.ExactlyOne, [".bin"], new CompiledExactBytesInputLengthRequirement(16),
@@ -101,14 +96,11 @@ public sealed partial class CompiledCompositionTests
             Assert.IsType<CompiledSourceViewCoverageInputLengthRequirement>(sourceView.LengthRequirement);
         Assert.Equal("DP_SIZE", sourceViewLength.UnexpectedOuterLengthIssueCode);
         Assert.Equal([12L, 16L], sourceViewLength.ExpectedOuterLengths);
-        Assert.Equal(
-            InputLengthPolicyLimits.MaximumTpFirmwareBytes,
-            Assert.IsType<CompiledSourceViewCoverageInputLengthRequirement>(tp.LengthRequirement).MaximumBytes);
+        _ = Assert.IsType<CompiledSourceViewCoverageInputLengthRequirement>(tp.LengthRequirement);
         Assert.Equal(
             InputLengthPolicyLimits.MaximumTpFirmwareBytes,
             Assert.IsType<CompiledExactBytesInputLengthRequirement>(exactTp.LengthRequirement).Bytes);
         Assert.Equal(262144, InputLengthPolicyLimits.MaximumTpFirmwareBytes);
-        Assert.Equal((byte)0xFF, Assert.IsType<CompiledPadShorterInputNormalization>(padded.Normalization).FillByte);
         Assert.Equal(
             "CTRLRAM_TRUNCATED",
             Assert.IsType<CompiledTruncateCtrlRamInputNormalization>(truncated.Normalization).WarningIssueCode);
@@ -117,81 +109,27 @@ public sealed partial class CompiledCompositionTests
             [".bin"], new CompiledExactBytesInputLengthRequirement(
                 InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1), new CompiledNoInputNormalization()));
         _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-tp-prefix", "tp", CompiledInputArtifactClass.TpFirmware, true, CompiledInputSlotCardinality.ExactlyOne,
-            [".bin"], new CompiledSourceViewCoverageInputLengthRequirement(
-                [InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1],
-                "INPUT_OUTER_LENGTH",
-                requiredEndExclusive: InputLengthPolicyLimits.MaximumTpFirmwareBytes + 1,
-                shortInputIssueCode: "INPUT_SHORT"),
-            new CompiledNoInputNormalization()));
-        _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-pad", "reference", CompiledInputArtifactClass.ReferenceImage, true,
+            "bad-ctrlram-view", "ctrlram", CompiledInputArtifactClass.CtrlRamReplacement, true,
             CompiledInputSlotCardinality.ExactlyOne, [".bin"],
-            new CompiledExactResolvedMapCapacityInputLengthRequirement(16),
-            new CompiledPadShorterInputNormalization(0xFF, "evidence")));
-        _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-pad-length", "dp", CompiledInputArtifactClass.DpFirmware, true,
-            CompiledInputSlotCardinality.ExactlyOne, [".bin"],
-            new CompiledSourceViewCoverageInputLengthRequirement([16], "DP_SIZE"),
-            new CompiledPadShorterInputNormalization(0xFF, "evidence")));
-        _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-aux-tp", "aux", CompiledInputArtifactClass.Auxiliary, true,
-            CompiledInputSlotCardinality.ExactlyOne, [".bin"],
-            new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes), new CompiledNoInputNormalization()));
-        _ = Assert.Throws<ArgumentException>(() => CompiledInputSlotTestFactory.Create(
-            "bad-ctrlram-tp", "ctrlram", CompiledInputArtifactClass.CtrlRamReplacement, true,
-            CompiledInputSlotCardinality.ExactlyOne, [".bin"],
-            new CompiledSourceViewCoverageInputLengthRequirement(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes), new CompiledNoInputNormalization()));
+            new CompiledSourceViewCoverageInputLengthRequirement(), new CompiledNoInputNormalization()));
     }
 
-    /// <summary>Verifies complete typed input and capability admission policy participates in V2 compilation identity.</summary>
+    /// <summary>Verifies the typed input admission policy participates in V2 compilation identity.</summary>
     [Fact]
-    public void V2FingerprintBindsInputAndCapabilityAdmissionPolicy()
+    public void V2FingerprintBindsInputAdmissionPolicy()
     {
-        CompiledComposition baseline = CreateV2(requiredCapabilities: [DirectCapabilityAdmission("direct reason")]);
-        CompiledComposition roleVariant = CreateV2(
-            requiredCapabilities: [DirectCapabilityAdmission("direct reason")],
-            inputContract: InputContract("different-role"));
-        CompiledComposition capabilityVariant = CreateV2(requiredCapabilities: [DirectCapabilityAdmission("different reason")]);
-        CompiledComposition aliasVariant = CreateV2(requiredCapabilities: [AliasedCapabilityAdmission()]);
+        CompiledComposition baseline = CreateV2(inputContract: InputContract("source-role"));
+        CompiledComposition roleVariant = CreateV2(inputContract: InputContract("different-role"));
 
         Assert.NotEqual(baseline.CompilationFingerprint, roleVariant.CompilationFingerprint);
-        Assert.NotEqual(baseline.CompilationFingerprint, capabilityVariant.CompilationFingerprint);
-        Assert.NotEqual(baseline.CompilationFingerprint, aliasVariant.CompilationFingerprint);
-        FirmwareMapFactBinding<FirmwareCapabilityFact> aliased = Assert.Single(
-            aliasVariant.V2Details.Provenance.RequiredCapabilities);
-        Assert.Equal("source-member", aliased.DirectSourceKey.MemberId);
-        Assert.Equal(["capability-alias"], aliased.Provenance.AliasChain.Select(static alias => alias.AliasId));
     }
 
-    /// <summary>Verifies independently variable admitted capability and alias-provenance fields bind V2 identity.</summary>
+    /// <summary>No compilation context admits a required capability, whatever evidence it carries.</summary>
     [Fact]
-    public void V2FingerprintBindsCompleteCapabilityAdmissionProvenance()
+    public void V2CompilationRefusesRequiredCapabilityAdmissions()
     {
-        CompiledComposition baseline = CreateV2(requiredCapabilities: [AliasedCapabilityAdmission()]);
-        CompiledComposition[] variants =
-        [
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(requiredCapabilityId: "ab-code-two")]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(capabilityReason: "changed source reason")]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(capabilityEvidenceRefs: ["changed-source-evidence"])]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(targetFactId: "changed-target-fact")]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(sourceMemberId: "source-member-two")]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(sourceMapId: "source-map-two")]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(sourceFactId: "changed-source-fact")]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(modeIds: ["alternate", "standard"])]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(aliasReason: "changed alias reason")]),
-            CreateV2(requiredCapabilities: [AliasedCapabilityAdmission(aliasEvidenceRefs: ["changed-alias-evidence"])]),
-        ];
-
-        Assert.All(variants, variant => Assert.NotEqual(baseline.CompilationFingerprint, variant.CompilationFingerprint));
-    }
-
-    /// <summary>Verifies capability admission rejects a non-present state or mismatched resolved-map target.</summary>
-    [Fact]
-    public void V2CapabilityAdmissionFailsClosedForInvalidEvidence()
-    {
+        _ = Assert.Throws<ArgumentException>(() => CreateV2(
+            requiredCapabilities: [DirectCapabilityAdmission("direct reason")]));
         FirmwareMapFactBinding<FirmwareCapabilityFact> wrongTarget = Binding(
             "different-member",
             "map",
@@ -248,42 +186,6 @@ public sealed partial class CompiledCompositionTests
         return Binding("NT-SYNTHETIC", "map", "capability-fact", capability);
     }
 
-    private static FirmwareMapFactBinding<FirmwareCapabilityFact> AliasedCapabilityAdmission(
-        string requiredCapabilityId = "ab-code",
-        string capabilityReason = "source reason",
-        IReadOnlyList<string>? capabilityEvidenceRefs = null,
-        string targetFactId = "target-fact",
-        string sourceMemberId = "source-member",
-        string sourceMapId = "source-map",
-        string sourceFactId = "source-fact",
-        IReadOnlyList<string>? modeIds = null,
-        string aliasReason = "target inherits source",
-        IReadOnlyList<string>? aliasEvidenceRefs = null)
-    {
-        var target = new FirmwareMapFactKey("NT-SYNTHETIC", "map", FirmwareFactKind.Capability, targetFactId);
-        var source = new FirmwareMapFactKey(sourceMemberId, sourceMapId, FirmwareFactKind.Capability, sourceFactId);
-        var applicability = new FirmwareFactApplicability(
-            modeIds ?? ["standard"],
-            TopologyRequirement.NoTopologyConstraint(),
-            4);
-        var capability = new FirmwareCapabilityFact(
-            sourceFactId,
-            requiredCapabilityId,
-            FirmwareCapabilityState.ConfirmedPresent,
-            capabilityReason,
-            capabilityEvidenceRefs ?? ["source-capability-evidence"]);
-        var alias = new FirmwareFactAliasHop(
-            "capability-alias",
-            target,
-            source,
-            applicability,
-            aliasReason,
-            aliasEvidenceRefs ?? ["alias-evidence"]);
-        return new FirmwareMapFactBinding<FirmwareCapabilityFact>(
-            applicability,
-            new FirmwareFactProvenance(target, capability, [alias]));
-    }
-
     private static FirmwareMapFactBinding<FirmwareCapabilityFact> Binding(
         string memberId,
         string mapId,
@@ -292,7 +194,7 @@ public sealed partial class CompiledCompositionTests
     {
         var key = new FirmwareMapFactKey(memberId, mapId, FirmwareFactKind.Capability, capabilityFactId);
         var applicability = new FirmwareFactApplicability(
-            ["standard"],
+            ["standard-merge"],
             TopologyRequirement.NoTopologyConstraint(),
             4);
         return new FirmwareMapFactBinding<FirmwareCapabilityFact>(

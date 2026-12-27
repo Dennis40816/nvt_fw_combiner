@@ -1110,8 +1110,6 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         *(path.relative_to(REPOSITORY).as_posix()
           for path in (REPOSITORY / "docs/contracts").glob("firmware-family-*.schema.json")),
         "docs/references/g0-output-baseline/recipes.json",
-        # The checker reads the V2 bank identity literals from this owner.
-        "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs",
     ):
         destination = clone / relative
         destination.parent.mkdir(parents=True, exist_ok=True)

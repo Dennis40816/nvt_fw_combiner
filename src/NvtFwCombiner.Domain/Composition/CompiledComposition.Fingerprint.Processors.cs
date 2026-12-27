@@ -5,31 +5,6 @@ namespace NvtFwCombiner.Domain.Composition;
 
 public sealed partial class CompiledComposition
 {
-    private static void AppendRuntimeReferenceCompilationContext(
-        StringBuilder builder,
-        RuntimeReferenceReplaceV2CompilationContext context,
-        bool capabilityBound)
-    {
-        AppendInteger(builder, "compilation-context", 2);
-        if (context.AllowsConditionalProcessor)
-        {
-            AppendInteger(
-                builder,
-                "compilation-context.conditional-processor",
-                1);
-        }
-
-        if (!capabilityBound)
-        {
-            return;
-        }
-
-        AppendStringList(
-            builder,
-            "compilation-context.processor-write-view",
-            context.ProcessorWriteViewIds);
-    }
-
     private static void AppendProcessor(
         StringBuilder builder,
         string operationPrefix,
