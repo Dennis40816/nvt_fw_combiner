@@ -528,11 +528,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             return ValueTask.FromResult(new RuntimeDependencyReadinessSnapshot(
-                request.RouteId,
-                request.CapabilityFingerprint,
-                request.CompilationFingerprint,
-                request.ResolutionToken,
-                request.AuthoringRevision,
+                request,
                 generation,
                 DateTimeOffset.UnixEpoch,
                 request.Dependencies.Select(static dependency =>
