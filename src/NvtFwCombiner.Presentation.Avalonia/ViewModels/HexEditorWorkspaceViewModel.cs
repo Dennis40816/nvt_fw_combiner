@@ -97,10 +97,17 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     public partial string? SourcePath { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EditorStatusHeadline))]
-    public partial string EditorStatus { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(EditorStatus), nameof(EditorStatusHeadline), nameof(EditorStatusTooltip))]
+    private partial (string Message, string? Path) Status { get; set; }
+
+    public string EditorStatus
+    {
+        get => Status.Message;
+        private set => Status = (value, null);
+    }
 
     public string EditorStatusHeadline => EditorStatus.Split('\n')[0];
+    public string EditorStatusTooltip => Status.Path is { } path ? $"{EditorStatus}\n{path}" : EditorStatus;
 
     public string SourceName => string.IsNullOrWhiteSpace(SourcePath)
         ? Text.NoBinSelectedLabel
