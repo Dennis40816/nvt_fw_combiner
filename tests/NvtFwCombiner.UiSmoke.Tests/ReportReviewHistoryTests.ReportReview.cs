@@ -63,7 +63,7 @@ public sealed partial class ReportReviewHistoryTests
         var reportWithSessionPath = ReportReviewViewModel.FromJson(
             json,
             "preview-report.json",
-            "C:/nfc/output/preview.bin");
+            "C:/nfc/output/preview.bin", cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(reportWithSessionPath.HasOutputArtifactPath);
         Assert.Equal("C:/nfc/output/preview.bin", reportWithSessionPath.OutputArtifactPath);
 
@@ -86,16 +86,16 @@ public sealed partial class ReportReviewHistoryTests
     {
         var committed = ReportReviewViewModel.FromJson(
             ReportJsonSamples.Succeeded(committed: true),
-            "committed-report.json");
+            "committed-report.json", cancellationToken: TestContext.Current.CancellationToken);
         var preview = ReportReviewViewModel.FromJson(
             ReportJsonSamples.Succeeded(committed: false),
-            "preview-report.json");
+            "preview-report.json", cancellationToken: TestContext.Current.CancellationToken);
         var unknown = ReportReviewViewModel.FromJson(
             ReportJsonSamples.Succeeded(committed: null),
-            "unknown-report.json");
+            "unknown-report.json", cancellationToken: TestContext.Current.CancellationToken);
         var blocked = ReportReviewViewModel.FromJson(
             ReportJsonSamples.CtrlRamCommandIssue(),
-            "blocked-report.json");
+            "blocked-report.json", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("Committed output", committed.OutputCommitmentLabel);
         Assert.True(committed.IsOutputCommitted);

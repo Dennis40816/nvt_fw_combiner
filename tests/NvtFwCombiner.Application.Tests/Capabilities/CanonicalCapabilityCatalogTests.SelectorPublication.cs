@@ -602,22 +602,11 @@ public sealed partial class CanonicalCapabilityCatalogTests
                 new ByteRange(0, capacity),
                 OverlapPolicy.Reject,
                 "Copy synthetic AB input.")]);
-        var provenance = new V2CompilationProvenance(
-            new ProfileBundleIdentity(
-                "application-selector-bundle",
-                "1.0.0",
-                new string('c', 64),
-                "application-selector-trust"),
-            new ProfileBundleEntryIdentity(
-                "application-selector-profile",
-                new string('c', 64)),
-            new ResolvedMapV2CompilationContext(resolvedMap),
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(
+            IcPhysicalContextTestFactory.FromResolvedMap(resolvedMap),
             new CompiledProfilePromotion(
                 CompiledProfilePromotionStage.Supported,
-                []),
-            ["application-selector-test"],
-            [],
-            []);
+                []), ["application-selector-test"]);
         var details = new V2CompiledCompositionDetails(
             $"synthetic-{route.IcId.ToLowerInvariant()}-{route.IcCountVariant}",
             "1.0.0",

@@ -1,62 +1,55 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using System.Globalization;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
+internal sealed record GeneralMergeParent(string ProfileId);
+
 internal sealed partial class IcBuiltInFirmwareSource
 {
-    internal BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>
+    private const string PromotionStageExecutableCandidate = "executable-candidate";
+
+    internal BuiltInFirmwareSourceResult<ImmutableDictionary<string, GeneralMergeParent>>
         ReadGeneralMergeSavedRuleParents()
     {
         if (Catalog is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused rejected)
         {
-            return new BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Refused(rejected.Refusal);
+            return new BuiltInFirmwareSourceResult<ImmutableDictionary<string, GeneralMergeParent>>.Refused(rejected.Refusal);
         }
 
-        ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>.Builder parents =
-            ImmutableDictionary.CreateBuilder<string, SavedRuleV2GeneralMergeAdmissionContext>(StringComparer.Ordinal);
+        ImmutableDictionary<string, GeneralMergeParent>.Builder parents =
+            ImmutableDictionary.CreateBuilder<string, GeneralMergeParent>(StringComparer.Ordinal);
         foreach (CanonicalCapabilityPolicyRoute policy in Policy.Routes.Where(static route =>
             route.Identity.WorkflowId == ExperienceIds.GeneralMerge))
         {
             if (Publication.FindDynamicPublication(policy.Identity) is not { } published ||
                 published.Route.Profiles is not [IcPublishedProfile profile] ||
-                profile.Promotion.Stage != SavedRuleSchemaTokens.PromotionStageExecutableCandidate ||
+                profile.Promotion.Stage != PromotionStageExecutableCandidate ||
                 published.Facts.Selections is not [IcCatalogSelectedFacts selected] ||
-                published.Route.DynamicPublication is not IcLogicalPublication { FamilyId: { Length: > 0 } family })
+                published.Route.DynamicPublication is not IcLogicalPublication { FamilyId.Length: > 0 })
             {
-                return Missing<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>("SavedRule.GeneralMerge.ParentDeclaration");
+                return Missing<ImmutableDictionary<string, GeneralMergeParent>>("SavedRule.GeneralMerge.ParentDeclaration");
             }
 
             if (Publication.ValidateDeclaredAssociation() is { } refusal)
             {
-                return new BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Refused(refusal);
+                return new BuiltInFirmwareSourceResult<ImmutableDictionary<string, GeneralMergeParent>>.Refused(refusal);
             }
 
             IcRuleSelection selection = selected.Selection;
-            if (selection.Contract is not { } contract || !selection.Plan.Traits.IsLogical ||
+            if (selection.Contract is null || !selection.Plan.Traits.IsLogical ||
                 !selection.Plan.Pre.IsEmpty || !selection.Plan.Steps.IsEmpty || !selection.Plan.Post.IsEmpty)
             {
-                return Missing<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>("SavedRule.GeneralMerge.ParentContract");
+                return Missing<ImmutableDictionary<string, GeneralMergeParent>>("SavedRule.GeneralMerge.ParentContract");
             }
 
-            // UnitH3 excludes catalog publications. O4 therefore requires the existing whole-tree H3.
-            BuiltInIcTreeCapture capture = Capture.Capture!;
-            string digest = capture.Identity.TreeDigest;
-            string version = capture.Identity.SchemaVersion.ToString(CultureInfo.InvariantCulture) + ".0.0";
-            SavedRuleV2ParentBinding parent = new("ic-files-" + policy.Identity.IcId.ToLowerInvariant(),
-                version, digest, profile.ProfileId, profile.ProfileVersion, digest,
-                family, version, digest, GeneralMergeIds.LogicalOutputMapId);
-            parents.Add(policy.Identity.IcId, new SavedRuleV2GeneralMergeAdmissionContext(parent,
-                profile.Promotion.Stage,
-                [.. contract.Inputs.Select(SavedRuleV2ParentInputPolicy.FromSlot)], [], []));
+            parents.Add(policy.Identity.IcId, new GeneralMergeParent(profile.ProfileId));
         }
 
-        return new BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Available(parents.ToImmutable());
+        return new BuiltInFirmwareSourceResult<ImmutableDictionary<string, GeneralMergeParent>>.Available(parents.ToImmutable());
     }
 }

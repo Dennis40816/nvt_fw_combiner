@@ -214,7 +214,8 @@ internal static class PresentationTestHost
                 Nvt.Core.Launcher.Contracts.ManagedAppVersion.Parse(applicationVersion),
                 new UnmanagedApplicationReadySignal(),
                 versionManagement),
-            stableLauncherHandoff);
+            stableLauncherHandoff,
+            eventBufferFormatConfigurationSessionFactory: host.GetEventBufferFormatConfigurationAsync);
     }
 
     internal static PresentationHostServices CreateServices(

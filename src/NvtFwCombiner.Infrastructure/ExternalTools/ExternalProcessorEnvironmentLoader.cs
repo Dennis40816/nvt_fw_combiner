@@ -686,11 +686,7 @@ internal sealed class ExternalProcessorEnvironmentLoader :
 
             cancellationToken.ThrowIfCancellationRequested();
             return ValueTask.FromResult(new RuntimeDependencyReadinessSnapshot(
-                request.RouteId,
-                request.CapabilityFingerprint,
-                request.CompilationFingerprint,
-                request.ResolutionToken,
-                request.AuthoringRevision,
+                request,
                 generation,
                 TimeProvider.System.GetUtcNow().ToUniversalTime(),
                 request.Dependencies.Select(static dependency =>

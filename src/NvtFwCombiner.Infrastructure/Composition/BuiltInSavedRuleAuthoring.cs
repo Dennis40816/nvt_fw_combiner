@@ -7,13 +7,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed class BuiltInSavedRuleAuthoring(IBuiltInFirmwareSource firmwareSource) : ISavedRuleAuthoring
 {
-    public SavedRuleV2InspectionResult InspectSavedRuleV2(string path)
-    {
-        SavedRuleInspection result = InspectSavedRule(path);
-        return result.V2 ?? new(null, null, result.V3 is null ? result.Issues :
-            [new(SavedRuleIssueCodes.SchemaVersionUnsupported, "Saved Rule schemaVersion must be '2.0'.", "$.schemaVersion")]);
-    }
-
     public SavedRuleValidationIssue? WriteSavedRuleV3(SavedRuleV3 rule, out byte[]? bytes)
     {
         return SavedRuleV3Codec.Write(rule, firmwareSource as IcBuiltInFirmwareSource, out bytes);
@@ -42,7 +35,7 @@ internal sealed class BuiltInSavedRuleAuthoring(IBuiltInFirmwareSource firmwareS
                 SavedRuleSchemaVersionGate.Inspect(document.RootElement, firmwareSource as IcBuiltInFirmwareSource);
             if (inspection.V3 is not null)
             {
-                // A 3.0 file is UTF-8 only. A 2.0 file keeps its byte order mark detection.
+                // A 3.0 file is UTF-8 only.
                 _ = new UTF8Encoding(false, true).GetString(bytes);
             }
 
@@ -51,7 +44,7 @@ internal sealed class BuiltInSavedRuleAuthoring(IBuiltInFirmwareSource firmwareS
         catch (JsonException) when (text.Contains("schema-version:", StringComparison.Ordinal))
         {
             return Failed(SavedRuleIssueCodes.SchemaVersionUnsupported,
-                "IC YAML Saved Rules are retired. Supply a Saved Rule 2.0 or 3.0 JSON document.");
+                "IC YAML Saved Rules are retired. Supply a Saved Rule 3.0 JSON document.");
         }
         catch (Exception exception) when (exception is JsonException or DecoderFallbackException)
         {
@@ -69,6 +62,6 @@ internal sealed class BuiltInSavedRuleAuthoring(IBuiltInFirmwareSource firmwareS
 
     private static SavedRuleInspection Failed(string code, string message)
     {
-        return new(null, null, [new(code, message, "$")]);
+        return new(null, [new(code, message, "$")]);
     }
 }

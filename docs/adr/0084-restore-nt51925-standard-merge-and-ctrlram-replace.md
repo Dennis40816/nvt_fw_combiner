@@ -429,6 +429,9 @@ Common FW below 2.0.0 uses the 1.x map; from 2.0.0 it uses the 2.0.0 map.
 The `1.4.1` in `nfc.nt51925.ctrlram-postbuild-fw1.4.1` and `...-fw141-...`
 profile ids is naming only and serves `[1.0.0, 2.0.0)`; no identifier changes.
 Separately, golden coverage: FW version less than or equal to 1.4.1.
+Correction (2026-12-26): the recorded NT51925 output cases are Common FW 2.0.0
+cascade. Common FW 1.x cascade has a rejection case only. See
+`Nt51925CanonicalGoldenTests`.
 An owner-certified official output is an evidence level, not a support upgrade.
 A certified no-op case may be described as byte-for-byte equal to the official
 output only after its same-package check is recorded. No NT51925 no-op case is

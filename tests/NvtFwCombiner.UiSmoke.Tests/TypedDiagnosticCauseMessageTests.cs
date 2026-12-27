@@ -9,7 +9,7 @@ public sealed class TypedDiagnosticCauseMessageTests
     /// <summary>Each known issue has bilingual activation and resolution history independent of current diagnostics.</summary>
     [Theory]
     [InlineData(SystemDiagnosticCodes.CapabilityCatalogUnavailable,
-        "The catalog was unavailable and blocked Build.", "當時目錄無法使用而阻擋 Build。",
+        "The catalog was unavailable and blocked Build.", "當時目錄無法使用而阻擋建置。",
         "The catalog loading issue", "目錄載入問題")]
     [InlineData(SystemDiagnosticCodes.CapabilityCatalogLastKnownGood,
         "Catalog refresh failed.", "當時目錄重新整理失敗。",

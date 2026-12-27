@@ -289,7 +289,7 @@ public sealed partial class MergeWorkflowTests
     /// <summary>A failed A FlashCode write keeps the committed AB shortcut and publishes a blocking report.</summary>
     [Theory]
     [InlineData(false, "Build partially delivered.", "The primary file was saved, but A FlashCode was not.", "Check the A FlashCode destination.")]
-    [InlineData(true, "Build 已部分交付。", "已儲存主要輸出檔，但未能儲存 A FlashCode。", "請檢查 A FlashCode 的儲存位置。")]
+    [InlineData(true, "建置已部分交付。", "已儲存主要輸出檔，但未能儲存 A FlashCode。", "請檢查 A FlashCode 的儲存位置。")]
     public async Task AbFlashCodeWriteFailureKeepsPrimaryShortcutAndReportsFailure(
         bool chinese, string title, string facts, string action)
     {
@@ -312,7 +312,8 @@ public sealed partial class MergeWorkflowTests
         Assert.True(model.Reports.LoadedReport.HasKnownBlockingOutcome);
         ReportReviewViewModel live = model.Reports.LoadedReport;
         ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(
-            model.Reports.LoadedReportJson, "saved.json", language: model.Text.Language);
+            model.Reports.LoadedReportJson, "saved.json", language: model.Text.Language,
+            cancellationToken: TestContext.Current.CancellationToken);
         foreach (ReportReviewViewModel review in new[] { live, reopened })
         {
             Assert.True(review.IsOutputCommitted);

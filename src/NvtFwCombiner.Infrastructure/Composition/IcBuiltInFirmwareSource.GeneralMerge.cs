@@ -10,22 +10,22 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareSource
 {
-    internal BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext> ReadGeneralMergeParent(string icId)
+    internal BuiltInFirmwareSourceResult<GeneralMergeParent> ReadGeneralMergeParent(string icId)
     {
-        BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>> result =
+        BuiltInFirmwareSourceResult<ImmutableDictionary<string, GeneralMergeParent>> result =
             ReadGeneralMergeSavedRuleParents();
-        return result is BuiltInFirmwareSourceResult<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Refused refused
-            ? new BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Refused(refused.Refusal)
-            : result.Require().TryGetValue(icId, out SavedRuleV2GeneralMergeAdmissionContext? parent)
-                ? new BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Available(parent)
-                : Missing<SavedRuleV2GeneralMergeAdmissionContext>("GeneralMerge.RoutePublication");
+        return result is BuiltInFirmwareSourceResult<ImmutableDictionary<string, GeneralMergeParent>>.Refused refused
+            ? new BuiltInFirmwareSourceResult<GeneralMergeParent>.Refused(refused.Refusal)
+            : result.Require().TryGetValue(icId, out GeneralMergeParent? parent)
+                ? new BuiltInFirmwareSourceResult<GeneralMergeParent>.Available(parent)
+                : Missing<GeneralMergeParent>("GeneralMerge.RoutePublication");
     }
 
     public BuiltInFirmwareSourceResult<CompiledComposition> CompileLogicalOutput(string icId, V2LogicalOutputCompileRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext> parent = ReadGeneralMergeParent(icId);
-        if (parent is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Refused refused)
+        BuiltInFirmwareSourceResult<GeneralMergeParent> parent = ReadGeneralMergeParent(icId);
+        if (parent is BuiltInFirmwareSourceResult<GeneralMergeParent>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
         }

@@ -33,16 +33,16 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         }
 
         GeneralMappingDraftState mappingDraft = draft.Mappings;
-        BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext> result = firmwareSource.ReadGeneralMergeParent(icId);
-        if (result is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Refused refused)
+        BuiltInFirmwareSourceResult<GeneralMergeParent> result = firmwareSource.ReadGeneralMergeParent(icId);
+        if (result is BuiltInFirmwareSourceResult<GeneralMergeParent>.Refused refused)
         {
             return new(null, null, refused.Refusal.Fact == "GeneralMerge.RoutePublication"
                 ? [GeneralMergeMemberNotAdmitted(icId)] : result.GetIssues());
         }
-        SavedRuleV2GeneralMergeAdmissionContext parent = result.Require();
+        GeneralMergeParent parent = result.Require();
         GeneralTrustedParentResourcePolicy trustedParent =
             GeneralAuthoringAdmissionUseCase.CreateTrustedParentPolicy(
-                parent.ParentBinding.ProfileId,
+                parent.ProfileId,
                 mappingDraft);
         GeneralAuthoringAdmissionResult admission =
             GeneralAuthoringAdmissionUseCase.ResolveCandidate(

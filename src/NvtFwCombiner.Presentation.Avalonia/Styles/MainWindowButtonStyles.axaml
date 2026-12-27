@@ -39,7 +39,13 @@
   </Style>
   <Style Selector="RadioButton.activityFilter">
     <Setter Property="Theme" Value="{StaticResource NfcSemanticButtonTheme}" />
-    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <!-- Keep the ring clear of the checked border, which uses the same colour. -->
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="-2" AdornerLayer.IsClipEnabled="False" IsHitTestVisible="False"
+                CornerRadius="{DynamicResource NfcPillCornerRadius}" BoxShadow="{DynamicResource NfcNavFocusRingShadow}" />
+      </FocusAdornerTemplate>
+    </Setter>
   </Style>
   <Style Selector="RadioButton.settingsNavItem">
     <Setter Property="Theme" Value="{StaticResource NfcSemanticButtonTheme}" />
@@ -618,7 +624,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
   </Style>
-  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.versionInstallAction:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcBorderMutedBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
@@ -749,7 +755,7 @@
     <Setter Property="Opacity" Value="1" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
   </Style>
-  <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter, RadioButton.activityFilter:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>

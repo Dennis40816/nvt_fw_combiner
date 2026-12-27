@@ -18,9 +18,6 @@
     <EmbeddedResource
       Include="..\..\docs\contracts\event-buffer-format-configuration-v1.schema.json"
       LogicalName="NvtFwCombiner.Infrastructure.Contracts.Schemas.event-buffer-format-configuration-v1.schema.json" />
-    <EmbeddedResource
-      Include="..\..\docs\contracts\saved-composition-rule-v2.schema.json"
-      LogicalName="NvtFwCombiner.Infrastructure.Contracts.Schemas.saved-composition-rule-v2.schema.json" />
     <Content
       Include="..\..\docs\contracts\canonical-capability-policy-v1.json"
       Link="docs\contracts\canonical-capability-policy-v1.json"

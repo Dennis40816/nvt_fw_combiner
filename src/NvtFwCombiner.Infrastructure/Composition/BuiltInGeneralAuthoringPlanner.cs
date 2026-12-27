@@ -26,8 +26,8 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner(
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentNullException.ThrowIfNull(draft);
         string parentId = (_firmwareSource as IcBuiltInFirmwareSource)?.ReadGeneralMergeParent(icId) is
-            BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Available parent
-            ? parent.Value.ParentBinding.ProfileId
+            BuiltInFirmwareSourceResult<GeneralMergeParent>.Available parent
+            ? parent.Value.ProfileId
             : $"{icId}:{ExperienceIds.GeneralMerge}-unavailable";
         return GeneralAuthoringAdmissionUseCase.Resolve(
             draft.Mappings,

@@ -112,6 +112,19 @@ public sealed class CompositionRunResult : CompositionRunOutcome
     /// <summary>Every file delivered beside the primary output, in writer receipt order.</summary>
     public IReadOnlyList<CompositionDeliveryArtifact> DeliveryArtifacts { get; }
 
+    /// <summary>Files a report must preserve, starting with the primary output and its null delivery.</summary>
+    public IEnumerable<(string Path, CompositionDeliveryArtifact? Delivery)> CommittedFiles()
+    {
+        if (CommittedOutputId is { } primary)
+        {
+            yield return (primary, null);
+            foreach (CompositionDeliveryArtifact file in DeliveryArtifacts)
+            {
+                yield return (file.OutputPath, file);
+            }
+        }
+    }
+
     /// <summary>True when every selected additional delivery completed.</summary>
     public bool IsDeliveryComplete { get; }
 

@@ -65,12 +65,16 @@ public sealed partial class MainWindow
             _closeAfterFailedHandoff = !_restartThroughStableLauncher;
         }
 
-        if (!_isExitConfirmed && !_restartThroughStableLauncher && DataContext is MainWindowViewModel selectedViewModel &&
-            selectedViewModel.HasSelectedFiles)
+        if (!_isExitConfirmed && !_restartThroughStableLauncher && DataContext is MainWindowViewModel shell)
         {
-            selectedViewModel.Navigation.RequestExitConfirmation(ConfirmExit);
-            base.OnClosing(e);
-            return;
+            bool hasFiles = shell.HasSelectedFiles;
+            bool hasSettingsDraft = shell.Settings.HasEventBufferFormatUnsavedChanges || shell.Settings.HasToolchainUnsavedChanges;
+            if (hasFiles || hasSettingsDraft)
+            {
+                shell.Navigation.RequestExitConfirmation(ConfirmExit, hasFiles, hasSettingsDraft);
+                base.OnClosing(e);
+                return;
+            }
         }
 
         _isExitConfirmed = true;
@@ -233,7 +237,7 @@ public sealed partial class MainWindow
             viewModel.RunSession.PublishCurrentState();
             viewModel.Merge.InspectionLifecycles.ForEach(lifecycle => lifecycle.PublishCurrentState());
             viewModel.Replace.InspectionLifecycles.ForEach(lifecycle => lifecycle.PublishCurrentState());
-            viewModel.Settings.PublishPendingRecoveryStatus();
+            viewModel.ShowVersionRecovery();
         }
         if (_deferredActivationRequested)
         {

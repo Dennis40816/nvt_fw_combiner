@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
@@ -116,32 +115,6 @@ public sealed partial class NvtEndFlagTpInputTests
         Assert.False(File.Exists(outputPath));
     }
 
-    /// <summary>
-    /// Owner decision 37: a saved General Merge rule bound to the previous dp-perspective 1.4.1 identity no longer
-    /// admits, while the same rule bound to the current identity passes the parent check.
-    /// </summary>
-    [Fact]
-    public async Task SavedGeneralMergeRuleBoundToThePreviousFamilyNoLongerAdmitsAsync()
-    {
-        using var workspace = TempWorkspace.Create("nfc-nvt-end-flag-saved-rule");
-        JsonObject current = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
-            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
-        JsonObject previous = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
-        JsonObject parent = previous["parentBinding"]!.AsObject();
-        parent["bundleVersion"] = "1.1.10-full-image-metadata.1";
-        parent["bundleContentHash"] = "101a97d0101abae37e27568f21b7af9c491ef47af3d26b0a6d5d4f5cb0945a05";
-        parent["profileContentHash"] = "af9b5f2d3270cbcd920b69dca30361f2509587d33b26070f301419dab5b3d795";
-        parent["familyVersion"] = "1.4.1";
-        parent["familyContentHash"] = "17b04684520efb5297e8096dec5fe20e57532e1ae1cc80ac26d6b86c27cdfb54";
-
-        CliRunResult stale = await ValidateSavedRuleAsync(workspace.Write("previous.json", Json(previous)));
-        CliRunResult admitted = await ValidateSavedRuleAsync(workspace.Write("current.json", Json(current)));
-
-        Assert.Equal(1, stale.ExitCode);
-        Assert.Equal(0, admitted.ExitCode);
-        Assert.Contains("saved-rule.v2.parent-narrowing-invalid", stale.Error, StringComparison.Ordinal);
-    }
-
     private static (byte[] Dp, byte[] Tp, byte[] Expected) ReadStandardCase(string caseId)
     {
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(ExperienceIds.StandardMerge, caseId);
@@ -190,18 +163,5 @@ public sealed partial class NvtEndFlagTpInputTests
     private static string[] IssueCodes(IEnumerable<CompositionIssue> issues)
     {
         return [.. issues.Select(static issue => issue.Code).Order(StringComparer.Ordinal)];
-    }
-
-    private static Task<CliRunResult> ValidateSavedRuleAsync(string rulePath)
-    {
-        return CliTestHarness.RunAsync(
-        [
-            "saved-rule", "validate", rulePath,
-        ], TestContext.Current.CancellationToken);
-    }
-
-    private static byte[] Json(JsonObject json)
-    {
-        return System.Text.Encoding.UTF8.GetBytes(json.ToJsonString());
     }
 }

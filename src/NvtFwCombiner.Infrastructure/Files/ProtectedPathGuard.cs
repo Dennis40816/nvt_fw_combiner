@@ -1,3 +1,5 @@
+using NvtFwCombiner.Application.Ports;
+
 namespace NvtFwCombiner.Infrastructure.Files;
 
 /// <summary>Rejects output/report paths that alias immutable composition inputs.</summary>
@@ -9,6 +11,22 @@ public static class ProtectedPathGuard
 
     /// <summary>One path whose bytes must not be overwritten.</summary>
     public readonly record struct ProtectedPath(string Path, string Description);
+
+    internal static string ResolveReportPath(string path, IReadOnlyList<string> protectedPaths)
+    {
+        string destination = CombineFullPath(".", path);
+        RejectExistingReparsePoints(destination);
+        foreach (string source in protectedPaths)
+        {
+            string sourcePath = CombineFullPath(".", source);
+            if (string.Equals(destination, sourcePath, PathComparison) ||
+                LocalFileIdentity.RefersToSameFile(destination, sourcePath))
+            {
+                throw new ProtectedFileOverwriteException("Report path must not overwrite a file from this run.");
+            }
+        }
+        return destination;
+    }
 
     /// <summary>Rejects a report path that aliases an input or built output.</summary>
     public static void EnsureReportDoesNotAliasProtectedPaths(

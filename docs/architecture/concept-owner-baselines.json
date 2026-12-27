@@ -15,7 +15,6 @@
       "owner": "CanonicalSha256.Compute in NvtFwCombiner.Domain (extend-owner). The owner allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; total counts may only shrink.",
       "files": {
         "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
-        "src/NvtFwCombiner.Application/Authoring/SavedCompositionRuleV2ContentHasher.cs": 1,
         "src/NvtFwCombiner.Application/Capabilities/CapabilityDefinitionFingerprint.cs": 1,
         "src/NvtFwCombiner.Application/Composition/VerifiedBankReferenceInputs.cs": 1,
         "src/NvtFwCombiner.Application/Configuration/EventBufferFormatConfigurationSession.cs": 1,
@@ -24,7 +23,6 @@
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.Fingerprint.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.IcIdentityFingerprint.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.RulePlanFingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionInputs.cs": 1,
         "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/Integrity/VendorFooterCalculator.cs": 1,
@@ -46,7 +44,6 @@
       "owner": "CanonicalSha256.Compute owns digest hex formatting. Its allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; other formatting counts may only shrink.",
       "files": {
         "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
-        "src/NvtFwCombiner.Application/Authoring/SavedCompositionRuleV2ContentHasher.cs": 1,
         "src/NvtFwCombiner.Application/Capabilities/CapabilityDefinitionFingerprint.cs": 1,
         "src/NvtFwCombiner.Application/Composition/CompositionRunService.OutputDifferenceBytes.cs": 1,
         "src/NvtFwCombiner.Application/Composition/VerifiedBankReferenceInputs.cs": 1,
@@ -58,7 +55,6 @@
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.Fingerprint.Processors.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.IcIdentityFingerprint.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.RulePlanFingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionInputs.cs": 1,
         "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMetadataValue.cs": 1,

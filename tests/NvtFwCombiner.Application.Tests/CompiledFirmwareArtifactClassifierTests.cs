@@ -304,20 +304,9 @@ public sealed class CompiledFirmwareArtifactClassifierTests
                     "tp-slot",
                     CompiledInputInstancePolicy.Singleton),
             ]);
-        var provenance = new V2CompilationProvenance(
-            new ProfileBundleIdentity(
-                "bundle-v2",
-                "1.0.0",
-                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "release-binding"),
-            new ProfileBundleEntryIdentity(
-                "profile-entry",
-                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
-            new ResolvedMapV2CompilationContext(resolvedMap),
-            new CompiledProfilePromotion(CompiledProfilePromotionStage.Supported, []),
-            ["profile-evidence"],
-            validations,
-            []);
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(
+            IcPhysicalContextTestFactory.FromResolvedMap(resolvedMap),
+            new CompiledProfilePromotion(CompiledProfilePromotionStage.Supported, []), ["profile-evidence"], validations);
         var details = new V2CompiledCompositionDetails(
             "classification-profile",
             "1.0.0",

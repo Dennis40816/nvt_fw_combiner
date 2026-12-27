@@ -742,7 +742,9 @@ def built_beside(root: Path) -> dict[str, bytes]:
     from scripts import ic_files as package, ic_targets  # the reader imports this module by package
 
     try:
-        return ic_targets.render_built_documents(root.resolve(), targets)
+        # The checks edit records where a layout states them; a build writes each once
+        # (test_ic_targets proves that both spellings hold the same records).
+        return ic_targets.render_built_documents(root.resolve(), targets, shared=False)
     except (ValueError, package.FormatError) as error:
         raise FormatError(targets, 1, str(error)) from error
 

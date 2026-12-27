@@ -18,7 +18,7 @@ public sealed partial class CompositionIssueSnapshotTests
     {
         CapabilityAdmissionSnapshot admission = new(Route.RouteId, Hash, Hash, Token, Identity.Revision,
             CapabilityAuthoringAvailability.Available, true, CapabilityEvidenceStatus.Missing, CapabilityPublicationStatus.Candidate);
-        RuntimeDependencyReadinessSnapshot runtime = new(Route.RouteId, Hash, Hash, Token, Identity.Revision,
+        RuntimeDependencyReadinessSnapshot runtime = new(new(Route.RouteId, Hash, Hash, Token, Identity.Revision, []),
             1, DateTimeOffset.UnixEpoch, [new RuntimeDependencyEntry("processor", "binding", ResolvedChildReadiness.PendingInput)]);
         CapabilityActionAvailability availability = CapabilityActionReadinessResolver.Resolve(admission, [], runtime, 1).Build;
         CompositionIssueCauseRef cause = new(CompositionIssueSource.Capability,

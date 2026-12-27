@@ -137,7 +137,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.DoesNotContain("verified", state.Classes);
             Assert.Equal(slot.SemanticStateAutomationText, AutomationProperties.GetName(state));
             _ = Assert.IsType<ToolTip>(ToolTip.GetTip(state));
-            Assert.Contains(chinese ? "不會阻擋 Build" : "Does not block Build",
+            Assert.Contains(chinese ? "不會阻擋建置" : "Does not block Build",
                 AutomationProperties.GetName(state), StringComparison.Ordinal);
 
             Point point = state.TranslatePoint(new Point(state.Bounds.Width / 2, state.Bounds.Height / 2), host)!.Value;

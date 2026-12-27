@@ -212,9 +212,6 @@ public interface ISavedRuleAuthoring
 
     /// <summary>Returns canonical UTF-8 bytes or a refusal with no bytes.</summary>
     SavedRuleValidationIssue? WriteSavedRuleV3(SavedRuleV3 rule, out byte[]? bytes);
-
-    /// <summary>Inspects one Saved Rule v2 document against its exact trusted Parent.</summary>
-    SavedRuleV2InspectionResult InspectSavedRuleV2(string path);
 }
 
 /// <summary>Focused CtrlRAM Replace authoring owner.</summary>
@@ -286,6 +283,11 @@ public sealed record GeneralAuthoringSessionPreparation(
 {
     /// <summary>True only when one exact accepted session is available.</summary>
     public bool Succeeded => AcceptedSession is not null && Issues.Count == 0;
+
+    /// <summary>The first failure that prevented inspection from finishing. A rule refusal completes the check.</summary>
+    public CompositionIssue? InspectionFailure => Admission is { IsAdmitted: false } ? null
+        : Issues.FirstOrDefault(static issue => issue.Code is not
+            (GeneralAuthoringIssueCodes.FileSizeExceeded or CompositionPlanningIssueCodes.MergeFillDisabled));
 
     /// <summary>The recognized footer of each selected file by mapping, for display only.</summary>
     public IReadOnlyDictionary<string, (VendorFooterParseResult Fields, string Algorithm)> InputFooters { get; init; } =

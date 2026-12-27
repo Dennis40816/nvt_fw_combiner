@@ -114,24 +114,18 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.False(File.Exists(output));
     }
 
-    /// <summary>Neither valid nor invalid v2 documents can be built.</summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task RunRefusesV2WithoutConversion(bool valid)
+    /// <summary>A 2.0 document cannot be built.</summary>
+    [Fact]
+    public async Task RunRefusesV2AsRetired()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
-        JsonObject json = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject());
-        if (!valid)
-        {
-            _ = json.Remove("parentBinding");
-        }
-
-        string rule = await WriteRuleAsync(workspace, json);
+        string rule = await WriteRuleAsync(workspace, ValidGeneralMergeV2RuleObject());
         string output = workspace.PathFor("out.bin");
+
         CliRunResult run = await RunCliAsync(["run", rule, "--output", output]);
+
         Assert.Equal(1, run.ExitCode);
-        Assert.Contains("1.3.0 does not convert Saved Rule 2.0 files, save the rule again as schema 3.0.", run.Error, StringComparison.Ordinal);
+        Assert.Contains(V2RetiredMessage, run.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(output));
     }
 

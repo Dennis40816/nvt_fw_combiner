@@ -26,8 +26,11 @@ public sealed record UserScriptConfirmations(ImmutableArray<UserScriptConfirmati
 
 /// <summary>Owned consent and global skips for one Customized Merge attempt, optionally bound to an earlier preparation.</summary>
 public sealed class UserScriptRunPreparationRequest(long? expectedRevision = null,
-    IEnumerable<string>? allowedScriptHashes = null, IEnumerable<UserScriptIdentity>? skippedScripts = null)
+    IEnumerable<string>? allowedScriptHashes = null, IEnumerable<UserScriptIdentity>? skippedScripts = null,
+    ImmutableArray<UserScriptIdentity>? ruleSkips = null)
 {
+    internal ImmutableArray<UserScriptIdentity> RuleSkips { get; } = ruleSkips ?? [];
+
     /// <summary>Null for initial preparation; otherwise the exact settings revision being confirmed.</summary>
     public long? ExpectedRevision { get; } = expectedRevision;
 
@@ -36,16 +39,28 @@ public sealed class UserScriptRunPreparationRequest(long? expectedRevision = nul
 
     /// <summary>
     /// Exact name and hash identities the caller skips for this attempt only; never persisted by this port.
-    /// A skipped global is neither read nor run and needs no consent. A changed hash is a new identity,
-    /// so a stale entry skips nothing and the changed global still needs consent.
+    /// A skipped global is neither read nor run and needs no consent. A changed saved skip needs a new choice.
     /// </summary>
-    public FrozenSet<UserScriptIdentity> SkippedScripts { get; } = (skippedScripts ?? []).ToFrozenSet();
+    public FrozenSet<UserScriptIdentity> SkippedScripts { get; } = (skippedScripts ?? []).Concat(ruleSkips ?? []).ToFrozenSet();
+}
+
+/// <summary>Initial Build selection. A changed saved skip has no decision until the user chooses.</summary>
+public sealed record UserScriptBuildChoice(UserScriptIdentity Script, bool? Run, bool HasInterpreter)
+{
+    /// <summary>Only a selected script needs its interpreter, including after a change in Build settings.</summary>
+    public UserScriptStoreFailure? Failure => Run == true && !HasInterpreter ? UserScriptStoreFailure.InterpreterNotFound : null;
 }
 
 /// <summary>Path-free global sequence and interpreter observations from one catalog revision.</summary>
 public sealed record UserScriptRunPreparation(long Revision, ImmutableArray<UserScriptSequenceStep> Globals,
     ImmutableArray<UserScriptInterpreter> Interpreters)
 {
+    /// <summary>All configured globals in execution order, including those that need no consent.</summary>
+    public ImmutableArray<UserScriptBuildChoice> Choices { get; internal init; } = [];
+
+    /// <summary>First replacement in saved rule order for callers that report one error at a time.</summary>
+    public UserScriptIdentity? FirstChangedScript { get; internal init; }
+
     /// <summary>Projects a catalog already admitted by its owner, without running scripts or persisting consent.</summary>
     public static UserScriptRunPreparationResult FromCatalog(UserScriptCatalogSnapshot snapshot,
         UserScriptRunPreparationRequest request)
@@ -59,23 +74,34 @@ public sealed record UserScriptRunPreparation(long Revision, ImmutableArray<User
 
         using JsonDocument parameters = JsonDocument.Parse("{}");
         ImmutableArray<UserScriptSequenceStep>.Builder steps = ImmutableArray.CreateBuilder<UserScriptSequenceStep>();
+        ImmutableArray<UserScriptBuildChoice>.Builder choices = ImmutableArray.CreateBuilder<UserScriptBuildChoice>();
+        UserScriptIdentity[] changed = [.. request.RuleSkips
+            .Where(skip => snapshot.Globals.All(global => global.Script != skip))
+            .SelectMany(skip => snapshot.Globals.Where(global => global.Script.Name == skip.Name && !request.RuleSkips.Contains(global.Script)))
+            .Select(static global => global.Script)];
         foreach (UserScriptGlobalEntry global in snapshot.Globals)
         {
             UserScriptCatalogEntry entry = snapshot.Entries.First(item => item.Script == global.Script);
-            if (!request.SkippedScripts.Contains(global.Script) && !snapshot.Interpreters.Any(item => item.Language == entry.Language))
+            bool? run = changed.Contains(global.Script) ? null : !request.SkippedScripts.Contains(global.Script);
+            UserScriptBuildChoice choice = new(global.Script, run, snapshot.Interpreters.Any(item => item.Language == entry.Language));
+            if (choice.Failure is { } failure)
             {
-                return new UserScriptRunPreparationResult.Refused(UserScriptStoreFailure.InterpreterNotFound);
+                return new UserScriptRunPreparationResult.Refused(failure);
             }
 
+            choices.Add(choice);
             steps.Add(new(global.Script, entry.Language, parameters.RootElement,
                 global.Timeout is { } timeout ? checked((int)timeout.TotalSeconds) : UserScriptLimits.DefaultTimeoutSeconds));
         }
 
-        UserScriptRunPreparation preparation = new(snapshot.Revision, steps.ToImmutable(), snapshot.Interpreters);
-        ImmutableArray<UserScriptConfirmation> missing = UserScriptConfirmation.ForScripts(snapshot.Globals
-            .Where(global => !request.SkippedScripts.Contains(global.Script) &&
-                !request.AllowedScriptHashes.Contains(global.Script.Sha256))
-            .Select(static global => global.Script));
+        UserScriptRunPreparation preparation = new(snapshot.Revision, steps.ToImmutable(), snapshot.Interpreters)
+        {
+            Choices = choices.ToImmutable(),
+            FirstChangedScript = changed.FirstOrDefault(),
+        };
+        ImmutableArray<UserScriptConfirmation> missing = UserScriptConfirmation.ForScripts(preparation.Choices
+            .Where(choice => choice.Run is null || (choice.Run == true && !request.AllowedScriptHashes.Contains(choice.Script.Sha256)))
+            .Select(static choice => choice.Script));
         return missing.IsEmpty ? new UserScriptRunPreparationResult.Ready(preparation)
             : new UserScriptRunPreparationResult.ConfirmationRequired(preparation, new(missing));
     }
@@ -85,6 +111,14 @@ public sealed record UserScriptRunPreparation(long Revision, ImmutableArray<User
 public abstract record UserScriptRunPreparationResult
 {
     private UserScriptRunPreparationResult() { }
+
+    /// <summary>The same full catalog preparation for initial selection with or without missing consent.</summary>
+    public UserScriptRunPreparation? Prepared => this switch
+    {
+        Ready ready => ready.Preparation,
+        ConfirmationRequired required => required.Preparation,
+        _ => null,
+    };
 
     /// <summary>Every global hash is allowed for this attempt, including an empty global list.</summary>
     public sealed record Ready(UserScriptRunPreparation Preparation) : UserScriptRunPreparationResult;

@@ -181,16 +181,19 @@ public sealed class IcBankContextRefusalTests
 
     private static CompiledComposition ChangedLayout(IcReferenceBankCompilationContext source, string changedFact)
     {
-        if (changedFact == "layout-source")
-        {
-            return IcCompilationContractTestFixture.LegacyRuntime(ExperienceIds.CtrlRamReplace, null);
-        }
         IPhysicalCompilationContext physical = source.LayoutComposition.V2Details.Provenance.PhysicalContext;
-        return changedFact == "layout-mode"
-            ? IcCompilationContractTestFixture.Recontextualize(source.LayoutComposition,
+        return changedFact switch
+        {
+            "layout-source" => IcCompilationContractTestFixture.Recontextualize(source.LayoutComposition,
+                new IcPhysicalMapCompilationContext(IcCompilationContractTestFixture.OtherTree(source.Identity),
+                    ExperienceIds.AbMerge, physical.MapId, physical.Geometry,
+                    ((IcPhysicalMapCompilationContext)source.LayoutComposition.V2Details.Provenance.Context).Banks,
+                    topologyRequirement: physical.TopologyRequirement)),
+            "layout-mode" => IcCompilationContractTestFixture.Recontextualize(source.LayoutComposition,
                 new IcPhysicalMapCompilationContext(source.Identity, ExperienceIds.StandardMerge, physical.MapId,
-                    physical.Geometry, physical.BankInstances))
-            : source.LayoutComposition;
+                    physical.Geometry, physical.BankInstances)),
+            _ => source.LayoutComposition,
+        };
     }
 
     private static CompiledComposition ChangedLocal(CompiledComposition local, string changedFact)

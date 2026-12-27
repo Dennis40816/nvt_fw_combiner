@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
 
@@ -28,13 +27,13 @@ internal sealed partial class ReportPresentationViewModel
     /// <summary>Total in-memory persisted history payload size.</summary>
     public long ReportHistoryTotalBytes => ReportHistoryEntries.Sum(static entry => entry.StoredByteCount);
 
-    public string ReportHistoryStorageSummary => Text.GetReportHistoryStorageSummary(FormatByteCount(ReportHistoryTotalBytes));
+    public string ReportHistoryStorageSummary => Text.GetReportHistoryStorageSummary(ShellTextResources.FormatByteCount(ReportHistoryTotalBytes));
 
     public bool HasReportHistoryStorageWarning => ReportHistoryTotalBytes >= ReportHistoryStorageWarningBytes;
 
     public string ReportHistoryStorageWarning => Text.GetReportHistoryStorageWarning(
-        FormatByteCount(ReportHistoryTotalBytes),
-        FormatByteCount(ReportHistoryStorageWarningBytes));
+        ShellTextResources.FormatByteCount(ReportHistoryTotalBytes),
+        ShellTextResources.FormatByteCount(ReportHistoryStorageWarningBytes));
 
     public bool IsReportHistoryViewOpen { get; private set; }
 
@@ -198,8 +197,10 @@ internal sealed partial class ReportPresentationViewModel
         }
         try
         {
-            return ReportReviewViewModel.FromJsonCancellable(snapshot.ReportJson, snapshot.ReviewSourceName,
-                snapshot.OutputArtifactPath, language, cancellationToken);
+            ReportReviewViewModel report = ReportReviewViewModel.FromJson(snapshot.ReportJson, snapshot.ReviewSourceName,
+                snapshot.OutputArtifactPath, language, cancellationToken: cancellationToken);
+            report.ProtectedPaths = snapshot.ProtectedPaths;
+            return report;
         }
         catch (Exception exception) when (IsReportMaterializationException(exception))
         {
@@ -259,8 +260,12 @@ internal sealed partial class ReportPresentationViewModel
         ReportReviewViewModel report;
         try
         {
-            report = await ProjectReportAsync(snapshot.ReportJson, snapshot.ReviewSourceName,
-                snapshot.OutputArtifactPath, cancellationToken);
+            report = LoadedReport;
+            if (!IsLoadedReviewOf(snapshot))
+            {
+                report = await ProjectReportAsync(snapshot.ReportJson, snapshot.ReviewSourceName,
+                    snapshot.OutputArtifactPath, cancellationToken);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -277,12 +282,30 @@ internal sealed partial class ReportPresentationViewModel
             return;
         }
 
+        report.ProtectedPaths = snapshot.ProtectedPaths;
+        if (ReferenceEquals(report, LoadedReport))
+        {
+            ShowReport();
+            return;
+        }
         LoadedReport = report;
         LoadedReportJson = snapshot.ReportJson;
         _beforeOpen();
         SetReportModalOpen(showHistory: false);
         NotifyReportChanged();
         NotifyReportModalOpened();
+    }
+
+    private bool IsLoadedReviewOf(ReportHistorySnapshot snapshot)
+    {
+        return LoadedReport.Language == Text.Language && LoadedReport.ReportJsonUtf8ByteCount is not null &&
+            LoadedReport.InspectionSnapshot is null && MatchesHistorySnapshot(snapshot, LoadedReport, LoadedReportJson);
+    }
+
+    private static bool MatchesHistorySnapshot(ReportHistorySnapshot snapshot, ReportReviewViewModel report, string json)
+    {
+        return snapshot.ReviewSourceName == report.SourceName && snapshot.OutputArtifactPath == report.OutputArtifactPath &&
+            snapshot.ReportJson == json;
     }
 
     private void ClearReportHistory()
@@ -416,9 +439,9 @@ internal sealed partial class ReportPresentationViewModel
                     foreach (ReportHistoryEntryViewModel entry in entries)
                     {
                         iteration.Token.ThrowIfCancellationRequested();
-                        ReportReviewViewModel? report = entry.ReportJson == reportJson && entry.SourceName == current.SourceName &&
-                            entry.ArtifactPath == current.OutputArtifactPath
-                            ? localized : TryReadHistoryReport(entry.ToSnapshot(), language, isLatest: entry.Sequence == 1, iteration.Token);
+                        ReportHistorySnapshot snapshot = entry.ToSnapshot();
+                        ReportReviewViewModel? report = MatchesHistorySnapshot(snapshot, current, reportJson)
+                            ? localized : TryReadHistoryReport(snapshot, language, isLatest: entry.Sequence == 1, iteration.Token);
                         if (report is not null)
                         {
                             rows.Add(entry.Sequence, CreateReportHistoryEntry(entry.Sequence, report, entry.ReportJson, language));
@@ -511,7 +534,8 @@ internal sealed partial class ReportPresentationViewModel
                 report.CompositionKind,
                 report.IsOutcomeUnknown ? null : report.IssueCount,
                 report.IsOutcomeUnknown ? null : report.HasPrimaryIssue,
-                report.IsOutcomeUnknown ? null : report.HasWarnings));
+                report.IsOutcomeUnknown ? null : report.HasWarnings))
+        { ProtectedPaths = report.ProtectedPaths };
     }
 
     internal static ReportHistorySnapshot OmitDerivableReportHistoryMetadata(
@@ -541,17 +565,6 @@ internal sealed partial class ReportPresentationViewModel
     private static string FormatReportHistoryCount(int count, string noun)
     {
         return count == 1 ? $"1 {noun}" : $"{count} {noun}s";
-    }
-
-    private static string FormatByteCount(long byteCount)
-    {
-        const double kib = 1024;
-        const double mib = 1024 * kib;
-        return byteCount >= mib
-            ? $"{(byteCount / mib).ToString("0.0", CultureInfo.InvariantCulture)} MB"
-            : byteCount >= kib
-                ? $"{(byteCount / kib).ToString("0.0", CultureInfo.InvariantCulture)} KB"
-                : $"{byteCount.ToString(CultureInfo.InvariantCulture)} B";
     }
 
     internal static bool TryRetainHistoryBytes(ref long retainedBytes, long candidateBytes)

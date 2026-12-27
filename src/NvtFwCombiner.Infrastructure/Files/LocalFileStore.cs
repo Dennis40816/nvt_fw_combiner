@@ -134,7 +134,9 @@ public sealed class LocalFileStore : ILocalFileStore
         {
             throw new ArgumentOutOfRangeException(nameof(options));
         }
-        string fullPath = Path.GetFullPath(path);
+        string fullPath = options.ProtectedPaths is { Count: > 0 } paths
+            ? ProtectedPathGuard.ResolveReportPath(path, paths)
+            : Path.GetFullPath(path);
         string parent = Path.GetDirectoryName(fullPath)!;
         if (options.RequireExistingParent)
         {

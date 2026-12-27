@@ -109,7 +109,7 @@ public sealed class IcVersionInfoTests
     [Fact]
     public void VersionRangeOutsideDeclaredInputLengthFailsClosed()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51929.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51929.facts.yaml",
             "id: \"dp-ab-input\"\n        kind: \"dp-ab\"\n        required: false\n        sizes: [\"0x80000\"]",
             "id: \"dp-ab-input\"\n        kind: \"dp-ab\"\n        required: false\n        sizes: [\"0x4401B\"]");
 

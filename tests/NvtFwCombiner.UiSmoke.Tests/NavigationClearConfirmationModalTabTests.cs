@@ -56,7 +56,7 @@ public sealed class NavigationClearConfirmationModalTabTests
             {
                 if (exit)
                 {
-                    navigation.RequestExitConfirmation(() => exitCount++);
+                    navigation.RequestExitConfirmation(() => exitCount++, hasSelectedInputs, hasSettingsDraft: false);
                 }
                 else
                 {

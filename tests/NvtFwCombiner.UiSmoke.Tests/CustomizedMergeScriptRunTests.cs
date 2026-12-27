@@ -177,8 +177,8 @@ public sealed partial class CustomizedMergeScriptRunTests
     [InlineData("English", "Allow 2 global script(s) to run for this Build (they can access files and the network)",
         "Allow 1 of 2 global script(s) to run for this Build (they can access files and the network)",
         "No global script will run for this Build")]
-    [InlineData("Traditional Chinese", "允許這次執行 2 支全域腳本（可存取檔案與網路）",
-        "允許這次執行 2 支全域腳本中的 1 支（可存取檔案與網路）", "這次 Build 不會執行全域腳本")]
+    [InlineData("Traditional Chinese", "允許這次建置執行 2 支全域指令碼（可存取檔案與網路）",
+        "允許這次建置執行 2 支全域指令碼中的 1 支（可存取檔案與網路）", "這次建置不會執行全域指令碼")]
     public async Task SummaryReflectsSelectedGlobals(string language, string all, string some, string none)
     {
         using TempWorkspace workspace = TempWorkspace.Create("script-build-summary");
@@ -385,7 +385,7 @@ public sealed partial class CustomizedMergeScriptRunTests
         Assert.False(disclosure.IsChecked);
         Assert.False(details.IsEffectivelyVisible);
         Assert.Equal(12, shell.OutputDelivery.ScriptRows.Count);
-        Assert.Equal(chinese ? "允許這次執行 12 支全域腳本（可存取檔案與網路）"
+        Assert.Equal(chinese ? "允許這次建置執行 12 支全域指令碼（可存取檔案與網路）"
             : "Allow 12 global script(s) to run for this Build (they can access files and the network)", consent.Content);
         Assert.False(confirm.IsEnabled);
 

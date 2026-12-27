@@ -142,7 +142,7 @@ public sealed partial class XamlControlStyleContractTests
     /// <summary>The visible, assistive, and picker-title Browse phrase has one language-neutral formatter.</summary>
     [Theory]
     [InlineData("Browse", "Initial Code replacement BIN", "Browse — Initial Code replacement BIN")]
-    [InlineData("瀏覽", "Initial Code 取代 BIN 檔案", "瀏覽 — Initial Code 取代 BIN 檔案")]
+    [InlineData("瀏覽", "Initial Code 替換 BIN 檔案", "瀏覽 — Initial Code 替換 BIN 檔案")]
     public void FirmwareSlotBrowseActionUsesTheLocalizedActionAndTitle(
         string browseLabel,
         string slotTitle,
@@ -481,7 +481,7 @@ public sealed partial class XamlControlStyleContractTests
     /// <summary>Real long English and Chinese slot titles stay inside the fixed identity region.</summary>
     [AvaloniaTheory]
     [InlineData("Browse", "Initial Code replacement BIN")]
-    [InlineData("瀏覽", "Initial Code 取代 BIN 檔案")]
+    [InlineData("瀏覽", "Initial Code 替換 BIN 檔案")]
     public void FirmwareSlotLongLocalizedTitleDoesNotIntersectBrowseAtSupportedWidth(
         string browseLabel,
         string slotTitle)

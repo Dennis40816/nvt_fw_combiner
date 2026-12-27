@@ -46,8 +46,6 @@ public sealed partial class CompiledComposition
         V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } bank } &&
         ReferenceEquals(Plan, bank.CheckedPlan) && V2Details.CompositionKind == CompositionKind.Replace &&
         V2Details.ExperienceId == ExperienceIds.CtrlRamReplace &&
-        (V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext legacy ||
-            (V2Details.ProfileId == legacy.Definition.DefinitionId && V2Details.ProfileVersion == legacy.Definition.Version)) &&
         V2Details.Provenance.Promotion.Stage == CompiledProfilePromotionStage.ExecutableCandidate &&
         V2Details.Provenance.Promotion.Blockers.Any(static blocker => blocker.Kind == CompiledProfilePromotionBlockerKind.Golden) &&
         V2Details.Provenance.Promotion.Blockers.Any(static blocker => blocker.Kind == CompiledProfilePromotionBlockerKind.HumanReview) &&

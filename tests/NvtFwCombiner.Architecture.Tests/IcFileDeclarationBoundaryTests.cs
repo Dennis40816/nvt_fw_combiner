@@ -150,7 +150,6 @@ public sealed partial class IcFileDeclarationBoundaryTests
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Disclosure.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Banks.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.Compiler.cs",
-                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.SavedRuleParents.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs"], consumers);
     }
 
@@ -180,11 +179,11 @@ public sealed partial class IcFileDeclarationBoundaryTests
 
     private static int NumericLimitBudget(string path)
     {
-        // Only capture/envelope size limits and a read buffer remain, never bank geometry.
+        // Only capture/envelope size limits remain, never bank geometry.
         // Lower these counts when removing a literal; do not raise or transfer the budgets.
         return path switch
         {
-            "NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs" => 5,
+            "NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs" => 4,
             "NvtFwCombiner.Profiles/IcFiles/IcMetadataEnvelopeAdmission.cs" => 2,
             _ => 0,
         };

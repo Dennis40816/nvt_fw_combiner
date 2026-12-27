@@ -137,7 +137,7 @@ public sealed class OutputConfirmationLabelTests
     private static string TrailingWarning(bool chinese)
     {
         return chinese
-            ? "輸入檔尾端的 bytes 將被忽略。\n輸入：4\u00a0位元組 · 使用：2\u00a0位元組（source [0x0, 0x2)）· 忽略：2\u00a0位元組（source [0x2, 0x4)）"
+            ? "輸入檔尾端的位元組將被忽略。\n輸入：4\u00a0位元組 · 使用：2\u00a0位元組（source [0x0, 0x2)）· 忽略：2\u00a0位元組（source [0x2, 0x4)）"
             : "Trailing Input bytes will be ignored.\nInput: 4\u00a0bytes · Used: 2\u00a0bytes (source [0x0, 0x2)) · Ignored: 2\u00a0bytes (source [0x2, 0x4))";
     }
 

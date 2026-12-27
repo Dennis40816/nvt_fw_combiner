@@ -368,12 +368,7 @@ public sealed record CompositionUserScriptRunSummary(
     [property: JsonIgnore] UserScriptSequenceResult? Sequence)
 {
     /// <summary>Exact prepared settings revision, including a complete confirmation response.</summary>
-    public long? SettingsRevision => Preparation switch
-    {
-        UserScriptRunPreparationResult.Ready ready => ready.Preparation.Revision,
-        UserScriptRunPreparationResult.ConfirmationRequired required => required.Preparation.Revision,
-        _ => null,
-    };
+    public long? SettingsRevision => Preparation?.Prepared?.Revision;
 
     /// <summary>Every missing consent returned by the existing preparation owner.</summary>
     public UserScriptConfirmations? Confirmation =>

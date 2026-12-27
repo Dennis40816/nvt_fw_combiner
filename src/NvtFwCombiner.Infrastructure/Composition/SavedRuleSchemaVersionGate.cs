@@ -12,8 +12,9 @@ internal static class SavedRuleSchemaVersionGate
             value.ValueKind == JsonValueKind.String ? value.GetString() : null;
         if (version == "2.0")
         {
-            SavedRuleV2InspectionResult result = SavedRuleV2Inspector.Inspect(root, source);
-            return new(result, null, result.Issues);
+            return new(null, [new(SavedRuleIssueCodes.V2Retired,
+                "Saved Rule 2.0 is retired. Rebuild the rule in Customized Merge and save it again.",
+                "$.schemaVersion")]);
         }
 
         if (version == "3.0")
@@ -25,10 +26,10 @@ internal static class SavedRuleSchemaVersionGate
             ? parsed > new Version(3, 0)
             : int.TryParse(version, System.Globalization.CultureInfo.InvariantCulture, out int major) && major > 3;
         string message = version == "1.0"
-            ? "Saved Rule v1 is retired; migrate the document to Saved Rule v2 before validation or execution."
+            ? "Saved Rule 1.0 is retired. Rebuild the rule in Customized Merge and save it again."
             : newer
                 ? "This Saved Rule needs a newer NFC."
-                : "Saved Rule schemaVersion must be '2.0' or '3.0'.";
-        return new(null, null, [new(SavedRuleIssueCodes.SchemaVersionUnsupported, message, "$.schemaVersion")]);
+                : "Saved Rule schemaVersion must be '3.0'.";
+        return new(null, [new(SavedRuleIssueCodes.SchemaVersionUnsupported, message, "$.schemaVersion")]);
     }
 }

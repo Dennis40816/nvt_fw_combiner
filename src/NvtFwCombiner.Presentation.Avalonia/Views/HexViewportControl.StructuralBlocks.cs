@@ -8,6 +8,7 @@ public sealed partial class HexViewportControl
 {
     private void CollectStructuralVisualSegments(
         Dictionary<int, List<HexViewportStructuralVisualSegment>> blocks,
+        HexViewportSnapshot snapshot,
         HexViewportRow row,
         double y)
     {
@@ -30,9 +31,8 @@ public sealed partial class HexViewportControl
 
             Rect first = GetAsciiCellRect(start, y).Deflate(1);
             Rect last = GetAsciiCellRect(end - 1, y).Deflate(1);
-            bool showComparison = Snapshot is { } snapshot && IsComparisonRowVisible(snapshot, row);
-            double height = (showComparison ? RowHeight * 2 : RowHeight) - 2;
-            var segment = new HexViewportStructuralVisualSegment(
+            double height = GetRowHeight(snapshot, row) - 2;
+            HexViewportStructuralVisualSegment segment = new(
                 new Rect(first.X, first.Y, last.Right - first.X, height),
                 FormattableString.Invariant($"{blockIndex + 1:00}"),
                 firstCell);
@@ -78,8 +78,8 @@ public sealed partial class HexViewportControl
         Rect first = segments[0].Bounds;
         Rect last = segments[^1].Bounds;
         double left = GetAsciiCellRect(0, 0).Deflate(1).Left;
-        double right = GetAsciiCellRect(BytesPerRow - 1, 0).Deflate(1).Right;
-        var geometry = new StreamGeometry();
+        double right = GetAsciiCellRect(HexViewportSnapshot.BytesPerRow - 1, 0).Deflate(1).Right;
+        StreamGeometry geometry = new();
         using (StreamGeometryContext outline = geometry.Open())
         {
             outline.BeginFigure(first.TopLeft, isFilled: false);
@@ -113,12 +113,12 @@ public sealed partial class HexViewportControl
             return false;
         }
 
-        var blocks = new Dictionary<int, List<HexViewportStructuralVisualSegment>>();
+        Dictionary<int, List<HexViewportStructuralVisualSegment>> blocks = [];
         double y = ColumnHeaderHeight;
         foreach (HexViewportRow row in snapshot.Rows)
         {
-            CollectStructuralVisualSegments(blocks, row, y);
-            y += IsComparisonRowVisible(snapshot, row) ? RowHeight * 2 : RowHeight;
+            CollectStructuralVisualSegments(blocks, snapshot, row, y);
+            y += GetRowHeight(snapshot, row);
         }
 
         foreach (List<HexViewportStructuralVisualSegment> segments in blocks.Values)
@@ -131,7 +131,7 @@ public sealed partial class HexViewportControl
             Rect first = segments[0].Bounds;
             Rect last = segments[^1].Bounds;
             double left = GetAsciiCellRect(0, 0).Deflate(1).Left;
-            double right = GetAsciiCellRect(BytesPerRow - 1, 0).Deflate(1).Right;
+            double right = GetAsciiCellRect(HexViewportSnapshot.BytesPerRow - 1, 0).Deflate(1).Right;
             Rect[] segmentBounds = [.. segments.Select(segment => segment.Bounds)];
             if (!ContainsStructuralPoint(segmentBounds, point, left, right))
             {

@@ -471,9 +471,9 @@ public sealed partial class MergeWorkflowTests
         Assert.Contains(nameof(viewModel.Merge.MergePreview), localizedProperties);
         Assert.Equal("合併", viewModel.Merge.MergePreview.Title);
         pendingMapping = Assert.IsType<OutputLayoutNotice>(viewModel.Merge.OutputLayout.Current.Panel!.Notice);
-        Assert.Equal("等待來源對應", pendingMapping.Title);
+        Assert.Equal("等待來源映射", pendingMapping.Title);
         Assert.Contains("來源 BIN", pendingMapping.Reason, StringComparison.Ordinal);
-        Assert.Equal("等待來源對應", viewModel.Merge.OutputLayout.Current.Panel!.Context.Notice!.Title);
+        Assert.Equal("等待來源映射", viewModel.Merge.OutputLayout.Current.Panel!.Context.Notice!.Title);
         Assert.Equal("nt51950-customized-merge.bin", viewModel.Merge.MergeOutputFileName);
         _ = Assert.Single(viewModel.Merge.GeneralMergeMappings);
 

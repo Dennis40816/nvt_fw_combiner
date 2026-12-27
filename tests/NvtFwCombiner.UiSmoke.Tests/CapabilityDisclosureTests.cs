@@ -78,9 +78,10 @@ public sealed class CapabilityDisclosureTests
         Assert.Equal(capability.Publication, hydrated.Publication);
         Assert.Equal(capability.Evidence, hydrated.Evidence);
         Assert.Equal(capability.VerificationStatus, hydrated.VerificationStatus);
-        ReportReviewViewModel loaded = ReportReviewViewModel.FromJson(json, "synthetic-report.json", language: language);
+        ReportReviewViewModel loaded = ReportReviewViewModel.FromJson(
+            json, "synthetic-report.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         ReportReviewViewModel typed = ReportReviewViewModel.FromReportCancellable(
-            report, false, "synthetic-report", null, null, language, TestContext.Current.CancellationToken);
+            report, "synthetic-report", null, null, language, TestContext.Current.CancellationToken);
         Assert.Equal(text.SupportMatrixEvidenceValue(evidence), loaded.VerificationStatusLabel);
         Assert.Equal(typed.VerificationSummary, loaded.VerificationSummary);
         string separator = text.Language == ShellLanguage.ChineseTraditional ? "：" : ": ";
@@ -104,7 +105,8 @@ public sealed class CapabilityDisclosureTests
         Assert.Equal(CompositionRunReportJson.ReadCompleteness.Recognized,
             CompositionRunReportJson.AssessReadCompleteness(
                 document.RootElement, TestContext.Current.CancellationToken));
-        ReportReviewViewModel loaded = ReportReviewViewModel.FromJson(json, "legacy-report.json", language: language);
+        ReportReviewViewModel loaded = ReportReviewViewModel.FromJson(
+            json, "legacy-report.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(loaded.IsOutcomeUnknown);
         Assert.Null(loaded.Capability);
         Assert.Equal(chinese ? "未記錄" : "Not recorded", loaded.VerificationStatusLabel);
@@ -128,7 +130,8 @@ public sealed class CapabilityDisclosureTests
                 },
             };
             ReportReviewViewModel unknown = ReportReviewViewModel.FromJson(
-                incomplete.ToJsonString(), "incomplete-report.json", language: language);
+                incomplete.ToJsonString(), "incomplete-report.json", language: language,
+                cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(unknown.IsOutcomeUnknown);
             Assert.Null(unknown.Capability);
             Assert.Equal(chinese ? "未記錄" : "Not recorded", unknown.VerificationStatusLabel);

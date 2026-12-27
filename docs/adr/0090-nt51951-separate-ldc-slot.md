@@ -47,6 +47,9 @@ by both layouts. The verbatim flash-map export is
 [`nt51951-ldc-map.csv`](../../testdata/ic-files/nt51951-ldc-map.csv). Its inclusive
 `end` column is converted to half-open ranges by the map regression test.
 
+Correction, 2026-12-27: `parts/nt51951.facts.yaml` no longer exists. The window lists are now
+declared once, in `map.ldc` of `profiles/ic-targets/nt51951.target.yaml`. The decision is unchanged.
+
 At 18:58 the owner said: 「Ic 數量從 tp 讀取就好了吧」. The canonical TP
 `firmware-config-general-parameters` locator and decoder read `observed-ic-count`
 (`u8Chip_Num`, TP flash `0x36017`). Application admits 1 or 2 and supplies

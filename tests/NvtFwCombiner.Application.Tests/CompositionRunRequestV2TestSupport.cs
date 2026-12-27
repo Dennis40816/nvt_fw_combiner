@@ -155,27 +155,18 @@ internal static class CompositionRunRequestV2TestSupport
             ]
             : rootChain;
         string writeRegionId = useNestedCtrlRamMap ? "ctrlram" : "root";
-        var provenance = new V2CompilationProvenance(
-            new ProfileBundleIdentity(
-                "bundle-v2",
-                "1.0.0",
-                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-                "release-binding"),
-            new ProfileBundleEntryIdentity(
-                "runtime-reference-profile",
-                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
-            new RuntimeReferenceReplaceV2CompilationContext(
+        V2CompilationProvenance provenance = IcPhysicalContextTestFactory.Provenance(
+            IcPhysicalContextTestFactory.FromResolvedMap(
                 resolvedMap,
-                allowsConditionalProcessor || processorId is not null,
-                processorId is null ? [] : ["processor-write"]),
+                allowsConditionalProcessor: allowsConditionalProcessor || processorId is not null,
+                processorWriteViewIds: processorId is null ? [] : ["processor-write"],
+                modeId: ExperienceIds.CtrlRamReplace),
             new CompiledProfilePromotion(
                 runtimeExecutable
                     ? CompiledProfilePromotionStage.Supported
                     : CompiledProfilePromotionStage.ExecutableCandidate,
                 []),
-            ["runtime-reference-evidence"],
-            [],
-            []);
+            ["runtime-reference-evidence"]);
         CompiledInputSlotRequirement referenceSlot = CompiledInputSlotTestFactory.Create(
             "reference-slot",
             "reference",

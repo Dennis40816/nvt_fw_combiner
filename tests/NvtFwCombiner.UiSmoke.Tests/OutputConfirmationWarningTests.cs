@@ -157,7 +157,7 @@ public sealed class OutputConfirmationWarningTests
                     .Where(block => block.Text == vm.InputRows[0].Warning)];
                 Assert.Equal(2, warningText.Length);
                 Assert.All(warningText, block => Assert.True(block.IsEffectivelyVisible));
-                Assert.Equal(chineseDark ? "2 則警告 · 可繼續 Build" : "2 warnings · Can continue Build", footer.Text);
+                Assert.Equal(chineseDark ? "2 則警告 · 可繼續建置" : "2 warnings · Can continue Build", footer.Text);
             }
             else
             {
