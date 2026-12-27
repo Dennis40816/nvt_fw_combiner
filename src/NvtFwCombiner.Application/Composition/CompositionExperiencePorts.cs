@@ -287,6 +287,11 @@ public sealed record GeneralAuthoringSessionPreparation(
     /// <summary>True only when one exact accepted session is available.</summary>
     public bool Succeeded => AcceptedSession is not null && Issues.Count == 0;
 
+    /// <summary>The first failure that prevented inspection from finishing. A rule refusal completes the check.</summary>
+    public CompositionIssue? InspectionFailure => Admission is { IsAdmitted: false } ? null
+        : Issues.FirstOrDefault(static issue => issue.Code is not
+            (GeneralAuthoringIssueCodes.FileSizeExceeded or CompositionPlanningIssueCodes.MergeFillDisabled));
+
     /// <summary>The recognized footer of each selected file by mapping, for display only.</summary>
     public IReadOnlyDictionary<string, (VendorFooterParseResult Fields, string Algorithm)> InputFooters { get; init; } =
         new Dictionary<string, (VendorFooterParseResult Fields, string Algorithm)>();
