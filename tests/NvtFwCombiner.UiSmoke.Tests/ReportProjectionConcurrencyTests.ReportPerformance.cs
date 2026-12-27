@@ -540,6 +540,38 @@ public sealed partial class ReportProjectionConcurrencyTests
         Assert.Equal("newer-report.json", historyEntry.SourceName);
     }
 
+    /// <summary>Reopening the same saved run retains its projected rows and original JSON.</summary>
+    [Fact]
+    public async Task ReopeningSameSavedReportReusesLoadedReview()
+    {
+        string json = ReportJsonSamples.ReplaceWithManyOutputDifferences(count: 5_000, sectionCount: 40);
+        ReportPresentationViewModel reports = PresentationTestHost.CreateViewModel().Reports;
+        reports.LoadReportJson(json, "saved.json");
+        ReportHistoryEntryViewModel entry = Assert.Single(reports.ReportHistoryEntries);
+        reports.LoadReportJson(ReportJsonSamples.ReplaceWithAcceptedOutputDifferences(runId: "latest"), "latest.json");
+
+        await reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
+        ReportReviewViewModel first = reports.LoadedReport;
+        Assert.Equal(5_000, first.OutputDifferenceCount);
+        ReportLineViewModel difference = first.OutputDifferences[0];
+        reports.CloseReportCommand.Execute(null);
+        Assert.False(reports.IsReportModalOpen);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Task reopen = reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(reopen.IsCompletedSuccessfully);
+        await reopen;
+
+        Assert.True(allocated < json.Length, $"Reopening the review allocated {allocated} bytes.");
+        Assert.True(reports.IsReportModalOpen);
+        Assert.True(reports.IsReportReviewViewOpen);
+        Assert.Same(first, reports.LoadedReport);
+        Assert.Same(difference, reports.LoadedReport.OutputDifferences[0]);
+        Assert.Equal(json, reports.LoadedReportJson);
+        Assert.Equal(2, reports.ReportHistoryCount);
+    }
+
     /// <summary>A large history reopen cannot overwrite a newer report and never records another run.</summary>
     [Fact]
     public async Task ChangeReportHistoryReopenUsesLatestProjectionGeneration()

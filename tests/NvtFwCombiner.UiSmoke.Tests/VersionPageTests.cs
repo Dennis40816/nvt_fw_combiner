@@ -108,6 +108,64 @@ public sealed class VersionPageTests
         Assert.Equal(3, experience.Checks);
     }
 
+    /// <summary>Only fresh discovery can ask again after the user dismisses an update.</summary>
+    [Fact]
+    public async Task LanguageChangeKeepsUpdateDismissedUntilCheckNowFindsANewerVersion()
+    {
+        VersionManagementSnapshot initial = Snapshot(false, @"C:\updates");
+        var experience = new RecordingVersionExperience(AutomaticUpdate(initial),
+            manualCheckResult: AutomaticUpdate(initial, "0.10.7"));
+        MainWindowViewModel shell = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        shell.Settings.ApplyVersionSnapshot(experience.Current);
+        shell.OpenDiscoveredVersion();
+        Assert.True(shell.Settings.IsVersionSelected);
+        Assert.True(shell.Settings.IsVersionConfirmationOpen);
+        shell.Settings.CancelVersionConfirmationCommand.Execute(null);
+
+        shell.SelectedLanguage = "Traditional Chinese";
+
+        Assert.False(shell.Settings.IsVersionConfirmationOpen);
+        Assert.Equal("0.10.6", shell.Settings.VerifiedCandidateRow!.VersionLabel);
+        await shell.Settings.CheckNowCommand.ExecuteAsync(null);
+        Assert.True(shell.Settings.IsVersionConfirmationOpen);
+        Assert.Equal("0.10.7", shell.Settings.VerifiedCandidateRow!.VersionLabel);
+        Assert.Equal(shell.Text.Format("VersionInstallTitle", "0.10.7"), shell.Settings.VersionConfirmationTitle);
+    }
+
+    /// <summary>Translating a pending switch notice preserves the catalog returned after recovery.</summary>
+    [Fact]
+    public async Task LanguageChangeKeepsCheckNowRowsAfterDeferredRecovery()
+    {
+        VersionManagementSnapshot initial = Snapshot(false, @"C:\updates");
+        initial = initial with
+        {
+            State = VersionActivationPolicy.BeginActivation(initial.State!, ManagedAppVersion.Parse("0.10.4")),
+        };
+        var experience = new RecordingVersionExperience(initial,
+            manualCheckResult: AutomaticUpdate(initial) with { ShouldPromptForUpdate = false });
+        MainWindowViewModel shell = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        shell.OpenSettingsCommand.Execute(null);
+        bool mayPublish = false;
+        shell.Settings.SetWindowPublication(() => mayPublish);
+        _ = await shell.Settings.HandleLauncherHandoffFailureAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(shell.Settings.VersionRows);
+        mayPublish = true;
+        shell.Settings.PublishPendingRecoveryStatus();
+        Assert.Contains(shell.Settings.VersionRows, row => row.IsActive);
+
+        await shell.Settings.CheckNowCommand.ExecuteAsync(null);
+        Assert.Equal("0.10.6", shell.Settings.VerifiedCandidateRow!.VersionLabel);
+        string[] checkedVersions = [.. shell.Settings.VersionRows.Select(row => row.VersionLabel)];
+        shell.SelectedLanguage = "Traditional Chinese";
+
+        Assert.Equal(checkedVersions, shell.Settings.VersionRows.Select(row => row.VersionLabel));
+        Assert.Equal("0.10.6", shell.Settings.VerifiedCandidateRow!.VersionLabel);
+        Assert.Equal(shell.Text.Get("VersionPendingKept"), shell.Settings.PendingRecoveryMessage);
+        Assert.True(shell.Settings.CanRetryPendingActivation);
+    }
+
     /// <summary>Reopening Settings from the gear with a reminder due runs one manual check.</summary>
     [AvaloniaFact]
     public async Task GearReopensVersionWithOneManualCheckWhenRetentionIsDue()

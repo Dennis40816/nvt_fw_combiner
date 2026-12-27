@@ -15,6 +15,39 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// turn blue on hover, show a ring only for keyboard focus, and the open page is plain text.</summary>
 public sealed class ShellBarBackButtonStateTests
 {
+    /// <summary>Long navigation histories retain every Back target without copying the stack on each step.</summary>
+    [Fact]
+    public void PageSwitchesKeepEveryBackTargetWithoutAllocatingAHistoryCopy()
+    {
+        ShellPage selected = ShellPage.Home;
+        var navigation = new ShellNavigationViewModel(new ShellNavigationBindings(
+            () => selected, static () => ShellTextResources.Neutral, static _ => false,
+            static () => { }, static _ => { }, page => selected = page, static page => page.ToString(), static () => { },
+            static _ => string.Empty));
+        ShellPage[] route = [ShellPage.Merge, ShellPage.Replace, ShellPage.HexEditor, ShellPage.Home];
+        const int depth = 1024;
+        for (int index = 0; index < depth; index++)
+        {
+            navigation.NavigateToPage(route[index % route.Length]);
+        }
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        foreach (ShellPage page in route)
+        {
+            navigation.NavigateToPage(page);
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(allocated < depth * sizeof(int), $"Four page switches allocated {allocated} bytes.");
+
+        for (int index = depth + route.Length - 1; index >= 0; index--)
+        {
+            Assert.Equal(route[index % route.Length], selected);
+            navigation.GoBackCommand.Execute(null);
+        }
+        Assert.Equal(ShellPage.Home, selected);
+        Assert.False(navigation.CanGoBack);
+    }
+
     /// <summary>Every state of the back button and the Home crumb uses only Theme tokens and never a frame.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
