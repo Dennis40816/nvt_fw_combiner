@@ -43,7 +43,8 @@ public sealed partial class XamlControlStyleContractTests
             AssertContrast(app, theme, "NfcControllerInputTextBrush", "NfcReferenceInputSurfaceBrush", 4.5);
             AssertContrast(app, theme, "NfcSurfaceBrush", "NfcAccentBrush", 4.5);
             AssertContrast(app, theme, "NfcSurfaceBrush", "NfcAccentStrongBrush", 4.5);
-            // The address and size text of a conflict row in Output layout.
+            AssertContrast(app, theme, "NfcMemoryTextSecondaryBrush", "NfcMemoryPanelSurfaceBrush", 4.5);
+            AssertContrast(app, theme, "NfcMemoryTextSecondaryBrush", "NfcSurfaceSubtleBrush", 4.5);
             AssertContrast(app, theme, "NfcTextMutedBrush", "NfcCriticalSurfaceBrush", 4.5);
         }
     }
@@ -73,19 +74,20 @@ public sealed partial class XamlControlStyleContractTests
         return Assert.IsType<SolidColorBrush>(resource);
     }
 
-    private static void AssertContrast(
-        Avalonia.Application app, ThemeVariant theme,
+    private static void AssertContrast(Avalonia.Application app, ThemeVariant theme,
         string foregroundKey, string backgroundKey, double minimum)
     {
-        Color foreground = ResolveBrush(app, foregroundKey, theme).Color;
-        Color background = ResolveBrush(app, backgroundKey, theme).Color;
-        double lighter = Math.Max(RelativeLuminance(foreground), RelativeLuminance(background));
-        double darker = Math.Min(RelativeLuminance(foreground), RelativeLuminance(background));
-        double ratio = (lighter + 0.05) / (darker + 0.05);
+        AssertContrast(ResolveBrush(app, foregroundKey, theme).Color, ResolveBrush(app, backgroundKey, theme).Color,
+            minimum, $"{theme} {foregroundKey} on {backgroundKey}");
+    }
 
-        Assert.True(
-            ratio >= minimum,
-            $"{theme} {foregroundKey} on {backgroundKey} contrast was {ratio:F2}:1; expected at least {minimum:F1}:1.");
+    internal static void AssertContrast(Color foreground, Color background, double minimum, string description)
+    {
+        double first = RelativeLuminance(foreground);
+        double second = RelativeLuminance(background);
+        double ratio = (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
+        Assert.True(ratio >= minimum,
+            $"{description} contrast was {ratio:F2}:1; expected at least {minimum:F1}:1.");
     }
 
     private static double RelativeLuminance(Color color)
