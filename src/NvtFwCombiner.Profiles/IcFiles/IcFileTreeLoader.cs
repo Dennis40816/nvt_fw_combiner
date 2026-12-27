@@ -10,11 +10,13 @@ internal static partial class IcFileTreeLoader
 {
     // The host supplies a single read-only snapshot. No path in a source
     // document is ever opened; includes resolve only against this snapshot.
-    internal static IcFileResult<IcRuleCatalog> Load(IEnumerable<IcFileSource> sources, Action<string>? schemaBuilt = null)
+    // Only the embedded tree passes validate: false. A test validates every one of its documents.
+    internal static IcFileResult<IcRuleCatalog> Load(
+        IEnumerable<IcFileSource> sources, Action<string>? schemaBuilt = null, bool validate = true)
     {
         try
         {
-            ImmutableDictionary<string, YamlMapping> documents = ReadDocuments(SnapshotSources(sources), schemaBuilt);
+            ImmutableDictionary<string, YamlMapping> documents = ReadDocuments(SnapshotSources(sources), schemaBuilt, validate);
             return new IcFileResult<IcRuleCatalog>.Success(BindDocuments(documents));
         }
         catch (IcBindingException error)
@@ -43,7 +45,8 @@ internal static partial class IcFileTreeLoader
         return text;
     }
 
-    private static ImmutableDictionary<string, YamlMapping> ReadDocuments(Dictionary<string, string> text, Action<string>? schemaBuilt = null)
+    private static ImmutableDictionary<string, YamlMapping> ReadDocuments(
+        Dictionary<string, string> text, Action<string>? schemaBuilt, bool validate)
     {
         ImmutableDictionary<string, YamlMapping>.Builder documents = ImmutableDictionary.CreateBuilder<string, YamlMapping>(StringComparer.Ordinal);
         Dictionary<string, string> kinds = new(StringComparer.Ordinal)
@@ -74,13 +77,16 @@ internal static partial class IcFileTreeLoader
                 }
 
                 YamlMapping document = Map(Value(RestrictedYamlReader.Read(content, path)));
-                if (!schemas.TryGetValue(schemaText, out JsonDocument? schema))
+                if (validate)
                 {
-                    schema = ReadSourceSchema(schemaText, text);
-                    schemas.Add(schemaText, schema);
-                    schemaBuilt?.Invoke(schemaText);
+                    if (!schemas.TryGetValue(schemaText, out JsonDocument? schema))
+                    {
+                        schema = ReadSourceSchema(schemaText, text);
+                        schemas.Add(schemaText, schema);
+                        schemaBuilt?.Invoke(schemaText);
+                    }
+                    IcSchemaValidator.Validate(document, schema.RootElement);
                 }
-                IcSchemaValidator.Validate(document, schema.RootElement);
                 documents.Add(path, document);
             }
         }

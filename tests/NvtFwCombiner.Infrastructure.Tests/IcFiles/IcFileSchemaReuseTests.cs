@@ -1,5 +1,7 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
+using System.Text.Json;
+using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
@@ -17,6 +19,34 @@ public sealed partial class IcFileSchemaReuseTests
         AssertCompleteValue(expected, actual);
         Assert.NotEmpty(expected.PublishedRoutes);
         _ = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => AssertCompleteValue(expected, actual with { PublishedRoutes = [] }));
+    }
+
+    /// <summary>
+    /// The product does not repeat the schema check for its embedded tree at start, so this test runs the
+    /// product's validator over the captured sources and requires every document the receipt lists.
+    /// </summary>
+    [Fact]
+    public void EveryDocumentOfTheReceiptPassesItsSchema()
+    {
+        IcFileSource[] documents = [.. BuiltInIcTreeSource.Instance.Capture().Capture!.Sources];
+        using JsonDocument receipt = JsonDocument.Parse(
+            IcTreeResourceFixture.EmbeddedResources()[BuiltInIcTreeSource.ReceiptName]);
+        string[] listed = [.. receipt.RootElement.GetProperty("Files").EnumerateArray()
+            .Select(static file => file.GetProperty("Path").GetString()!)
+            .Where(static path => path.Contains('/', StringComparison.Ordinal) && IsDocument(path))
+            .Order(StringComparer.Ordinal)];
+
+        IcFileResult<IcRuleCatalog> result = IcFileTreeLoader.Load(documents, validate: true);
+
+        // A failure prints the error with its document and field.
+        Assert.Null((result as IcFileResult<IcRuleCatalog>.Failure)?.Error);
+        Assert.NotEmpty(listed);
+        Assert.Equal(listed, documents.Select(static source => source.Path).Where(IsDocument).Order(StringComparer.Ordinal));
+    }
+
+    private static bool IsDocument(string path)
+    {
+        return !path.StartsWith("schema/", StringComparison.Ordinal);
     }
 
     /// <summary>Every used schema text is built once, and a second load builds its own schemas.</summary>
