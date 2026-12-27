@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
 
@@ -28,13 +27,13 @@ internal sealed partial class ReportPresentationViewModel
     /// <summary>Total in-memory persisted history payload size.</summary>
     public long ReportHistoryTotalBytes => ReportHistoryEntries.Sum(static entry => entry.StoredByteCount);
 
-    public string ReportHistoryStorageSummary => Text.GetReportHistoryStorageSummary(FormatByteCount(ReportHistoryTotalBytes));
+    public string ReportHistoryStorageSummary => Text.GetReportHistoryStorageSummary(ShellTextResources.FormatByteCount(ReportHistoryTotalBytes));
 
     public bool HasReportHistoryStorageWarning => ReportHistoryTotalBytes >= ReportHistoryStorageWarningBytes;
 
     public string ReportHistoryStorageWarning => Text.GetReportHistoryStorageWarning(
-        FormatByteCount(ReportHistoryTotalBytes),
-        FormatByteCount(ReportHistoryStorageWarningBytes));
+        ShellTextResources.FormatByteCount(ReportHistoryTotalBytes),
+        ShellTextResources.FormatByteCount(ReportHistoryStorageWarningBytes));
 
     public bool IsReportHistoryViewOpen { get; private set; }
 
@@ -541,17 +540,6 @@ internal sealed partial class ReportPresentationViewModel
     private static string FormatReportHistoryCount(int count, string noun)
     {
         return count == 1 ? $"1 {noun}" : $"{count} {noun}s";
-    }
-
-    private static string FormatByteCount(long byteCount)
-    {
-        const double kib = 1024;
-        const double mib = 1024 * kib;
-        return byteCount >= mib
-            ? $"{(byteCount / mib).ToString("0.0", CultureInfo.InvariantCulture)} MB"
-            : byteCount >= kib
-                ? $"{(byteCount / kib).ToString("0.0", CultureInfo.InvariantCulture)} KB"
-                : $"{byteCount.ToString(CultureInfo.InvariantCulture)} B";
     }
 
     internal static bool TryRetainHistoryBytes(ref long retainedBytes, long candidateBytes)

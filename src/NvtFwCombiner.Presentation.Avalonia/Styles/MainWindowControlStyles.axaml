@@ -40,6 +40,10 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
   </Style>
+  <!-- Placeholder text uses the muted text colour. App.axaml.cs removes the template's half opacity. -->
+  <Style Selector="TextBox">
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource NfcTextMutedBrush}" />
+  </Style>
   <Style Selector="TextBox.buildSettingInput">
     <Setter Property="MinHeight" Value="34" /><Setter Property="Padding" Value="10,5" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />
