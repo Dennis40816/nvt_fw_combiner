@@ -35,9 +35,7 @@
         "src/NvtFwCombiner.Infrastructure/ExternalTools/WindowsRuntimeTrustProbe.cs": 2,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs": 1,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 3,
-        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs": 1
+        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2
       }
     },
     "hex": {
@@ -70,9 +68,7 @@
         "src/NvtFwCombiner.Infrastructure/Files/FileContentSnapshotInspector.cs": 1,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 3,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.Digest.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs": 1
+        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2
       }
     },
     "path-guard": {
@@ -122,7 +118,6 @@
         "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/FirmwarePathDisplay.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/LauncherBootstrapLaunchOptions.cs": 2,
-        "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedDistributionLauncherRuntime.cs": 1,
         "src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.cs": 1

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Persistence;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Contracts;
 using P = Nvt.Core.Launcher.Persistence;
@@ -45,7 +46,8 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
             {
                 return Failure(LauncherBootstrapStateLoadIssue.Invalid);
             }
-            using JsonDocument json = EmbeddedVersionManagementSchema.ParseStrict(bytes, maximumDepth: 16);
+            using JsonDocument json = LocalJsonDocument.DeserializeStrict(
+                bytes, MaximumStateBytes, 16, useOwnedSnapshot: true);
             if (!LauncherBootstrapStateSchema.IsValid(json.RootElement))
             {
                 return Failure(LauncherBootstrapStateLoadIssue.Invalid);

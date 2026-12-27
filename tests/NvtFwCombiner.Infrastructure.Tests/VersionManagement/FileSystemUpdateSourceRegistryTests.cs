@@ -1,8 +1,10 @@
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using ReplicatedUpdateSourceRegistry = Nvt.Core.Launcher.Integration.ReplicatedUpdateSourceRegistry;
 using UpdateSourceRegistryEntryStatus = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntryStatus;
 using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
 using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
 using System.Text.Json;
+using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
@@ -21,7 +23,18 @@ public sealed class FileSystemUpdateSourceRegistryTests
     [Fact]
     public void DeployedRegistryFileNameIsVersionIndependent()
     {
-        Assert.Equal("update-source-registry.json", FileSystemUpdateSourceRegistry.RegistryFileName);
+        Assert.Equal("update-source-registry.json", UpdateSourceRegistryDocumentParser.RegistryFileName);
+    }
+
+    /// <summary>A blank explicit locator is unconfigured and cannot select a production replica.</summary>
+    [Fact]
+    public async Task BlankLocatorIsNotConfigured()
+    {
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(" ")
+            .LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(UpdateSourceRegistryLoadIssue.NotConfigured, result.Issue);
+        Assert.Null(result.Snapshot);
     }
 
     /// <summary>The approved Registry shape binds one exact Catalog publication.</summary>
@@ -50,7 +63,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
             }),
             TestContext.Current.CancellationToken);
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
@@ -65,7 +78,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task ForeignRegistryAuthorityFailsBeforeRuntimeAdmission()
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         string json = JsonSerializer.Serialize(
             Document(
                 999,
@@ -76,7 +89,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
                 StringComparison.Ordinal);
         await File.WriteAllTextAsync(path, json, TestContext.Current.CancellationToken);
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.InvalidManifest, result.Issue);
@@ -88,7 +101,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task ValidRegistryPreservesAvailableOrderAndNormalizesPaths()
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         string latest = workspace.PathFor("latest/update-catalog.json");
         string first = workspace.PathFor("first/update-catalog.json");
         string second = workspace.PathFor("second/update-catalog.json");
@@ -101,7 +114,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
                 new("available", second),
             ]));
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
@@ -126,10 +139,10 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task InvalidShapeFailsClosed(string json)
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         await File.WriteAllTextAsync(path, json, TestContext.Current.CancellationToken);
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
@@ -142,13 +155,13 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task NormalizedDuplicatePathsFailClosed()
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         string root = workspace.PathFor("same/update-catalog.json");
         await WriteAsync(path, Document(
             1,
             [new("latest", root), new("available", root)]));
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.InvalidManifest, result.Issue);
@@ -159,14 +172,14 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task DifferentCatalogFilesUnderSameSourceRootFailClosed()
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         string first = workspace.PathFor("same/catalog-a.json");
         string second = workspace.PathFor("same/catalog-b.json");
         await WriteAsync(path, Document(
             1,
             [new("latest", first), new("deprecated", second)]));
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.InvalidManifest, result.Issue);
@@ -177,22 +190,22 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task EntryAndByteBoundsFailBeforePublication()
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         await WriteAsync(path, Document(
             1,
-            [.. Enumerable.Range(0, FileSystemUpdateSourceRegistry.MaximumEntries + 1)
+            [.. Enumerable.Range(0, VersionManagementCoreLimits.MaximumRegistryEntries + 1)
                 .Select(index => new UpdateSourceRegistryEntryDocument(
                     index == 0 ? "latest" : "available",
                     workspace.PathFor($"source-{index}/update-catalog.json")))]));
-        UpdateSourceRegistryLoadResult tooMany = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult tooMany = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal(UpdateSourceRegistryLoadIssue.InvalidManifest, tooMany.Issue);
 
         await File.WriteAllBytesAsync(
             path,
-            new byte[FileSystemUpdateSourceRegistry.MaximumRegistryBytes + 1],
+            new byte[UpdateSourceRegistryDocumentParser.MaximumRegistryBytes + 1],
             TestContext.Current.CancellationToken);
-        UpdateSourceRegistryLoadResult tooLarge = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult tooLarge = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryTooLarge, tooLarge.Issue);
     }
@@ -203,13 +216,13 @@ public sealed class FileSystemUpdateSourceRegistryTests
     {
         using var workspace = TempWorkspace.Create();
         string target = workspace.PathFor("target.json");
-        string link = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string link = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         await WriteAsync(target, Document(
             1,
             [new("latest", workspace.PathFor("source/update-catalog.json"))]));
         _ = File.CreateSymbolicLink(link, target);
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(link)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(link)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.UnsafeLocator, result.Issue);
@@ -220,13 +233,13 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task ContentDigestBindsExactStableBytesNotOnlyJsonMeaning()
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         string source = workspace.PathFor("source/update-catalog.json");
         await File.WriteAllTextAsync(
             path,
             CompactJson(source),
             TestContext.Current.CancellationToken);
-        UpdateSourceRegistryLoadResult compact = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult compact = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(
             path,
@@ -234,7 +247,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
                 Document(1, [new("latest", source)]),
                 IndentedSerializerOptions),
             TestContext.Current.CancellationToken);
-        UpdateSourceRegistryLoadResult formatted = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult formatted = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.True(compact.IsSuccess);
@@ -248,7 +261,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
     [InlineData("\\\\?\\C:\\registry.json")]
     public async Task DeviceLocatorsFailAsUnsafeWithoutFilesystemProbe(string locator)
     {
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(locator)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(locator)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.UnsafeLocator, result.Issue);
@@ -256,20 +269,22 @@ public sealed class FileSystemUpdateSourceRegistryTests
 
     /// <summary>Permission and I/O failures retain stable distinct issue codes.</summary>
     [Fact]
-    public void PermissionAndIoFailuresHaveStableDistinctIssues()
+    public async Task PermissionAndIoFailuresHaveStableDistinctIssues()
     {
-        Assert.Equal(
-            UpdateSourceRegistryLoadIssue.PermissionDenied,
-            FileSystemUpdateSourceRegistry.ClassifyReadFailure(new UnauthorizedAccessException()));
-        Assert.Equal(
-            UpdateSourceRegistryLoadIssue.RegistryUnavailable,
-            FileSystemUpdateSourceRegistry.ClassifyReadFailure(new IOException()));
-        Assert.Equal(
-            UpdateSourceRegistryLoadIssue.RegistryMissing,
-            FileSystemUpdateSourceRegistry.ClassifyReadFailure(new FileNotFoundException()));
-        Assert.Equal(
-            UpdateSourceRegistryLoadIssue.RegistryMissing,
-            FileSystemUpdateSourceRegistry.ClassifyReadFailure(new DirectoryNotFoundException()));
+        using var workspace = TempWorkspace.Create();
+        string parent = workspace.PathFor("registry");
+        string path = Path.Combine(parent, UpdateSourceRegistryDocumentParser.RegistryFileName);
+        IUpdateSourceRegistry registry = UpdateSourceRegistryAdapterFactory.Create(path);
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryMissing, (await registry.LoadAsync(token)).Issue);
+        _ = Directory.CreateDirectory(parent);
+        Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryMissing, (await registry.LoadAsync(token)).Issue);
+        _ = Directory.CreateDirectory(path);
+        Assert.Equal(UpdateSourceRegistryLoadIssue.PermissionDenied, (await registry.LoadAsync(token)).Issue);
+        Directory.Delete(path);
+        await using var writer = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryUnavailable, (await registry.LoadAsync(token)).Issue);
     }
 
     /// <summary>Missing Registry files and parents stay distinct from an unavailable share.</summary>
@@ -284,9 +299,9 @@ public sealed class FileSystemUpdateSourceRegistryTests
         {
             _ = Directory.CreateDirectory(parent);
         }
-        string path = Path.Combine(parent, FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = Path.Combine(parent, UpdateSourceRegistryDocumentParser.RegistryFileName);
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryMissing, result.Issue);
@@ -302,12 +317,12 @@ public sealed class FileSystemUpdateSourceRegistryTests
         string link = workspace.PathFor("link");
         _ = Directory.CreateDirectory(target);
         await WriteAsync(
-            Path.Combine(target, FileSystemUpdateSourceRegistry.RegistryFileName),
+            Path.Combine(target, UpdateSourceRegistryDocumentParser.RegistryFileName),
             Document(1, [new("latest", workspace.PathFor("source/update-catalog.json"))]));
         _ = Directory.CreateSymbolicLink(link, target);
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(
-            Path.Combine(link, FileSystemUpdateSourceRegistry.RegistryFileName))
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(
+            Path.Combine(link, UpdateSourceRegistryDocumentParser.RegistryFileName))
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.UnsafeLocator, result.Issue);
@@ -321,10 +336,10 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task DeviceExtendedAndAlternateStreamEntriesFailClosed(string sourceRoot)
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         await WriteAsync(path, Document(1, [new("latest", sourceRoot)]));
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.InvalidManifest, result.Issue);
@@ -341,10 +356,10 @@ public sealed class FileSystemUpdateSourceRegistryTests
         bool expectedSuccess)
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         await WriteAsync(path, Document(1, [new("latest", sourceRoot)]));
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedSuccess, result.IsSuccess);
@@ -359,7 +374,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
     public async Task ExistingWriterHandlePreventsStableReadPublication()
     {
         using var workspace = TempWorkspace.Create();
-        string path = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string path = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         await WriteAsync(path, Document(1, [new("latest", workspace.PathFor("source/update-catalog.json"))]));
         await using var writer = new FileStream(
             path,
@@ -367,7 +382,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
             FileAccess.ReadWrite,
             FileShare.ReadWrite);
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(path)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(path)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryUnavailable, result.Issue);
@@ -384,7 +399,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
         _ = Directory.CreateDirectory(Path.Combine(original, "latest", "packages"));
         _ = Directory.CreateDirectory(Path.Combine(original, "fallback", "packages"));
         Directory.Move(original, relocated);
-        string registryPath = workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName);
+        string registryPath = workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName);
         string latest = Path.Combine(relocated, "latest");
         string fallback = Path.Combine(relocated, "fallback");
         await WriteAsync(registryPath, Document(
@@ -394,7 +409,7 @@ public sealed class FileSystemUpdateSourceRegistryTests
                 new("available", Path.Combine(fallback, "renamed-catalog.json")),
             ]));
 
-        UpdateSourceRegistryLoadResult result = await new FileSystemUpdateSourceRegistry(registryPath)
+        UpdateSourceRegistryLoadResult result = await UpdateSourceRegistryAdapterFactory.Create(registryPath)
             .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
@@ -419,8 +434,8 @@ public sealed class FileSystemUpdateSourceRegistryTests
         await WriteAsync(backupPath, Document(5, [new("latest", backupCatalog)]));
         var registry = new ReplicatedUpdateSourceRegistry(
             [
-                new FileSystemUpdateSourceRegistry(primaryPath),
-                new FileSystemUpdateSourceRegistry(backupPath),
+                UpdateSourceRegistryAdapterFactory.Create(primaryPath),
+                UpdateSourceRegistryAdapterFactory.Create(backupPath),
             ]);
 
         UpdateSourceRegistryLoadResult result = await registry.LoadAsync(
@@ -443,8 +458,8 @@ public sealed class FileSystemUpdateSourceRegistryTests
             Document(5, [new("latest", workspace.PathFor("catalogs/backup.json"))]));
         var registry = new ReplicatedUpdateSourceRegistry(
             [
-                new FileSystemUpdateSourceRegistry(workspace.PathFor("missing.json")),
-                new FileSystemUpdateSourceRegistry(backupPath),
+                UpdateSourceRegistryAdapterFactory.Create(workspace.PathFor("missing.json")),
+                UpdateSourceRegistryAdapterFactory.Create(backupPath),
             ]);
 
         UpdateSourceRegistryLoadResult result = await registry.LoadAsync(
@@ -471,8 +486,8 @@ public sealed class FileSystemUpdateSourceRegistryTests
             Document(5, [new("latest", workspace.PathFor("catalogs/backup.json"))]));
         var registry = new ReplicatedUpdateSourceRegistry(
             [
-                new FileSystemUpdateSourceRegistry(primaryPath),
-                new FileSystemUpdateSourceRegistry(backupPath),
+                UpdateSourceRegistryAdapterFactory.Create(primaryPath),
+                UpdateSourceRegistryAdapterFactory.Create(backupPath),
             ]);
 
         UpdateSourceRegistryLoadResult result = await registry.LoadAsync(

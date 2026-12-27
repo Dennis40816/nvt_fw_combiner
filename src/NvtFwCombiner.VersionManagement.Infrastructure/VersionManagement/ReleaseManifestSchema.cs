@@ -9,8 +9,6 @@ internal static class EmbeddedVersionManagementSchema
 {
     private const string Draft202012SchemaId = "https://json-schema.org/draft/2020-12/schema";
 
-    private static ReadOnlySpan<byte> Utf8Bom => [0xEF, 0xBB, 0xBF];
-
     private static readonly EvaluationOptions EvaluationOptions = new()
     {
         OutputFormat = OutputFormat.Flag,
@@ -21,54 +19,6 @@ internal static class EmbeddedVersionManagementSchema
     {
         ArgumentNullException.ThrowIfNull(schema);
         return schema.Evaluate(document, EvaluationOptions).IsValid;
-    }
-
-    internal static JsonDocument ParseStrict(ReadOnlyMemory<byte> utf8Json, int maximumDepth)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumDepth);
-        if (utf8Json.Span.StartsWith(Utf8Bom))
-        {
-            throw new JsonException("Canonical JSON must not contain a byte-order mark.");
-        }
-
-        var readerOptions = new JsonReaderOptions
-        {
-            AllowTrailingCommas = false,
-            CommentHandling = JsonCommentHandling.Disallow,
-            MaxDepth = maximumDepth,
-        };
-        var reader = new Utf8JsonReader(utf8Json.Span, readerOptions);
-        var objectKeys = new Stack<HashSet<string>?>();
-        while (reader.Read())
-        {
-            if (reader.TokenType == JsonTokenType.StartObject)
-            {
-                objectKeys.Push(new(StringComparer.Ordinal));
-            }
-            else if (reader.TokenType == JsonTokenType.StartArray)
-            {
-                objectKeys.Push(null);
-            }
-            else if (reader.TokenType is JsonTokenType.EndObject or JsonTokenType.EndArray)
-            {
-                _ = objectKeys.Pop();
-            }
-            else if (reader.TokenType == JsonTokenType.PropertyName)
-            {
-                string property = reader.GetString() ?? throw new JsonException("JSON property name is null.");
-                if (objectKeys.Peek() is not { } keys || !keys.Add(property))
-                {
-                    throw new JsonException($"Duplicate JSON property '{property}'.");
-                }
-            }
-        }
-
-        return JsonDocument.Parse(utf8Json, new JsonDocumentOptions
-        {
-            AllowTrailingCommas = false,
-            CommentHandling = JsonCommentHandling.Disallow,
-            MaxDepth = maximumDepth,
-        });
     }
 
     internal static JsonSchema Load(

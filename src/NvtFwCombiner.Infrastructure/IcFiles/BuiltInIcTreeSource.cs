@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Nvt.Core.Persistence;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Bundles;
 using NvtFwCombiner.Profiles.IcFiles;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
@@ -119,8 +119,8 @@ internal sealed partial class BuiltInIcTreeSource
     {
         byte[] raw = ReadResource(ReceiptName);
         _ = Decode(raw, ReceiptName);
-        using JsonDocument document = StrictJsonDocumentReader.ParseOwnedSnapshot(
-            raw, MaximumFileBytes, 16);
+        using JsonDocument document = LocalJsonDocument.DeserializeStrict(
+            raw, MaximumFileBytes, 16, useOwnedSnapshot: true);
         BuiltInIcTreeReceipt receipt = document.RootElement.Deserialize(BuiltInIcTreeJsonContext.Default.BuiltInIcTreeReceipt)
             ?? throw Refuse(BuiltInIcTreeRefusalCode.InvalidReceipt, ReceiptName);
         return (receipt, Convert.ToHexStringLower(SHA256.HashData(raw)));

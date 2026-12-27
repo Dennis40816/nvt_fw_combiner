@@ -13,14 +13,18 @@ public sealed class FileSystemUpdateCatalogSourceTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>A Registry may select an exact Catalog filename without rebuilding the App.</summary>
-    [Fact]
-    public async Task ExactRenamedCatalogPathPublishesItsByteIdentity()
+    [Theory]
+    [InlineData(1, FileSystemUpdateCatalogSource.CatalogFileName)]
+    [InlineData(2, FileSystemUpdateCatalogSource.CatalogV2FileName)]
+    public async Task ExactRenamedCatalogPathPublishesItsByteIdentity(int schemaVersion, string fileName)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         using var workspace = TempWorkspace.Create();
         string root = workspace.PathFor("source");
         _ = Directory.CreateDirectory(root);
         await WriteCatalogAsync(root);
-        string original = Path.Combine(root, FileSystemUpdateCatalogSource.CatalogFileName);
+        await WriteCatalogV2Async(root, "manual-only");
+        string original = Path.Combine(root, fileName);
         string renamed = Path.Combine(root, "catalog-publication-42.json");
         File.Move(original, renamed);
         byte[] expectedBytes = await File.ReadAllBytesAsync(
@@ -32,7 +36,7 @@ public sealed class FileSystemUpdateCatalogSourceTests
             TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(1, result.ContentIdentity!.SchemaVersion);
+        Assert.Equal(schemaVersion, result.ContentIdentity!.SchemaVersion);
         Assert.Equal(
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(expectedBytes))
                 .ToLowerInvariant(),
@@ -273,20 +277,25 @@ public sealed class FileSystemUpdateCatalogSourceTests
 
     /// <summary>Access denial remains distinguishable from transient source unavailability.</summary>
     [Fact]
-    public void PermissionFailureHasDedicatedStableIssue()
+    public async Task PermissionFailureHasDedicatedStableIssue()
     {
-        Assert.Equal(
-            UpdateCatalogLoadIssue.PermissionDenied,
-            FileSystemUpdateCatalogSource.ClassifyReadFailure(new UnauthorizedAccessException()));
-        Assert.Equal(
-            UpdateCatalogLoadIssue.SourceUnavailable,
-            FileSystemUpdateCatalogSource.ClassifyReadFailure(new IOException()));
-        Assert.Equal(
-            UpdateCatalogLoadIssue.SourceMissing,
-            FileSystemUpdateCatalogSource.ClassifyReadFailure(new FileNotFoundException()));
-        Assert.Equal(
-            UpdateCatalogLoadIssue.SourceMissing,
-            FileSystemUpdateCatalogSource.ClassifyReadFailure(new DirectoryNotFoundException()));
+        using var workspace = TempWorkspace.Create();
+        string root = workspace.PathFor("source");
+        string path = Path.Combine(root, FileSystemUpdateCatalogSource.CatalogV2FileName);
+        var source = new FileSystemUpdateCatalogSource();
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        Assert.Equal(UpdateCatalogLoadIssue.SourceMissing, (await source.LoadCatalogAsync(path, token)).Issue);
+        _ = Directory.CreateDirectory(root);
+        await WriteCatalogAsync(root);
+        Assert.Equal(UpdateCatalogLoadIssue.SourceMissing, (await source.LoadCatalogAsync(path, token)).Issue);
+
+        _ = Directory.CreateDirectory(path);
+        Assert.Equal(UpdateCatalogLoadIssue.PermissionDenied, (await source.LoadAsync(root, token)).Issue);
+        Directory.Delete(path);
+        await WriteCatalogV2Async(root, "notify");
+        await using var writer = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None);
+        Assert.Equal(UpdateCatalogLoadIssue.SourceUnavailable, (await source.LoadAsync(root, token)).Issue);
     }
 
     /// <summary>An invalid confirmed path is a visible unsafe-source result, not an escaped exception.</summary>
@@ -328,6 +337,7 @@ public sealed class FileSystemUpdateCatalogSourceTests
     [InlineData("")]
     [InlineData("{")]
     [InlineData("null")]
+    [InlineData("{\"schemaVersion\":\"1\"}")]
     public async Task InvalidRawCatalogFailsClosed(string content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -444,6 +454,46 @@ public sealed class FileSystemUpdateCatalogSourceTests
                 expectedSuccess ? UpdateCatalogLoadIssue.None : UpdateCatalogLoadIssue.InvalidManifest,
                 result.Issue);
         }
+    }
+
+    /// <summary>
+    /// The Core reader reports only JSON, format and argument errors as an invalid manifest.
+    /// An odd package path must therefore end in that result, never in an exception from the decoder.
+    /// </summary>
+    [Theory]
+    [InlineData("packages/a:b.zip")]
+    [InlineData("C:\\packages\\a.zip")]
+    [InlineData("\\\\?\\C:\\packages\\a.zip")]
+    [InlineData("file:///C:/packages/a.zip")]
+    [InlineData("packages/../a.zip")]
+    public async Task OddPackagePathIsAnInvalidManifestNotAnException(string packagePath)
+    {
+        using var workspace = TempWorkspace.Create();
+        string root = workspace.PathFor("source");
+        _ = Directory.CreateDirectory(root);
+        var document = new UpdateCatalogDocument(
+            1,
+            "NVT FW Combiner",
+            "win-x64",
+            [new(
+                "0.10.6",
+                "2026-08-21T00:00:00Z",
+                packagePath,
+                42,
+                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+                "Release 0.10.6")]);
+        await File.WriteAllTextAsync(
+            Path.Combine(root, FileSystemUpdateCatalogSource.CatalogFileName),
+            JsonSerializer.Serialize(document, JsonOptions),
+            TestContext.Current.CancellationToken);
+
+        UpdateCatalogLoadResult result = await new FileSystemUpdateCatalogSource().LoadAsync(
+            root,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(UpdateCatalogLoadIssue.InvalidManifest, result.Issue);
+        Assert.Null(result.Snapshot);
     }
 
     private static async Task WriteCatalogAsync(string root)

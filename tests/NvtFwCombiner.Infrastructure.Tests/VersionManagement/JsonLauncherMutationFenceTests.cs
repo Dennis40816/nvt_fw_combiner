@@ -35,7 +35,7 @@ public sealed class JsonLauncherMutationFenceTests
         string journalPath = JsonLauncherBootstrapStateStore.DerivePath(statePath);
         byte[] before = await File.ReadAllBytesAsync(journalPath, TestContext.Current.CancellationToken);
 
-        LauncherMutationProtection result = await new JsonLauncherMutationFence(statePath)
+        LauncherMutationProtection result = await new JsonLauncherMutationFence(store)
             .LoadAsync(TestContext.Current.CancellationToken);
         byte[] after = await File.ReadAllBytesAsync(journalPath, TestContext.Current.CancellationToken);
 
@@ -57,7 +57,7 @@ public sealed class JsonLauncherMutationFenceTests
         Assert.True((await store.TrySaveAsync(
             LauncherBootstrapState.Create(workspace.Root, active, rollback, pending: null, failed: null),
             TestContext.Current.CancellationToken)).IsSuccess);
-        var fence = new JsonLauncherMutationFence(statePath);
+        var fence = new JsonLauncherMutationFence(store);
 
         LauncherMutationFenceIssue result = await fence.RetireLastKnownGoodOwnerAsync(
             ToAdmission(rollback),
@@ -81,7 +81,7 @@ public sealed class JsonLauncherMutationFenceTests
             LauncherBootstrapState.Create(workspace.Root, active, active, pending: null, failed: null),
             TestContext.Current.CancellationToken)).IsSuccess);
 
-        LauncherMutationFenceIssue result = await new JsonLauncherMutationFence(statePath)
+        LauncherMutationFenceIssue result = await new JsonLauncherMutationFence(store)
             .RetireLastKnownGoodOwnerAsync(ToAdmission(active), TestContext.Current.CancellationToken);
 
         Assert.Equal(LauncherMutationFenceIssue.Invalid, result);

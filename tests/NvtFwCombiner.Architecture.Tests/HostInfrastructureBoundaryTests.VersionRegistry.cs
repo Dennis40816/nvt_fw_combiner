@@ -11,8 +11,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         string application = ReadText(
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementCoreLimits.cs");
         string infrastructure = string.Concat(
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateSourceRegistry.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/HttpUpdateSourceRegistry.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryAdapterFactory.cs"));
         string bootstrap = ReadText("src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs");
@@ -21,47 +19,50 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.DoesNotContain("System.IO", contract, StringComparison.Ordinal);
         AssertContainsAll(application, "ProductionRegistryId = \"nvt-fw-combiner-production\"", "MaximumRegistryEntries = 16");
         AssertContainsAll(infrastructure, "UpdateSourceRegistrySnapshot.Create(", "VersionManagementCoreLimits.Value,",
-            "CoreExperienceTranslation.Product,");
+            "CoreExperienceTranslation.Product,", "UpdateSourceRegistrySchema.IsValid(", "UpdateSourceRegistryEntry.Create(",
+            "UpdateCatalogPublicationAssertion.Create(", "VersionManagementJsonContext.Read.UpdateSourceRegistryDocument",
+            "UpdateSources.HttpsRegistry(locator, MaximumRegistryBytes, Decode)",
+            "UpdateSources.FileRegistry(locator, MaximumRegistryBytes, Decode)");
         AssertDoesNotContainAny(ReadProductionSources(), "class UpdateSourceRegistrySnapshot", "interface IUpdateSourceRegistry",
             "enum UpdateSourceRegistryEntryStatus", "class VersionEnvironmentSelfTestResult", "record VersionEnvironmentSelfTestAttempt",
             "interface IVersionManagementExperience", "class VersionManagementExperience", "record VersionManagementSnapshot",
-            "class ManagedApplicationStartupCoordinator", "interface IManagedApplicationStartupCoordinator");
-        Assert.Contains("FileSystemUpdateSourceRegistry", infrastructure, StringComparison.Ordinal);
-        Assert.Contains("HttpUpdateSourceRegistry", infrastructure, StringComparison.Ordinal);
-        Assert.Equal(
-            2,
-            CountOccurrences(infrastructure, "UpdateSourceRegistryDocumentParser.Parse(bytes)"));
+            "class ManagedApplicationStartupCoordinator", "interface IManagedApplicationStartupCoordinator",
+            "class FileSystemUpdateSourceRegistry", "class HttpUpdateSourceRegistry",
+            "class JsonLauncherMutationFence", "class StrictJsonDocumentReader", "JsonDocument ParseStrict(");
+        Assert.Equal(2, CountOccurrences(infrastructure, "MaximumRegistryBytes, Decode)"));
         Assert.DoesNotContain("IManagedVersionRepository", infrastructure, StringComparison.Ordinal);
         Assert.DoesNotContain("IUpdateCatalogSource", infrastructure, StringComparison.Ordinal);
         Assert.DoesNotContain("VersionManagerState", infrastructure, StringComparison.Ordinal);
-        Assert.Contains("UpdateSourceRegistryAdapterFactory.Create", bootstrap, StringComparison.Ordinal);
+        AssertContainsAll(bootstrap, "updateSourceRegistryPaths.Select(UpdateSourceRegistryAdapterFactory.Create)",
+            "new ReplicatedUpdateSourceRegistry(registries)");
     }
 
-    /// <summary>Filesystem Registry and Catalog adapters consume one path-admission owner.</summary>
+    /// <summary>Core owns path admission while NFC selects the catalog and validates its product schema.</summary>
     [Fact]
     public void VersionRegistryAndCatalogReuseManagedPathSafety()
     {
         string owner = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedPathSafety.cs");
-        string[] consumers =
-        [
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateSourceRegistry.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs"),
-        ];
+        string catalog = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs");
+        string registry = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs");
+        string factory = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryAdapterFactory.cs");
 
         Assert.Contains("PathComparer => WindowsNoFollowPath.PathComparer", owner, StringComparison.Ordinal);
-        Assert.Contains("ManagedPathSafety.PathComparer", consumers[1], StringComparison.Ordinal);
-        Assert.Contains("RepositoryPathSafety.HasReparseComponent(", consumers[0], StringComparison.Ordinal);
-        Assert.Contains("RepositoryPathSafety.HasReparseComponent(", consumers[2], StringComparison.Ordinal);
+        AssertContainsAll(catalog, "UpdateSources.Catalog(", "CatalogV2FileName, MaximumCatalogBytes",
+            "CatalogFileName, MaximumCatalogBytes", "V2.LoadAsync(", "v2.Issue == UpdateCatalogLoadIssue.SourceMissing",
+            "V1.LoadAsync(", "Exact.LoadCatalogAsync(", "UpdateCatalogSchema.IsValid(", "UpdateCatalogV2Schema.IsValid(",
+            "UpdateCatalogValidator.Validate(", "new(version, digest)");
+        AssertContainsAll(registry, "UpdateSourceRegistryEntry.Create(", "UpdateSourceRegistrySnapshot.Create(");
+        AssertContainsAll(factory, "UpdateSources.FileRegistry(", "UpdateSources.HttpsRegistry(");
         AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
             "class RepositoryPathSafety", "bool TryNormalizeExactAbsolutePath(", "bool HasReparseComponent(");
-        foreach (string consumer in consumers)
-        {
-            AssertContainsAll(consumer, "using Nvt.Core.Launcher.Repository;",
-                "RepositoryPathSafety.TryNormalizeExactAbsolutePath(");
-            AssertDoesNotContainAny(consumer, "IsDeviceExtendedOrAlternateStream", "private static StringComparer PathComparer");
-        }
+        AssertDoesNotContainAny(string.Concat(catalog, registry, factory),
+            "IsDeviceExtendedOrAlternateStream", "private static StringComparer PathComparer",
+            "RepositoryPathSafety.", "ManagedPathSafety.PathComparer", "Path.GetFullPath(", "FileStream",
+            "HttpClient", "SHA256.HashData(", "ClassifyReadFailure(");
     }
 
     /// <summary>Fresh setup promotion and recovery never regress to path-based tree mutation.</summary>

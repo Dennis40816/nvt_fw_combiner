@@ -1,11 +1,15 @@
-using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
-using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Diagnostics.CodeAnalysis;
+using Nvt.Core.Launcher.Integration;
+using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Infrastructure.VersionManagement.UpdateSourceRegistryDocumentParser;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -19,22 +23,26 @@ public sealed class HttpUpdateSourceRegistryTests
     public async Task ValidHttpsDocumentIsParsedAndHasExactContentDigest()
     {
         string source = OperatingSystem.IsWindows() ? @"G:\updates" : "/updates";
-        byte[] bytes = RegistryBytes(Path.Combine(source, "update-catalog.json"));
+        string catalogPath = Path.Combine(source, "update-catalog.json");
+        byte[] bytes = RegistryBytes(catalogPath);
         using HttpClient client = CreateClient((request, _) => Response(
             request,
             HttpStatusCode.OK,
             bytes,
             "application/json"));
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(7, result.Snapshot!.RegistryRevision);
-        Assert.Equal(source, Assert.Single(result.Snapshot.Entries).SourceRoot);
+        Assert.Equal("nvt-fw-combiner-production", result.Snapshot.RegistryId);
+        UpdateSourceRegistryEntry entry = Assert.Single(result.Snapshot.Entries);
+        Assert.Equal(source, entry.SourceRoot);
+        Assert.Equal(catalogPath, entry.CatalogPath);
+        Assert.Equal(UpdateSourceRegistryEntryStatus.Latest, entry.Status);
         Assert.Matches("^[0-9a-f]{64}$", result.Snapshot.ContentDigest);
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(bytes)), result.Snapshot.ContentDigest);
     }
 
     /// <summary>A SharePoint sign-in page is never accepted as a Registry document.</summary>
@@ -49,10 +57,8 @@ public sealed class HttpUpdateSourceRegistryTests
             "<!doctype html><title>Sign in</title>"u8.ToArray(),
             "text/html"));
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            sharePoint,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            sharePoint, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(UpdateSourceRegistryLoadIssue.AuthenticationRequired, result.Issue);
@@ -68,10 +74,8 @@ public sealed class HttpUpdateSourceRegistryTests
             ? Redirect(request, "https://login.microsoftonline.com/login")
             : Response(request, HttpStatusCode.OK, bytes, "application/octet-stream"));
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(2, calls);
         Assert.Equal(UpdateSourceRegistryLoadIssue.AuthenticationRequired, result.Issue);
@@ -89,10 +93,8 @@ public sealed class HttpUpdateSourceRegistryTests
             Encoding.UTF8.GetBytes(markup),
             "application/octet-stream"));
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.InvalidManifest, result.Issue);
     }
@@ -110,10 +112,8 @@ public sealed class HttpUpdateSourceRegistryTests
             ? Redirect(request, $"https://example.test/hop-{calls}")
             : Response(request, HttpStatusCode.OK, document, "application/json"));
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedCalls, calls);
         Assert.Equal(succeeds, result.IsSuccess);
@@ -134,10 +134,8 @@ public sealed class HttpUpdateSourceRegistryTests
             return Redirect(request, "http://example.test/registry.json");
         });
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(1, calls);
         Assert.Equal(UpdateSourceRegistryLoadIssue.UnsafeLocator, result.Issue);
@@ -173,10 +171,8 @@ public sealed class HttpUpdateSourceRegistryTests
             [],
             "application/json"));
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.AuthenticationRequired, result.Issue);
     }
@@ -185,7 +181,7 @@ public sealed class HttpUpdateSourceRegistryTests
     [Fact]
     public async Task ChunkedPayloadOverLimitFailsBeforeJsonAdmission()
     {
-        byte[] bytes = new byte[UpdateSourceRegistryDocumentParser.MaximumRegistryBytes + 1];
+        byte[] bytes = new byte[MaximumRegistryBytes + 1];
         using HttpClient client = CreateClient((request, _) =>
         {
             HttpResponseMessage response = Response(
@@ -197,10 +193,8 @@ public sealed class HttpUpdateSourceRegistryTests
             return response;
         });
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryTooLarge, result.Issue);
     }
@@ -216,15 +210,12 @@ public sealed class HttpUpdateSourceRegistryTests
                 HttpStatusCode.OK,
                 [],
                 "application/json");
-            response.Content.Headers.ContentLength =
-                UpdateSourceRegistryDocumentParser.MaximumRegistryBytes + 1;
+            response.Content.Headers.ContentLength = MaximumRegistryBytes + 1;
             return response;
         });
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryTooLarge, result.Issue);
     }
@@ -233,16 +224,19 @@ public sealed class HttpUpdateSourceRegistryTests
     [Fact]
     public async Task TransportTimeoutIsTypedWithoutEscapingCancellation()
     {
-        using HttpClient client = CreateClient(async (_, cancellationToken) =>
+        var clock = new ManualTimeProvider();
+        using HttpClient client = CreateClient((_, cancellationToken) =>
         {
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-            throw new InvalidOperationException("unreachable");
+            clock.Advance(TimeSpan.FromSeconds(44));
+            Assert.False(cancellationToken.IsCancellationRequested);
+            clock.Advance(TimeSpan.FromSeconds(1));
+            Assert.True(cancellationToken.IsCancellationRequested);
+            return Task.FromCanceled<HttpResponseMessage>(cancellationToken);
         });
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            RegistryUri,
-            client,
-            TimeSpan.FromMilliseconds(20)).LoadAsync(CancellationToken.None);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            RegistryUri, MaximumRegistryBytes, Decode, client, clock)
+            .LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.RegistryTimedOut, result.Issue);
     }
@@ -260,10 +254,8 @@ public sealed class HttpUpdateSourceRegistryTests
         cancellation.Cancel();
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new HttpUpdateSourceRegistry(
-                RegistryUri,
-                client,
-                TimeSpan.FromSeconds(2)).LoadAsync(cancellation.Token).AsTask());
+            new UpdateSources.Registry(RegistryUri, MaximumRegistryBytes, Decode, client)
+                .LoadAsync(cancellation.Token).AsTask());
     }
 
     /// <summary>Only HTTPS locators are probed by the remote transport.</summary>
@@ -280,22 +272,49 @@ public sealed class HttpUpdateSourceRegistryTests
             return Response(request, HttpStatusCode.OK, "{}"u8.ToArray(), "application/json");
         });
 
-        UpdateSourceRegistryLoadResult result = await new HttpUpdateSourceRegistry(
-            locator,
-            client,
-            TimeSpan.FromSeconds(2)).LoadAsync(TestContext.Current.CancellationToken);
+        UpdateSourceRegistryLoadResult result = await new UpdateSources.Registry(
+            locator, MaximumRegistryBytes, Decode, client).LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(UpdateSourceRegistryLoadIssue.UnsafeLocator, result.Issue);
         Assert.Equal(0, calls);
     }
 
-    /// <summary>The transport factory keeps filesystem and HTTPS authority separate.</summary>
-    [Theory]
-    [InlineData(RegistryUri, typeof(HttpUpdateSourceRegistry))]
-    [InlineData(@"G:\fixed\registry.json", typeof(FileSystemUpdateSourceRegistry))]
-    public void AdapterFactorySelectsOnlyTheDeclaredTransport(string locator, Type expectedType)
+    /// <summary>A valid HTTPS locator reaches the loopback server before caller cancellation.</summary>
+    [Fact]
+    public async Task AdapterFactorySelectsOnlyTheDeclaredTransport()
     {
-        Assert.IsType(expectedType, UpdateSourceRegistryAdapterFactory.Create(locator));
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            TestContext.Current.CancellationToken);
+        Task<TcpClient> accepted = listener.AcceptTcpClientAsync(cancellation.Token).AsTask();
+        Task<UpdateSourceRegistryLoadResult> load = UpdateSourceRegistryAdapterFactory
+            .Create($"https://{listener.LocalEndpoint}/{RegistryFileName}")
+            .LoadAsync(cancellation.Token).AsTask();
+
+        Assert.Same(accepted, await Task.WhenAny(accepted, load));
+        using TcpClient connection = await accepted;
+        cancellation.Cancel();
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => load);
+    }
+
+    /// <summary>A local locator loads the exact publication through the production factory and replica reader.</summary>
+    [Fact]
+    public async Task AdapterFactorySelectsFileRegistryForLocalPublication()
+    {
+        using var workspace = TempWorkspace.Create();
+        string path = workspace.PathFor(RegistryFileName);
+        string catalogPath = workspace.PathFor("source/update-catalog.json");
+        byte[] bytes = RegistryBytes(catalogPath);
+        await File.WriteAllBytesAsync(path, bytes, TestContext.Current.CancellationToken);
+        var registry = new ReplicatedUpdateSourceRegistry([UpdateSourceRegistryAdapterFactory.Create(path)]);
+
+        UpdateSourceRegistryLoadResult result = await registry.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(catalogPath, Assert.Single(result.Snapshot!.Entries).CatalogPath);
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(bytes)), result.Snapshot.ContentDigest);
+        Assert.True(Assert.Single(result.Replicas!).IsSelected);
     }
 
     [SuppressMessage(

@@ -1,3 +1,4 @@
+using JsonLauncherMutationFence = Nvt.Core.Launcher.Activation.JsonLauncherMutationFence;
 using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using VersionManagementExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
 using System.Reflection;
@@ -249,7 +250,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             stateStore,
             new FileSystemUpdateCatalogSource(),
             repository,
-            new JsonLauncherMutationFence(exactStatePath),
+            new JsonLauncherMutationFence(new JsonLauncherBootstrapStateStore(exactStatePath)),
             registry);
         var rootMaterializer = new FileSystemManagedFirstInstallationRootMaterializer();
         var handoff = new StableLauncherHandoff(
