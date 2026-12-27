@@ -224,7 +224,7 @@ public sealed partial class CtrlRamWorkflowTests
             "基底韌體",
             traditionalChinese.GetReplaceBaseTitle(ExperienceIds.CtrlRamReplace));
         Assert.Equal("Use a complete base BIN; short files stop at their end and extra bytes are ignored.", viewModel.Text.CtrlRamInputFilesDetail);
-        Assert.Equal("請使用完整的基底 BIN；較短的檔案讀到結尾為止，超出的 bytes 會忽略。", traditionalChinese.CtrlRamInputFilesDetail);
+        Assert.Equal("請使用完整的基底 BIN；較短的檔案讀到結尾為止，超出的位元組會忽略。", traditionalChinese.CtrlRamInputFilesDetail);
         Assert.Contains("Complete FlashCode or TP FW", viewModel.Replace.ReplaceBaseSlot.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("base flash", viewModel.Text.CtrlRamInputFilesDetail, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("base flash", traditionalChinese.CtrlRamInputFilesDetail, StringComparison.OrdinalIgnoreCase);

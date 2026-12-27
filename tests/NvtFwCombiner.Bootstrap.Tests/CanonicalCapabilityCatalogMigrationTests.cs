@@ -95,7 +95,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.Equal("NT51929", definition.Identity.IcId);
         Assert.Equal("nt51929-standard-merge-256k", definition.Identity.MapVariant);
         Assert.Equal(
-            "edf9efe434469e39f52020c9825cb54886467bb7945908089ad9c47d7e1125bd",
+            "93719131da649e2af338494f183f23d4b2a4200f878020c7d8a50227a840e02c",
             definition.CapabilityFingerprint);
         Assert.NotEqual(
             definition.CapabilityFingerprint,

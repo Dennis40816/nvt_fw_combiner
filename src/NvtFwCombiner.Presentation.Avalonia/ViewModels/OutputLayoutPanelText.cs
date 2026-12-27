@@ -48,7 +48,7 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
     internal ShellTextResources Shell => shell;
     internal string BankView => shell.SelectLanguage("Bank view", "Bank 檢視");
     internal string SharedInput => shell.SelectLanguage("Shared inputs", "共用輸入");
-    internal string Mapping => shell.SelectLanguage("File mapping", "檔案對應");
+    internal string Mapping => shell.SelectLanguage("File mapping", "檔案映射");
     internal static string InputTitle(MemoryLayoutInputArea input, bool ab)
     {
         MemoryArtifactKind kind = input.ArtifactKind;

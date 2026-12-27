@@ -160,9 +160,14 @@ internal static class CliCompositionRunSupport
                 {
                     EnsureReportDoesNotAliasProtectedPaths(path, bindings, target with { FileName = result.OutputFileName }, looseBuild);
                 }
-                if (result.CommittedOutputId is { } committedOutputId)
+                if (result.CommittedOutputId is not null)
                 {
-                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId, looseBuild), "--report");
+                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", result.CommittedFiles().Select(item =>
+                        new ProtectedPathGuard.ProtectedPath(item.Path, item.Delivery is not { } file
+                            ? "committed firmware output"
+                            : looseBuild && file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole
+                                ? $"committed {file.BindingId} delivery '{file.OutputFileName}'"
+                                : $"committed bundle {file.Role} artifact '{file.OutputFileName}'")), "--report");
                 }
                 await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken).ConfigureAwait(false);
             }
@@ -377,25 +382,6 @@ internal static class CliCompositionRunSupport
         {
             // The original report failure is the one reported; the destination is unchanged either way.
         }
-    }
-
-    /// <summary>
-    /// Every file the run actually committed: the primary output, then each file delivered beside it.
-    /// </summary>
-    private static List<ProtectedPathGuard.ProtectedPath> CreateCommittedFilePaths(
-        CompositionRunResult result,
-        string committedOutputId,
-        bool looseBuild)
-    {
-        return
-        [
-            new(committedOutputId, "committed firmware output"),
-            .. result.DeliveryArtifacts.Select(file => new ProtectedPathGuard.ProtectedPath(
-                file.OutputPath,
-                looseBuild && file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole
-                    ? $"committed {file.BindingId} delivery '{file.OutputFileName}'"
-                    : $"committed bundle {file.Role} artifact '{file.OutputFileName}'")),
-        ];
     }
 
     private static bool IsReportFailure(Exception exception)

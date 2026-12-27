@@ -168,11 +168,17 @@ public sealed class AbMergeLaunchTests
                 chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
             Assert.Contains(diagnostic, report.PrimaryIssue.CodeBlock, StringComparison.Ordinal);
             string title = chinese ? "無法套用啟動設定。" : "The startup settings could not be applied.";
-            string facts = chinese ? "來源：啟動參數" : "Source: Startup arguments";
+            string choices = string.Join(", ", shell.WorkflowSession.GetPublishedWorkflowIcChoices(ExperienceIds.AbMerge));
+            string rejected = number == "single"
+                ? chinese ? $"無法使用的 IC：{ic}" : $"Unavailable IC: {ic}"
+                : chinese ? $"無法使用的 IC Number：{number}" : $"Unavailable IC Number: {number}";
+            string correction = number == "single"
+                ? chinese ? $"請將 --ic 設為可用值（{choices}）。" : $"Set --ic to an available value ({choices})."
+                : chinese ? $"使用 {ic} 時，請將 --ic-num 設為可用值（single）。" : $"For {ic}, set --ic-num to an available value (single).";
             string action = chinese ? "請檢查啟動時指定的 IC、Number 和檔案。" : "Check the IC, Number and files specified at startup.";
             Assert.Equal(title, report.OutcomeTitle);
             Assert.Equal(action, report.NextStepDetail);
-            Assert.Equal(string.Join("\n", title, facts, action), shell.Reports.ReportToastText);
+            Assert.Equal(string.Join("\n", title, rejected, correction), shell.Reports.ReportToastText);
         }
         finally { await CloseAndFlushAsync(window); }
     }

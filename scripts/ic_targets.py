@@ -12,10 +12,11 @@ import json
 import re
 from collections import Counter
 from copy import copy as shallow_copy
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Iterator, NamedTuple, NoReturn, Sequence
 
-from scripts.ic_files import YamlDocument, expand_sources, node_from
+from scripts.ic_files import GROUP_REFS, YamlDocument, expand_sources, node_from
 from scripts.ic_metadata_documents import MetadataDocument, document_text
 
 
@@ -159,6 +160,12 @@ def parse(text: str, name: str = "<target>") -> Any:
 
 def read(path: Path) -> Any:
     return parse(path.read_text(encoding="utf-8"), path.name)
+
+
+@lru_cache(maxsize=None)
+def _definition(path: Path, raw: bytes) -> YamlDocument:
+    """One parse per content. ``root.plain()`` gives each caller its own copy."""
+    return YamlDocument(path, raw)
 
 
 # ---------------------------------------------------------------- shapes of the input files
@@ -726,6 +733,8 @@ class Family:
         self.structures = _with_defaults(self.structures, compat.get("structures", {}))
         self.statements = shared["header-crc-statement"] | compat.get("header-crc-statement", {})
         self.logical_output = shared["logical-output"]
+        # sibling families already read; shared with them, so one generation reads each one once
+        self.siblings: dict[str, Family] = {}
 
     def evidence(self, workflow: str, ic: str, shape: str = "") -> list[str]:
         """Customized Merge states one list for every IC; CtrlRAM Replace may state one by shape."""
@@ -734,11 +743,11 @@ class Family:
         return refs[shape] if shape and isinstance(refs, dict) else refs
 
     @classmethod
-    def load(
+    def load(  # every family, and every sibling it asks for, reads the same definition files
         cls, name: str, root: Path = ROOT, definitions: Path = DEFINITIONS, **options: Any
     ) -> Family:
         documents = [
-            YamlDocument(path, path.read_bytes()).root.plain()
+            _definition(path, path.read_bytes()).root.plain()
             for path in sorted(definitions.glob("*.yaml"))
         ]
         shared_compat = read(root / "shared.compat.yaml")
@@ -758,7 +767,10 @@ class Family:
 
     def _sibling(self, name: str) -> Family:
         """Another family of the same target folder, for what its documents and facts share."""
-        return load_family(name, *self.loaded_from)
+        if name not in self.siblings:
+            self.siblings[name] = load_family(name, *self.loaded_from)
+            self.siblings[name].siblings = self.siblings
+        return self.siblings[name]
 
     def member(self, ic: str) -> Family:
         """The family that states an IC a shared document lists."""
@@ -793,6 +805,11 @@ class Family:
             "region-containment": self.compat.get("region-containment"),
             "flash-maps": self.flash_maps(),
         }
+        if written := self.compat.get("disclosure-postbuild"):
+            record["disclosure-postbuild"] = {
+                "source-content-hash": self.pins["source-content-hash"]["disclosure-postbuild"],
+                "document-json": self._written(written),
+            }
         return {key: value for key, value in record.items() if value not in (None, [])}
 
     def _version_places(self) -> dict[str, Any] | None:
@@ -2018,12 +2035,23 @@ class Family:
                 "source-content-hash": self.pins["source-content-hash"][document.path],
                 "metadata-provider": document.metadata,
                 "disclosure-provider": document.disclosure,
-                "configuration-provider": configuration,
-                "document-json": document_text(document, self),
+                "configuration-provider": configuration or "configuration" in document.facts.get("gives", []),
+                "document-json": self._written(document.facts["written"])
+                if "written" in document.facts
+                else document_text(document, self),
             }
             for document in self.metadata
             if document.facts.get("generated", True)
         ]
+
+    def written_paths(self) -> set[str]:
+        """The documents kept by hand that this family embeds."""
+        paths = {document.facts.get("written") for document in self.metadata}
+        return (paths | {self.compat.get("disclosure-postbuild")}) - {None}
+
+    def _written(self, path: str) -> str:
+        """A document kept by hand beside the target files, embedded as it is."""
+        return (self.loaded_from[0] / path).read_text(encoding="utf-8")
 
     def disclosure(self) -> list[dict[str, Any]]:
         defaults = self.shared["disclosure"]
@@ -3779,6 +3807,7 @@ def header(relative: str) -> bytes:
     """The comment lines on top of a built document."""
     source = "# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.\n"
     second = {
+        "parts": "# Shared records. Includes select named records; no override or deep merge.\n",
         "rules": "# Plans are complete named rule declarations; IC variants return layout names only.\n",
         "definitions": "# Local $self space is rebound to the located field id; no IC addresses are stored here.\n",
     }
@@ -3788,10 +3817,10 @@ def header(relative: str) -> bytes:
     return (source + second.get(folder, "")).encode("utf-8")
 
 
-def render_built_documents(tree: Path, targets: Path = ROOT) -> dict[str, bytes]:
+def render_built_documents(tree: Path, targets: Path = ROOT, shared: bool = True) -> dict[str, bytes]:
     """The files a build writes into ``tree``. Only the tool file has an authored copy."""
     rendered = {}
-    for relative, value in built_documents(tree, targets).items():
+    for relative, value in built_documents(tree, targets, shared).items():
         path = tree / relative
         if relative == TOOL_FILE:  # keeps its authored header lines
             start = path.read_bytes()
@@ -3833,10 +3862,46 @@ def load_family(
     return Family.load(name, root, definitions)
 
 
-def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any]]:
+def _share_layout_records(family: str, documents: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Write each layout record of one family once; its layouts include it by id.
+
+    The loader parses a part file once and reuses the records. A fact set holds one content per id,
+    so a second content of the same id goes into another set.
+    """
+    part = f"parts/{family}.facts.yaml"
+    sets: list[dict[str, dict[str, Any]]] = []  # for each fact set: group -> record id -> record
+
+    def set_of(group: str, record: dict[str, Any]) -> str:
+        for number, records in enumerate(sets, 1):
+            if records.setdefault(group, {}).setdefault(record["id"], record) == record:
+                return f"records-{number}"
+        sets.append({group: {record["id"]: record}})
+        return f"records-{len(sets)}"
+
+    def shared(layout: dict[str, Any]) -> dict[str, Any]:
+        includes: list[dict[str, Any]] = []
+        for group, refs in GROUP_REFS.items():
+            for record in layout.get(group, []):
+                name = set_of(group, record)
+                # the loader appends include by include, so a new entry at each change of set keeps the order
+                if not includes or includes[-1]["fact-set"] != name:
+                    includes.append({"file": part, "fact-set": name})
+                includes[-1].setdefault(refs, []).append(record["id"])
+        emptied = {group: [] for group in GROUP_REFS if group in layout}  # the schema asks for the keys
+        return layout | emptied | {"include": includes + layout.get("include", [])}
+
+    built = {path: document | {"layouts": [shared(layout) for layout in document["layouts"]]}
+             for path, document in documents.items()}
+    facts = [{"id": f"records-{number}"} | {group: list(rows.values()) for group, rows in records.items()}
+             for number, records in enumerate(sets, 1)]
+    return built | {part: {"schema-version": 1, "part": f"{family}.facts", "fact-sets": facts}}
+
+
+def built_documents(tree: Path, targets: Path = ROOT, shared: bool = True) -> dict[str, dict[str, Any]]:
     """The documents a build takes from the target files, by path in the built tree.
 
     ``tree`` is the authored tree: it supplies the tool file and the structure definitions.
+    A build writes each layout record once; ``shared=False`` leaves the records in their layouts.
     """
     # a target file is built once it is listed; until then its hand-written files still serve
     names = read(targets / "shared.compat.yaml")["built-families"]
@@ -3848,13 +3913,27 @@ def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any
     expand_sources(documents)  # the tool file is shared, so it is expanded before its runs are replaced
     tool = documents[TOOL_FILE].root.plain()
     built = {TOOL_FILE: tool}
+    siblings: dict[str, Family] = {}  # gone with this call: the next one reads the targets again
+    named: set[str] = set()  # the hand-kept documents the target files name
     for name in names:
-        family = load_family(name, targets, tree / "definitions")
-        tool["invocations"] = _with_family_runs(tool["invocations"], name, *family.invocations())
-        built |= {
-            f"ic/{name}.yaml": family.ic_file(),
-            **family.rule_documents(),
-            **family.route_documents(),
-            **family.definition_documents(),
-        }
+        stated = read(targets / f"{name}.target.yaml")
+        # a target with an NF file per chip gives one IC file for each of its ICs
+        others = stated["ics"][1:] if "nf-file" in stated.get("postbuild", {}) else []
+        ics = {}
+        for member in ["", *others]:
+            family = load_family(name, targets, tree / "definitions", member=member)
+            family.siblings = siblings
+            named |= family.written_paths()
+            ic = (member or name).lower()
+            tool["invocations"] = _with_family_runs(tool["invocations"], ic, *family.invocations())
+            ics[f"ic/{ic}.yaml"] = family.ic_file()
+            built |= {
+                **family.rule_documents(),
+                **family.route_documents(),
+                **family.definition_documents(),
+            }
+        built |= _share_layout_records(name.lower(), ics) if shared else ics
+    kept = {f"documents/{path.name}" for path in (targets / "documents").glob("*")}
+    if unused := sorted(kept - named):
+        raise ValueError(f"No target file names {', '.join(unused)}; remove it from {targets}")
     return built

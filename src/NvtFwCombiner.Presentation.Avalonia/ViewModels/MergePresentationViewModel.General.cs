@@ -194,7 +194,7 @@ internal sealed partial class MergePresentationViewModel
                     RefreshMergeMemoryMapState(refreshAuthoring: false);
                 }
                 RefreshCommandState();
-                return new(prepared.Succeeded, prepared.Issues is [var issue, ..] ? issue.Code : null);
+                return prepared.InspectionFailure is { } failure ? new(false, failure.Code) : new(true);
             },
             CancellationToken.None);
     }

@@ -17,16 +17,15 @@ public sealed partial class ReportProjectionConcurrencyTests
     {
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult();
         string json = CompositionRunReportJson.Serialize(result);
-        var persisted = ReportReviewViewModel.FromJsonCancellable(
+        var persisted = ReportReviewViewModel.FromJson(
             json,
             "persisted report",
             result.CommittedOutputId,
-            result.InspectionSnapshot,
             ShellLanguage.English,
+            result.InspectionSnapshot,
             TestContext.Current.CancellationToken);
         var live = ReportReviewViewModel.FromReportCancellable(
             result.Report,
-            suppressOutput: false,
             "live report",
             result.CommittedOutputId,
             result.InspectionSnapshot,
@@ -88,9 +87,9 @@ public sealed partial class ReportProjectionConcurrencyTests
         ShellLanguage language = traditionalChinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         CompositionRunResult result = CreateRichReportResult();
         ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(
-            result.Report, suppressOutput: false, "report", null, null, language, TestContext.Current.CancellationToken);
+            result.Report, "report", null, null, language, TestContext.Current.CancellationToken);
         ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(
-            CompositionRunReportJson.Serialize(result), "report", null, language);
+            CompositionRunReportJson.Serialize(result), "report", null, language, cancellationToken: TestContext.Current.CancellationToken);
 
         DeliveredReportComparison.AssertEqual(
             JsonSerializer.SerializeToNode(reopened), JsonSerializer.SerializeToNode(live), "Report");
@@ -114,7 +113,7 @@ public sealed partial class ReportProjectionConcurrencyTests
         var text = ShellTextResources.For(ShellLanguage.English);
         var reports = new ReportPresentationViewModel(() => text, static () => { });
         var live = ReportReviewViewModel.FromReportCancellable(
-            result.Report, false, source, artifact, result.InspectionSnapshot, text.Language, token);
+            result.Report, source, artifact, result.InspectionSnapshot, text.Language, token);
         reports.PublishGeneratedReport(live, json, "Build", show: false);
         if (reopen)
         {
@@ -156,8 +155,8 @@ public sealed partial class ReportProjectionConcurrencyTests
             Assert.Equal(string.Join(Environment.NewLine, @"exe: C:\tools\x.exe", "argv[0]: -a", "argv[1]: b c"),
                 runtime.ArgumentListEvidence);
 
-            var expected = ReportReviewViewModel.FromJsonCancellable(
-                json, source, artifact, reopen ? null : result.InspectionSnapshot, language, token);
+            var expected = ReportReviewViewModel.FromJson(
+                json, source, artifact, language, reopen ? null : result.InspectionSnapshot, token);
             DeliveredReportComparison.AssertEqual(
                 JsonSerializer.SerializeToNode(expected), JsonSerializer.SerializeToNode(report), "Relocalized");
         }
@@ -349,7 +348,7 @@ public sealed partial class ReportProjectionConcurrencyTests
             sectionCount: 4,
             sectionPrefix);
 
-        var report = ReportReviewViewModel.FromJson(json, "escaped-section.json");
+        var report = ReportReviewViewModel.FromJson(json, "escaped-section.json", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, report.MaterializedOutputDifferenceCount);
         ReportDifferenceGroupViewModel firstGroup = report.OutputDifferenceGroups[0];
@@ -379,7 +378,7 @@ public sealed partial class ReportProjectionConcurrencyTests
 
         ReportReviewViewModel.JsonValueSlice[] slices =
             ReportReviewViewModel.IndexOutputDifferences(utf8, CancellationToken.None);
-        var report = ReportReviewViewModel.FromJson(json, "wire-contract.json");
+        var report = ReportReviewViewModel.FromJson(json, "wire-contract.json", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, slices.Length);
         Assert.Equal(lastEntryOne, Encoding.UTF8.GetString(utf8, slices[0].Start, slices[0].Length));
@@ -398,7 +397,7 @@ public sealed partial class ReportProjectionConcurrencyTests
         string malformed = json.Replace("Section", "Section\uD800", StringComparison.Ordinal);
 
         _ = Assert.Throws<EncoderFallbackException>(() =>
-            ReportReviewViewModel.FromJson(malformed, "unpaired-surrogate.json"));
+            ReportReviewViewModel.FromJson(malformed, "unpaired-surrogate.json", cancellationToken: TestContext.Current.CancellationToken));
     }
 
     /// <summary>A compound value cannot bypass cancellation after its opening token was consumed.</summary>
@@ -538,6 +537,38 @@ public sealed partial class ReportProjectionConcurrencyTests
         Assert.True(viewModel.Reports.LoadedReport.HexDiff.HasNoViewportBytes);
         ReportHistoryEntryViewModel historyEntry = Assert.Single(viewModel.Reports.ReportHistoryEntries);
         Assert.Equal("newer-report.json", historyEntry.SourceName);
+    }
+
+    /// <summary>Reopening the same saved run retains its projected rows and original JSON.</summary>
+    [Fact]
+    public async Task ReopeningSameSavedReportReusesLoadedReview()
+    {
+        string json = ReportJsonSamples.ReplaceWithManyOutputDifferences(count: 5_000, sectionCount: 40);
+        ReportPresentationViewModel reports = PresentationTestHost.CreateViewModel().Reports;
+        reports.LoadReportJson(json, "saved.json");
+        ReportHistoryEntryViewModel entry = Assert.Single(reports.ReportHistoryEntries);
+        reports.LoadReportJson(ReportJsonSamples.ReplaceWithAcceptedOutputDifferences(runId: "latest"), "latest.json");
+
+        await reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
+        ReportReviewViewModel first = reports.LoadedReport;
+        Assert.Equal(5_000, first.OutputDifferenceCount);
+        ReportLineViewModel difference = first.OutputDifferences[0];
+        reports.CloseReportCommand.Execute(null);
+        Assert.False(reports.IsReportModalOpen);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Task reopen = reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(reopen.IsCompletedSuccessfully);
+        await reopen;
+
+        Assert.True(allocated < json.Length, $"Reopening the review allocated {allocated} bytes.");
+        Assert.True(reports.IsReportModalOpen);
+        Assert.True(reports.IsReportReviewViewOpen);
+        Assert.Same(first, reports.LoadedReport);
+        Assert.Same(difference, reports.LoadedReport.OutputDifferences[0]);
+        Assert.Equal(json, reports.LoadedReportJson);
+        Assert.Equal(2, reports.ReportHistoryCount);
     }
 
     /// <summary>A large history reopen cannot overwrite a newer report and never records another run.</summary>

@@ -79,11 +79,7 @@ public sealed class ExternalProcessorRuntimeDependencyInspector :
         IEnumerable<RuntimeDependencyEntry> entries)
     {
         return new RuntimeDependencyReadinessSnapshot(
-            request.RouteId,
-            request.CapabilityFingerprint,
-            request.CompilationFingerprint,
-            request.ResolutionToken,
-            request.AuthoringRevision,
+            request,
             generation,
             _timeProvider.GetUtcNow().ToUniversalTime(),
             entries);

@@ -60,6 +60,7 @@ internal readonly record struct HexViewportCell(
 internal sealed record HexViewportSnapshot
 {
     internal const int BytesPerRow = 16;
+    internal const double RowHeight = 25;
 
     internal HexViewportSnapshot(
         HexViewportCapabilityProfile profile, string addressSpaceId, long documentLength, long startAddress,

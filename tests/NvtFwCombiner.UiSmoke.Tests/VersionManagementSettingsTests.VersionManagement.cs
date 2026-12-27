@@ -8,10 +8,14 @@ using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDelete
 using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Transport;
 using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
@@ -218,21 +222,8 @@ public sealed partial class VersionManagementSettingsTests
     [Fact]
     public void UnadmittedDirectoryCannotAppearAsOrdinaryInstalledVersion()
     {
-        VersionManagementSnapshot initial = Snapshot(retentionReviewDue: false);
         ManagedAppVersion unknownVersion = ManagedAppVersion.Parse("0.10.7");
-        ManagedVersionInventory inventory = ManagedVersionInventory.Create(
-        [
-            .. initial.Inventory.Versions,
-            new InstalledVersionSnapshot(
-                unknownVersion,
-                "unadmitted-directory",
-                ManagedVersionIntegrity.Damaged,
-                ManagedVersionDamageReason.UnexpectedPath,
-                IsActive: false,
-                IsLastKnownGood: false,
-                ManagedVersionAdmissionState.Unadmitted),
-        ]);
-        initial = initial with { Inventory = inventory };
+        VersionManagementSnapshot initial = WithUnadmittedVersion(Snapshot(retentionReviewDue: false), unknownVersion);
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", new RecordingVersionExperience(initial)),
             ShellPreferenceSnapshot.Default);
@@ -343,9 +334,9 @@ public sealed partial class VersionManagementSettingsTests
         }
     }
 
-    internal static VersionManagementSnapshot AutomaticUpdate(VersionManagementSnapshot initial)
+    internal static VersionManagementSnapshot AutomaticUpdate(VersionManagementSnapshot initial, string version = "0.10.6")
     {
-        UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
+        UpdateCatalogVersionSnapshot available = CatalogVersion(version);
         return initial with
         {
             Catalog = UpdateCatalogFixtures.Catalog([available]),
@@ -395,6 +386,118 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Equal([available.Version], experience.Installations);
         Assert.Equal([available.Version], experience.Activations);
         Assert.True(activationRequested);
+    }
+
+    /// <summary>Each slow change names its target, blocks competing actions and yields to its own result.</summary>
+    [AvaloniaTheory]
+    [InlineData("English", "0.10.6", "Installing version 0.10.6…", "The update package is unavailable.")]
+    [InlineData("English", "0.10.3", "Deleting version 0.10.3…", "Version 0.10.3 deleted.")]
+    [InlineData("English", "0.10.4", "Preparing to switch to version 0.10.4…", "Version activation could not be prepared.")]
+    [InlineData("Traditional Chinese", "0.10.6", "正在安裝版本 0.10.6…", "無法取得更新套件。")]
+    [InlineData("Traditional Chinese", "0.10.3", "正在刪除版本 0.10.3…", "版本 0.10.3 已刪除。")]
+    [InlineData("Traditional Chinese", "0.10.4", "正在準備切換至版本 0.10.4…", "無法準備啟用版本。")]
+    public async Task VersionChangeShowsProgressUntilCompletion(string language, string version, string pending, string result)
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var experience = new RecordingVersionExperience(AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false })
+        {
+            ChangeGate = release.Task,
+            InstallIssue = ManagedVersionInstallIssue.PackageUnavailable,
+            FailActivationPreparation = true,
+        };
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default with { Language = language });
+        window.Show();
+        await window.StartupWork;
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        shell.OpenSettingsCommand.Execute(null);
+        SettingsViewModel settings = shell.Settings;
+        settings.SelectSectionCommand.Execute(SettingsSection.Version);
+        await settings.WhenOperationsIdleAsync();
+        SettingsVersionRowViewModel target = Assert.Single(settings.VersionRows, row => row.VersionLabel == version);
+        if (version == "0.10.3") { settings.RequestDeleteVersionCommand.Execute(target); }
+        else { settings.RequestVersionPrimaryActionCommand.Execute(target); }
+
+        Task change = settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.False(change.IsCompleted);
+            Assert.False(settings.IsVersionConfirmationOpen);
+            Assert.True(settings.IsVersionBusy);
+            Assert.Equal(pending, settings.VersionOperationStatus);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == pending);
+            _ = Assert.Single(window.GetVisualDescendants().OfType<VersionCheckingIndicator>(), ring => ring.IsEffectivelyVisible);
+            Button[] actions = [.. window.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible &&
+                (button.Command == settings.RequestVersionPrimaryActionCommand || button.Command == settings.RequestDeleteVersionCommand))];
+            Assert.Contains(actions, button => button.Classes.Contains("versionInstallAction"));
+            Assert.Contains(actions, button => button.DataContext is SettingsVersionRowViewModel { HasPrimaryAction: true });
+            Assert.Contains(actions, button => button.Command == settings.RequestDeleteVersionCommand);
+            Assert.All(actions, button => Assert.False(button.IsEffectivelyEnabled));
+            Assert.Contains(window.GetVisualDescendants().OfType<ToggleButton>(),
+                toggle => toggle.Name == "VersionNotesToggle" && toggle.IsEffectivelyVisible && toggle.IsEffectivelyEnabled);
+            ContentPresenter install = Assert.Single(actions, button => button.Classes.Contains("versionInstallAction"))
+                .GetVisualDescendants().OfType<ContentPresenter>().First(presenter => presenter.Name == "PART_ContentPresenter");
+            Assert.True(install.TryFindResource("NfcBorderMutedBrush", install.ActualThemeVariant, out object? disabledSurface));
+            Assert.Same(disabledSurface, install.Background);
+            AssertDeleteIconStroke(actions.Where(button => button.Command == settings.RequestDeleteVersionCommand),
+                "NfcTextDisabledBrush");
+        }
+        finally
+        {
+            release.SetResult();
+            await change;
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.False(settings.IsVersionBusy);
+        Assert.StartsWith(result, settings.VersionOperationStatus, StringComparison.Ordinal);
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && block.Text == settings.VersionOperationStatus);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<VersionCheckingIndicator>(), ring => ring.IsEffectivelyVisible);
+        Assert.Contains(window.GetVisualDescendants().OfType<Button>(),
+            button => button.Classes.Contains("versionInstallAction") && button.IsEffectivelyEnabled);
+        Button[] deletes = [.. window.GetVisualDescendants().OfType<Button>().Where(button => button.IsEffectivelyVisible &&
+            button.Command == settings.RequestDeleteVersionCommand)];
+        Assert.NotEmpty(deletes);
+        Assert.All(deletes, button => Assert.True(button.IsEffectivelyEnabled));
+        AssertDeleteIconStroke(deletes, "NfcDangerTextBrush");
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
+    private static void AssertDeleteIconStroke(IEnumerable<Button> buttons, string role)
+    {
+        Assert.All(buttons, button =>
+        {
+            Avalonia.Controls.Shapes.Path icon =
+                Assert.Single(button.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
+            Assert.True(icon.TryFindResource(role, icon.ActualThemeVariant, out object? expected));
+            Assert.Same(expected, icon.Stroke);
+        });
+    }
+
+    /// <summary>Keeping unsaved edits defers the restart but leaves the completed installation visible.</summary>
+    [Theory]
+    [InlineData(false, "Version 0.10.6 installed.")]
+    [InlineData(true, "已安裝版本 0.10.6。")]
+    public async Task DecliningRestartKeepsInstalledResult(bool chinese, string expected)
+    {
+        var experience = new RecordingVersionExperience(AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false });
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var settings = new SettingsViewModel("0.10.5", PresentationTestHost.CreateServices("0.10.5").SupportMatrix, () => text, experience)
+        {
+            ConfirmRestartAsync = static () => Task.FromResult(false),
+        };
+        settings.ApplyVersionSnapshot(experience.Current);
+        settings.RequestVersionPrimaryActionCommand.Execute(settings.VerifiedCandidateRow);
+        await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(expected, settings.VersionOperationStatus);
+        Assert.True(Assert.Single(settings.VersionRows, row => row.VersionLabel == "0.10.6").IsInstalled);
+        Assert.Empty(experience.Activations);
+        Assert.False(settings.IsVersionBusy);
     }
 
     /// <summary>Incomplete exact cleanup is shown as recovery, not generic verification failure.</summary>
@@ -558,6 +661,25 @@ public sealed partial class VersionManagementSettingsTests
             VersionManagerStateLoadIssue.None);
     }
 
+    internal static VersionManagementSnapshot WithUnadmittedVersion(VersionManagementSnapshot initial, ManagedAppVersion version)
+    {
+        return initial with
+        {
+            Inventory = ManagedVersionInventory.Create(
+            [
+                .. initial.Inventory.Versions,
+                new InstalledVersionSnapshot(
+                    version,
+                    "unadmitted-directory",
+                    ManagedVersionIntegrity.Damaged,
+                    ManagedVersionDamageReason.UnexpectedPath,
+                    IsActive: false,
+                    IsLastKnownGood: false,
+                    ManagedVersionAdmissionState.Unadmitted),
+            ]),
+        };
+    }
+
     private static ManagedVersionAdmission Admission(string version)
     {
         return new(ManagedAppVersion.Parse(version), $"identity-{version}", Hash);
@@ -575,7 +697,7 @@ public sealed partial class VersionManagementSettingsTests
             $"Release {version}");
     }
 
-    internal sealed class RecordingVersionExperience(VersionManagementSnapshot initial)
+    internal sealed class RecordingVersionExperience(VersionManagementSnapshot initial, VersionManagementSnapshot? manualCheckResult = null)
         : IVersionManagementExperience
     {
         internal VersionManagementSnapshot Current { get; private set; } = initial;
@@ -586,9 +708,15 @@ public sealed partial class VersionManagementSettingsTests
 
         internal List<ManagedAppVersion> Installations { get; } = [];
 
+        internal Task InstallRelease { get; init; } = Task.CompletedTask;
+
+        internal VersionManagementSnapshot? InitializeResult { get; set; }
+
         internal List<ManagedAppVersion> Activations { get; } = [];
 
         internal bool FailActivationPreparation { get; init; }
+
+        internal Task ChangeGate { get; init; } = Task.CompletedTask;
 
         internal bool FailPendingActivationCancellation { get; init; }
 
@@ -617,7 +745,7 @@ public sealed partial class VersionManagementSettingsTests
 
         public ValueTask<VersionManagementSnapshot> InitializeAsync(CancellationToken cancellationToken, bool isReadOnly = false)
         {
-            return ValueTask.FromResult(Current);
+            return ValueTask.FromResult(InitializeResult ?? Current);
         }
 
         public ValueTask<VersionManagementSnapshot> InitializeAfterManagedReadyAsync(
@@ -631,7 +759,7 @@ public sealed partial class VersionManagementSettingsTests
             CancellationToken cancellationToken)
         {
             Checks++;
-            return ValueTask.FromResult(isAutomatic && AutomaticCheckResult is { } update ? update : Current);
+            return ValueTask.FromResult((isAutomatic ? AutomaticCheckResult : manualCheckResult) ?? Current);
         }
 
         public ValueTask<VersionManagementSnapshot> ResumeRegistryAsync(
@@ -663,16 +791,18 @@ public sealed partial class VersionManagementSettingsTests
             return ValueTask.FromResult(Current);
         }
 
-        public ValueTask<VersionInstallOperationResult> InstallAsync(
+        public async ValueTask<VersionInstallOperationResult> InstallAsync(
             ManagedAppVersion version,
             CancellationToken cancellationToken)
         {
+            await ChangeGate;
             Installations.Add(version);
+            await InstallRelease;
             if (InstallIssue != ManagedVersionInstallIssue.None)
             {
-                return ValueTask.FromResult(new VersionInstallOperationResult(
+                return new VersionInstallOperationResult(
                     new(null, InstallIssue, WasAlreadyInstalled: false),
-                    Current));
+                    Current);
             }
             VersionManagerState state = Current.State!;
             ManagedVersionAdmission admission = Admission(version.ToString());
@@ -693,18 +823,19 @@ public sealed partial class VersionManagementSettingsTests
                     IsActive: false,
                     IsLastKnownGood: false)]);
             Current = Current with { State = state, Inventory = inventory };
-            return ValueTask.FromResult(new VersionInstallOperationResult(
+            return new VersionInstallOperationResult(
                 new(admission, ManagedVersionInstallIssue.None, WasAlreadyInstalled: false),
-                Current));
+                Current);
         }
 
-        public ValueTask<VersionDeleteOperationResult> DeleteAsync(
+        public async ValueTask<VersionDeleteOperationResult> DeleteAsync(
             ManagedAppVersion version,
             bool rollbackLossConfirmed,
             CancellationToken cancellationToken)
         {
+            await ChangeGate;
             DeleteConfirmations.Add(rollbackLossConfirmed);
-            if (DeleteResult is { } result) { return ValueTask.FromResult(result); }
+            if (DeleteResult is { } result) { return result; }
             VersionManagerState state = Current.State!;
             ManagedVersionAdmission[] remaining = [.. state.Admissions.Where(item => item.Version != version)];
             state = VersionManagerState.Create(
@@ -718,9 +849,9 @@ public sealed partial class VersionManagementSettingsTests
             ManagedVersionInventory inventory = ManagedVersionInventory.Create(
                 Current.Inventory.Versions.Where(row => row.Version != version));
             Current = Current with { State = state, Inventory = inventory };
-            return ValueTask.FromResult(new VersionDeleteOperationResult(
+            return new VersionDeleteOperationResult(
                 new(ManagedVersionDeleteBlock.None, RequiresRollbackLossWarning: true),
-                VersionDeleteOperationIssue.None, ManagedVersionDeleteIssue.None, Current));
+                VersionDeleteOperationIssue.None, ManagedVersionDeleteIssue.None, Current);
         }
 
         public ValueTask<VersionManagementSnapshot> AcknowledgeRetentionReviewAsync(
@@ -747,10 +878,11 @@ public sealed partial class VersionManagementSettingsTests
             return ValueTask.FromResult(Current);
         }
 
-        public ValueTask<VersionManagerState> PrepareActivationAsync(
+        public async ValueTask<VersionManagerState> PrepareActivationAsync(
             ManagedAppVersion version,
             CancellationToken cancellationToken)
         {
+            await ChangeGate;
             if (FailActivationPreparation)
             {
                 throw new InvalidOperationException("Injected state failure.");
@@ -758,7 +890,7 @@ public sealed partial class VersionManagementSettingsTests
             Activations.Add(version);
             VersionManagerState state = VersionActivationPolicy.BeginActivation(Current.State!, version);
             Current = Current with { State = state };
-            return ValueTask.FromResult(state);
+            return state;
         }
 
         public ValueTask<VersionManagementSnapshot> CancelPendingActivationAsync(
@@ -774,7 +906,7 @@ public sealed partial class VersionManagementSettingsTests
         }
     }
 
-    private sealed class RecordingStableLauncherHandoff(bool started) : IStableLauncherHandoff
+    internal sealed class RecordingStableLauncherHandoff(bool started) : IStableLauncherHandoff
     {
         internal int Attempts { get; private set; }
 

@@ -208,7 +208,10 @@ public sealed class BuildSettingsFillByteTests
 
         Assert.False(shell.Merge.CanBuildMerge);
         IssueListItem item = Assert.Single(shell.Merge.Issues.Projection.Model!.Issues);
+        Assert.Equal(CompositionPlanningIssueCodes.MergeFillDisabled, item.Message!.Code);
         Assert.Equal(reason, item.Sentence);
+        Assert.Equal(WorkflowInspectionAttemptState.Succeeded, shell.Merge.Inspection.State);
+        Assert.False(shell.Merge.Inspection.Loading.CanRetry);
 
         shell.Merge.GeneralMergeOutputFillByte = "0xFF";
         await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);

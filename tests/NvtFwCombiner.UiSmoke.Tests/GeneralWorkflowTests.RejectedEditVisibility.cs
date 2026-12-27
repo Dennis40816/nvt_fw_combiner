@@ -6,6 +6,7 @@ using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -13,6 +14,63 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Exercises rejected General edits without replacing their visible diagnosis.</summary>
 public sealed partial class GeneralWorkflowTests
 {
+    /// <summary>A checked range can block Build without offering to retry the same check.</summary>
+    [AvaloniaFact]
+    public async Task RefusedTargetRangeFinishesInspectionWithoutRetry()
+    {
+        using var workspace = TempWorkspace.Create("refused-target");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        MergePresentationViewModel merge = host.Shell.Merge;
+        Assert.Single(merge.GeneralMergeMappings).TargetStartAddress = "0x3FFFF";
+        await host.SettleAsync();
+
+        Assert.Equal(GeneralAuthoringIssueCodes.TargetOutOfBounds, Assert.Single(merge.GeneralMergeAdmission!.Issues).Code);
+        Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
+        Assert.False(merge.CanBuildMerge);
+        Assert.True(merge.CanSaveRuleAs);
+        Assert.Equal(WorkflowInspectionAttemptState.Succeeded, merge.Inspection.State);
+        Assert.False(merge.Inspection.Loading.IsVisible);
+        Assert.False(merge.Inspection.Loading.CanRetry);
+    }
+
+    /// <summary>The tree includes a source added after two earlier sources conflict.</summary>
+    [AvaloniaFact]
+    public async Task OverlapKeepsTheUninvolvedSourceInTheLayoutTree()
+    {
+        using var workspace = TempWorkspace.Create("overlap-third-source");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        MergePresentationViewModel merge = host.Shell.Merge;
+        merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        merge.GeneralMergeOutputLength = "0x80000";
+        await SelectSourceAsync("display.bin", "0x0", "0x10000");
+        merge.AddGeneralMergeMapping();
+        await SelectSourceAsync("second.bin", "0x8000", "0x10000");
+        merge.AddGeneralMergeMapping();
+        await SelectSourceAsync("third.bin", "0x40000", "0x8000");
+        await host.SettleAsync();
+
+        Assert.Equal(GeneralAuthoringIssueCodes.TargetIntersection, Assert.Single(merge.GeneralMergeAdmission!.Issues).Code);
+        OutputLayoutRowList tree = host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!;
+        OutputLayoutNodeViewModel[] sources = [.. tree.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.IsEffectivelyVisible && button.Classes.Contains("layoutNodeRow"))
+            .Select(button => Assert.IsType<OutputLayoutNodeViewModel>(button.DataContext))];
+        Assert.Equal(merge.GeneralMergeMappings.Select(row => row.MappingId), sources.Select(source => source.Node.SourceSlotId));
+        Assert.Equal([true, true, false], sources.Select(source => source.HasProblem));
+        Assert.Equal([new ByteRange(0x40000, 0x8000)], sources[2].Node.Ranges);
+        Assert.False(merge.CanBuildMerge);
+        Assert.False(merge.Inspection.Loading.CanRetry);
+
+        async Task SelectSourceAsync(string name, string start, string length)
+        {
+            GeneralMergeMappingViewModel row = merge.GeneralMergeMappings[^1];
+            row.TargetStartAddress = start;
+            row.Length = length;
+            await host.Shell.WorkflowSession.SetSlotFileAsync(row.MappingId,
+                workspace.Write(name, new byte[0x10000]), TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>Syntax and admission rejection preserve the trunk notice, coverage and empty issue list.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]

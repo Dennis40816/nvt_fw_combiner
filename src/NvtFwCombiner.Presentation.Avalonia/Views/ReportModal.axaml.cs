@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using System.Text;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -62,6 +63,10 @@ public sealed partial class ReportModal : UserControl
 
         using IDisposable saveOperation = viewModel.BeginSaveOperation();
         string reportJson = viewModel.LoadedReportJson;
+        LocalFileWriteOptions options = new(LocalFileWriteMode.ReplaceExisting, RequireExistingParent: false)
+        {
+            ProtectedPaths = viewModel.LoadedReport.ProtectedPaths,
+        };
         string suggestedName = viewModel.ReportSaveFileName;
         bool destinationSelected = false;
         string? selectedDestinationName = null;
@@ -85,7 +90,7 @@ public sealed partial class ReportModal : UserControl
                 if (localPath is not null)
                 {
                     await (viewModel.LocalFiles ?? throw new InvalidOperationException("Local report storage is unavailable."))
-                        .WriteAsync(localPath, Encoding.UTF8.GetBytes(reportJson), CancellationToken.None);
+                        .WriteAsync(localPath, Encoding.UTF8.GetBytes(reportJson), options, CancellationToken.None);
                 }
                 else
                 {
@@ -104,7 +109,7 @@ public sealed partial class ReportModal : UserControl
         catch (Exception exception)
         {
             // Contain provider and disposal faults at this UI operation boundary.
-            await viewModel.NotifyReportSaveFailedWhenAllowedAsync(selectedDestinationName, exception.Message);
+            await viewModel.NotifyReportSaveFailedWhenAllowedAsync(selectedDestinationName, exception);
         }
         finally
         {

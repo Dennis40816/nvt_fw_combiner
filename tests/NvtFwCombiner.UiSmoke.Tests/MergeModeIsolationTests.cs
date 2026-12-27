@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -10,6 +11,52 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Each Merge mode keeps, shows and clears only its own accepted session.</summary>
 public sealed class MergeModeIsolationTests
 {
+    /// <summary>Returning to a populated Customized Merge prepares one draft and inspects it once.</summary>
+    [AvaloniaFact]
+    public async Task ReturningToCustomizedMergePreparesOneDraftAndOneSession()
+    {
+        using var workspace = TempWorkspace.Create("merge-mode-return");
+        ShellNavigationSystemTests.CountingAuthoringProxy<IGeneralAuthoring>? calls = null;
+        MainWindowViewModel shell = PresentationTestHost.CreateViewModel(inner =>
+        {
+            IGeneralAuthoring port;
+            (port, calls) = ShellNavigationSystemTests.CountingAuthoringProxy<IGeneralAuthoring>.Wrap(inner);
+            return port;
+        });
+        shell.ShowMergeCommand.Execute(null);
+        shell.WorkflowSession.SelectedIc = "NT51929";
+        shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        GeneralMergeMappingViewModel mapping = Assert.Single(shell.Merge.GeneralMergeMappings);
+        mapping.TargetStartAddress = "0x7000";
+        mapping.Length = "0x4";
+        await shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
+            workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]), TestContext.Current.CancellationToken);
+        Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
+        WorkflowInspectionLifecycle inspection = shell.Merge.Inspection;
+        shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
+        Assert.True(shell.Merge.IsNormalMergeModeSelected);
+        WorkflowInspectionAttemptState previous = inspection.State;
+        List<WorkflowInspectionAttemptState> transitions = [];
+        inspection.Loading.PropertyChanged += (_, _) =>
+        {
+            if (inspection.State != previous)
+            {
+                previous = inspection.State;
+                transitions.Add(previous);
+            }
+        };
+        Assert.NotNull(calls);
+        calls.Arm();
+
+        shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        await inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, calls.ArmedCallCount);
+        Assert.Equal([WorkflowInspectionAttemptState.Running, WorkflowInspectionAttemptState.Succeeded], transitions);
+        Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
+        Assert.Same(mapping, Assert.Single(shell.Merge.GeneralMergeMappings));
+    }
+
     /// <summary>Stopping inspections drops only the Customized Merge session; a full clear drops all three.</summary>
     [AvaloniaFact(Timeout = 90000)]
     public async Task EachModeKeepsItsOwnSessionUntilItIsCleared()

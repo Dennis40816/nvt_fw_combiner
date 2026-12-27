@@ -86,8 +86,8 @@ public sealed partial class HexViewportControl
 
         int delta = e.Key == Key.Left ? -1
             : e.Key == Key.Right ? 1
-            : e.Key == Key.Up ? -BytesPerRow
-            : e.Key == Key.Down ? BytesPerRow
+            : e.Key == Key.Up ? -HexViewportSnapshot.BytesPerRow
+            : e.Key == Key.Down ? HexViewportSnapshot.BytesPerRow
             : 0;
         if (delta != 0)
         {
@@ -122,7 +122,7 @@ public sealed partial class HexViewportControl
         double y = ColumnHeaderHeight;
         foreach (HexViewportRow row in snapshot.Rows)
         {
-            int index = ResolveCellIndex(point, first.X, first.Width, row.Cells.Count, y, RowHeight);
+            int index = ResolveCellIndex(point, first.X, first.Width, row.Cells.Count, y, HexViewportSnapshot.RowHeight);
             if (index >= 0)
             {
                 cell = row.Cells[index];

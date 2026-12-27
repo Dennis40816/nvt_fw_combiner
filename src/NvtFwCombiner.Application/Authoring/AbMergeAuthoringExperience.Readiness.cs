@@ -126,8 +126,7 @@ internal sealed partial class AbMergeAuthoringExperience
             var unavailable = new CapabilityActionAvailability(formatIssues.Select(issue => new RankedBlocker(
                 BlockerRank.InputBlocked,
                 ProjectFormatBlocker(issue, capability.Identity.RouteId))));
-            return new(capability.Identity.RouteId, capability.CapabilityFingerprint, capability.CompiledComposition.CompilationFingerprint,
-                capability.ResolutionToken, acceptedSession.AuthoringRevision, 0, unavailable, unavailable);
+            return new(CapabilityPublicationIdentity.From(capability, acceptedSession.AuthoringRevision), 0, unavailable, unavailable);
         }
 
         var request =
@@ -148,15 +147,7 @@ internal sealed partial class AbMergeAuthoringExperience
             return CapabilityActionReadinessResolver.Resolve(
                 admission,
                 inputs,
-                new RuntimeDependencyReadinessSnapshot(
-                    request.RouteId,
-                    request.CapabilityFingerprint,
-                    request.CompilationFingerprint,
-                    request.ResolutionToken,
-                    request.AuthoringRevision,
-                    generation: 0,
-                    DateTimeOffset.UnixEpoch,
-                    []),
+                new RuntimeDependencyReadinessSnapshot(request, generation: 0, DateTimeOffset.UnixEpoch, []),
                 currentRuntimeDependencyGeneration: 0);
         }
 

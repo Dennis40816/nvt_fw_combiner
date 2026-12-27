@@ -49,7 +49,8 @@ public sealed partial class DistributionLauncherLayoutTests
             _ = await WaitForActionAsync(window, window.Show);
             TextBlock intro = window.FindControl<TextBlock>("RecoveryIntroText")!;
             Assert.True(intro.IsVisible);
-            Assert.Equal("A previous setup did not finish.\nFolder: NvtFwCombiner\nReview the recovery action below.", intro.Text);
+            string suffix = Path.Combine(Path.GetFileName(workspace.Root), "NvtFwCombiner");
+            Assert.Equal($"A previous setup did not finish.\nFolder: {suffix}\nReview the recovery action below.", intro.Text);
             Assert.Equal(host.ManagedRoot, ToolTip.GetTip(intro));
             Assert.Equal(string.Empty, window.FindControl<TextBlock>("OutcomeText")!.Text);
             window.Close();

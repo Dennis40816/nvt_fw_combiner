@@ -73,7 +73,7 @@ public sealed class MergeOutputLayoutInspectionTests
             block => block.IsEffectivelyVisible && block.Text == reason);
         TextBlock issues = host.Panel.FindControl<TextBlock>("LayoutIssues")!;
         Assert.True(issues.IsEffectivelyVisible);
-        Assert.Equal(chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue", issues.Text);
+        Assert.Equal(chinese ? "有 1 個輸入問題阻擋建置" : "Blocked by 1 input issue", issues.Text);
         Assert.False(host.Shell.Merge.CanBuildMerge);
         Assert.All(host.Shell.Merge.MergeSlots.Where(slot => slot.SlotId != slotId), static slot => Assert.False(slot.HasFile));
 
@@ -87,7 +87,7 @@ public sealed class MergeOutputLayoutInspectionTests
         Assert.DoesNotContain(host.Panel.GetVisualDescendants().OfType<TextBlock>(),
             block => block.IsEffectivelyVisible && (block.Text == translated || block.Text == reason));
         Assert.Equal(1, host.Model.ErrorCount);
-        Assert.Equal(chinese ? "Blocked by 1 input issue" : "有 1 個輸入問題阻擋 Build", issues.Text);
+        Assert.Equal(chinese ? "Blocked by 1 input issue" : "有 1 個輸入問題阻擋建置", issues.Text);
 
         foreach (bool useChinese in new[] { false, true, false })
         {
@@ -96,7 +96,7 @@ public sealed class MergeOutputLayoutInspectionTests
             Assert.Equal(1, host.Shell.Merge.Issues.Projection.Model!.ErrorCount);
             Assert.Equal(IssueListSeverity.Error, Assert.Single(host.Shell.Merge.Issues.Projection.Model!.Issues).Severity);
             Assert.Equal(1, host.Model.ErrorCount);
-            Assert.Equal(useChinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue", issues.Text);
+            Assert.Equal(useChinese ? "有 1 個輸入問題阻擋建置" : "Blocked by 1 input issue", issues.Text);
             Assert.Equal(issues.Text, host.Shell.Merge.MergeReadinessStatus);
             await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, selected, selected.IssueCard!.Summary, host.Render);
         }

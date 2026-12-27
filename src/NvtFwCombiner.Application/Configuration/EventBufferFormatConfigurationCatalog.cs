@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Application.Configuration;
 
 /// <summary>One declared map's TP B effect in its address space; not a currently selected output.</summary>
 public sealed record EventBufferFormatOutputEffect(
-    string UniqueId, string MemberId, string MapId, string AddressSpaceId, ByteRange TpBRange);
+    string UniqueId, string MemberId, string MapId, string AddressSpaceId, long CapacityBytes, ByteRange TpBRange);
 
 /// <summary>Read-only projection of an exact family's configuration policy and canonical regions.</summary>
 public sealed class EventBufferFormatConfigurationCatalog
@@ -40,7 +40,8 @@ public sealed class EventBufferFormatConfigurationCatalog
             {
                 FirmwareImageMap map = family.ImageMaps.Single(item => item.MapId == variant.MapId);
                 FirmwareRegion tpB = map.Regions.Single(region => region.RegionId == "b-tp-code");
-                return new EventBufferFormatOutputEffect(variant.FormatId, variant.MemberId, map.MapId, map.AddressSpaceId, tpB.Range);
+                return new EventBufferFormatOutputEffect(
+                    variant.FormatId, variant.MemberId, map.MapId, map.AddressSpaceId, map.CapacityBytes, tpB.Range);
             })];
         return new(policy.ScopeId, identities, effects);
     }

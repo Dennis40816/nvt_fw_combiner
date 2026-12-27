@@ -8,6 +8,32 @@ namespace NvtFwCombiner.Infrastructure.Tests.Files;
 
 public sealed partial class LocalFileStoreTests
 {
+    /// <summary>A linked rule directory permits an unrelated report but still protects the rule and the destination.</summary>
+    [Fact]
+    public async Task ReportSaveAllowsLinkedSourcesAndRejectsAliases()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("report-linked-source");
+        string rule = workspace.Write("rules/layout.json", [1, 2, 3]);
+        _ = Directory.CreateSymbolicLink(workspace.PathFor("synced"), workspace.PathFor("rules"));
+        string report = workspace.PathFor("report.json");
+        var store = new LocalFileStore();
+        LocalFileWriteOptions options = new(LocalFileWriteMode.ReplaceExisting, RequireExistingParent: false)
+        {
+            ProtectedPaths = [workspace.PathFor("synced/layout.json")],
+        };
+        CancellationToken token = TestContext.Current.CancellationToken;
+        byte[] bytes = [4, 5, 6];
+
+        await store.WriteAsync(report, bytes, options, token);
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(report, token));
+        _ = await Assert.ThrowsAsync<ProtectedFileOverwriteException>(() => store.WriteAsync(rule, bytes, options, token).AsTask());
+        _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            store.WriteAsync(workspace.PathFor("synced/report.json"), bytes, options, token).AsTask());
+        byte[] ruleBytes = await File.ReadAllBytesAsync(rule, token);
+        Assert.Equal<byte>([1, 2, 3], ruleBytes);
+        Assert.False(File.Exists(workspace.PathFor("rules/report.json")));
+    }
+
     /// <summary>A broken symbolic link occupies the destination without creating its target or staging files.</summary>
     [Fact]
     public async Task InspectDestinationReportsBrokenSymbolicLinkAsExistingWithoutWrites()

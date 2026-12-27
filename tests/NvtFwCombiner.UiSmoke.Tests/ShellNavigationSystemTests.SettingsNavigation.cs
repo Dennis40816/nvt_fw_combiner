@@ -88,7 +88,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(
             ["英文", "繁體中文"],
             viewModel.Settings.LanguageChoices.Select(static choice => choice.Label));
-        Assert.Equal("建立", viewModel.Text.BuildActionLabel);
+        Assert.Equal("建置", viewModel.Text.BuildActionLabel);
         Assert.Equal("首頁", viewModel.Navigation.NavigationPath);
         Assert.Equal("已安裝版本，以及目前目錄中的編輯可用性。", viewModel.Text.SettingsOverviewSubtitle);
         Assert.Empty(viewModel.Merge.MergeSlots);

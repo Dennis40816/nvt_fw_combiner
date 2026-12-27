@@ -28,10 +28,9 @@ internal sealed record ReportReadModel(
     /// <summary>Reads a typed report without traversing its durable JSON representation.</summary>
     internal static ReportReadModel FromReport(
         CompositionRunReport report,
-        bool suppressOutput,
         CancellationToken cancellationToken)
     {
-        OutputArtifactSummary? output = suppressOutput ? null : report.Output;
+        OutputArtifactSummary output = report.Output;
         var diagnostics = (report.InputDiagnostics ?? []).ToDictionary(entry => entry.IssueIndex, entry => entry.Evidence);
         SourceEnvelopeRunSummary? envelope = report.SourceEnvelope;
         return new(
@@ -42,7 +41,7 @@ internal sealed record ReportReadModel(
             report.CompositionKind.ToString(),
             report.RunId,
             report.StartedAtUtc.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture),
-            output is null ? null : new(output.FileName, output.Size, output.Committed, output.Sha256),
+            new(output.FileName, output.Size, output.Committed, output.Sha256),
             Map(report.Inputs, input => new ReportInputRead(input.AddressSpaceId, input.ArtifactId, input.Size, input.OriginalFileName),
                 cancellationToken),
             Map(report.Operations, ReadOperation, cancellationToken),

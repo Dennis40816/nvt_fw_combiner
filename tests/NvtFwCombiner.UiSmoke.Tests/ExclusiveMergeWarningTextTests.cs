@@ -29,9 +29,10 @@ public sealed class ExclusiveMergeWarningTextTests
             [new("a", "left", 1, "aa", "one.bin"), new("b", "right", 1, "bb", "two.bin")]);
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
 
-        ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(report, false, "live", null, null,
+        ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(report, "live", null, null,
             language, TestContext.Current.CancellationToken);
-        ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(report), "warning.json", language: language);
+        ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(
+            ReportInputFeedbackTests.Json(report), "warning.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         ReportLineViewModel row = Assert.Single(live.Issues);
         ReportLineViewModel loaded = Assert.Single(reopened.Issues);
 

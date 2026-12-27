@@ -133,9 +133,13 @@ public sealed partial class AuthoringInputSlotInspectionTests
     public void ReadinessFromAnotherRevisionOpensNoAction(string workflowId)
     {
         ActiveSessionSnapshot session = AcceptedActionSession();
-        CapabilityActionReadinessSnapshot other = ActionReadiness(session, buildIsAvailable: false) with
+        CapabilityActionReadinessSnapshot current = ActionReadiness(session, buildIsAvailable: false);
+        CapabilityActionReadinessSnapshot other = current with
         {
-            AuthoringRevision = new AuthoringRevision(session.AuthoringRevision.Value + 1),
+            PublicationIdentity = current.PublicationIdentity with
+            {
+                AuthoringRevision = new AuthoringRevision(session.AuthoringRevision.Value + 1),
+            },
         };
 
         AuthoringActions actions = CapabilityActionReadinessResolver.ResolveActions(
@@ -180,12 +184,8 @@ public sealed partial class AuthoringInputSlotInspectionTests
         CapabilityActionAvailability available = new([]);
         CapabilityActionAvailability blocked = CapabilityActionReadinessResolver.ResolveWorkflowSelectionPending();
         return new CapabilityActionReadinessSnapshot(
-            session.SelectedRouteId,
-            session.CapabilityFingerprint,
-            session.CompilationFingerprint!,
-            session.ResolutionToken,
-            session.AuthoringRevision,
-            RuntimeDependencyGeneration: 1,
+            session.PublicationIdentity,
+            runtimeDependencyGeneration: 1,
             previewIsAvailable ? available : blocked,
             buildIsAvailable ? available : blocked);
     }

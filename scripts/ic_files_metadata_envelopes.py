@@ -75,6 +75,15 @@ def apply_tp_region_graph(expected: dict) -> None:
 
 
 def _expected_read_revision(retained: dict) -> dict:
+    # Owner 2026-12-26 (Q412): the NT51923 FWConfig backup copy is firmware configuration, not a header.
+    if (retained["familyId"], retained["familyVersion"]) == ("nt51923-ctrlram-replace", "0.4.1"):
+        retained = copy.deepcopy(retained)
+        copies = [region for region_set in retained["regionSets"] for region in region_set["regions"]
+                  if region["regionId"] == "fw-config-backup-copy"]
+        if not copies or any(region["kind"] != "header" for region in copies):
+            raise AssertionError("Retained NT51923 FWConfig backup copies differ from their V2 declaration")
+        for region in copies:
+            region["kind"] = "firmware-config"
     if (retained["familyId"], retained["familyVersion"]) in (
         ("nt51929-ctrlram-replace", "0.5.1"), ("nt51932-ctrlram-replace", "0.4.1")
     ):

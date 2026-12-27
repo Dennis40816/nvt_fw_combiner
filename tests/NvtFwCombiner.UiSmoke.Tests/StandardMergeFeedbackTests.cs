@@ -84,7 +84,7 @@ public sealed class StandardMergeFeedbackTests
         FirmwareSlotViewModel verified = Slot(Status(InputArtifactInspectionIssueCodes.Ready, AuthoringSlotLifecycle.Verified), chinese);
         Assert.True(verified.IsSemanticStateVerified);
         Assert.False(verified.BlocksBuild);
-        string expected = chinese ? "Ready：所選 BIN 已通過輸入檢查。"
+        string expected = chinese ? "已就緒：所選 BIN 已通過輸入檢查。"
             : "Ready: the selected BIN has passed the input checks.";
         Assert.Equal(expected, verified.InputInspectionStatus);
         Assert.Equal(expected, verified.SemanticStateDetail);

@@ -31,7 +31,7 @@ public sealed partial class CtrlRamIssueTests
             host.Render();
             Assert.Equal(1, List(host).Model!.ErrorCount);
             Assert.Equal(1, host.Model.ErrorCount);
-            Assert.Equal(chinese ? "有 1 個輸入問題阻擋 Build" : "Blocked by 1 input issue",
+            Assert.Equal(chinese ? "有 1 個輸入問題阻擋建置" : "Blocked by 1 input issue",
                 host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
             Assert.Empty(host.Panel.FindControl<StackPanel>("LayoutInputErrors")!.Children);
             Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);

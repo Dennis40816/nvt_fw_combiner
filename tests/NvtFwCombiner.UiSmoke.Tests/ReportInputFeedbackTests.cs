@@ -15,7 +15,7 @@ public sealed class ReportInputFeedbackTests
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var review = ReportReviewViewModel.FromJson(Json(Report([
             new("input.artifact.read-failed", "Unable to read artifact (IOException).", "tp-input")
-        ])), "failure.json", language: language);
+        ])), "failure.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(review.PrimaryIssue.Detail, review.NextStepDetail);
         Assert.Contains(chinese ? "讀取權限" : "read access", review.NextStepDetail, StringComparison.Ordinal);
     }
@@ -35,8 +35,9 @@ public sealed class ReportInputFeedbackTests
             code, $"Original diagnostic {index}: 0x10-0x20.", $"inspect-{index}", index < 3 ? "warning" : "error"))];
         CompositionRunReport source = Report(issues);
         string json = Json(source);
-        var live = ReportReviewViewModel.FromReportCancellable(source, false, "live", null, null, language, TestContext.Current.CancellationToken);
-        var loaded = ReportReviewViewModel.FromJson(json, "saved.json", language: language);
+        var live = ReportReviewViewModel.FromReportCancellable(source, "live", null, null, language, TestContext.Current.CancellationToken);
+        var loaded = ReportReviewViewModel.FromJson(
+            json, "saved.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         for (int index = 0; index < issues.Length; index++)
         {
             CompositionIssue original = issues[index];
@@ -73,7 +74,8 @@ public sealed class ReportInputFeedbackTests
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         CompositionRunReport source = Report([new CompositionIssue("TP_UNIFORM_CONTENT_WARNING",
             "Input range is a repeated-byte placeholder and cannot be used.", "tp-content-plausibility", "warning")]);
-        var review = ReportReviewViewModel.FromJson(Json(source), "warning.json", language: language);
+        var review = ReportReviewViewModel.FromJson(
+            Json(source), "warning.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(review.HasWarningsWithoutBlockingIssues);
         Assert.Equal(chinese ? "警告：TP 範圍包含重複資料。" : "Warning: The TP range contains repeated data.", review.SummaryIssueDescriptions);
         Assert.Equal(ShellTextResources.For(language).Get("ReportFirstWarningAction"), review.NextStepDetail);
@@ -88,7 +90,8 @@ public sealed class ReportInputFeedbackTests
     {
         CompositionIssue[] issues = [new("OTHER", "Unknown raw message", "step", "warning"),
             new("TP_UNIFORM_CONTENT_WARNING", "Blocking raw message", "step", "error")];
-        var review = ReportReviewViewModel.FromJson(Json(Report(issues)), "fallback.json");
+        var review = ReportReviewViewModel.FromJson(
+            Json(Report(issues)), "fallback.json", cancellationToken: TestContext.Current.CancellationToken);
         Assert.All(review.Issues, row =>
         {
             Assert.Equal((row.IsWarning ? "fallback.json" + Environment.NewLine : string.Empty) +
@@ -109,12 +112,12 @@ public sealed class ReportInputFeedbackTests
             new("TP_UNIFORM_CONTENT_WARNING", "raw warning", severity: "warning"),
             new("input.source-view.incomplete", "raw short input"),
             new("OTHER", "A custom finding"),
-        ])), "mixed.json");
+        ])), "mixed.json", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["Warning: The TP range contains repeated data.", "Error: The selected BIN is too short.", "Error: " + ShellTextResources.Neutral.Get("ReportUnknownIssue")],
             review.SummaryIssueDescriptions.Split(Environment.NewLine));
         Assert.Equal(3, review.Issues.Count);
         Assert.Equal("input.source-view.incomplete", review.PrimaryIssue.Title);
-        var clean = ReportReviewViewModel.FromJson(Json(Report([])), "clean.json");
+        var clean = ReportReviewViewModel.FromJson(Json(Report([])), "clean.json", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Empty(clean.SummaryIssueDescriptions);
     }
 
@@ -126,8 +129,9 @@ public sealed class ReportInputFeedbackTests
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         CompositionRunReport source = Report([new("TP_UNIFORM_CONTENT_WARNING", "Informational raw finding", severity: "info")]);
-        var live = ReportReviewViewModel.FromReportCancellable(source, false, "live", null, null, language, TestContext.Current.CancellationToken);
-        var loaded = ReportReviewViewModel.FromJson(Json(source), "info.json", language: language);
+        var live = ReportReviewViewModel.FromReportCancellable(source, "live", null, null, language, TestContext.Current.CancellationToken);
+        var loaded = ReportReviewViewModel.FromJson(
+            Json(source), "info.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal((chinese ? "資訊：" : "Info: ") + ShellTextResources.For(language).Get("ReportUnknownInfo"), loaded.SummaryIssueDescriptions);
         Assert.Equal(loaded.SummaryIssueDescriptions, live.SummaryIssueDescriptions);
         Assert.Equal(0, loaded.BlockingIssueCount);

@@ -15,7 +15,7 @@ public sealed class ReportReloadParityTests
     public void ProjectionComparisonRetainsNestedDifferencePaths()
     {
         ReportReviewViewModel report = ReportReviewViewModel.FromJson(
-            ReportJsonSamples.ReplaceWithAcceptedOutputDifferences(), "report.json");
+            ReportJsonSamples.ReplaceWithAcceptedOutputDifferences(), "report.json", cancellationToken: TestContext.Current.CancellationToken);
         JsonObject expected = JsonSerializer.SerializeToNode(report)!.AsObject();
         JsonObject actual = expected.DeepClone().AsObject();
         actual["OutputDifferences"]![0]!["Reason"] = "changed-evidence";
@@ -32,7 +32,8 @@ public sealed class ReportReloadParityTests
     public void ProjectionComparisonRetainsCollectionOrder()
     {
         ReportReviewViewModel report = ReportReviewViewModel.FromJson(
-            ReportJsonSamples.ReplaceWithManyOutputDifferences(count: 2, sectionCount: 1), "report.json");
+            ReportJsonSamples.ReplaceWithManyOutputDifferences(count: 2, sectionCount: 1), "report.json",
+            cancellationToken: TestContext.Current.CancellationToken);
         JsonObject expected = JsonSerializer.SerializeToNode(report)!.AsObject();
         JsonObject actual = expected.DeepClone().AsObject();
         JsonArray rows = actual["OutputDifferences"]!.AsArray();

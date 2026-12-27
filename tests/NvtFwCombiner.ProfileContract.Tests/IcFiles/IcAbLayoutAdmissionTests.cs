@@ -127,7 +127,7 @@ public sealed class IcAbLayoutAdmissionTests
 
     private static IcFileSource[] TpCodeWithSpace(string space)
     {
-        return IcFileTreeLoaderTests.ReplaceOnce("ic/nt51929.yaml",
+        return IcFileTreeLoaderTests.ReplaceOnce("parts/nt51929.facts.yaml",
             "id: \"tpa-code\"\n        space: \"flash\"",
             "id: \"tpa-code\"\n        space: \"" + space + "\"");
     }
