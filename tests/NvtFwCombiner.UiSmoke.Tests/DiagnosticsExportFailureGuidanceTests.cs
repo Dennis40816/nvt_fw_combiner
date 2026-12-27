@@ -21,10 +21,10 @@ public sealed class DiagnosticsExportFailureGuidanceTests
 {
     /// <summary>Localized export failure guidance stays fully visible at the minimum window size.</summary>
     [AvaloniaTheory]
-    [InlineData(false, "System activity could not be exported.\nSelect Export and choose another local folder.", false)]
-    [InlineData(true, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。", false)]
-    [InlineData(false, "System activity could not be exported.\nSelect Export and choose another local folder.", true)]
-    [InlineData(true, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。", true)]
+    [InlineData(false, "System activity could not be exported.\nDestination: diagnostics.json\nSelect Export and choose another local folder.", false)]
+    [InlineData(true, "系統活動無法匯出。\n目的地：diagnostics.json\n請按「匯出」並選擇另一個本機資料夾。", false)]
+    [InlineData(false, "System activity could not be exported.\nDestination: diagnostics.json\nSelect Export and choose another local folder.", true)]
+    [InlineData(true, "系統活動無法匯出。\n目的地：diagnostics.json\n請按「匯出」並選擇另一個本機資料夾。", true)]
     public async Task ExportFailureStatusProvidesVisibleGuidanceAtMinimumWindowSize(
         bool traditionalChinese,
         string expectedStatus,
@@ -54,6 +54,10 @@ public sealed class DiagnosticsExportFailureGuidanceTests
         Assert.Equal(SystemActivityImportance.Important, failure.Importance);
         Assert.Equal(SystemActivityCategory.Diagnostics, failure.Category);
         Assert.Equal(SystemActivitySeverity.Error, failure.Severity);
+        Assert.Equal("diagnostics.json", failure.SubjectId);
+        Assert.Equal(expectedStatus, text.GetSystemActivityTitle(failure));
+        viewModel.ApplyLanguageChanged();
+        Assert.Equal(expectedStatus, viewModel.ExportStatus);
         viewModel.ShowWarningActivityCommand.Execute(null);
         if (revisedWording)
         {

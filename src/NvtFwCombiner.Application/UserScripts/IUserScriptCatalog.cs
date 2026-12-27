@@ -46,6 +46,11 @@ public abstract record UserScriptCatalogResult
         /// <summary>Exact rule references preventing removal; empty for other refusals.</summary>
         public ImmutableArray<UserScriptRule> UsedByRules { get; init; } = UsedByRules.IsDefault ? [] : UsedByRules;
 
+        /// <summary>Existing producer context: a script name, settings file or storage folder.</summary>
+        public string? Subject { get; init; }
+        /// <summary>Language of a rejected interpreter path, when available.</summary>
+        public UserScriptLanguage? Language { get; init; }
+
         /// <summary>Preserves the original single-value deconstruction.</summary>
         public void Deconstruct(out UserScriptStoreFailure failure)
         {

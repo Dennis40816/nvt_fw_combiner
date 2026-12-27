@@ -40,7 +40,7 @@ public sealed class ExclusiveMergeWarningTextTests
         Assert.Equal(0, live.BlockingIssueCount);
         Assert.Equal(CompositionIssueSeverity.Warning, row.Severity);
         Assert.Contains(chinese ? "相同值" : "same value", row.IssueSummary, StringComparison.Ordinal);
-        Assert.Equal("one.bin, two.bin · [0x4, 0x5)" + Environment.NewLine +
+        Assert.Equal("one.bin, two.bin · [0x4, 0x5) · " +
             ShellTextResources.For(language).Get("ExclusiveMergeDetail"), row.Detail);
         Assert.EndsWith(issue.Message, row.CodeBlock, StringComparison.Ordinal);
         Assert.Contains("output", row.CodeBlock, StringComparison.Ordinal);

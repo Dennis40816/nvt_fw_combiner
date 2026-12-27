@@ -16,8 +16,7 @@ internal sealed partial class UserScriptCatalog
         {
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
             long revision = await _folder.ReadRevisionAsync(cancellationToken).ConfigureAwait(false);
-            UserScriptInterpreterSettings settings = await ReadInterpreterSettingsUnderLockAsync(cancellationToken).ConfigureAwait(false);
-            return new UserScriptInterpreterSettingsResult.Ready(settings, revision);
+            return await ReadInterpreterSettingsUnderLockAsync(revision, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (IsStoreFailure(exception))
         {
@@ -30,9 +29,9 @@ internal sealed partial class UserScriptCatalog
     {
         ArgumentNullException.ThrowIfNull(edit);
         ArgumentNullException.ThrowIfNull(edit.Settings);
-        if (!ValidInterpreterPaths(edit.Settings))
+        if (ValidateInterpreterPaths(edit.Settings) is { } invalid)
         {
-            return new UserScriptInterpreterSettingsResult.Refused(UserScriptStoreFailure.InvalidInterpreterPath);
+            return invalid;
         }
 
         try
@@ -50,7 +49,8 @@ internal sealed partial class UserScriptCatalog
 
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
             long current = await _folder.ReadRevisionAsync(cancellationToken).ConfigureAwait(false);
-            _ = await ReadInterpreterSettingsUnderLockAsync(cancellationToken).ConfigureAwait(false);
+            UserScriptInterpreterSettingsResult read = await ReadInterpreterSettingsUnderLockAsync(current, cancellationToken).ConfigureAwait(false);
+            if (read is UserScriptInterpreterSettingsResult.Refused) { return read; }
             if (edit.Revision != current)
             {
                 return new UserScriptInterpreterSettingsResult.Refused(UserScriptStoreFailure.StaleRevision);
@@ -67,7 +67,7 @@ internal sealed partial class UserScriptCatalog
         }
     }
 
-    private async ValueTask<UserScriptInterpreterSettings> ReadInterpreterSettingsUnderLockAsync(CancellationToken cancellationToken)
+    private async ValueTask<UserScriptInterpreterSettingsResult> ReadInterpreterSettingsUnderLockAsync(long revision, CancellationToken cancellationToken)
     {
         try
         {
@@ -81,12 +81,12 @@ internal sealed partial class UserScriptCatalog
             }
 
             UserScriptInterpreterSettings settings = new(document.PythonPath, document.PowerShellPath);
-            return ValidInterpreterPaths(settings) ? settings
-                : throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.InvalidInterpreterPath);
+            return (UserScriptInterpreterSettingsResult?)ValidateInterpreterPaths(settings)
+                ?? new UserScriptInterpreterSettingsResult.Ready(settings, revision);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
-            return new UserScriptInterpreterSettings();
+            return new UserScriptInterpreterSettingsResult.Ready(new(), revision);
         }
         catch (JsonException)
         {
@@ -94,10 +94,13 @@ internal sealed partial class UserScriptCatalog
         }
     }
 
-    private static bool ValidInterpreterPaths(UserScriptInterpreterSettings settings)
+    private static UserScriptInterpreterSettingsResult.Refused? ValidateInterpreterPaths(UserScriptInterpreterSettings settings)
     {
-        return UserScriptInterpreterResolver.IsConfiguredPathValid(settings.PythonPath) &&
-            UserScriptInterpreterResolver.IsConfiguredPathValid(settings.PowerShellPath);
+        return !UserScriptInterpreterResolver.IsConfiguredPathValid(settings.PythonPath)
+            ? new(UserScriptStoreFailure.InvalidInterpreterPath) { Language = UserScriptLanguage.Python, Path = settings.PythonPath }
+            : !UserScriptInterpreterResolver.IsConfiguredPathValid(settings.PowerShellPath)
+                ? new(UserScriptStoreFailure.InvalidInterpreterPath) { Language = UserScriptLanguage.PowerShell, Path = settings.PowerShellPath }
+                : null;
     }
 }
 

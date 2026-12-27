@@ -40,9 +40,9 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         {
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
             // A run without globals starts no interpreter, so stale interpreter settings must not refuse it.
-            return new UserScriptCatalogResult.Ready(forRun && (await ReadGlobalsAsync(cancellationToken).ConfigureAwait(false)).IsEmpty
-                ? new([], [], skippedGlobals, null, await _folder.ReadRevisionAsync(cancellationToken).ConfigureAwait(false), [], RuleUsageComplete: false)
-                : await ReadUnderLockAsync(skippedGlobals, forRun, cancellationToken).ConfigureAwait(false));
+            return forRun && (await ReadGlobalsAsync(cancellationToken).ConfigureAwait(false)).IsEmpty
+                ? new UserScriptCatalogResult.Ready(new([], [], skippedGlobals, null, await _folder.ReadRevisionAsync(cancellationToken).ConfigureAwait(false), [], RuleUsageComplete: false))
+                : await ReadUnderLockAsync(skippedGlobals, forRun, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (IsStoreFailure(exception))
         {
@@ -56,16 +56,18 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         try
         {
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
-            UserScriptCatalogSnapshot before = await ReadUnderLockAsync([], forRun: false, cancellationToken).ConfigureAwait(false);
+            UserScriptCatalogResult read = await ReadUnderLockAsync([], forRun: false, cancellationToken).ConfigureAwait(false);
+            if (read is UserScriptCatalogResult.Refused) { return read; }
+            UserScriptCatalogSnapshot before = ((UserScriptCatalogResult.Ready)read).Snapshot;
             if (edit.Revision != before.Revision)
             {
                 return new UserScriptCatalogResult.Refused(UserScriptStoreFailure.StaleRevision);
             }
 
-            UserScriptStoreFailure? failure = ValidateGlobals(edit.Entries, before.Entries, before.Interpreters);
-            if (failure is { } reason)
+            UserScriptCatalogResult.Refused? failure = ValidateGlobals(edit.Entries, before.Entries, before.Interpreters);
+            if (failure is not null)
             {
-                return new UserScriptCatalogResult.Refused(reason);
+                return failure;
             }
 
             byte[] bytes = SerializeGlobals(edit.Entries);
@@ -86,7 +88,9 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         try
         {
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
-            UserScriptCatalogSnapshot before = await ReadUnderLockAsync([], forRun: false, cancellationToken).ConfigureAwait(false);
+            UserScriptCatalogResult read = await ReadUnderLockAsync([], forRun: false, cancellationToken).ConfigureAwait(false);
+            if (read is UserScriptCatalogResult.Refused) { return read; }
+            UserScriptCatalogSnapshot before = ((UserScriptCatalogResult.Ready)read).Snapshot;
             UserScriptCatalogEntry? entry = before.Entries.FirstOrDefault(item => item.Script == script);
             if (entry is null)
             {
@@ -121,11 +125,17 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         return _library.ReadAsync(identity, cancellationToken);
     }
 
-    private async ValueTask<UserScriptCatalogSnapshot> ReadUnderLockAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
+    private async ValueTask<UserScriptCatalogResult> ReadUnderLockAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
         bool forRun, CancellationToken cancellationToken)
     {
         ImmutableArray<UserScriptIdentity> versions = await _library.ListUnderLockAsync(cancellationToken).ConfigureAwait(false);
-        UserScriptInterpreterSettings settings = await ReadInterpreterSettingsUnderLockAsync(cancellationToken).ConfigureAwait(false);
+        // Only the settings are used here. The revision is read after validation, so a damaged file keeps its own failure.
+        UserScriptInterpreterSettingsResult read = await ReadInterpreterSettingsUnderLockAsync(0, cancellationToken).ConfigureAwait(false);
+        if (read is UserScriptInterpreterSettingsResult.Refused refused)
+        {
+            return new UserScriptCatalogResult.Refused(refused.Failure) { Subject = refused.Path, Language = refused.Language };
+        }
+        UserScriptInterpreterSettings settings = ((UserScriptInterpreterSettingsResult.Ready)read).Settings;
         ImmutableArray<UserScriptInterpreter> interpreters = await _resolver.ReadKnownAsync(settings, _seams.ReadInterpreterVersion,
             allowMissingConfigured: forRun, cancellationToken).ConfigureAwait(false);
         ImmutableArray<UserScriptCatalogEntry>.Builder entries = ImmutableArray.CreateBuilder<UserScriptCatalogEntry>();
@@ -150,11 +160,11 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
             : globals;
         if (ValidateGlobals(globalsToValidate, catalog, interpreters) is { } failure)
         {
-            throw new UserScriptUserFolder.StoreException(failure);
+            return failure;
         }
 
         long revision = await _folder.ReadRevisionAsync(cancellationToken).ConfigureAwait(false);
-        return new(catalog, globals, skippedGlobals, null, revision, interpreters, RuleUsageComplete: false);
+        return new UserScriptCatalogResult.Ready(new(catalog, globals, skippedGlobals, null, revision, interpreters, RuleUsageComplete: false));
     }
 
     private static bool IsStoreFailure(Exception exception)
@@ -162,9 +172,14 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         return exception is IOException or UnauthorizedAccessException or NotSupportedException or OperationCanceledException;
     }
 
-    private static UserScriptCatalogResult.Refused Refused(Exception exception)
+    private UserScriptCatalogResult.Refused Refused(Exception exception)
     {
-        return new(UserScriptUserFolder.Failure(exception));
+        UserScriptStoreFailure failure = UserScriptUserFolder.Failure(exception);
+        return new(failure)
+        {
+            Subject = failure == UserScriptStoreFailure.InvalidGlobals
+            ? GlobalsFileName : failure == UserScriptStoreFailure.Unavailable ? _folder.Root : null
+        };
     }
 }
 

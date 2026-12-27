@@ -398,6 +398,7 @@ public sealed partial class ScriptSettingsTests
         internal long Revision { get; set; } = 7;
         internal int Reads { get; private set; }
         internal bool FailRead { get; set; }
+        internal UserScriptInterpreterSettingsResult.Refused? Refusal { get; set; }
         internal bool FailSave { get; set; }
         internal bool ThrowOnSave { get; set; }
         internal TaskCompletionSource? SaveGate { get; set; }
@@ -406,15 +407,16 @@ public sealed partial class ScriptSettingsTests
         public ValueTask<UserScriptInterpreterSettingsResult> ReadInterpreterSettingsAsync(CancellationToken cancellationToken)
         {
             Reads++;
-            return ValueTask.FromResult<UserScriptInterpreterSettingsResult>(FailRead
+            return ValueTask.FromResult((UserScriptInterpreterSettingsResult?)Refusal ?? (FailRead
                 ? new UserScriptInterpreterSettingsResult.Refused(UserScriptStoreFailure.Unavailable)
-                : new UserScriptInterpreterSettingsResult.Ready(Settings, Revision));
+                : new UserScriptInterpreterSettingsResult.Ready(Settings, Revision)));
         }
 
         public async ValueTask<UserScriptInterpreterSettingsResult> SaveInterpreterSettingsAsync(
             UserScriptInterpreterSettingsEdit edit, CancellationToken cancellationToken)
         {
             Saves.Add(edit);
+            if (Refusal is { } refusal) { return refusal; }
             if (FailSave)
             {
                 return ThrowOnSave ? throw new IOException("Synthetic settings save failure.")

@@ -25,7 +25,10 @@ internal sealed class ScriptTextResources(ShellLanguage language)
     public string Loading => _text.Get("ScriptLoading");
     public string Empty => _text.Get("ScriptEmpty");
     public string StaleReloaded => _text.Get("ScriptStaleReloaded");
-    public string MissingInterpreter => _text.Get("ScriptMissingInterpreter");
+    public string MissingInterpreterFor(string names)
+    {
+        return _text.Format("ScriptMissingInterpreter", names);
+    }
     public string Automatic => _text.Get("ScriptAutomatic");
     public string BrowseInterpreter => _text.Get("ScriptBrowseInterpreter");
     public string ClearInterpreter => _text.Get("ScriptClearInterpreter");
@@ -33,26 +36,31 @@ internal sealed class ScriptTextResources(ShellLanguage language)
     public string Cancel => _text.Get("CancelLabel");
     public string InterpreterSettingsReloaded => _text.Get("ScriptInterpreterSettingsReloaded");
 
-    public string Failure(UserScriptStoreFailure failure)
+    public string Failure(UserScriptStoreFailure failure, string? fileName = null, string? timeout = null, UserScriptLanguage? language = null)
     {
+        string facts = language is { } value
+            ? _text.Format("ScriptInterpreterPathFacts", value, fileName) + "\n"
+            : timeout is not null
+                ? _text.Format("ScriptTimeoutFacts", fileName, timeout) + "\n"
+                : _text.FileFact(fileName) is { } file ? file + "\n" : string.Empty;
         return failure switch
         {
-            UserScriptStoreFailure.InvalidName => _text.Get("ScriptFailureInvalidName"),
-            UserScriptStoreFailure.NameCaseConflict => _text.Get("ScriptFailureNameCaseConflict"),
-            UserScriptStoreFailure.UnsafePath => _text.Get("ScriptFailureUnsafePath"),
-            UserScriptStoreFailure.TooLarge => _text.Get("ScriptFailureTooLarge"),
-            UserScriptStoreFailure.NotFound => _text.Get("ScriptFailureNotFound"),
+            UserScriptStoreFailure.InvalidName => _text.Format("ScriptFailureInvalidName", facts),
+            UserScriptStoreFailure.NameCaseConflict => _text.Format("ScriptFailureNameCaseConflict", facts),
+            UserScriptStoreFailure.UnsafePath => _text.Format("ScriptFailureUnsafePath", facts),
+            UserScriptStoreFailure.TooLarge => _text.Format("ScriptFailureTooLarge", facts),
+            UserScriptStoreFailure.NotFound => _text.Format("ScriptFailureNotFound", facts),
             UserScriptStoreFailure.HashMismatch => _text.Get("ScriptFailureHashMismatch"),
             UserScriptStoreFailure.InvalidApprovalDocument => _text.Get("ScriptFailureInvalidApprovalDocument"),
-            UserScriptStoreFailure.Unavailable => _text.Get("ScriptFailureUnavailable"),
+            UserScriptStoreFailure.Unavailable => _text.Format("ScriptFailureUnavailable", fileName is null ? string.Empty : _text.Format("ScriptStorageFacts", fileName) + "\n"),
             UserScriptStoreFailure.StaleRevision => _text.Get("ScriptFailureStaleRevision"),
-            UserScriptStoreFailure.DuplicateScript => _text.Get("ScriptFailureDuplicateScript"),
-            UserScriptStoreFailure.InvalidTimeout => _text.Get("ScriptFailureInvalidTimeout"),
-            UserScriptStoreFailure.InterpreterNotFound => _text.Get("ScriptFailureInterpreterNotFound"),
-            UserScriptStoreFailure.InterpreterLanguageMismatch => _text.Get("ScriptFailureInterpreterLanguageMismatch"),
+            UserScriptStoreFailure.DuplicateScript => _text.Format("ScriptFailureDuplicateScript", facts),
+            UserScriptStoreFailure.InvalidTimeout => _text.Format("ScriptFailureInvalidTimeout", facts),
+            UserScriptStoreFailure.InterpreterNotFound => _text.Format("ScriptFailureInterpreterNotFound", facts),
+            UserScriptStoreFailure.InterpreterLanguageMismatch => _text.Format("ScriptFailureInterpreterLanguageMismatch", facts),
             UserScriptStoreFailure.InUse => _text.Get("ScriptFailureInUse"),
-            UserScriptStoreFailure.InvalidGlobals => _text.Get("ScriptFailureInvalidGlobals"),
-            UserScriptStoreFailure.InvalidInterpreterPath => _text.Get("ScriptFailureInvalidInterpreterPath"),
+            UserScriptStoreFailure.InvalidGlobals => _text.Format("ScriptFailureInvalidGlobals", facts),
+            UserScriptStoreFailure.InvalidInterpreterPath => _text.Format("ScriptFailureInvalidInterpreterPath", facts),
             _ => failure.ToString(),
         };
     }

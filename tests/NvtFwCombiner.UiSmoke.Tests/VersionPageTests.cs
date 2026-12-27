@@ -690,9 +690,9 @@ public sealed class VersionPageTests
     [InlineData("Traditional Chinese", ManagedVersionInstallIssue.PackageUnavailable,
         "無法取得更新套件。\n版本：0.10.6 · 套件遺失或無法讀取\n請確認更新來源，再按「立即檢查」。")]
     [InlineData("English", ManagedVersionInstallIssue.PackageMismatch,
-        "Installation verification failed.\nVersion: 0.10.6 · a package hash does not match the catalog\nSelect Run self-test.")]
+        "Installation verification failed.\nVersion: 0.10.6 · the package contents do not match the version list\nSelect Run self-test.")]
     [InlineData("Traditional Chinese", ManagedVersionInstallIssue.PackageMismatch,
-        "安裝驗證失敗。\n版本：0.10.6 · 套件雜湊與 Catalog 不符\n請按「執行自我測試」。")]
+        "安裝驗證失敗。\n版本：0.10.6 · 套件內容與版本清單不符\n請按「執行自我測試」。")]
     public async Task InstallationFailureNamesThePackageProblem(string language, ManagedVersionInstallIssue issue, string expected)
     {
         VersionManagementSnapshot initial = AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false };

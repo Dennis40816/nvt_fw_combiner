@@ -50,6 +50,7 @@ public sealed partial class UserScriptCatalogTests
         UserScriptCatalogResult result = await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken);
 
         Assert.Equal(UserScriptStoreFailure.Unavailable, Assert.IsType<UserScriptCatalogResult.Refused>(result).Failure);
+        Assert.Equal(fixture.Workspace.PathFor("user"), Assert.IsType<UserScriptCatalogResult.Refused>(result).Subject);
     }
 
     /// <summary>A failed usage reader cannot silently admit a version as unused.</summary>
@@ -64,6 +65,7 @@ public sealed partial class UserScriptCatalogTests
         UserScriptCatalogResult result = await catalog.RemoveAsync(script, TestContext.Current.CancellationToken);
 
         Assert.Equal(UserScriptStoreFailure.Unavailable, Assert.IsType<UserScriptCatalogResult.Refused>(result).Failure);
+        Assert.Equal(fixture.Workspace.PathFor("user"), Assert.IsType<UserScriptCatalogResult.Refused>(result).Subject);
         Assert.Null((await fixture.Catalog.ReadAsync(script, TestContext.Current.CancellationToken)).Failure);
     }
 

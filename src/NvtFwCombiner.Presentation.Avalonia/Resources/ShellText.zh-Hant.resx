@@ -59,7 +59,7 @@
     <value>請重新選取所需的輸入。</value>
   </data>
   <data name="AbFormatMapUnavailable" xml:space="preserve">
-    <value>無法依這個格式和 IC 數量選出唯一的 AB 配置</value>
+    <value>無法依這個格式和 IC 數量選出唯一的 AB 配置。</value>
   </data>
   <data name="AbFormatMapUnavailableAction" xml:space="preserve">
     <value>請改選其他 TP BIN 或 IC。</value>
@@ -743,7 +743,7 @@ IC：{0} · 模式：{1}
   </data>
   <data name="DiagnosticCapabilityCatalogUnavailable" xml:space="preserve">
     <value>功能目錄無法使用。
-目前沒有有效的目錄快照；建置需要有效快照。
+可用目錄：無；無法建置。
 請在「系統活動」按「重新整理」。</value>
   </data>
   <data name="DiagnosticExternalProcessorEnvironmentLastKnownGood" xml:space="preserve">
@@ -1004,10 +1004,11 @@ IC：{0} · 模式：{1}
     <value>審查明細</value>
   </data>
   <data name="ExclusiveMergeDetail" xml:space="preserve">
-    <value>這不會阻擋建置。請確認是否預期這些來源重疊。</value>
+    <value>建置：不受此警告阻擋
+請確認是否預期這些來源重疊。</value>
   </data>
   <data name="ExclusiveMergeTitle" xml:space="preserve">
-    <value>來源在重疊範圍寫入相同值</value>
+    <value>來源在重疊範圍寫入相同值。</value>
   </data>
   <data name="ExitConfirmLabel" xml:space="preserve">
     <value>離開</value>
@@ -2142,17 +2143,17 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
     <value>組合資料夾名稱無效。
-輸入的資料夾名稱：「{1}」。
+輸入的資料夾名稱：「{1}」
 請輸入不含 / 或 \ 的單一資料夾名稱。</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
     <value>檔案或資料夾名稱無效。
-輸入的名稱：{2}。
+輸入的名稱：{2}
 請輸入不含資料夾路徑或特殊字元的名稱。</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
     <value>檔案或資料夾名稱是 Windows 保留名稱。
-輸入的名稱：{2}。
+輸入的名稱：{2}
 請輸入其他名稱。</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
@@ -2183,13 +2184,13 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>Standard Merge 的 Display payload</value>
   </data>
   <data name="MergeIssueInputError" xml:space="preserve">
-    <value>{0} 未通過檢查</value>
+    <value>{0} 未通過檢查。</value>
   </data>
   <data name="MergeIssueInputFacts" xml:space="preserve">
     <value>輸入長度：{0:N0} 位元組（0x{0:X}）。需要：至少 {1:N0} 位元組（0x{1:X}）</value>
   </data>
   <data name="MergeIssueInputWarning" xml:space="preserve">
-    <value>請確認 {0}</value>
+    <value>請確認 {0}。</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
     <value>此映射無法通過檢查。</value>
@@ -2207,7 +2208,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>預定輸出範圍：</value>
   </data>
   <data name="MergeIssueSystemDiagnostic" xml:space="preserve">
-    <value>系統檢查未通過</value>
+    <value>系統檢查未通過。</value>
   </data>
   <data name="MergeIssueTpSvn" xml:space="preserve">
     <value>TP SVN 中繼資料有需要確認的問題</value>
@@ -2356,7 +2357,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="OutputDeliveryAdditionalUnavailable" xml:space="preserve">
     <value>無法單獨匯出 A code。
-IC：{0}。
+IC：{0}
 請匯出主要輸出，不另存純 A code 檔案。</value>
   </data>
   <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
@@ -2827,7 +2828,8 @@ IC：{0}。模式：{1}。
     <value>寫出輸出</value>
   </data>
   <data name="ReportGeneratedToast" xml:space="preserve">
-    <value>{0}報告已就緒，請到「執行報告」查看</value>
+    <value>{0}報告已就緒。
+請開啟「執行報告」查看。</value>
   </data>
   <data name="ReportPartialDelivery" xml:space="preserve"><value>建置已部分交付。</value></data>
   <data name="ReportPartialDeliveryFacts" xml:space="preserve"><value>已儲存主要輸出檔，但未能儲存 A FlashCode。</value></data>
@@ -3273,7 +3275,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ScriptFailureDuplicateScript" xml:space="preserve">
     <value>指令碼已在清單中。
-請編輯現有的項目。</value>
+{0}請編輯現有的項目。</value>
   </data>
   <data name="ScriptFailureHashMismatch" xml:space="preserve">
     <value>指令碼已變更。
@@ -3285,40 +3287,42 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ScriptFailureInterpreterLanguageMismatch" xml:space="preserve">
     <value>解譯器語言與指令碼不符。
-請選擇適用於指令碼語言的解譯器。</value>
+{0}請選擇適用於指令碼語言的解譯器。</value>
   </data>
   <data name="ScriptFailureInterpreterNotFound" xml:space="preserve">
     <value>所需的解譯器無法使用。
-請開啟「解譯器」並選擇已安裝的解譯器。</value>
+{0}請開啟「解譯器」並選擇已安裝的解譯器。</value>
   </data>
   <data name="ScriptFailureInvalidApprovalDocument" xml:space="preserve">
     <value>指令碼權限無法讀取。
 請檢查指令碼權限檔的讀取權限。</value>
   </data>
   <data name="ScriptFailureInvalidGlobals" xml:space="preserve">
-    <value>全域指令碼清單無法儲存。
-請重新載入指令碼清單後再編輯。</value>
+    <value>全域指令碼清單無法使用。
+{0}請檢查或修復此檔案，再重新載入清單。</value>
   </data>
   <data name="ScriptFailureInvalidInterpreterPath" xml:space="preserve">
     <value>解譯器路徑無法使用。
-請選擇已安裝的解譯器執行檔。</value>
+{0}請選擇已安裝的解譯器執行檔。</value>
   </data>
   <data name="ScriptFailureInvalidName" xml:space="preserve">
     <value>指令碼檔名不受支援。
-請選擇 .py 或 .ps1 檔案。</value>
+{0}請選擇 .py 或 .ps1 檔案。</value>
   </data>
   <data name="ScriptFailureInvalidTimeout" xml:space="preserve">
     <value>指令碼逾時值無效。
-要求：1 到 600 秒的整數。
-請輸入此範圍內的逾時值。</value>
+{0}請輸入 1 到 600 秒的整數。</value>
+  </data>
+  <data name="ScriptTimeoutFacts" xml:space="preserve">
+    <value>指令碼：{0} · 輸入的逾時值：{1}</value>
   </data>
   <data name="ScriptFailureNameCaseConflict" xml:space="preserve">
     <value>指令碼檔名只有字母大小寫不同。
-請重新命名後再新增指令碼。</value>
+{0}請重新命名後再新增指令碼。</value>
   </data>
   <data name="ScriptFailureNotFound" xml:space="preserve">
     <value>指令碼無法使用。
-請新增可讀取的指令碼檔案。</value>
+{0}請新增可讀取的指令碼檔案。</value>
   </data>
   <data name="ScriptFailureStaleRevision" xml:space="preserve">
     <value>指令碼清單已變更。
@@ -3326,14 +3330,15 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ScriptFailureTooLarge" xml:space="preserve">
     <value>指令碼過大，無法匯入。
-請選擇較小的指令碼檔案。</value>
+{0}請選擇較小的指令碼檔案。</value>
   </data>
   <data name="ScriptFailureUnavailable" xml:space="preserve">
     <value>指令碼儲存空間無法使用。
-請檢查指令碼儲存資料夾的存取權限。</value>
+{0}請檢查指令碼儲存資料夾的存取權限。</value>
   </data>
   <data name="ScriptFailureUnsafePath" xml:space="preserve">
-    <value>此指令碼位置不安全。</value>
+    <value>此指令碼位置不安全。
+{0}請選擇一般本機資料夾中的指令碼。</value>
   </data>
   <data name="ScriptGlobals" xml:space="preserve">
     <value>全域指令碼</value>
@@ -3342,7 +3347,9 @@ IC：{0}。模式：{1}。
     <value>解譯器</value>
   </data>
   <data name="ScriptInterpreterSettingsReloaded" xml:space="preserve">
-    <value>解譯器設定已變更。已重新載入最新設定。</value>
+    <value>變更未儲存。
+解譯器設定：已變更並重新載入
+請重新進行剛才的變更。</value>
   </data>
   <data name="ScriptInterpreterSettingsUnavailable" xml:space="preserve">
     <value>解譯器設定尚未啟用。</value>
@@ -3358,6 +3365,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ScriptMissingInterpreter" xml:space="preserve">
     <value>全域指令碼所需的解譯器無法使用。
+指令碼：{0}
 請開啟「解譯器」並選擇已安裝的解譯器。</value>
   </data>
   <data name="ScriptNavigation" xml:space="preserve">
@@ -3373,7 +3381,9 @@ IC：{0}。模式：{1}。
     <value>儲存</value>
   </data>
   <data name="ScriptStaleReloaded" xml:space="preserve">
-    <value>指令碼清單已變更。已重新載入最新清單。</value>
+    <value>變更未儲存。
+指令碼清單：已變更並重新載入
+請重新進行剛才的變更。</value>
   </data>
   <data name="ScriptTimeout" xml:space="preserve">
     <value>逾時</value>
@@ -3416,52 +3426,52 @@ IC：{0}。模式：{1}。
     <value>{0}：{1}</value>
   </data>
   <data name="SelfTestAuthorityAuthenticationRequired" xml:space="preserve">
-    <value>Registry 發布權限需要登入驗證</value>
+    <value>需要登入才能使用更新來源清單</value>
   </data>
   <data name="SelfTestAuthorityCandidatesExhausted" xml:space="preserve">
-    <value>所有 Registry 候選來源均遭拒絕</value>
+    <value>所有更新來源清單都無法使用</value>
   </data>
   <data name="SelfTestAuthorityCurrentSourceDeprecated" xml:space="preserve">
-    <value>目前保留的來源已被標示為停用</value>
+    <value>已儲存的更新來源已不再建議使用</value>
   </data>
   <data name="SelfTestAuthorityInvalid" xml:space="preserve">
-    <value>Registry 發布權限無效</value>
+    <value>更新來源清單無法通過驗證</value>
   </data>
   <data name="SelfTestAuthorityNone" xml:space="preserve">
     <value>Registry 發布權限沒有問題</value>
   </data>
   <data name="SelfTestAuthorityNotConfigured" xml:space="preserve">
-    <value>尚未設定 Registry 發布權限</value>
+    <value>未設定更新來源清單</value>
   </data>
   <data name="SelfTestAuthorityPermissionDenied" xml:space="preserve">
-    <value>沒有權限讀取 Registry 發布權限</value>
+    <value>沒有權限存取更新來源清單</value>
   </data>
   <data name="SelfTestAuthorityRegistryChanged" xml:space="preserve">
-    <value>來源選取完成前 Registry 已變更</value>
+    <value>更新來源清單在選取完成前變更</value>
   </data>
   <data name="SelfTestAuthorityRevisionConflict" xml:space="preserve">
-    <value>選取的 Registry 以不同內容重複使用已接受版本</value>
+    <value>更新來源清單內容變更但清單版本未更新</value>
   </data>
   <data name="SelfTestAuthorityRevisionRollback" xml:space="preserve">
-    <value>選取的 Registry 版本低於上次已接受版本</value>
+    <value>更新來源清單比已接受的清單舊</value>
   </data>
   <data name="SelfTestAuthorityStateUnavailable" xml:space="preserve">
-    <value>無法讀取持久版本狀態</value>
+    <value>無法讀取已儲存的版本資訊</value>
   </data>
   <data name="SelfTestAuthoritySuperseded" xml:space="preserve">
-    <value>較新的 Registry 檢查已取代本次結果</value>
+    <value>較新的更新來源檢查已取代此結果</value>
   </data>
   <data name="SelfTestAuthorityTimedOut" xml:space="preserve">
-    <value>Registry 發布權限讀取逾時</value>
+    <value>更新來源清單驗證逾時</value>
   </data>
   <data name="SelfTestAuthorityUnavailable" xml:space="preserve">
-    <value>Registry 發布權限無法使用</value>
+    <value>更新來源清單無法使用</value>
   </data>
   <data name="SelfTestBackup" xml:space="preserve">
     <value>備援 {0}</value>
   </data>
   <data name="SelfTestCatalogInvalidManifest" xml:space="preserve">
-    <value>Catalog 無效</value>
+    <value>版本清單內容無效</value>
   </data>
   <data name="SelfTestCatalogNone" xml:space="preserve">
     <value>Catalog 驗證成功</value>
@@ -3476,21 +3486,21 @@ IC：{0}。模式：{1}。
     <value>來源資料夾無法使用</value>
   </data>
   <data name="SelfTestCatalogTooLarge" xml:space="preserve">
-    <value>Catalog 超過大小限制</value>
+    <value>版本清單超過大小上限</value>
   </data>
   <data name="SelfTestCatalogUnsafeSource" xml:space="preserve">
     <value>來源路徑不安全</value>
   </data>
   <data name="SelfTestCatalogUnstableRead" xml:space="preserve">
-    <value>讀取 Catalog 時檔案發生變更</value>
+    <value>版本清單在讀取時變更</value>
   </data>
   <data name="SelfTestFailed" xml:space="preserve">
     <value>自我測試失敗</value>
   </data>
   <data name="SelfTestFailure" xml:space="preserve">
     <value>更新環境自我測試失敗。
-{0}。
-請重新開啟「設定」並執行自我測試。</value>
+原因：{0}
+請依原因處理後按「執行自我測試」。</value>
   </data>
   <data name="SelfTestLatest" xml:space="preserve">
     <value>最新</value>
@@ -3499,19 +3509,19 @@ IC：{0}。模式：{1}。
     <value>自我測試需要注意</value>
   </data>
   <data name="SelfTestOutdatedRevision" xml:space="preserve">
-    <value>{0}：版本 {1} 已過期（已接受 {2}）</value>
+    <value>{0}：更新來源清單版本 {1} 比已接受的版本 {2} 舊</value>
   </data>
   <data name="SelfTestPackageCleanupIncomplete" xml:space="preserve">
     <value>套件清理未完成，需要復原</value>
   </data>
   <data name="SelfTestPackageIdentityConflict" xml:space="preserve">
-    <value>套件識別與 Catalog 衝突</value>
+    <value>套件識別資訊與版本清單不符</value>
   </data>
   <data name="SelfTestPackageInvalidPayload" xml:space="preserve">
     <value>套件內容無效</value>
   </data>
   <data name="SelfTestPackageMismatch" xml:space="preserve">
-    <value>套件雜湊與 Catalog 不符</value>
+    <value>套件內容與版本清單不符</value>
   </data>
   <data name="SelfTestPackageNone" xml:space="preserve">
     <value>套件驗證成功</value>
@@ -3535,52 +3545,52 @@ IC：{0}。模式：{1}。
     <value>主要</value>
   </data>
   <data name="SelfTestRegistryAuthenticationRequired" xml:space="preserve">
-    <value>未取得 Registry JSON；請先登入設定的 HTTPS 來源並確認可存取，再重新執行自我測試</value>
+    <value>需要登入設定的 HTTPS 來源才能讀取更新來源清單</value>
   </data>
   <data name="SelfTestRegistryInvalidManifest" xml:space="preserve">
-    <value>固定 Registry 文件無效</value>
+    <value>更新來源清單內容無效</value>
   </data>
   <data name="SelfTestRegistryMissing" xml:space="preserve">
-    <value>找不到固定 Registry 檔案</value>
+    <value>找不到更新來源清單檔案</value>
   </data>
   <data name="SelfTestRegistryNone" xml:space="preserve">
     <value>固定 Registry 有效</value>
   </data>
   <data name="SelfTestRegistryNotConfigured" xml:space="preserve">
-    <value>尚未設定固定 Registry 位置</value>
+    <value>未設定更新來源清單的位置</value>
   </data>
   <data name="SelfTestRegistryPermissionDenied" xml:space="preserve">
-    <value>沒有權限讀取固定 Registry</value>
+    <value>沒有權限讀取更新來源清單</value>
   </data>
   <data name="SelfTestRegistryReplicaConflict" xml:space="preserve">
-    <value>Registry 副本的發布權限或相同版本內容互相衝突</value>
+    <value>更新來源清單內容不一致</value>
   </data>
   <data name="SelfTestRegistryTimedOut" xml:space="preserve">
-    <value>固定 Registry 請求逾時</value>
+    <value>更新來源清單請求逾時</value>
   </data>
   <data name="SelfTestRegistryTooLarge" xml:space="preserve">
-    <value>固定 Registry 超過大小限制</value>
+    <value>更新來源清單超過大小上限</value>
   </data>
   <data name="SelfTestRegistryUnavailable" xml:space="preserve">
-    <value>固定 Registry 無法使用</value>
+    <value>無法讀取更新來源清單</value>
   </data>
   <data name="SelfTestRegistryUnsafeLocator" xml:space="preserve">
-    <value>固定 Registry 位置不安全</value>
+    <value>更新來源清單位置不安全</value>
   </data>
   <data name="SelfTestRegistryUnstableRead" xml:space="preserve">
-    <value>讀取固定 Registry 時檔案發生變更</value>
+    <value>更新來源清單在讀取時變更</value>
   </data>
   <data name="SelfTestRunning" xml:space="preserve">
     <value>正在執行更新環境自我測試…</value>
   </data>
   <data name="SelfTestSelectedRevision" xml:space="preserve">
-    <value>{0}：已選用版本 {1}</value>
+    <value>{0}：已選用更新來源清單版本 {1}</value>
   </data>
   <data name="SelfTestStaleRevision" xml:space="preserve">
-    <value>{0}：版本 {1} 已過期</value>
+    <value>{0}：更新來源清單版本 {1} 較舊</value>
   </data>
   <data name="SelfTestSynchronizedRevision" xml:space="preserve">
-    <value>{0}：版本 {1} 已同步</value>
+    <value>{0}：更新來源清單版本 {1} 與已選用的清單一致</value>
   </data>
   <data name="SelfTestVerifiedSources" xml:space="preserve">
     <value>{0}：{1} 個自動來源驗證成功。</value>
@@ -3779,7 +3789,7 @@ IC：{0}。模式：{1}。
     <value>DP Replace</value>
   </data>
   <data name="SupportMatrixEmptyDetail" xml:space="preserve">
-    <value>目錄中沒有可用的支援項目。
+    <value>可用的支援項目：無
 請檢查目錄來源。</value>
   </data>
   <data name="SupportMatrixEmptyTitle" xml:space="preserve">
@@ -4434,7 +4444,7 @@ Runtime 選擇：已儲存
   <data name="ScriptChoiceRequired" xml:space="preserve"><value>請逐一選擇要執行或略過已變更的指令碼</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>這次建置要執行</value></data>
   <data name="ScriptSkippedContentChanged" xml:space="preserve"><value>規則略過的指令碼內容已變更。
-指令碼：{0}。
+指令碼：{0}
 請勾選以執行這個版本，或取消勾選以略過。</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>指令碼變更了輸出長度。</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>未發布輸出。
@@ -4513,10 +4523,10 @@ Runtime 選擇：已儲存
 檔案：{0} · 規則 IC：{1} · 目前選取的 IC：{2}
 請選取 {1}。</value></data>
   <data name="RuleDestinationInput" xml:space="preserve"><value>規則儲存目的地是已選取的輸入 BIN。
-目的地：{0}。
+目的地：{0}
 請選擇其他儲存位置。</value></data>
   <data name="RuleWriteFailed" xml:space="preserve"><value>無法儲存規則。
-目的地：{0}。
+目的地：{0}
 請選擇其他儲存位置。</value></data>
   <data name="RuleInvalid" xml:space="preserve"><value>無法使用已儲存規則。
 檔案：{0}
@@ -4545,17 +4555,17 @@ Runtime 選擇：已儲存
   </data>
   <data name="RuleActionOpenFailed" xml:space="preserve">
     <value>無法開啟規則。
-檔案：{0}。
+檔案：{0}
 請再次選取「開啟規則」。</value>
   </data>
   <data name="RuleActionSaveFailed" xml:space="preserve">
     <value>無法儲存規則。
-目的地：{0}。
+目的地：{0}
 請再次選取「儲存規則」。</value>
   </data>
   <data name="RuleActionSaveAsFailed" xml:space="preserve">
     <value>無法將規則另存新檔。
-目的地：{0}。
+目的地：{0}
 請再次選取「另存新檔…」。</value>
   </data>
   <data name="RuleActionSaveAsUnavailable" xml:space="preserve">
@@ -4584,7 +4594,7 @@ Runtime 選擇：已儲存
   </data>
   <data name="HexEditorFileOperationFailedContextDetail" xml:space="preserve">
     <value>無法完成十六進位操作。
-選取路徑：{0}
+檔案：{0}
 {1}</value>
   </data>
   <data name="HexEditorRetryOpenAction" xml:space="preserve">
@@ -4631,7 +4641,8 @@ Runtime 選擇：已儲存
   </data>
   <data name="HexEditorSourceReadOnlyDetail" xml:space="preserve">
     <value>編輯後的 BIN 無法取代來源 BIN。
-來源：{1}；輸出：{0}。
+來源：{1}
+輸出：{0}
 請選擇其他輸出路徑。</value>
   </data>
   <data name="VendorProblem" xml:space="preserve">
@@ -4686,7 +4697,7 @@ Runtime 選擇：已儲存
 請選擇可寫入的新輸出路徑。</value>
   </data>
   <data name="ReportUnknownIssue" xml:space="preserve">
-    <value>執行失敗</value>
+    <value>執行失敗。</value>
   </data>
   <data name="ReportUnknownInfo" xml:space="preserve"><value>報告中有一則補充資訊</value></data>
   <data name="ReportHexDiffRangeReview" xml:space="preserve">
@@ -4699,7 +4710,7 @@ Runtime 選擇：已儲存
   </data>
   <data name="ReportHistoryOpenFailed" xml:space="preserve">
     <value>無法開啟已儲存的報告。
-來源：{0}。
+來源：{0}
 請載入原始報告檔。</value>
   </data>
   <data name="ReportDiagnosticEnd" xml:space="preserve">
@@ -4717,7 +4728,7 @@ Runtime 選擇：已儲存
 請選擇其他檔案。</value></data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
     <value>無法儲存報告。
-目的地：{0}。
+目的地：{0}
 請選擇「儲存報告」重試。</value>
   </data>
   <data name="ReportHexDiffAccessibleRange" xml:space="preserve">
@@ -4734,7 +4745,7 @@ Runtime 選擇：已儲存
   </data>
   <data name="ReportLoadFailedSourceToast" xml:space="preserve">
     <value>無法載入報告。
-報告：{0}。
+報告：{0}
 請選擇「載入報告」並選取其他檔案。</value>
   </data>
   <data name="ReportSourceFacts" xml:space="preserve"><value>來源：{0}</value></data>
@@ -4745,7 +4756,7 @@ Runtime 選擇：已儲存
   <data name="ReportFirstWarningAction" xml:space="preserve">
     <value>請在「問題」中開啟第一則警告。</value>
   </data>
-  <data name="ReportUnknownWarning" xml:space="preserve"><value>報告中有一則無法辨識的警告</value></data>
+  <data name="ReportUnknownWarning" xml:space="preserve"><value>報告中有一則無法辨識的警告。</value></data>
   <data name="ReportHexDiffMissingReplay" xml:space="preserve">
     <value>無法重現此範圍。
 {1}：{0}
@@ -4813,8 +4824,8 @@ Runtime 選擇：已儲存
   </data>
   <data name="SelfTestResultNeedsAttention" xml:space="preserve">
     <value>{0}。
-已驗證的自動來源：{1}；{2}。
-請檢查更新來源。</value>
+已驗證的自動來源：{1}；{2}
+請檢查列出的來源後按「執行自我測試」。</value>
   </data>
   <data name="HexEditorWorkingLengthTemplate" xml:space="preserve">
     <value>0x{0:X} 位元組</value>
@@ -4837,5 +4848,16 @@ Runtime 選擇：已儲存
   </data>
   <data name="ldc-primary-high" xml:space="preserve">
     <value>Ldc Primary</value>
+  </data>
+  <data name="ScriptStorageFacts" xml:space="preserve">
+    <value>資料夾：{0}</value>
+  </data>
+  <data name="DiagnosticsExportFailedDestinationLabel" xml:space="preserve">
+    <value>系統活動無法匯出。
+目的地：{0}
+請按「匯出」並選擇另一個本機資料夾。</value>
+  </data>
+  <data name="ScriptInterpreterPathFacts" xml:space="preserve">
+    <value>{0}：{1}</value>
   </data>
 </root>

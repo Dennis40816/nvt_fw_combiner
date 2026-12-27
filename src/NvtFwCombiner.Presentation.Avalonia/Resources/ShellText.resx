@@ -59,7 +59,7 @@
     <value>Select the required inputs again.</value>
   </data>
   <data name="AbFormatMapUnavailable" xml:space="preserve">
-    <value>No single AB layout matches this format and IC Count</value>
+    <value>No single AB layout matches this format and IC Count.</value>
   </data>
   <data name="AbFormatMapUnavailableAction" xml:space="preserve">
     <value>Choose different TP BINs or another IC.</value>
@@ -743,7 +743,7 @@ Select Refresh in System activity.</value>
   </data>
   <data name="DiagnosticCapabilityCatalogUnavailable" xml:space="preserve">
     <value>The capability catalog is unavailable.
-No valid catalog snapshot is active; Build requires one.
+Available catalog: none; Build is unavailable.
 Select Refresh in System activity.</value>
   </data>
   <data name="DiagnosticExternalProcessorEnvironmentLastKnownGood" xml:space="preserve">
@@ -1004,10 +1004,11 @@ Add a recognition value.</value>
     <value>Audit details</value>
   </data>
   <data name="ExclusiveMergeDetail" xml:space="preserve">
-    <value>Build can continue. Check that the overlap is intentional.</value>
+    <value>Build: not blocked by this warning
+Check that the overlap is intentional.</value>
   </data>
   <data name="ExclusiveMergeTitle" xml:space="preserve">
-    <value>Overlapping sources wrote the same value</value>
+    <value>Overlapping sources wrote the same value.</value>
   </data>
   <data name="ExitConfirmLabel" xml:space="preserve">
     <value>Exit</value>
@@ -2142,17 +2143,17 @@ Choose another destination.</value>
   </data>
   <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
     <value>The bundle folder name is invalid.
-Entered folder name: “{1}”.
+Entered folder name: “{1}”
 Enter one folder name without / or \.</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
     <value>A file or folder name is invalid.
-Entered: {2}.
+Entered: {2}
 Enter a plain name without folders or special characters.</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
     <value>A file or folder name is reserved by Windows.
-Entered: {2}.
+Entered: {2}
 Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
@@ -2183,13 +2184,13 @@ Choose another parent folder.</value>
     <value>Display payload for Standard Merge</value>
   </data>
   <data name="MergeIssueInputError" xml:space="preserve">
-    <value>{0} failed inspection</value>
+    <value>{0} failed inspection.</value>
   </data>
   <data name="MergeIssueInputFacts" xml:space="preserve">
     <value>Input length: {0:N0} bytes (0x{0:X}). Required: at least {1:N0} bytes (0x{1:X})</value>
   </data>
   <data name="MergeIssueInputWarning" xml:space="preserve">
-    <value>Check {0}</value>
+    <value>Check {0}.</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
     <value>The mapping cannot be accepted.</value>
@@ -2207,7 +2208,7 @@ Choose another parent folder.</value>
     <value>Planned output range: </value>
   </data>
   <data name="MergeIssueSystemDiagnostic" xml:space="preserve">
-    <value>A system check failed</value>
+    <value>A system check failed.</value>
   </data>
   <data name="MergeIssueTpSvn" xml:space="preserve">
     <value>The TP SVN metadata needs attention</value>
@@ -2356,7 +2357,7 @@ Map ID: {0}</value>
   </data>
   <data name="OutputDeliveryAdditionalUnavailable" xml:space="preserve">
     <value>A code cannot be exported by itself.
-IC: {0}.
+IC: {0}
 Export the main output without a separate A code file.</value>
   </data>
   <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
@@ -2827,7 +2828,8 @@ Review this range in Changes.</value>
     <value>Write output</value>
   </data>
   <data name="ReportGeneratedToast" xml:space="preserve">
-    <value>{0} report ready in Run reports</value>
+    <value>{0} report ready.
+Open Run reports to review it.</value>
   </data>
   <data name="ReportPartialDelivery" xml:space="preserve"><value>Build partially delivered.</value></data>
   <data name="ReportPartialDeliveryFacts" xml:space="preserve"><value>The primary file was saved, but A FlashCode was not.</value></data>
@@ -3273,7 +3275,7 @@ For {1}, set --ic-num to an available value ({2}).</value>
   </data>
   <data name="ScriptFailureDuplicateScript" xml:space="preserve">
     <value>The script is already in the list.
-Edit its existing row.</value>
+{0}Edit its existing row.</value>
   </data>
   <data name="ScriptFailureHashMismatch" xml:space="preserve">
     <value>The script has changed.
@@ -3285,40 +3287,42 @@ Wait for the current script operation to finish.</value>
   </data>
   <data name="ScriptFailureInterpreterLanguageMismatch" xml:space="preserve">
     <value>The interpreter language does not match the script.
-Choose an interpreter for the script language.</value>
+{0}Choose an interpreter for the script language.</value>
   </data>
   <data name="ScriptFailureInterpreterNotFound" xml:space="preserve">
     <value>The required interpreter is unavailable.
-Open Interpreters and choose an installed interpreter.</value>
+{0}Open Interpreters and choose an installed interpreter.</value>
   </data>
   <data name="ScriptFailureInvalidApprovalDocument" xml:space="preserve">
     <value>Script permissions could not be read.
 Check read access to the script permission file.</value>
   </data>
   <data name="ScriptFailureInvalidGlobals" xml:space="preserve">
-    <value>The global script list could not be saved.
-Reload the script list before editing.</value>
+    <value>The global script list is unavailable.
+{0}Check or repair this file, then reload the list.</value>
   </data>
   <data name="ScriptFailureInvalidInterpreterPath" xml:space="preserve">
     <value>The interpreter path cannot be used.
-Choose an installed interpreter executable.</value>
+{0}Choose an installed interpreter executable.</value>
   </data>
   <data name="ScriptFailureInvalidName" xml:space="preserve">
     <value>The script filename is not supported.
-Choose a .py or .ps1 file.</value>
+{0}Choose a .py or .ps1 file.</value>
   </data>
   <data name="ScriptFailureInvalidTimeout" xml:space="preserve">
     <value>The script timeout is invalid.
-Required: a whole number from 1 to 600 seconds.
-Enter a timeout within this range.</value>
+{0}Enter a whole number from 1 to 600 seconds.</value>
+  </data>
+  <data name="ScriptTimeoutFacts" xml:space="preserve">
+    <value>Script: {0} · Entered timeout: {1}</value>
   </data>
   <data name="ScriptFailureNameCaseConflict" xml:space="preserve">
     <value>A script filename differs only in letter case.
-Rename the script before adding it.</value>
+{0}Rename the script before adding it.</value>
   </data>
   <data name="ScriptFailureNotFound" xml:space="preserve">
     <value>The script is unavailable.
-Add a readable script file.</value>
+{0}Add a readable script file.</value>
   </data>
   <data name="ScriptFailureStaleRevision" xml:space="preserve">
     <value>The script list changed.
@@ -3326,14 +3330,15 @@ Reload the script list before editing.</value>
   </data>
   <data name="ScriptFailureTooLarge" xml:space="preserve">
     <value>The script is too large to import.
-Choose a smaller script file.</value>
+{0}Choose a smaller script file.</value>
   </data>
   <data name="ScriptFailureUnavailable" xml:space="preserve">
     <value>Script storage is unavailable.
-Check access to the script storage folder.</value>
+{0}Check access to the script storage folder.</value>
   </data>
   <data name="ScriptFailureUnsafePath" xml:space="preserve">
-    <value>This script location is unsafe.</value>
+    <value>This script location is unsafe.
+{0}Choose a script in a regular local folder.</value>
   </data>
   <data name="ScriptGlobals" xml:space="preserve">
     <value>Global scripts</value>
@@ -3342,7 +3347,9 @@ Check access to the script storage folder.</value>
     <value>Interpreter</value>
   </data>
   <data name="ScriptInterpreterSettingsReloaded" xml:space="preserve">
-    <value>Interpreter settings changed. Reloaded the latest settings.</value>
+    <value>Your changes were not saved.
+Interpreter settings: changed and reloaded
+Make your changes again.</value>
   </data>
   <data name="ScriptInterpreterSettingsUnavailable" xml:space="preserve">
     <value>Interpreter settings are not enabled yet.</value>
@@ -3358,6 +3365,7 @@ Check access to the script storage folder.</value>
   </data>
   <data name="ScriptMissingInterpreter" xml:space="preserve">
     <value>An interpreter required by a global script is unavailable.
+Scripts: {0}
 Open Interpreters and choose an installed interpreter.</value>
   </data>
   <data name="ScriptNavigation" xml:space="preserve">
@@ -3373,7 +3381,9 @@ Open Interpreters and choose an installed interpreter.</value>
     <value>Save</value>
   </data>
   <data name="ScriptStaleReloaded" xml:space="preserve">
-    <value>The script list changed. Reloaded the latest list.</value>
+    <value>Your changes were not saved.
+Script list: changed and reloaded
+Make your changes again.</value>
   </data>
   <data name="ScriptTimeout" xml:space="preserve">
     <value>Timeout</value>
@@ -3416,52 +3426,52 @@ Select the file again.</value>
     <value>{0}: {1}</value>
   </data>
   <data name="SelfTestAuthorityAuthenticationRequired" xml:space="preserve">
-    <value>Registry authority requires authentication</value>
+    <value>sign-in is required to use the update source list</value>
   </data>
   <data name="SelfTestAuthorityCandidatesExhausted" xml:space="preserve">
-    <value>all Registry candidates were rejected</value>
+    <value>none of the update source lists could be used</value>
   </data>
   <data name="SelfTestAuthorityCurrentSourceDeprecated" xml:space="preserve">
-    <value>the retained source is deprecated</value>
+    <value>the saved update source is no longer recommended</value>
   </data>
   <data name="SelfTestAuthorityInvalid" xml:space="preserve">
-    <value>Registry authority is invalid</value>
+    <value>the update source list could not be verified</value>
   </data>
   <data name="SelfTestAuthorityNone" xml:space="preserve">
     <value>no Registry authority issue</value>
   </data>
   <data name="SelfTestAuthorityNotConfigured" xml:space="preserve">
-    <value>Registry authority is not configured</value>
+    <value>the update source list is not configured</value>
   </data>
   <data name="SelfTestAuthorityPermissionDenied" xml:space="preserve">
-    <value>Registry authority access was denied</value>
+    <value>access to the update source list was denied</value>
   </data>
   <data name="SelfTestAuthorityRegistryChanged" xml:space="preserve">
-    <value>the Registry changed before source selection completed</value>
+    <value>the update source list changed before selection finished</value>
   </data>
   <data name="SelfTestAuthorityRevisionConflict" xml:space="preserve">
-    <value>the selected Registry reuses an accepted revision with different bytes</value>
+    <value>the update source list changed without a new list version</value>
   </data>
   <data name="SelfTestAuthorityRevisionRollback" xml:space="preserve">
-    <value>the selected Registry revision is older than the last accepted revision</value>
+    <value>the update source list is older than the one already accepted</value>
   </data>
   <data name="SelfTestAuthorityStateUnavailable" xml:space="preserve">
-    <value>the durable version state is unavailable</value>
+    <value>saved version information cannot be read</value>
   </data>
   <data name="SelfTestAuthoritySuperseded" xml:space="preserve">
-    <value>a newer Registry check superseded this result</value>
+    <value>a newer update source check replaced this result</value>
   </data>
   <data name="SelfTestAuthorityTimedOut" xml:space="preserve">
-    <value>Registry authority timed out</value>
+    <value>update source list verification timed out</value>
   </data>
   <data name="SelfTestAuthorityUnavailable" xml:space="preserve">
-    <value>Registry authority is unavailable</value>
+    <value>the update source list cannot be used</value>
   </data>
   <data name="SelfTestBackup" xml:space="preserve">
     <value>Backup {0}</value>
   </data>
   <data name="SelfTestCatalogInvalidManifest" xml:space="preserve">
-    <value>catalog is invalid</value>
+    <value>the version list is invalid</value>
   </data>
   <data name="SelfTestCatalogNone" xml:space="preserve">
     <value>catalog verified</value>
@@ -3476,21 +3486,21 @@ Select the file again.</value>
     <value>source folder is unavailable</value>
   </data>
   <data name="SelfTestCatalogTooLarge" xml:space="preserve">
-    <value>catalog exceeds its size limit</value>
+    <value>the version list exceeds its size limit</value>
   </data>
   <data name="SelfTestCatalogUnsafeSource" xml:space="preserve">
     <value>source path is unsafe</value>
   </data>
   <data name="SelfTestCatalogUnstableRead" xml:space="preserve">
-    <value>catalog changed while it was being read</value>
+    <value>the version list changed while being read</value>
   </data>
   <data name="SelfTestFailed" xml:space="preserve">
     <value>Self-test failed</value>
   </data>
   <data name="SelfTestFailure" xml:space="preserve">
     <value>The update environment self-test failed.
-{0}.
-Reopen Settings and run self-test again.</value>
+Cause: {0}
+Check the reported cause, then select Run self-test.</value>
   </data>
   <data name="SelfTestLatest" xml:space="preserve">
     <value>Latest</value>
@@ -3499,19 +3509,19 @@ Reopen Settings and run self-test again.</value>
     <value>Self-test needs attention</value>
   </data>
   <data name="SelfTestOutdatedRevision" xml:space="preserve">
-    <value>{0}: stale revision {1} (accepted {2})</value>
+    <value>{0}: update source list version {1} is older than the accepted version {2}</value>
   </data>
   <data name="SelfTestPackageCleanupIncomplete" xml:space="preserve">
     <value>package cleanup is incomplete; recovery is required</value>
   </data>
   <data name="SelfTestPackageIdentityConflict" xml:space="preserve">
-    <value>a package identity conflicts with the catalog</value>
+    <value>the package identity does not match the version list</value>
   </data>
   <data name="SelfTestPackageInvalidPayload" xml:space="preserve">
     <value>a package payload is invalid</value>
   </data>
   <data name="SelfTestPackageMismatch" xml:space="preserve">
-    <value>a package hash does not match the catalog</value>
+    <value>the package contents do not match the version list</value>
   </data>
   <data name="SelfTestPackageNone" xml:space="preserve">
     <value>package verified</value>
@@ -3535,52 +3545,52 @@ Reopen Settings and run self-test again.</value>
     <value>Primary</value>
   </data>
   <data name="SelfTestRegistryAuthenticationRequired" xml:space="preserve">
-    <value>Registry JSON was not retrieved; sign in to the configured HTTPS source, confirm access, then run the self-test again</value>
+    <value>sign-in to the configured HTTPS source is required to read the update source list</value>
   </data>
   <data name="SelfTestRegistryInvalidManifest" xml:space="preserve">
-    <value>the fixed Registry document is invalid</value>
+    <value>the update source list is invalid</value>
   </data>
   <data name="SelfTestRegistryMissing" xml:space="preserve">
-    <value>the fixed Registry file is missing</value>
+    <value>the update source list file is missing</value>
   </data>
   <data name="SelfTestRegistryNone" xml:space="preserve">
     <value>the fixed Registry is valid</value>
   </data>
   <data name="SelfTestRegistryNotConfigured" xml:space="preserve">
-    <value>the fixed Registry location is not configured</value>
+    <value>the update source list location is not configured</value>
   </data>
   <data name="SelfTestRegistryPermissionDenied" xml:space="preserve">
-    <value>permission to read the fixed Registry was denied</value>
+    <value>permission to read the update source list was denied</value>
   </data>
   <data name="SelfTestRegistryReplicaConflict" xml:space="preserve">
-    <value>Registry replicas conflict at the same publication authority</value>
+    <value>update source lists disagree</value>
   </data>
   <data name="SelfTestRegistryTimedOut" xml:space="preserve">
-    <value>the fixed Registry request timed out</value>
+    <value>the update source list request timed out</value>
   </data>
   <data name="SelfTestRegistryTooLarge" xml:space="preserve">
-    <value>the fixed Registry exceeds its size limit</value>
+    <value>the update source list exceeds its size limit</value>
   </data>
   <data name="SelfTestRegistryUnavailable" xml:space="preserve">
-    <value>the fixed Registry is unavailable</value>
+    <value>the update source list cannot be read</value>
   </data>
   <data name="SelfTestRegistryUnsafeLocator" xml:space="preserve">
-    <value>the fixed Registry location is unsafe</value>
+    <value>the update source list location is unsafe</value>
   </data>
   <data name="SelfTestRegistryUnstableRead" xml:space="preserve">
-    <value>the fixed Registry changed while it was being read</value>
+    <value>the update source list changed while being read</value>
   </data>
   <data name="SelfTestRunning" xml:space="preserve">
     <value>Running the update environment self-test…</value>
   </data>
   <data name="SelfTestSelectedRevision" xml:space="preserve">
-    <value>{0}: revision {1} selected</value>
+    <value>{0}: update source list version {1} selected</value>
   </data>
   <data name="SelfTestStaleRevision" xml:space="preserve">
-    <value>{0}: stale revision {1}</value>
+    <value>{0}: update source list version {1} is older</value>
   </data>
   <data name="SelfTestSynchronizedRevision" xml:space="preserve">
-    <value>{0}: revision {1} synchronized</value>
+    <value>{0}: update source list version {1} matches the selected list</value>
   </data>
   <data name="SelfTestVerifiedSources" xml:space="preserve">
     <value>{0}: {1} automatic sources verified.</value>
@@ -3779,7 +3789,7 @@ Select Refresh in Message Center &gt; System activity.</value>
     <value>DP Replace</value>
   </data>
   <data name="SupportMatrixEmptyDetail" xml:space="preserve">
-    <value>The catalog has no available support entries.
+    <value>Available support entries: none
 Check the catalog source.</value>
   </data>
   <data name="SupportMatrixEmptyTitle" xml:space="preserve">
@@ -4434,7 +4444,7 @@ Approve only scripts you trust.</value></data>
   <data name="ScriptChoiceRequired" xml:space="preserve"><value>Choose whether to run or skip each changed script</value></data>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
   <data name="ScriptSkippedContentChanged" xml:space="preserve"><value>A script skipped by the rule has changed.
-Script: {0}.
+Script: {0}
 Check it to run this version or clear it to skip it.</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length.</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published.
@@ -4513,10 +4523,10 @@ Remove the listed scripts from the rule.</value></data>
 File: {0} · Rule IC: {1} · Selected IC: {2}
 Select {1}.</value></data>
   <data name="RuleDestinationInput" xml:space="preserve"><value>The rule destination is a selected input BIN.
-Destination: {0}.
+Destination: {0}
 Choose another save location.</value></data>
   <data name="RuleWriteFailed" xml:space="preserve"><value>The Saved Rule could not be saved.
-Destination: {0}.
+Destination: {0}
 Choose another save location.</value></data>
   <data name="RuleInvalid" xml:space="preserve"><value>The Saved Rule could not be used.
 File: {0}
@@ -4545,17 +4555,17 @@ Load the original report files.</value>
   </data>
   <data name="RuleActionOpenFailed" xml:space="preserve">
     <value>The rule could not be opened.
-File: {0}.
+File: {0}
 Select “Open rule” again.</value>
   </data>
   <data name="RuleActionSaveFailed" xml:space="preserve">
     <value>The rule could not be saved.
-Destination: {0}.
+Destination: {0}
 Select “Save rule” again.</value>
   </data>
   <data name="RuleActionSaveAsFailed" xml:space="preserve">
     <value>The rule could not be saved as a new file.
-Destination: {0}.
+Destination: {0}
 Select “Save as…” again.</value>
   </data>
   <data name="RuleActionSaveAsUnavailable" xml:space="preserve">
@@ -4584,7 +4594,7 @@ Enter complete hexadecimal byte pairs, such as A5 5A.</value>
   </data>
   <data name="HexEditorFileOperationFailedContextDetail" xml:space="preserve">
     <value>The Hex operation could not be completed.
-Selected path: {0}
+File: {0}
 {1}</value>
   </data>
   <data name="HexEditorRetryOpenAction" xml:space="preserve">
@@ -4631,7 +4641,8 @@ Select Browse to open a BIN.</value>
   </data>
   <data name="HexEditorSourceReadOnlyDetail" xml:space="preserve">
     <value>The edited BIN cannot replace the source BIN.
-Source: {1}; Output: {0}.
+Source: {1}
+Output: {0}
 Choose a different output path.</value>
   </data>
   <data name="VendorProblem" xml:space="preserve">
@@ -4686,7 +4697,7 @@ Output: {0}
 Choose a new writable output path.</value>
   </data>
   <data name="ReportUnknownIssue" xml:space="preserve">
-    <value>The run failed</value>
+    <value>The run failed.</value>
   </data>
   <data name="ReportUnknownInfo" xml:space="preserve"><value>The report contains an informational note</value></data>
   <data name="ReportHexDiffRangeReview" xml:space="preserve">
@@ -4699,7 +4710,7 @@ Inspect the before and output bytes before release.</value>
   </data>
   <data name="ReportHistoryOpenFailed" xml:space="preserve">
     <value>A saved report could not be opened.
-Source: {0}.
+Source: {0}
 Load the original report file.</value>
   </data>
   <data name="ReportDiagnosticEnd" xml:space="preserve">
@@ -4717,7 +4728,7 @@ Load the original report file.</value>
 Choose another file.</value></data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
     <value>The report could not be saved.
-Destination: {0}.
+Destination: {0}
 Select Save report to try again.</value>
   </data>
   <data name="ReportHexDiffAccessibleRange" xml:space="preserve">
@@ -4734,7 +4745,7 @@ Select Save report to try again.</value>
   </data>
   <data name="ReportLoadFailedSourceToast" xml:space="preserve">
     <value>The report could not be loaded.
-Report: {0}.
+Report: {0}
 Select Load report to choose another file.</value>
   </data>
   <data name="ReportSourceFacts" xml:space="preserve"><value>Source: {0}</value></data>
@@ -4745,7 +4756,7 @@ Select Load report to choose another file.</value>
   <data name="ReportFirstWarningAction" xml:space="preserve">
     <value>Open the first warning in Issues.</value>
   </data>
-  <data name="ReportUnknownWarning" xml:space="preserve"><value>The report contains an unrecognized warning</value></data>
+  <data name="ReportUnknownWarning" xml:space="preserve"><value>The report contains an unrecognized warning.</value></data>
   <data name="ReportHexDiffMissingReplay" xml:space="preserve">
     <value>This range cannot be replayed.
 {1}: {0}
@@ -4813,8 +4824,8 @@ Check the network connection, then try again.</value>
   </data>
   <data name="SelfTestResultNeedsAttention" xml:space="preserve">
     <value>{0}.
-Verified automatic sources: {1}; {2}.
-Check the update source.</value>
+Verified automatic sources: {1}; {2}
+Check the reported sources, then select Run self-test.</value>
   </data>
   <data name="HexEditorWorkingLengthTemplate" xml:space="preserve">
     <value>0x{0:X} bytes</value>
@@ -4837,5 +4848,16 @@ Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="ldc-primary-high" xml:space="preserve">
     <value>Ldc Primary</value>
+  </data>
+  <data name="ScriptStorageFacts" xml:space="preserve">
+    <value>Folder: {0}</value>
+  </data>
+  <data name="DiagnosticsExportFailedDestinationLabel" xml:space="preserve">
+    <value>System activity could not be exported.
+Destination: {0}
+Select Export and choose another local folder.</value>
+  </data>
+  <data name="ScriptInterpreterPathFacts" xml:space="preserve">
+    <value>{0}: {1}</value>
   </data>
 </root>

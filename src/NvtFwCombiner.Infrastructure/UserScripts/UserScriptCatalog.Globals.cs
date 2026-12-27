@@ -69,12 +69,12 @@ internal sealed partial class UserScriptCatalog
             : throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.TooLarge);
     }
 
-    private static UserScriptStoreFailure? ValidateGlobals(ImmutableArray<UserScriptGlobalEntry> entries,
+    private static UserScriptCatalogResult.Refused? ValidateGlobals(ImmutableArray<UserScriptGlobalEntry> entries,
         ImmutableArray<UserScriptCatalogEntry> catalog, ImmutableArray<UserScriptInterpreter> interpreters)
     {
         if (entries.IsDefault)
         {
-            return UserScriptStoreFailure.InvalidGlobals;
+            return new(UserScriptStoreFailure.InvalidGlobals) { Subject = GlobalsFileName };
         }
 
         HashSet<UserScriptIdentity> seen = [];
@@ -82,25 +82,25 @@ internal sealed partial class UserScriptCatalog
         {
             if (entry is null || entry.Script is null)
             {
-                return UserScriptStoreFailure.InvalidGlobals;
+                return new(UserScriptStoreFailure.InvalidGlobals) { Subject = GlobalsFileName };
             }
 
             if (!seen.Add(entry.Script))
             {
-                return UserScriptStoreFailure.DuplicateScript;
+                return new(UserScriptStoreFailure.DuplicateScript);
             }
 
             UserScriptCatalogEntry? imported = catalog.FirstOrDefault(item => item.Script == entry.Script);
             if (imported is null)
             {
-                return UserScriptStoreFailure.NotFound;
+                return new(UserScriptStoreFailure.NotFound);
             }
 
             if (entry.Timeout is { } timeout && (timeout.Ticks < TimeSpan.TicksPerSecond ||
                 timeout.Ticks > UserScriptLimits.MaximumTimeoutSeconds * TimeSpan.TicksPerSecond ||
                 timeout.Ticks % TimeSpan.TicksPerSecond != 0))
             {
-                return UserScriptStoreFailure.InvalidTimeout;
+                return new(UserScriptStoreFailure.InvalidTimeout);
             }
 
             if (entry.Interpreter is { } id)
@@ -108,12 +108,12 @@ internal sealed partial class UserScriptCatalog
                 UserScriptInterpreter? interpreter = interpreters.FirstOrDefault(item => item.Id == id);
                 if (interpreter is null)
                 {
-                    return UserScriptStoreFailure.InterpreterNotFound;
+                    return new(UserScriptStoreFailure.InterpreterNotFound) { Subject = entry.Script.Name };
                 }
 
                 if (interpreter.Language != imported.Language)
                 {
-                    return UserScriptStoreFailure.InterpreterLanguageMismatch;
+                    return new(UserScriptStoreFailure.InterpreterLanguageMismatch) { Subject = entry.Script.Name };
                 }
             }
         }
