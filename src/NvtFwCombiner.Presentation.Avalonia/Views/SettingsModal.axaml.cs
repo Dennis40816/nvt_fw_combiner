@@ -19,6 +19,9 @@ public sealed partial class SettingsModal : UserControl
     public static readonly StyledProperty<bool> IsOpenProperty =
         AvaloniaProperty.Register<SettingsModal, bool>(nameof(IsOpen));
 
+    /// <summary>Each version table grid needs its own collection of the same column definitions.</summary>
+    public static ColumnDefinitions VersionTableColumns => new("1.1*,1.4*,1*,Auto,32,32");
+
     private IInputElement? _returnFocus;
     private NavigationMethod _returnMethod;
     private TopLevel? _owningTopLevel;
@@ -75,6 +78,7 @@ public sealed partial class SettingsModal : UserControl
         if (_settings is not null)
         {
             _settings.PropertyChanged -= Settings_OnPropertyChanged;
+            _settings.VersionConfirmationRequested -= Settings_VersionConfirmationRequested;
             _settings.ToolchainBrowseRequested -= Settings_ToolchainBrowseRequested;
             _settings.EventBufferFormatRows.CollectionChanged -= FormatRows_OnCollectionChanged;
         }
@@ -82,6 +86,7 @@ public sealed partial class SettingsModal : UserControl
         if (_settings is not null)
         {
             _settings.PropertyChanged += Settings_OnPropertyChanged;
+            _settings.VersionConfirmationRequested += Settings_VersionConfirmationRequested;
             _settings.ToolchainBrowseRequested += Settings_ToolchainBrowseRequested;
             _settings.EventBufferFormatRows.CollectionChanged += FormatRows_OnCollectionChanged;
         }
@@ -157,8 +162,15 @@ public sealed partial class SettingsModal : UserControl
 
     private void Settings_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (!IsOpen) { return; }
+        if (e.PropertyName == nameof(SettingsViewModel.IsVersionSelected) ||
+            (e.PropertyName == nameof(SettingsViewModel.HasPendingRecoveryNotice) && _settings!.HasPendingRecoveryNotice))
+        {
+            Dispatcher.UIThread.Post(() => FocusSettings(entering: false), DispatcherPriority.Input);
+            return;
+        }
         if (e.PropertyName is not (nameof(SettingsViewModel.IsEventBufferFormatCloseConfirmationOpen) or
-            nameof(SettingsViewModel.IsToolchainCloseConfirmationOpen)) || !IsOpen)
+            nameof(SettingsViewModel.IsToolchainCloseConfirmationOpen)))
         {
             return;
         }
@@ -189,6 +201,7 @@ public sealed partial class SettingsModal : UserControl
                 (_settings.IsEventBufferFormatCloseConfirmationOpen || _settings.IsToolchainCloseConfirmationOpen) != open) { return; }
             if (open)
             {
+                if (DataContext is MainWindowViewModel { CanRestoreSettingsFocus: false }) { return; }
                 _ = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(
                     button => ReferenceEquals(button.Command, toolchain ? _settings.CancelToolchainCloseCommand : _settings.CancelEventBufferFormatCloseCommand))?.Focus();
             }
@@ -230,7 +243,38 @@ public sealed partial class SettingsModal : UserControl
     {
         _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
         _returnMethod = ModalInitialFocus.ReturnMethod(_returnFocus);
-        Dispatcher.UIThread.Post(() => _ = CloseButton.Focus(), DispatcherPriority.Input);
+        Dispatcher.UIThread.Post(() => FocusSettings(entering: true), DispatcherPriority.Input);
+    }
+
+    private void Settings_VersionConfirmationRequested(bool isAutomatic)
+    {
+        if (!IsOpen || (isAutomatic && _owningTopLevel?.FocusManager?.GetFocusedElement() is TextBox)) { return; }
+        Dispatcher.UIThread.Post(() => FocusSettings(entering: false, questionRequested: true), DispatcherPriority.Input);
+    }
+
+    private void FocusSettings(bool entering, bool questionRequested = false)
+    {
+        // A question in front of Settings, such as the exit question, keeps the focus.
+        if (!IsOpen || DataContext is MainWindowViewModel { CanRestoreSettingsFocus: false }) { return; }
+        if (_settings is { IsVersionSelected: true, IsVersionConfirmationOpen: true } settings &&
+            (questionRequested || !settings.HasPendingRecoveryNotice))
+        {
+            UpdateLayout();
+            Button? cancel = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(
+                button => button.Command == settings.CancelVersionConfirmationCommand);
+            cancel?.FindAncestorOfType<Border>()?.BringIntoView();
+            _ = cancel?.Focus(NavigationMethod.Tab);
+        }
+        else if (!questionRequested)
+        {
+            if (entering) { _ = CloseButton.Focus(); }
+            if (_settings is { IsVersionSelected: true, HasPendingRecoveryNotice: true })
+            {
+                UpdateLayout();
+                this.GetVisualDescendants().OfType<Border>().FirstOrDefault(
+                    border => border.Name == "PendingRecoveryNotice")?.BringIntoView();
+            }
+        }
     }
 
     private void SettingsModal_OnKeyDown(object? sender, KeyEventArgs e)

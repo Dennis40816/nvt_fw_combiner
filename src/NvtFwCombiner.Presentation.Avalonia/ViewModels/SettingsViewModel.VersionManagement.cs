@@ -36,6 +36,8 @@ internal sealed partial class SettingsViewModel
         PendingActivationRecoveryStatus.Cleared;
     public bool CanRetryPendingActivation =>
         PendingRecoveryStatus == PendingActivationRecoveryStatus.ConfirmedKept;
+    /// <summary>The last published status still has a pending activation, or could not be read.</summary>
+    internal bool HasUnsettledActivation { get; private set; }
     [ObservableProperty]
     public partial bool HasPendingRecoveryNotice { get; private set; }
 
@@ -69,11 +71,11 @@ internal sealed partial class SettingsViewModel
             PendingActivationRecoveryStatus.Unknown => text.Get("VersionRecoveryUnknown"),
             _ => throw new InvalidOperationException("Unknown pending activation recovery status."),
         };
-        PendingRecoveryMessage = PendingRecoveryStatus switch
+        (PendingRecoveryMessage, HasUnsettledActivation) = PendingRecoveryStatus switch
         {
-            PendingActivationRecoveryStatus.ConfirmedKept => text.Get("VersionPendingKept"),
-            PendingActivationRecoveryStatus.Unknown => text.Get("VersionPendingUnknown"),
-            PendingActivationRecoveryStatus.Cleared => VersionOperationStatus,
+            PendingActivationRecoveryStatus.ConfirmedKept => (text.Get("VersionPendingKept"), true),
+            PendingActivationRecoveryStatus.Unknown => (text.Get("VersionPendingUnknown"), true),
+            PendingActivationRecoveryStatus.Cleared => (VersionOperationStatus, false),
             _ => throw new InvalidOperationException("Unknown pending activation recovery status."),
         };
         IsVersionOperationStatusVisible = !HasPendingRecoveryNotice;
@@ -110,6 +112,8 @@ internal sealed partial class SettingsViewModel
 
     internal event EventHandler? UpdateSourceBrowseRequested;
 
+    internal event Action<bool>? VersionConfirmationRequested;
+
     internal event EventHandler? ActivationRequested;
 
     /// <summary>Asked before a version change restarts the app; false keeps the app and its current version.</summary>
@@ -118,10 +122,11 @@ internal sealed partial class SettingsViewModel
     /// <summary>A close that asks about unsaved edits wins over a restart already on its way (ADR 0082).</summary>
     internal int CloseQuestionCount { get; set; }
 
-    private Task<bool> CanRestartAsync()
+    private async Task<bool> CanRestartAsync()
     {
         // A closing window cannot be answered. Exit is already confirmed, so the activation goes on (ADR 0082).
-        return _windowMayPublish() && ConfirmRestartAsync is { } ask ? ask() : Task.FromResult(true);
+        return !_windowMayPublish() ||
+            (CanLeaveSettingsDrafts(restarting: true) && (ConfirmRestartAsync is null || await ConfirmRestartAsync()));
     }
 
     public ObservableCollection<SettingsVersionRowViewModel> VersionRows { get; } = [];
@@ -360,7 +365,7 @@ internal sealed partial class SettingsViewModel
         ProjectVerifiedUpdate(snapshot, text, inventoryAvailable);
         if (!IsVersionConfirmationOpen && snapshot.ShouldPromptForUpdate && VerifiedCandidateRow is { } row)
         {
-            BeginConfirmation(row, VersionConfirmationAction.Install);
+            BeginConfirmation(row, VersionConfirmationAction.Install, isAutomatic: true);
         }
     }
 
@@ -782,7 +787,8 @@ internal sealed partial class SettingsViewModel
 
     private void BeginConfirmation(
         SettingsVersionRowViewModel row,
-        VersionConfirmationAction action)
+        VersionConfirmationAction action,
+        bool isAutomatic = false)
     {
         if (PendingRecoveryStatus == PendingActivationRecoveryStatus.Unknown)
         {
@@ -814,6 +820,7 @@ internal sealed partial class SettingsViewModel
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
         IsVersionConfirmationOpen = true;
+        VersionConfirmationRequested?.Invoke(isAutomatic);
     }
 
     private void ProjectVersionRows(VersionManagementSnapshot snapshot)

@@ -160,8 +160,8 @@
           Classes="statusNotice warning" IsVisible="{Binding Settings.IsEventBufferFormatCloseConfirmationOpen}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
           <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="sectionTitle" Text="{Binding Text.EventBufferFormatDiscardConfirmationTitle}" />
-            <TextBlock Classes="supportingText" Text="{Binding Text.EventBufferFormatDiscardConfirmationDetail}" TextWrapping="Wrap" />
+            <TextBlock Classes="sectionTitle" Text="{Binding Text.EventBufferFormatDiscardConfirmationTitle}" TextWrapping="Wrap" />
+            <TextBlock Classes="supportingText" Text="{Binding Settings.DraftDiscardConfirmationDetail}" TextWrapping="Wrap" />
           </StackPanel>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
             <Button Classes="semanticAction secondary" Command="{Binding Settings.CancelEventBufferFormatCloseCommand}" Content="{Binding Text.EventBufferFormatKeepEditingLabel}" />

@@ -1,14 +1,19 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
 using Nvt.Core.Launcher.Integration;
+using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.TestSupport;
 using static NvtFwCombiner.UiSmoke.Tests.VersionManagementSettingsTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -17,6 +22,362 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed class VersionPageTests
 {
+    /// <summary>Restart returns to the unsaved editor before preparing or retrying an activation.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, "Switch")]
+    [InlineData(false, "Switch", "Traditional Chinese")]
+    [InlineData(true, "Switch")]
+    [InlineData(false, "Install")]
+    [InlineData(true, "Install")]
+    [InlineData(false, "Retry")]
+    [InlineData(true, "Retry")]
+    public async Task RestartPreservesUnsavedSettingsDraft(bool toolchain, string action, string language = "English")
+    {
+        var experience = new RecordingVersionExperience(AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false });
+        var handoff = new RecordingStableLauncherHandoff(started: true);
+        var runtime = new ToolchainUiSession();
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            CreateDraftServices(runtime, experience, handoff),
+            ShellPreferenceSnapshot.Default with { Language = language });
+        window.Show();
+        await window.StartupWork;
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        SettingsViewModel settings = shell.Settings;
+        if (action == "Retry")
+        {
+            _ = await experience.PrepareActivationAsync(ManagedAppVersion.Parse("0.10.4"), TestContext.Current.CancellationToken);
+            _ = await settings.HandleLauncherHandoffFailureAsync(TestContext.Current.CancellationToken);
+            Assert.True(settings.RetryPendingActivationCommand.CanExecute(null));
+        }
+        VersionManagerState before = experience.Current.State!;
+        shell.OpenSettingsCommand.Execute(null);
+        SettingsSection editor = toolchain ? SettingsSection.Toolchain : SettingsSection.EventBufferFormat;
+        settings.SelectSectionCommand.Execute(editor);
+        if (toolchain)
+        {
+            await settings.ToolchainLoadTask;
+            settings.SelectToolchainCandidateCommand.Execute(runtime.Verified);
+        }
+        else
+        {
+            await settings.EventBufferFormatLoadTask;
+            Assert.Single(settings.EventBufferFormatRows).AliasName = "Unpublished";
+        }
+
+        settings.SelectSectionCommand.Execute(SettingsSection.Version);
+        await settings.WhenOperationsIdleAsync();
+        if (action == "Retry")
+        {
+            await settings.RetryPendingActivationCommand.ExecuteAsync(null);
+            Assert.True(settings.CanRetryPendingActivation);
+            Assert.NotNull(before.PendingActivation);
+            Assert.Equal(before.PendingActivation, experience.Current.State!.PendingActivation);
+            _ = Assert.Single(experience.Activations);
+        }
+        else
+        {
+            if (action == "Install")
+            {
+                await settings.RunVersionSelfTestCommand.ExecuteAsync(null);
+                Assert.NotEmpty(settings.VersionOperationStatus);
+            }
+            SettingsVersionRowViewModel target = Assert.Single(settings.VersionRows,
+                row => action == "Install" ? row.IsAvailable : row.IsLastKnownGood);
+            settings.RequestVersionPrimaryActionCommand.Execute(target);
+            await settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+            if (action == "Install")
+            {
+                Assert.Equal([target.Version], experience.Installations);
+                Assert.Equal(shell.Text.Format("VersionInstalled", target.Version), settings.VersionOperationStatus);
+                Assert.Equal(SettingsVersionPrimaryAction.Switch,
+                    Assert.Single(settings.VersionRows, row => row.Version == target.Version).PrimaryAction);
+            }
+            Assert.Empty(experience.Activations);
+        }
+
+        Assert.Equal(WindowClosePhase.Open, window.ClosePhase);
+        Assert.Equal(0, handoff.Attempts);
+        Assert.True(shell.IsSettingsModalOpen);
+        Assert.Equal(editor, settings.SelectedSection);
+        if (toolchain)
+        {
+            Assert.True(settings.IsToolchainCloseConfirmationOpen);
+            Assert.True(settings.HasToolchainUnsavedChanges);
+            Assert.Equal(runtime.Verified.Identity!.Path, settings.ToolchainSource);
+        }
+        else
+        {
+            Assert.True(settings.IsEventBufferFormatCloseConfirmationOpen);
+            Assert.True(settings.HasEventBufferFormatUnsavedChanges);
+            Assert.Equal("Unpublished", Assert.Single(settings.EventBufferFormatRows).AliasName);
+        }
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        string expected = language == "Traditional Chinese"
+            ? "將捨棄草稿，之後請再切換一次版本。"
+            : "Your draft will be discarded. Then start the version change again.";
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
+            block => block.IsEffectivelyVisible && block.Text == expected);
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
+    private static PresentationHostServices CreateDraftServices(
+        ToolchainUiSession runtime, RecordingVersionExperience? experience, RecordingStableLauncherHandoff? handoff)
+    {
+        PresentationHostServices host = PresentationTestHost.CreateServices("0.10.5");
+        return new PresentationHostServices(host.Composition, host.FileReveal, host.SupportMatrix,
+            host.SystemInformation, host.SystemDiagnosticsExporter, host.RawBinaryEditorFileSessions,
+            host.CanonicalCatalogLoader, host.ExternalEnvironmentLoader, host.LocalFiles, host.LocalStateDirectory,
+            experience, null, handoff, host.EventBufferFormatConfigurationSessionFactory,
+            _ => Task.FromResult<IToolchainRuntimeConfigurationSession>(runtime));
+    }
+
+    /// <summary>With no files selected, cancelling Exit preserves the alias and confirming exits in one step.</summary>
+    [AvaloniaFact]
+    public async Task ExitWithoutFilesPreservesUnsavedAliasUntilConfirmed()
+    {
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5"), ShellPreferenceSnapshot.Default);
+        MainWindowViewModel shell = await ShowSmallWindowAsync(window);
+        shell.OpenSettingsCommand.Execute(null);
+        shell.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        await shell.Settings.EventBufferFormatLoadTask;
+        Assert.Single(shell.Settings.EventBufferFormatRows).AliasName = "Unpublished";
+        Assert.False(shell.HasSelectedFiles);
+        TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => _ = closed.TrySetResult();
+        // Settings takes its initial focus in a posted job, which has run before a user can close the window.
+        Dispatcher.UIThread.RunJobs();
+
+        window.Close();
+        Assert.True(shell.Navigation.IsExitConfirmationOpen);
+        (Button cancel, _) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+        Assert.Equal("Discard unsaved changes?", shell.Navigation.ConfirmationTitle);
+        Assert.Equal("Unsaved Settings changes will be lost.", shell.Navigation.ConfirmationDetail);
+        Assert.True(cancel.IsFocused);
+        HexEditorDiscardConfirmationTests.Press(window, cancel);
+        Assert.Equal(WindowClosePhase.Open, window.ClosePhase);
+        Assert.False(shell.Navigation.IsNavigationClearConfirmationOpen);
+        Assert.True(shell.IsSettingsModalOpen);
+        Assert.Equal("Unpublished", Assert.Single(shell.Settings.EventBufferFormatRows).AliasName);
+
+        window.Close();
+        (_, Button exit) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+        HexEditorDiscardConfirmationTests.Press(window, exit);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>After cancelling Exit and discarding the Toolchain change, no draft or file needs confirmation.</summary>
+    [AvaloniaFact]
+    public async Task ExitWithoutFilesStopsAskingAfterToolchainDraftIsDiscarded()
+    {
+        var runtime = new ToolchainUiSession();
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            CreateDraftServices(runtime, null, null), ShellPreferenceSnapshot.Default with { Language = "Traditional Chinese" });
+        MainWindowViewModel shell = await ShowSmallWindowAsync(window);
+        shell.OpenSettingsCommand.Execute(null);
+        shell.Settings.SelectSectionCommand.Execute(SettingsSection.Toolchain);
+        await shell.Settings.ToolchainLoadTask;
+        shell.Settings.SelectToolchainCandidateCommand.Execute(runtime.Verified);
+        Assert.False(shell.HasSelectedFiles);
+
+        window.Close();
+        Assert.True(shell.Navigation.IsExitConfirmationOpen);
+        (Button cancel, _) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+        Assert.Equal("捨棄未儲存的變更？", shell.Navigation.ConfirmationTitle);
+        Assert.Equal("「設定」中未儲存的變更將會遺失。", shell.Navigation.ConfirmationDetail);
+        HexEditorDiscardConfirmationTests.Press(window, cancel);
+        Assert.True(shell.IsSettingsModalOpen);
+        Assert.Equal(runtime.Verified.Identity!.Path, shell.Settings.ToolchainSource);
+        await shell.Settings.DiscardToolchainChangesCommand.ExecuteAsync(null);
+        Assert.False(shell.Settings.HasToolchainUnsavedChanges);
+
+        TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => _ = closed.TrySetResult();
+        window.Close();
+        Assert.False(shell.Navigation.IsNavigationClearConfirmationOpen);
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Deleting the text typed into an initially blank alias restores the saved draft state.</summary>
+    [Fact]
+    public async Task ClearingInitiallyNullAliasLeavesNoUnsavedChanges()
+    {
+        SettingsViewModel settings = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5"), ShellPreferenceSnapshot.Default).Settings;
+        settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        await settings.EventBufferFormatLoadTask;
+        EventBufferFormatDraftRowViewModel row = Assert.Single(settings.EventBufferFormatRows);
+        Assert.Null(row.AliasName);
+        row.AliasName = "Temporary";
+        Assert.True(settings.HasEventBufferFormatUnsavedChanges);
+        row.AliasName = string.Empty;
+        Assert.False(settings.HasEventBufferFormatUnsavedChanges);
+    }
+
+    /// <summary>Switch asks about the alias first. Only a new switch after discarding it may ask about Hex edits.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SwitchAsksAboutSettingsBeforeHexEdits(bool discard)
+    {
+        using var workspace = TempWorkspace.Create("version-draft-hex");
+        var experience = new RecordingVersionExperience(Snapshot(false));
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        MainWindowViewModel shell = await ShowSmallWindowAsync(window);
+        HexEditorWorkspaceViewModel editor = await HexEditorDiscardConfirmationTests.OpenDirtyDocumentAsync(
+            shell, workspace.Write("source.bin", [0x10]));
+        SettingsViewModel settings = shell.Settings;
+        VersionManagerState before = experience.Current.State!;
+        shell.OpenSettingsCommand.Execute(null);
+        settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        await settings.EventBufferFormatLoadTask;
+        Assert.Single(settings.EventBufferFormatRows).AliasName = "Unpublished";
+
+        await PressVersionActionAsync(window, settings, SettingsVersionPrimaryAction.Switch);
+        Assert.True(settings.IsEventBufferFormatCloseConfirmationOpen);
+        Assert.False(shell.Navigation.IsNavigationClearConfirmationOpen);
+        Assert.Empty(experience.Activations);
+        Button answer = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
+            button.IsEffectivelyVisible && button.Command ==
+                (discard ? settings.ConfirmEventBufferFormatCloseCommand : settings.CancelEventBufferFormatCloseCommand));
+        HexEditorDiscardConfirmationTests.Press(window, answer);
+
+        Assert.False(settings.IsEventBufferFormatCloseConfirmationOpen);
+        Assert.False(shell.Navigation.IsNavigationClearConfirmationOpen);
+        Assert.Equal(before.ActiveVersion, experience.Current.State!.ActiveVersion);
+        Assert.True(editor.HasUnsavedChanges);
+        Assert.Empty(experience.Activations);
+        if (discard)
+        {
+            Assert.False(settings.HasEventBufferFormatUnsavedChanges);
+            Assert.False(shell.IsSettingsModalOpen);
+            shell.OpenSettingsCommand.Execute(null);
+            await PressVersionActionAsync(window, settings, SettingsVersionPrimaryAction.Switch);
+            Task change = settings.ConfirmVersionActionCommand.ExecutionTask!;
+            (Button keep, _) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+            Assert.Equal(shell.Text.HexEditorDiscardTitle, shell.Navigation.ConfirmationTitle);
+            Assert.Empty(experience.Activations);
+            HexEditorDiscardConfirmationTests.Press(window, keep);
+            await change.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.True(editor.HasUnsavedChanges);
+            Assert.Empty(experience.Activations);
+        }
+        else
+        {
+            Assert.True(shell.IsSettingsModalOpen);
+            Assert.True(settings.HasEventBufferFormatUnsavedChanges);
+            Assert.Equal("Unpublished", Assert.Single(settings.EventBufferFormatRows).AliasName);
+        }
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
+    /// <summary>Finishing an install leaves focus on Exit. After Cancel, Tab reaches the pending draft question.</summary>
+    [AvaloniaFact]
+    public async Task InstallFinishingWithUnsavedAliasKeepsFocusOnExit()
+    {
+        using var workspace = TempWorkspace.Create("version-draft-exit");
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        VersionManagementSnapshot initial = AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false };
+        var experience = new RecordingVersionExperience(initial) { InstallRelease = release.Task };
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        MainWindowViewModel shell = await ShowSmallWindowAsync(window);
+        _ = await HexEditorDiscardConfirmationTests.OpenDirtyDocumentAsync(shell, workspace.Write("source.bin", [0x10]));
+        SettingsViewModel settings = shell.Settings;
+        shell.OpenSettingsCommand.Execute(null);
+        await PressVersionActionAsync(window, settings, SettingsVersionPrimaryAction.Install);
+        Task install = settings.ConfirmVersionActionCommand.ExecutionTask!;
+        Assert.False(install.IsCompleted);
+        settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        await settings.EventBufferFormatLoadTask;
+        window.UpdateLayout();
+        TextBox alias = Assert.Single(window.GetVisualDescendants().OfType<TextBox>(),
+            box => box.IsEffectivelyVisible && box.DataContext is EventBufferFormatDraftRowViewModel);
+        Assert.True(alias.Focus());
+        alias.SelectAll();
+        window.KeyTextInput("Unpublished");
+        Assert.True(settings.HasEventBufferFormatUnsavedChanges);
+
+        window.Close();
+        (Button cancel, _) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+        Assert.True(shell.Navigation.IsExitConfirmationOpen);
+        Assert.Equal("source.bin · Hex Editor changes: not saved\n" +
+            "Unsaved Settings changes will be lost.\n" +
+            "Choose Cancel or Exit. Your source files will be kept.", shell.Navigation.ConfirmationDetail);
+        shell.SelectedLanguage = "Traditional Chinese";
+        string[] lines = shell.Navigation.ConfirmationDetail.Split('\n');
+        Assert.Equal(3, lines.Length);
+        Assert.Equal(shell.Text.ExitSettingsDetail, lines[1]);
+        Assert.Equal(shell.Text.ExitTitle, shell.Navigation.ConfirmationTitle);
+        Assert.StartsWith("請選「取消」", lines[2], StringComparison.Ordinal);
+        Assert.True(cancel.IsFocused);
+        release.SetResult();
+        await install.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(settings.IsEventBufferFormatCloseConfirmationOpen);
+        Assert.True(shell.Navigation.IsExitConfirmationOpen);
+        Assert.True(cancel.IsFocused);
+        Assert.Empty(experience.Activations);
+
+        HexEditorDiscardConfirmationTests.Press(window, cancel);
+        Assert.False(shell.Navigation.IsExitConfirmationOpen);
+        Assert.True(settings.IsEventBufferFormatCloseConfirmationOpen);
+        Button keep = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
+            button.IsEffectivelyVisible && button.Command == settings.CancelEventBufferFormatCloseCommand);
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        Assert.True(keep.IsFocused);
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
+    /// <summary>An update found in the background does not take focus from the exit question.</summary>
+    [AvaloniaFact]
+    public async Task DiscoveryKeepsFocusOnExitQuestion()
+    {
+        using var workspace = TempWorkspace.Create("version-discovery-exit");
+        VersionManagementSnapshot update = AutomaticUpdate(Snapshot(false));
+        var experience = new RecordingVersionExperience(update with { ShouldPromptForUpdate = false });
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        MainWindowViewModel shell = await ShowSmallWindowAsync(window);
+        _ = await HexEditorDiscardConfirmationTests.OpenDirtyDocumentAsync(shell, workspace.Write("source.bin", [0x10]));
+        SettingsViewModel settings = shell.Settings;
+        shell.OpenSettingsCommand.Execute(null);
+        settings.SelectSectionCommand.Execute(SettingsSection.Version);
+        await settings.WhenOperationsIdleAsync();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        window.Close();
+        (Button cancel, _) = HexEditorDiscardConfirmationTests.FindDialogButtons(window);
+        Assert.True(cancel.IsFocused);
+
+        settings.ApplyVersionSnapshot(update);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        Assert.True(settings.IsVersionConfirmationOpen);
+        Assert.True(cancel.IsFocused);
+        HexEditorDiscardConfirmationTests.Press(window, cancel);
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
+    private static async Task PressVersionActionAsync(
+        MainWindow window, SettingsViewModel settings, SettingsVersionPrimaryAction action)
+    {
+        settings.SelectSectionCommand.Execute(SettingsSection.Version);
+        await settings.WhenOperationsIdleAsync();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Button primary = window.GetVisualDescendants().OfType<Button>().First(button =>
+            button.IsEffectivelyVisible && button.Command == settings.RequestVersionPrimaryActionCommand &&
+            button.CommandParameter is SettingsVersionRowViewModel row && row.PrimaryAction == action);
+        HexEditorDiscardConfirmationTests.Press(window, primary);
+        Button confirm = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
+            button.IsEffectivelyVisible && button.Command == settings.ConfirmVersionActionCommand);
+        HexEditorDiscardConfirmationTests.Press(window, confirm);
+    }
+
     /// <summary>An active Launcher blocks deletion even for an older application version.</summary>
     [Theory]
     [InlineData("English", "The Launcher still needs this version.\nReopen NVT FW Combiner through the Launcher.")]
@@ -67,6 +428,137 @@ public sealed class VersionPageTests
             settings.VersionConfirmationDetail);
         Assert.Equal("0.10.4", Assert.Single(settings.VersionRows, row => row.IsLastKnownGood).VersionLabel);
         Assert.Equal([false], experience.DeleteConfirmations);
+    }
+
+    /// <summary>Discovery leaves the source editor in place until the user asks to install the same update.</summary>
+    [AvaloniaFact]
+    public async Task DiscoveryPreservesSourceFocusAndScrollUntilInstallIsRequested()
+    {
+        VersionManagementSnapshot update = AutomaticUpdate(Snapshot(false, @"C:\updates"));
+        var experience = new RecordingVersionExperience(update with { ShouldPromptForUpdate = false });
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        MainWindowViewModel shell = await ShowSmallWindowAsync(window);
+        SettingsViewModel settings = shell.Settings;
+        shell.OpenSettingsCommand.Execute(null);
+        settings.SelectSectionCommand.Execute(SettingsSection.Version);
+        await settings.WhenOperationsIdleAsync();
+        settings.BeginEditUpdateSourceCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Border editor = Assert.Single(window.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("versionSourceEditor"));
+        TextBox source = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());
+        ScrollViewer viewport = editor.GetVisualAncestors().OfType<ScrollViewer>().First();
+        Assert.True(source.Focus(NavigationMethod.Tab));
+        source.SelectAll();
+        window.KeyTextInput(@"C:\draft");
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Vector offset = viewport.Offset;
+
+        settings.ApplyVersionSnapshot(update);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        Assert.True(settings.IsVersionConfirmationOpen);
+        Assert.True(source.IsFocused);
+        Assert.Equal(offset, viewport.Offset);
+        Assert.Equal(@"C:\draft", settings.UpdateSourceDraft);
+
+        settings.RequestVersionPrimaryActionCommand.Execute(settings.VerifiedCandidateRow);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Button cancel = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+            button => button.Command == settings.CancelVersionConfirmationCommand);
+        Assert.True(cancel.IsFocused);
+        AssertInSettingsViewport(cancel);
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
+    /// <summary>Each new question scrolls into the small window with Cancel focused, including the rollback warning.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task VersionQuestionsFocusCancelInsideTheViewport(bool discovery)
+    {
+        var experience = new RecordingVersionExperience(AutomaticUpdate(Snapshot(false, @"C:\updates")) with
+        {
+            ShouldPromptForUpdate = discovery,
+        });
+        _ = await experience.DeleteAsync(ManagedAppVersion.Parse("0.10.2"), false, TestContext.Current.CancellationToken);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        MainWindowViewModel shell = await ShowSmallWindowAsync(window);
+        SettingsViewModel settings = shell.Settings;
+        if (!discovery)
+        {
+            shell.OpenSettingsCommand.Execute(null);
+            settings.SelectSectionCommand.Execute(SettingsSection.Version);
+            await settings.WhenOperationsIdleAsync();
+        }
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(new Size(940, 640), window.ClientSize);
+        if (!discovery)
+        {
+            Button banner = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                button => button.Classes.Contains("versionInstallAction"));
+            HexEditorDiscardConfirmationTests.Press(window, banner);
+        }
+        Button cancel = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+            button => button.Command == settings.CancelVersionConfirmationCommand);
+        Button confirm = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+            button => button.Command == settings.ConfirmVersionActionCommand);
+        AssertQuestionVisible();
+        string installTitle = settings.VersionConfirmationTitle;
+        cancel.GetVisualAncestors().OfType<ScrollViewer>().First().Offset = default;
+        window.UpdateLayout();
+        Button switchVersion = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
+            button.Command == settings.RequestVersionPrimaryActionCommand &&
+            button.DataContext is SettingsVersionRowViewModel { IsLastKnownGood: true });
+        HexEditorDiscardConfirmationTests.Press(window, switchVersion);
+        Assert.NotEqual(installTitle, settings.VersionConfirmationTitle);
+        AssertQuestionVisible();
+        HexEditorDiscardConfirmationTests.Press(window, cancel);
+
+        Button delete = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
+            button.Command == settings.RequestDeleteVersionCommand &&
+            button.DataContext is SettingsVersionRowViewModel { IsLastKnownGood: true });
+        HexEditorDiscardConfirmationTests.Press(window, delete);
+        AssertQuestionVisible();
+        string firstTitle = settings.VersionConfirmationTitle;
+        HexEditorDiscardConfirmationTests.Press(window, confirm);
+        Assert.NotEqual(firstTitle, settings.VersionConfirmationTitle);
+        AssertQuestionVisible();
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+
+        void AssertQuestionVisible()
+        {
+            window.UpdateLayout();
+            Assert.True(cancel.IsFocused);
+            AssertInSettingsViewport(cancel);
+            AssertInSettingsViewport(confirm);
+        }
+    }
+
+    private static async Task<MainWindowViewModel> ShowSmallWindowAsync(MainWindow window)
+    {
+        window.Show();
+        window.WindowState = WindowState.Normal;
+        window.Width = 940;
+        window.Height = 640;
+        await window.StartupWork;
+        return Assert.IsType<MainWindowViewModel>(window.DataContext);
+    }
+
+    private static void AssertInSettingsViewport(Control control)
+    {
+        Assert.True(control.IsEffectivelyVisible);
+        ScrollContentPresenter viewport = control.GetVisualAncestors().OfType<ScrollContentPresenter>().First();
+        Point origin = control.TranslatePoint(default, viewport)!.Value;
+        Assert.InRange(origin.X, 0, viewport.Bounds.Width - control.Bounds.Width);
+        Assert.InRange(origin.Y, 0, viewport.Bounds.Height - control.Bounds.Height);
     }
 
     /// <summary>Opening Version from discovery keeps the automatic result until an explicit check.</summary>
@@ -244,6 +736,74 @@ public sealed class VersionPageTests
         Assert.Equal([false], experience.DeleteConfirmations);
     }
 
+    /// <summary>A failed handoff reveals the recovery notice even if Escape closed Settings during installation.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FailedRestartReopensVersionWithRetryOnlyForConfirmedPendingState(bool unreadable)
+    {
+        VersionManagementSnapshot initial = AutomaticUpdate(Snapshot(false)) with { ShouldPromptForUpdate = false };
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var experience = new RecordingVersionExperience(initial) { InstallRelease = release.Task };
+        var handoff = new RecordingStableLauncherHandoff(started: false);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", experience, handoff), ShellPreferenceSnapshot.Default);
+        window.Show();
+        await window.StartupWork;
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        SettingsViewModel settings = shell.Settings;
+        shell.OpenSettingsCommand.Execute(null);
+        settings.SelectSectionCommand.Execute(SettingsSection.Version);
+        await settings.WhenOperationsIdleAsync();
+        settings.RequestVersionPrimaryActionCommand.Execute(settings.VerifiedCandidateRow);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Button confirm = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+            button => button.Command == settings.ConfirmVersionActionCommand);
+        HexEditorDiscardConfirmationTests.Press(window, confirm);
+        Task install = settings.ConfirmVersionActionCommand.ExecutionTask!;
+        Assert.False(install.IsCompleted);
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.False(shell.IsSettingsModalOpen);
+        if (unreadable)
+        {
+            experience.InitializeResult = initial with { State = null, StateIssue = VersionManagerStateLoadIssue.Unavailable };
+        }
+        release.SetResult();
+        await install.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        Assert.Equal(WindowClosePhase.Open, window.ClosePhase);
+        Assert.Equal(1, handoff.Attempts);
+        Assert.NotNull(experience.Current.State!.PendingActivation);
+        Assert.Equal(unreadable ? PendingActivationRecoveryStatus.Unknown : PendingActivationRecoveryStatus.ConfirmedKept,
+            settings.PendingRecoveryStatus);
+        Assert.True(shell.IsSettingsModalOpen);
+        Assert.True(settings.IsVersionSelected);
+        Border notice = Assert.Single(window.GetVisualDescendants().OfType<Border>(), b => b.Name == "PendingRecoveryNotice");
+        AssertInSettingsViewport(notice);
+        Button retry = Assert.Single(notice.GetVisualDescendants().OfType<Button>());
+        Assert.Equal(!unreadable, retry.IsEffectivelyVisible);
+        Assert.Equal(!unreadable, settings.RetryPendingActivationCommand.CanExecute(null));
+        if (!unreadable)
+        {
+            Assert.True(retry.IsEffectivelyEnabled);
+            AssertInSettingsViewport(retry);
+        }
+
+        shell.CloseSettingsCommand.Execute(null);
+        Assert.False(shell.IsSettingsModalOpen);
+        shell.OpenSettingsCommand.Execute(null);
+        await settings.WhenOperationsIdleAsync();
+        Assert.True(shell.IsSettingsModalOpen);
+        Assert.True(settings.IsVersionSelected);
+        await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
     /// <summary>Only the repeated restart message is hidden while the pending switch notice is visible.</summary>
     [AvaloniaFact]
     public async Task FailedRestartKeepsNoticeAndShowsLaterSelfTestResult()
@@ -251,12 +811,16 @@ public sealed class VersionPageTests
         var experience = new RecordingVersionExperience(Snapshot(false));
         using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
             PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
-        window.Show();
-        await window.StartupWork;
-        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        MainWindowViewModel shell = await ShowSmallWindowAsync(window);
         shell.OpenSettingsCommand.Execute(null);
         shell.Settings.SelectSectionCommand.Execute(SettingsSection.Version);
         await shell.Settings.WhenOperationsIdleAsync();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        ScrollViewer viewport = Assert.Single(window.GetVisualDescendants().OfType<ScrollViewer>(),
+            scroll => scroll.Name == "SettingsContentViewport");
+        viewport.ScrollToEnd();
+        window.UpdateLayout();
         _ = await experience.PrepareActivationAsync(ManagedAppVersion.Parse("0.10.4"), TestContext.Current.CancellationToken);
         _ = await shell.Settings.HandleLauncherHandoffFailureAsync(TestContext.Current.CancellationToken);
         Dispatcher.UIThread.RunJobs();
@@ -264,6 +828,7 @@ public sealed class VersionPageTests
 
         Border notice = Assert.Single(window.GetVisualDescendants().OfType<Border>(), b => b.Name == "PendingRecoveryNotice");
         Assert.True(notice.IsEffectivelyVisible);
+        AssertInSettingsViewport(notice);
         Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(),
             block => block.IsEffectivelyVisible && block.Text == shell.Settings.VersionOperationStatus);
 
@@ -276,6 +841,26 @@ public sealed class VersionPageTests
             block => block.IsEffectivelyVisible && block.Text == shell.Settings.VersionOperationStatus);
         Assert.True(notice.IsEffectivelyVisible);
         Assert.True(shell.Settings.CanRetryPendingActivation);
+
+        shell.Settings.RequestVersionPrimaryActionCommand.Execute(
+            Assert.Single(shell.Settings.VersionRows, row => row.IsLastKnownGood));
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Button cancel = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+            button => button.Command == shell.Settings.CancelVersionConfirmationCommand);
+        AssertInSettingsViewport(cancel);
+        HexEditorDiscardConfirmationTests.Press(window, cancel);
+        window.UpdateLayout();
+        Assert.False(shell.Settings.IsVersionConfirmationOpen);
+        Assert.True(notice.TranslatePoint(default, viewport)!.Value.Y < 0);
+
+        shell.CloseSettingsCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        shell.OpenSettingsCommand.Execute(null);
+        await shell.Settings.WhenOperationsIdleAsync();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        AssertInSettingsViewport(notice);
         await ReportControlTestHost.CloseAndFlushAsync(window);
     }
 
@@ -307,6 +892,61 @@ public sealed class VersionPageTests
         Assert.Empty(experience.DeleteConfirmations);
         Assert.Empty(experience.Activations);
         Assert.Equal(0, experience.Checks);
+    }
+
+    /// <summary>The longest recovery status leaves the published date readable at the minimum window size.</summary>
+    [AvaloniaTheory]
+    [InlineData("English")]
+    [InlineData("Traditional Chinese")]
+    public async Task LongestStatusDoesNotOverlapPublishedDateAtMinimumSize(string language)
+    {
+        UpdateCatalogVersionSnapshot package = CatalogVersion("0.10.7");
+        VersionManagementSnapshot initial = WithUnadmittedVersion(Snapshot(false, @"C:\updates"), package.Version) with
+        {
+            Catalog = UpdateCatalogFixtures.Catalog([package]),
+            SourceStatus = VersionSourceStatus.Connected,
+        };
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            PresentationTestHost.CreateServices("0.10.5", new RecordingVersionExperience(initial)),
+            ShellPreferenceSnapshot.Default with { Language = language });
+        window.Show();
+        try
+        {
+            await window.StartupWork;
+            window.WindowState = WindowState.Normal;
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+            shell.OpenSettingsCommand.Execute(null);
+            shell.Settings.SelectSectionCommand.Execute(SettingsSection.Version);
+            await shell.Settings.WhenOperationsIdleAsync();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.Equal(new Size(940, 640), window.ClientSize);
+            Assert.Equal(language, shell.SelectedLanguage);
+            SettingsVersionRowViewModel row = Assert.Single(shell.Settings.VersionRows, item => item.Version == package.Version);
+            TextBlock status = VersionCell(window, row, "versionRowStatus");
+            TextBlock published = VersionCell(window, row, "versionRowPublished");
+            Assert.Equal(shell.Text.Get("VersionUnmanagedRecovery"), status.Text);
+            Assert.Equal("2026-08-21", published.Text);
+            Rect statusBounds = new(status.TranslatePoint(default, window)!.Value, status.Bounds.Size);
+            Rect publishedBounds = new(published.TranslatePoint(default, window)!.Value, published.Bounds.Size);
+            Assert.True(statusBounds.Right < publishedBounds.Left, $"Status {statusBounds}, Published {publishedBounds}");
+            Assert.InRange(status.TextLayout.Width, 1, statusBounds.Width + 0.5);
+            Assert.InRange(published.TextLayout.Width, 1, publishedBounds.Width + 0.5);
+
+            Grid header = Assert.Single(window.GetVisualDescendants().OfType<Grid>(),
+                grid => grid.Classes.Contains("versionTableHeader"));
+            Grid rowGrid = Assert.IsType<Grid>(published.Parent);
+            var expectedColumns = new ColumnDefinitions("1.1*,1.4*,1*,Auto,32,32");
+            Assert.All([header, rowGrid], grid => Assert.Equal(
+                expectedColumns.Select(column => column.Width), grid.ColumnDefinitions.Select(column => column.Width)));
+        }
+        finally
+        {
+            await ReportControlTestHost.CloseAndFlushAsync(window);
+        }
     }
 
     /// <summary>After rollback the failed row stays aligned without a second Current button.</summary>
@@ -371,11 +1011,15 @@ public sealed class VersionPageTests
 
         double Left(SettingsVersionRowViewModel row, string column)
         {
-            TextBlock cell = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), block =>
-                ReferenceEquals(block.DataContext, row) && block.Classes.Contains(column) && block.IsEffectivelyVisible);
-            return cell.TranslatePoint(default, window)!.Value.X;
+            return VersionCell(window, row, column).TranslatePoint(default, window)!.Value.X;
         }
 
         await ReportControlTestHost.CloseAndFlushAsync(window);
+    }
+
+    private static TextBlock VersionCell(Window window, SettingsVersionRowViewModel row, string column)
+    {
+        return Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), block =>
+            ReferenceEquals(block.DataContext, row) && block.Classes.Contains(column) && block.IsEffectivelyVisible);
     }
 }
