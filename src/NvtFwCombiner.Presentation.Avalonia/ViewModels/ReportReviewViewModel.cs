@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class ReportReviewViewModel
 {
     private readonly ReportReadModel? _report;
-    private readonly (string Code, string Message)? _failure;
+    private readonly (string Code, string Message, (string Ic, string? Number, string Choices)? Unavailable)? _failure;
     private readonly bool? outputCommitted;
     private readonly OutputDifferenceProjection _outputDifferenceProjection;
 
@@ -22,7 +22,7 @@ internal sealed partial class ReportReviewViewModel
         long? reportJsonUtf8ByteCount = null,
         string? outputArtifactPath = null,
         CompositionRunInspectionSnapshot? inspectionSnapshot = null,
-        (string Code, string Message)? failure = null,
+        (string Code, string Message, (string Ic, string? Number, string Choices)? Unavailable)? failure = null,
         bool isEmpty = false,
         CancellationToken cancellationToken = default)
     {
@@ -62,9 +62,15 @@ internal sealed partial class ReportReviewViewModel
             Title = text.Get(title);
             Subtitle = SourceName;
             RawStatus = error.Code == "report-json" ? "report-json" : "Load failed";
-            string facts = error.Code == "report-startup" ? text.Get("ReportStartupSource") : text.Format("ReportSourceFacts", SourceName);
+            string detail = error.Unavailable switch
+            {
+                (string ic, null, string choices) => text.Format("ReportStartupIcUnavailable", ic, choices),
+                (string ic, string number, string choices) => text.Format("ReportStartupNumberUnavailable", number, ic, choices),
+                _ => (error.Code == "report-startup" ? text.Get("ReportStartupSource")
+                    : text.Format("ReportSourceFacts", SourceName)) + "\n" + text.Get(hint),
+            };
             Issues = [new ReportLineViewModel(
-                error.Code, facts + "\n" + text.Get(hint), error.Code, codeBlock: $"{error.Code}\n{error.Message}",
+                error.Code, detail, error.Code, codeBlock: $"{error.Code}\n{error.Message}",
                 issueSummary: Title)];
         }
         else

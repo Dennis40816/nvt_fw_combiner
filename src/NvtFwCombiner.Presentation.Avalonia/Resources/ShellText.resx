@@ -3095,6 +3095,14 @@ Save a local copy.</value>
   <data name="ReportStartupHint" xml:space="preserve"><value>Correct the startup arguments or select Load report.</value></data>
   <data name="ReportStartupInputFailed" xml:space="preserve"><value>The startup settings could not be applied.</value></data>
   <data name="ReportStartupInputHint" xml:space="preserve"><value>Check the IC, Number and files specified at startup.</value></data>
+  <data name="ReportStartupIcUnavailable" xml:space="preserve">
+    <value>Unavailable IC: {0}
+Set --ic to an available value ({1}).</value>
+  </data>
+  <data name="ReportStartupNumberUnavailable" xml:space="preserve">
+    <value>Unavailable IC Number: {0}
+For {1}, set --ic-num to an available value ({2}).</value>
+  </data>
   <data name="ReportStartupSource" xml:space="preserve">
     <value>No report was loaded.</value>
   </data>

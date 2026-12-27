@@ -175,8 +175,9 @@ internal sealed partial class ReportReviewViewModel
         string sourceName,
         string message,
         string issueTitle = "report-json",
-        ShellLanguage language = ShellLanguage.English)
+        ShellLanguage language = ShellLanguage.English,
+        (string Ic, string? Number, string Choices)? unavailable = null)
     {
-        return new(null, sourceName, language, failure: (issueTitle, message));
+        return new(null, sourceName, language, failure: (issueTitle, message, unavailable));
     }
 }

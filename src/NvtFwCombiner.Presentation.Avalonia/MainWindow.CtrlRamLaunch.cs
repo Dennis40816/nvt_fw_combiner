@@ -8,6 +8,7 @@ public sealed partial class MainWindow
 {
     private bool _isStartupInputLoading;
     private bool _startupInputsAttempted;
+    private Exception? _startupInputFailure;
 
     private async Task LoadStartupInputsAsync(MainWindowViewModel shell, CancellationToken cancellationToken)
     {
@@ -34,13 +35,24 @@ public sealed partial class MainWindow
         }
         catch (Exception exception)
         {
-            shell.Reports.LoadReportError(shell.Text.Get("ReportStartupArguments"), exception.Message, "input-startup");
+            // Shown after the stored history loads, which would otherwise replace it on screen.
+            _startupInputFailure = exception;
         }
         finally
         {
             _isStartupInputLoading = false;
             ApplyShellInteractionState(shell);
         }
+    }
+
+    // Never recorded in the history: that saves the list and, when it is full, drops a stored report.
+    // When the history did not load, a newer report may be on screen, so it is not replaced.
+    private void PublishStartupInputFailure(MainWindowViewModel shell, bool historyLoaded)
+    {
+        if (_startupInputFailure is not { } failure) { return; }
+        _startupInputFailure = null;
+        shell.Reports.NotifyStartupInputFailed(failure.Message, historyLoaded,
+            failure.Data[nameof(ApplyStartupContext)] as (string, string?, string)?);
     }
 
     internal static async Task ApplyCtrlRamLaunchAsync(
@@ -98,15 +110,15 @@ public sealed partial class MainWindow
             WorkflowContextSetupViewModel setup = workflow.WorkflowContextSetup;
             if (!setup.IcChoices.Contains(icId, StringComparer.Ordinal))
             {
-                throw new InvalidOperationException($"IC '{icId}' is unavailable. Choices: {string.Join(", ", setup.IcChoices)}.");
+                throw UnavailableStartupChoice(icId, null, setup.IcChoices);
             }
             setup.SelectedIc = icId;
-            if ((setup.IsNumberVisible &&
-                !setup.NumberChoices.Any(choice => StringComparer.Ordinal.Equals(choice.Token, number))) ||
-                (!setup.IsNumberVisible &&
-                !StringComparer.Ordinal.Equals(number, IcNumberSelectionTokens.SingleChip)))
+            string[] numbers = setup.IsNumberVisible
+                ? [.. setup.NumberChoices.Select(choice => choice.Token)]
+                : [IcNumberSelectionTokens.SingleChip];
+            if (!numbers.Contains(number, StringComparer.Ordinal))
             {
-                throw new InvalidOperationException($"IC Number '{number}' is unavailable for {icId}. Choices: {string.Join(", ", setup.NumberChoices.Select(choice => choice.Token))}.");
+                throw UnavailableStartupChoice(icId, number, numbers);
             }
             if (setup.IsNumberVisible) { setup.SelectedNumber = number; }
             if (!workflow.ConfirmWorkflowContextCommand.CanExecute(null))
@@ -119,5 +131,15 @@ public sealed partial class MainWindow
         {
             if (workflow.IsWorkflowContextModalOpen) { workflow.CancelWorkflowContextCommand.Execute(null); }
         }
+    }
+
+    private static InvalidOperationException UnavailableStartupChoice(string icId, string? number, IEnumerable<string> choices)
+    {
+        string rejected = number is null ? $"IC '{icId}' is unavailable" : $"IC Number '{number}' is unavailable for {icId}";
+        string available = string.Join(", ", choices);
+        return new InvalidOperationException($"{rejected}. Choices: {available}.")
+        {
+            Data = { [nameof(ApplyStartupContext)] = (icId, number, available) },
+        };
     }
 }

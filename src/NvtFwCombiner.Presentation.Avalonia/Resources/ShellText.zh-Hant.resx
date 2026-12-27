@@ -3095,6 +3095,14 @@ IC：{0}。模式：{1}。
   <data name="ReportStartupHint" xml:space="preserve"><value>請修正啟動參數，或按「載入報告」。</value></data>
   <data name="ReportStartupInputFailed" xml:space="preserve"><value>無法套用啟動設定。</value></data>
   <data name="ReportStartupInputHint" xml:space="preserve"><value>請檢查啟動時指定的 IC、Number 和檔案。</value></data>
+  <data name="ReportStartupIcUnavailable" xml:space="preserve">
+    <value>無法使用的 IC：{0}
+請將 --ic 設為可用值（{1}）。</value>
+  </data>
+  <data name="ReportStartupNumberUnavailable" xml:space="preserve">
+    <value>無法使用的 IC Number：{0}
+使用 {1} 時，請將 --ic-num 設為可用值（{2}）。</value>
+  </data>
   <data name="ReportStartupSource" xml:space="preserve">
     <value>未載入報告。</value>
   </data>
