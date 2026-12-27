@@ -347,9 +347,9 @@ public sealed partial class VersionManagementSettingsTests
         }
     }
 
-    internal static VersionManagementSnapshot AutomaticUpdate(VersionManagementSnapshot initial)
+    internal static VersionManagementSnapshot AutomaticUpdate(VersionManagementSnapshot initial, string version = "0.10.6")
     {
-        UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
+        UpdateCatalogVersionSnapshot available = CatalogVersion(version);
         return initial with
         {
             Catalog = UpdateCatalogFixtures.Catalog([available]),
@@ -691,7 +691,7 @@ public sealed partial class VersionManagementSettingsTests
             $"Release {version}");
     }
 
-    internal sealed class RecordingVersionExperience(VersionManagementSnapshot initial)
+    internal sealed class RecordingVersionExperience(VersionManagementSnapshot initial, VersionManagementSnapshot? manualCheckResult = null)
         : IVersionManagementExperience
     {
         internal VersionManagementSnapshot Current { get; private set; } = initial;
@@ -749,7 +749,7 @@ public sealed partial class VersionManagementSettingsTests
             CancellationToken cancellationToken)
         {
             Checks++;
-            return ValueTask.FromResult(isAutomatic && AutomaticCheckResult is { } update ? update : Current);
+            return ValueTask.FromResult((isAutomatic ? AutomaticCheckResult : manualCheckResult) ?? Current);
         }
 
         public ValueTask<VersionManagementSnapshot> ResumeRegistryAsync(

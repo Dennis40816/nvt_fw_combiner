@@ -210,7 +210,6 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     private void CompleteNavigation(PendingNavigation navigation, bool clearInputs = false)
     {
         ShellPage source = _bindings.SelectedPage();
-        ShellPage[] previousHistory = [.. _pageHistory];
         if (navigation.IsBack)
         {
             _pageHistory.RemoveAt(_pageHistory.Count - 1);
@@ -234,8 +233,14 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
             {
                 _bindings.ApplySelectedPage(source);
             }
-            _pageHistory.Clear();
-            _pageHistory.AddRange(previousHistory);
+            if (navigation.IsBack)
+            {
+                _pageHistory.Add(source);
+            }
+            else
+            {
+                _pageHistory.RemoveAt(_pageHistory.Count - 1);
+            }
             UpdateState();
             throw;
         }
