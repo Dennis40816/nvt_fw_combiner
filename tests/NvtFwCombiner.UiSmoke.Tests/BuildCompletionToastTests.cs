@@ -64,7 +64,7 @@ public sealed class BuildCompletionToastTests
         Assert.Same(page, host.Window.FocusManager?.GetFocusedElement());
 
         // Previously Build only opened the notice; the shell toast contained the generated-report message.
-        string title = chinese ? "Build 完成" : "Build complete";
+        string title = chinese ? "建置完成" : "Build complete";
         string names = additionalOutput ? "firmware.bin" + Environment.NewLine + "a.bin" : "firmware.bin";
         Assert.True(shell.Reports.HasReportToast);
         Assert.Equal(title, shell.Reports.ShellToastTitle);

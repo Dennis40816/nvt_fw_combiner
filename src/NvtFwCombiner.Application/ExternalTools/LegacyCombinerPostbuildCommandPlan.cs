@@ -36,6 +36,9 @@ public sealed class LegacyCombinerPostbuildCommandPlan
     /// <summary>Single, cascade, or distinct count command branch selected for this run.</summary>
     public LegacyCombinerPostbuildBranch Branch => Selector.Branch;
 
+    /// <summary>The DiffDLM policy this plan applies, or null when it applies none.</summary>
+    public LegacyCombinerDiffDlmPolicy? DiffDlmPolicy => Profile.GetDiffDlmPolicy(Branch);
+
     /// <summary>Exact IC Count used to lower count-dependent runtime facts.</summary>
     public int TopologyCount { get; }
 
@@ -47,8 +50,7 @@ public sealed class LegacyCombinerPostbuildCommandPlan
     /// masked DiffDLM consume the value; other plans only surface zero as a warning.
     /// </summary>
     public FirmwareConfigChipCountRequirement ChipCountRequirement =>
-        Profile.TopologySource == TopologySelectionSource.Derived ||
-        (Branch == LegacyCombinerPostbuildBranch.Cascade && Profile.DiffDlmPolicy is not null)
+        Profile.TopologySource == TopologySelectionSource.Derived || DiffDlmPolicy is not null
             ? FirmwareConfigChipCountRequirement.RequiredPositive
             : FirmwareConfigChipCountRequirement.WarningIfZero;
 

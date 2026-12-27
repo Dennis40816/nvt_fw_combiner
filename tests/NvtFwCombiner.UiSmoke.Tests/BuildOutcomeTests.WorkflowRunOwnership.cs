@@ -483,8 +483,9 @@ public sealed partial class BuildOutcomeTests
         var admission = new CapabilityAdmissionSnapshot("route", new string('a', 64), new string('b', 64),
             new ResolutionToken("catalog:1"), new AuthoringRevision(0), CapabilityAuthoringAvailability.Unavailable,
             false, CapabilityEvidenceStatus.Missing, CapabilityPublicationStatus.Candidate);
-        var runtime = new RuntimeDependencyReadinessSnapshot("route", admission.CapabilityFingerprint,
-            admission.CompilationFingerprint, admission.ResolutionToken, admission.AuthoringRevision,
+        var runtime = new RuntimeDependencyReadinessSnapshot(
+            new RuntimeDependencyReadinessRequest("route", admission.CapabilityFingerprint,
+                admission.CompilationFingerprint, admission.ResolutionToken, admission.AuthoringRevision, []),
             1, DateTimeOffset.UnixEpoch, []);
         CapabilityActionReadinessSnapshot readiness = CapabilityActionReadinessResolver.Resolve(admission, [], runtime, 1);
         ShowBuildToast(shell);

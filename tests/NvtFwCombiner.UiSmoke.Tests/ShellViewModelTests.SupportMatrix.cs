@@ -136,7 +136,8 @@ public sealed partial class ShellNavigationSystemTests
         settings.Refresh(ShellTextResources.For(ShellLanguage.ChineseTraditional));
 
         Assert.Equal("—", settings.SupportMatrix.IcRows[0].Cells[2].StatusLabel);
-        Assert.Equal("自訂合併", settings.SupportMatrix.IcRows[0].Cells[3].WorkflowLabel);
+        Assert.Equal("Customized Merge", settings.SupportMatrix.IcRows[0].Cells[3].WorkflowLabel);
+        Assert.Equal("1 條路徑", settings.SupportMatrix.IcRows[0].Cells[3].RouteCountLabel);
     }
 
     /// <summary>The matrix displays Available and Unavailable as independent typed policy facts.</summary>

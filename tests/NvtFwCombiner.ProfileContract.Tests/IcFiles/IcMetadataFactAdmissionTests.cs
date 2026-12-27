@@ -12,7 +12,7 @@ public sealed class IcMetadataFactAdmissionTests
     [Fact]
     public void IncompleteBackupMarkerIdentifiesTheBytesField()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51917.facts.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51927.facts.yaml",
             "bytes: \"004e5654\"", "bytes: \"004e565\"");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
@@ -139,7 +139,7 @@ public sealed class IcMetadataFactAdmissionTests
     public void DanglingMetadataMembershipFailsLoading()
     {
         IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51926.yaml",
-            "metadata-membership: [\"nt51926-normal-tp-flash-header\", \"firmware-config-general-parameters\", \"dpcmi\", \"tp-svn\"]",
+            "metadata-membership: [\"firmware-config-general-parameters\", \"dpcmi\", \"nt51926-normal-tp-flash-header\", \"tp-svn\"]",
             "metadata-membership: [\"missing\"]");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DanglingReference);

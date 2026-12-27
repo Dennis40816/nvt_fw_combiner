@@ -205,24 +205,7 @@ public sealed class V2CompiledCompositionDetails
                 "Compiled additional deliveries must be non-null and uniquely identified.",
                 nameof(additionalDeliveries));
         }
-        if (provenance.Context is MapBoundV2CompilationContext mapContext)
-        {
-            ValidateRegionAccessContract(mapContext.ResolvedMap.ImageMap.Geometry, regionAccessContract);
-            if (mapContext is ResolvedMapV2CompilationContext { SourceEnvelope: { } envelope })
-            {
-                DomainInvariant.Reject(
-                    !StringComparer.Ordinal.Equals(
-                        envelope.LayoutTemplateMapId, mapContext.ResolvedMap.ImageMap.MapId) ||
-                    envelope.LayoutTemplateCapacity != mapContext.ResolvedMap.CapacityBytes ||
-                    !mapContext.ResolvedMap.ImageMap.Regions.Any(region =>
-                        StringComparer.Ordinal.Equals(region.RegionId, envelope.RootRegionId) &&
-                        region.ParentRegionId is null && region.Range.Start == 0 &&
-                        region.Range.EndExclusive == envelope.LayoutTemplateCapacity),
-                    "Source envelope must retain a full-root canonical layout template.",
-                    nameof(provenance));
-            }
-        }
-        else if (provenance.Context is IcPhysicalMapCompilationContext icContext)
+        if (provenance.Context is IcPhysicalMapCompilationContext icContext)
         {
             ValidateRegionAccessContract(icContext.Geometry, regionAccessContract);
         }

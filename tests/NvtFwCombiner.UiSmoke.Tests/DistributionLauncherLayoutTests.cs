@@ -89,6 +89,29 @@ public sealed partial class DistributionLauncherLayoutTests
         }
     }
 
+    /// <summary>Long sibling locations show the complete target and expose the same full path on hover.</summary>
+    [AvaloniaTheory]
+    [InlineData("Production")]
+    [InlineData("Validation")]
+    public void LongSetupLocationKeepsTheSelectedFolderVisible(string folder)
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        string parent = Path.Combine(workspace.Root, "Engineering tools", "Display firmware", "Desktop installations", folder);
+        string root = LauncherWindow.GetSelectedManagedRoot(parent);
+        using LauncherWindow window = new(null, root, static _ => { }) { Width = 760, Height = 560 };
+        window.Show();
+        window.UpdateLayout();
+
+        TextBlock path = window.FindControl<TextBlock>("InstallLocationText")!;
+        Assert.Equal(root, path.Text);
+        Assert.Equal(root, ToolTip.GetTip(path));
+        Assert.True(path.TextLayout.TextLines.Count > 1);
+        Assert.All(path.TextLayout.TextLines, line => Assert.False(line.HasCollapsed));
+        Assert.InRange(path.TextLayout.Width, 1, path.Bounds.Width + 0.5);
+        Assert.InRange(path.TextLayout.Height, 1, path.Bounds.Height + 0.5);
+        window.Close();
+    }
+
     /// <summary>The approved compact pencil remains outside rather than overlaying the path field.</summary>
     [AvaloniaFact]
     public async Task SetupPathPencilIsCompactAndOutsideThePathField()
@@ -358,6 +381,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.False(edit.IsEnabled);
         Assert.Equal("Recovery required", install.Content);
         Assert.Equal("●  Recovery required", status.Text);
+        AssertStatusBrush(status, "NfcWarningTextBrush");
         Assert.Equal(result.ManagedRoot, ToolTip.GetTip(status));
         Assert.Contains("\nReason: Startup information was incomplete\n", outcome.Text, StringComparison.Ordinal);
     }

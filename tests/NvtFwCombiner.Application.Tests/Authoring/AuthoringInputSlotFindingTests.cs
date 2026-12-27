@@ -68,14 +68,15 @@ public sealed class AuthoringInputSlotFindingTests
             validationRequirement: Uniform("content", severity, "CONTENT", new ByteRange(0, 2)));
 
         AuthoringInputSlotStatus result = Inspect(capability, [0xAA, 0xAA, 0x10, 0x20, 0x30, 0x40]);
+        string slot = SourceSlotFor(ExperienceIds.CtrlRamReplace);
         CompiledInputArtifactInspectionFinding trailing = new(
-            new CompiledInputArtifactFindingIdentity(SourceSlot, SourceSpace,
+            new CompiledInputArtifactFindingIdentity(slot, SourceSpace,
                 "APPLICATION_TEST_CTRLRAM_TRUNCATED", new ByteRange(4, 2), SourceSpace),
             CompositionIssueSeverity.Warning,
             CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes, null);
 
         CompiledInputArtifactInspectionFinding uniform = UniformFinding("CONTENT", "content", 0, 0xAA,
-            CompositionIssueSeverity.FromCompiled(severity));
+            CompositionIssueSeverity.FromCompiled(severity), slot);
         CompiledInputArtifactInspectionFinding[] expected = [trailing, uniform];
         Assert.Equal(expected.Select(Facts), result.InspectionFindings.Select(Facts));
         Assert.Equal(blocksBuild, result.BlocksBuild);
@@ -271,7 +272,7 @@ public sealed class AuthoringInputSlotFindingTests
     private static AuthoringInputSlotStatus Inspect(ResolvedCapability capability, byte[] bytes)
     {
         return AuthoringInputSlotInspectionService.Inspect(capability, new AuthoringRevision(7),
-            new InputSelectionMemberReadiness(SourceSlot, true, ResolvedChildReadiness.Ready, true,
+            new InputSelectionMemberReadiness(SourceSlotFor(capability.Identity.WorkflowId), true, ResolvedChildReadiness.Ready, true,
                 "Ready.", null), SourceSpace, bytes);
     }
 
@@ -282,11 +283,12 @@ public sealed class AuthoringInputSlotFindingTests
     }
 
     private static CompiledInputArtifactInspectionFinding UniformFinding(
-        string code, string rule, long start, byte repeatedByte, string severity = CompositionIssueSeverity.Warning)
+        string code, string rule, long start, byte repeatedByte, string severity = CompositionIssueSeverity.Warning,
+        string slotId = SourceSlot)
     {
         ByteRange range = new(start, 2);
         return new CompiledInputArtifactInspectionFinding(
-            new CompiledInputArtifactFindingIdentity(SourceSlot, SourceSpace, code, range, rule), severity,
+            new CompiledInputArtifactFindingIdentity(slotId, SourceSpace, code, range, rule), severity,
             CompiledInputArtifactInspectionNextAction.None, new InputDiagnosticEvidence(SourceSpace, null, null, range, repeatedByte),
             new CompositionIssue(code,
                 $"Input range {range} in '{SourceSpace}' is a repeated-byte placeholder and cannot be used.", rule, severity));

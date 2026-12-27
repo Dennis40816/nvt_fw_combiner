@@ -36,6 +36,8 @@ internal sealed partial class SettingsViewModel
         PendingActivationRecoveryStatus.Cleared;
     public bool CanRetryPendingActivation =>
         PendingRecoveryStatus == PendingActivationRecoveryStatus.ConfirmedKept;
+    /// <summary>The last published status still has a pending activation, or could not be read.</summary>
+    internal bool HasUnsettledActivation { get; private set; }
     [ObservableProperty]
     public partial bool HasPendingRecoveryNotice { get; private set; }
 
@@ -59,9 +61,16 @@ internal sealed partial class SettingsViewModel
         HasPendingRecoveryNotice = _hasFailedStableLauncherHandoff;
         if (_pendingDurableSnapshot is { } durable)
         {
+            _pendingDurableSnapshot = null;
             ApplyVersionSnapshot(durable);
         }
-        ShellTextResources text = _textProvider();
+        RefreshRecoveryLabels(_textProvider());
+        OnPropertyChanged(nameof(CanRetryPendingActivation));
+        RetryPendingActivationCommand.NotifyCanExecuteChanged();
+    }
+
+    private void RefreshRecoveryLabels(ShellTextResources text)
+    {
         VersionOperationStatus = PendingRecoveryStatus switch
         {
             PendingActivationRecoveryStatus.Cleared => text.Get("VersionRecoveryCleared"),
@@ -69,16 +78,14 @@ internal sealed partial class SettingsViewModel
             PendingActivationRecoveryStatus.Unknown => text.Get("VersionRecoveryUnknown"),
             _ => throw new InvalidOperationException("Unknown pending activation recovery status."),
         };
-        PendingRecoveryMessage = PendingRecoveryStatus switch
+        (PendingRecoveryMessage, HasUnsettledActivation) = PendingRecoveryStatus switch
         {
-            PendingActivationRecoveryStatus.ConfirmedKept => text.Get("VersionPendingKept"),
-            PendingActivationRecoveryStatus.Unknown => text.Get("VersionPendingUnknown"),
-            PendingActivationRecoveryStatus.Cleared => VersionOperationStatus,
+            PendingActivationRecoveryStatus.ConfirmedKept => (text.Get("VersionPendingKept"), true),
+            PendingActivationRecoveryStatus.Unknown => (text.Get("VersionPendingUnknown"), true),
+            PendingActivationRecoveryStatus.Cleared => (VersionOperationStatus, false),
             _ => throw new InvalidOperationException("Unknown pending activation recovery status."),
         };
         IsVersionOperationStatusVisible = !HasPendingRecoveryNotice;
-        OnPropertyChanged(nameof(CanRetryPendingActivation));
-        RetryPendingActivationCommand.NotifyCanExecuteChanged();
     }
 
     internal void MarkPendingRecoveryUnknown()
@@ -97,9 +104,7 @@ internal sealed partial class SettingsViewModel
             return;
         }
         using WindowOperationRegistration windowOperation = BeginWindowOperation();
-        using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
-        if (await RecheckPendingActivationStatusAsync(deadline.Token) !=
-                PendingActivationRecoveryStatus.ConfirmedKept ||
+        if (await RecheckPendingActivationWithDeadlineAsync() != PendingActivationRecoveryStatus.ConfirmedKept ||
             !CanRetryPendingActivation || !_windowMayPublish() || closeQuestions != CloseQuestionCount)
         {
             return;
@@ -112,6 +117,8 @@ internal sealed partial class SettingsViewModel
 
     internal event EventHandler? UpdateSourceBrowseRequested;
 
+    internal event Action<bool>? VersionConfirmationRequested;
+
     internal event EventHandler? ActivationRequested;
 
     /// <summary>Asked before a version change restarts the app; false keeps the app and its current version.</summary>
@@ -120,10 +127,11 @@ internal sealed partial class SettingsViewModel
     /// <summary>A close that asks about unsaved edits wins over a restart already on its way (ADR 0082).</summary>
     internal int CloseQuestionCount { get; set; }
 
-    private Task<bool> CanRestartAsync()
+    private async Task<bool> CanRestartAsync()
     {
         // A closing window cannot be answered. Exit is already confirmed, so the activation goes on (ADR 0082).
-        return _windowMayPublish() && ConfirmRestartAsync is { } ask ? ask() : Task.FromResult(true);
+        return !_windowMayPublish() ||
+            (CanLeaveSettingsDrafts(restarting: true) && (ConfirmRestartAsync is null || await ConfirmRestartAsync()));
     }
 
     public ObservableCollection<SettingsVersionRowViewModel> VersionRows { get; } = [];
@@ -304,22 +312,23 @@ internal sealed partial class SettingsViewModel
         if (!initialize) { IsSourceChecking = true; }
         try
         {
-            VersionManagementSnapshot? recovered = null;
+            VersionManagementSnapshot? initial = null;
             if (PendingRecoveryStatus == PendingActivationRecoveryStatus.Unknown)
             {
-                using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
-                if (await RecheckPendingActivationStatusAsync(deadline.Token) == PendingActivationRecoveryStatus.Unknown)
+                if (await RecheckPendingActivationWithDeadlineAsync() == PendingActivationRecoveryStatus.Unknown)
                 {
                     return;
                 }
-                recovered = _pendingDurableSnapshot;
+            }
+            else if (initialize)
+            {
+                initial = await _versionManagement.InitializeAsync(CancellationToken.None);
             }
             if (initialize)
             {
-                VersionManagementSnapshot initial = recovered ?? await _versionManagement.InitializeAsync(CancellationToken.None);
                 if (!await WaitForWindowPublicationAsync()) { return; }
-                ApplyVersionSnapshot(initial);
-                if (initial.State?.UpdateSource is null) { return; }
+                if (initial is not null) { ApplyVersionSnapshot(initial); }
+                if (_versionSnapshot?.State?.UpdateSource is null) { return; }
                 IsSourceChecking = true;
             }
             await PublishSourceAsync(_versionManagement.CheckAsync(isAutomatic, CancellationToken.None));
@@ -347,24 +356,28 @@ internal sealed partial class SettingsViewModel
     internal void ApplyVersionSnapshot(VersionManagementSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        ShellTextResources text = _textProvider();
         _versionSnapshot = snapshot;
         UpdateSourcePath = snapshot.State?.UpdateSource ?? string.Empty;
         if (!IsUpdateSourceEditing) { UpdateSourceDraft = UpdateSourcePath; }
         bool inventoryAvailable = HasVersionInventory(snapshot);
-        ProjectCurrentVersion(snapshot, text, inventoryAvailable);
-        ProjectVersionSource(snapshot, text);
-        ProjectVersionList(snapshot, text, inventoryAvailable);
+        ProjectVersionSnapshot(snapshot, _textProvider(), inventoryAvailable);
         if (!inventoryAvailable || (_pendingConfirmation == VersionConfirmationAction.Install &&
             snapshot.Catalog?.Versions.Any(package => package.Version == _pendingVersionRow?.Version) != true))
         {
             CancelVersionConfirmation();
         }
-        ProjectVerifiedUpdate(snapshot, text, inventoryAvailable);
         if (!IsVersionConfirmationOpen && snapshot.ShouldPromptForUpdate && VerifiedCandidateRow is { } row)
         {
-            BeginConfirmation(row, VersionConfirmationAction.Install);
+            BeginConfirmation(row, VersionConfirmationAction.Install, isAutomatic: true);
         }
+    }
+
+    private void ProjectVersionSnapshot(VersionManagementSnapshot snapshot, ShellTextResources text, bool inventoryAvailable)
+    {
+        ProjectCurrentVersion(snapshot, text, inventoryAvailable);
+        ProjectVersionSource(snapshot, text);
+        ProjectVersionList(snapshot, text, inventoryAvailable);
+        ProjectVerifiedUpdate(snapshot, text, inventoryAvailable);
     }
 
     private void ProjectCurrentVersion(VersionManagementSnapshot snapshot, ShellTextResources text, bool inventoryAvailable)
@@ -483,13 +496,13 @@ internal sealed partial class SettingsViewModel
         ViewReleaseNotesLabel = text.Get("ViewReleaseNotesLabel");
         InstallUpdateLabel = text.Get("InstallUpdateLabel");
         OfflineVersionHint = text.Get("OfflineVersionHint");
-        if (_versionSnapshot is not null)
+        if (_versionSnapshot is { } snapshot)
         {
-            ApplyVersionSnapshot(_versionSnapshot);
+            ProjectVersionSnapshot(snapshot, text, HasVersionInventory(snapshot));
         }
-        if (_hasFailedStableLauncherHandoff)
+        if (HasPendingRecoveryNotice)
         {
-            PublishPendingRecoveryStatus();
+            RefreshRecoveryLabels(text);
         }
     }
 
@@ -637,6 +650,7 @@ internal sealed partial class SettingsViewModel
             }
             if (action is VersionConfirmationAction.Delete or VersionConfirmationAction.DeleteLastKnownGood)
             {
+                VersionOperationStatus = _textProvider().Format("VersionDeleting", row.Version);
                 VersionDeleteOperationResult deleted = await _versionManagement.DeleteAsync(
                     row.Version,
                     rollbackLossConfirmed: action == VersionConfirmationAction.DeleteLastKnownGood,
@@ -645,6 +659,7 @@ internal sealed partial class SettingsViewModel
                 ApplyVersionSnapshot(deleted.Snapshot);
                 if (deleted.OperationIssue == VersionDeleteOperationIssue.RollbackConfirmationRequired)
                 {
+                    VersionOperationStatus = string.Empty;
                     BeginConfirmation(row, VersionConfirmationAction.DeleteLastKnownGood);
                     return;
                 }
@@ -665,6 +680,7 @@ internal sealed partial class SettingsViewModel
             }
             if (action == VersionConfirmationAction.Install)
             {
+                VersionOperationStatus = _textProvider().Format("VersionInstalling", row.Version);
                 VersionInstallOperationResult installed = await _versionManagement.InstallAsync(
                     row.Version,
                     CancellationToken.None);
@@ -676,8 +692,9 @@ internal sealed partial class SettingsViewModel
                     {
                         ManagedVersionInstallIssue.StateUnavailable => _textProvider().Format("VersionInstallUnavailable", row.Version),
                         ManagedVersionInstallIssue.CleanupIncomplete => _textProvider().Format("VersionCleanupIncomplete", row.Version),
+                        ManagedVersionInstallIssue.PackageUnavailable =>
+                            _textProvider().Format("VersionPackageUnavailable", row.Version, FormatPackageSelfTestIssue(installed.Install.Issue)),
                         ManagedVersionInstallIssue.None or
-                        ManagedVersionInstallIssue.PackageUnavailable or
                         ManagedVersionInstallIssue.PackageMismatch or
                         ManagedVersionInstallIssue.UnsafeArchive or
                         ManagedVersionInstallIssue.InvalidPayload or
@@ -691,12 +708,14 @@ internal sealed partial class SettingsViewModel
                     };
                     return;
                 }
+                VersionOperationStatus = _textProvider().Format("VersionInstalled", row.Version);
             }
 
             // Asked here, not at the version question: nothing is saved yet, and edits made during an install count.
             int closeQuestions = CloseQuestionCount;
             if (!await CanRestartAsync()) { return; }
 
+            VersionOperationStatus = _textProvider().Format("VersionPreparingActivation", row.Version);
             try
             {
                 _ = await _versionManagement.PrepareActivationAsync(row.Version, CancellationToken.None);
@@ -707,7 +726,12 @@ internal sealed partial class SettingsViewModel
                 VersionOperationStatus = _textProvider().Format("VersionActivationUnavailable", row.Version);
                 return;
             }
-            if (closeQuestions != CloseQuestionCount) { return; }
+            if (closeQuestions != CloseQuestionCount)
+            {
+                if (!await WaitForWindowPublicationAsync()) { return; }
+                _ = await RecheckPendingActivationWithDeadlineAsync();
+                return;
+            }
             // Durable acceptance is a window lifecycle decision even while screen publication is suspended.
             ActivationRequested?.Invoke(this, EventArgs.Empty);
             if (!await WaitForWindowPublicationAsync() ||
@@ -731,6 +755,12 @@ internal sealed partial class SettingsViewModel
         _handoffFailureGeneration++;
         _hasFailedStableLauncherHandoff = true;
         return await RecheckPendingActivationStatusAsync(recoveryToken);
+    }
+
+    private async Task<PendingActivationRecoveryStatus> RecheckPendingActivationWithDeadlineAsync()
+    {
+        using CancellationTokenSource deadline = RetryReadCancellationFactory(TimeSpan.FromSeconds(5));
+        return await RecheckPendingActivationStatusAsync(deadline.Token);
     }
 
     internal async Task<PendingActivationRecoveryStatus> RecheckPendingActivationStatusAsync(
@@ -768,7 +798,8 @@ internal sealed partial class SettingsViewModel
 
     private void BeginConfirmation(
         SettingsVersionRowViewModel row,
-        VersionConfirmationAction action)
+        VersionConfirmationAction action,
+        bool isAutomatic = false)
     {
         if (PendingRecoveryStatus == PendingActivationRecoveryStatus.Unknown)
         {
@@ -800,6 +831,7 @@ internal sealed partial class SettingsViewModel
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
         IsVersionConfirmationOpen = true;
+        VersionConfirmationRequested?.Invoke(isAutomatic);
     }
 
     private void ProjectVersionRows(VersionManagementSnapshot snapshot)
@@ -827,7 +859,8 @@ internal sealed partial class SettingsViewModel
             ManagedVersionAdmissionState.RecoveryCandidate => "VersionRecoveryPending",
             ManagedVersionAdmissionState.Unadmitted => "VersionUnmanagedRecovery",
             ManagedVersionAdmissionState.Admitted when active => ActiveVersionStatus(damaged),
-            ManagedVersionAdmissionState.Admitted when damaged => "VersionDamaged",
+            ManagedVersionAdmissionState.Admitted when damaged =>
+                local?.DamageReason == ManagedVersionDamageReason.FailedActivation ? "VersionFailedActivation" : "VersionDamaged",
             ManagedVersionAdmissionState.Admitted => "VersionInstalledVerified",
             _ => snapshot.VerifiedCandidate?.Version == version
                 ? "VersionAvailableVerified" : "AvailableLabel",

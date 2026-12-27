@@ -73,7 +73,6 @@ public sealed partial class CompositionRunServiceTests
     [InlineData(false, CompositionIssueCodes.InputAddressSpaceLengthMismatch, 0)]
     [InlineData(true, "firmware-config.chip-count-unreadable", 0)]
     [InlineData(false, CompositionIssueCodes.InputSourceViewIncomplete, 1)]
-    [InlineData(false, "TEST_INPUT_REQUIRED_PREFIX_MISSING", 2)]
     [InlineData(false, CompositionIssueCodes.InputAddressSpaceLengthMismatch, 3)]
     [InlineData(false, CompositionIssueCodes.InputAddressSpaceLengthMismatch, 4)]
     public async Task OutputNameInputErrorSharesTheInspectedOccurrence(bool tpAdmission, string issueCode, int lengthPolicy)
@@ -82,9 +81,6 @@ public sealed partial class CompositionRunServiceTests
         CompiledInputLengthRequirement? lengthRequirement = lengthPolicy switch
         {
             1 => new CompiledSourceViewCoverageInputLengthRequirement(),
-            2 => new CompiledSourceViewCoverageInputLengthRequirement([4], requiredEndExclusive: 4,
-                shortInputIssueCode: issueCode,
-                unexpectedOuterLengthIssueCode: "TEST_INPUT_OUTER_LENGTH_UNEXPECTED"),
             3 => new CompiledExactResolvedMapCapacityInputLengthRequirement(4),
             _ => null,
         };

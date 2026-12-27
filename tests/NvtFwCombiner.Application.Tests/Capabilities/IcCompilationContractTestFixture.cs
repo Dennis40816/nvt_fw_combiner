@@ -21,17 +21,34 @@ internal static partial class IcCompilationContractTestFixture
     internal static CompiledComposition Runtime(string workflow = ExperienceIds.CtrlRamReplace,
         string? changedFact = null)
     {
-        CompiledComposition source = LegacyRuntime(workflow, changedFact);
-        RuntimeReferenceReplaceV2CompilationContext legacy =
-            (RuntimeReferenceReplaceV2CompilationContext)source.V2Details.Provenance.Context;
-        IcPhysicalMapCompilationContext context = new(Identity(), workflow, "map", legacy.Geometry, [],
-            legacy.TopologySelection, allowsConditionalProcessor: legacy.AllowsConditionalProcessor,
-            processorWriteViewIds: legacy.ProcessorWriteViewIds,
-            topologyRequirement: legacy.TopologyRequirement);
+        CompiledComposition source = SyntheticRuntime(workflow, changedFact);
+        IcPhysicalMapCompilationContext synthetic =
+            (IcPhysicalMapCompilationContext)source.V2Details.Provenance.Context;
+        IcPhysicalMapCompilationContext context = new(Identity(), workflow, "map", synthetic.Geometry, [],
+            synthetic.TopologySelection, allowsConditionalProcessor: synthetic.AllowsConditionalProcessor,
+            processorWriteViewIds: synthetic.ProcessorWriteViewIds,
+            topologyRequirement: synthetic.TopologyRequirement);
         return Recontextualize(source, context);
     }
 
-    internal static CompiledComposition LegacyRuntime(string workflow, string? changedFact)
+    internal static IcCompilationIdentity OtherTree(IcCompilationIdentity identity)
+    {
+        return new(identity.ReceiptSha256, new IcTreeSourceIdentity(new string('b', 64), 1, 1), identity.SourcePath,
+            identity.SourceH1, identity.BindingId, identity.RuleId, identity.PlanId, identity.NamingId, identity.UnitH3,
+            identity.LayoutId, identity.MemberId);
+    }
+
+    internal static CompiledComposition OtherTreeRuntime()
+    {
+        CompiledComposition source = Runtime();
+        IcPhysicalMapCompilationContext physical = (IcPhysicalMapCompilationContext)source.V2Details.Provenance.Context;
+        return Recontextualize(source, new IcPhysicalMapCompilationContext(OtherTree(physical.IcIdentity!),
+            physical.ModeId, physical.MapId, physical.Geometry, physical.Banks, physical.TopologySelection,
+            allowsConditionalProcessor: physical.AllowsConditionalProcessor,
+            processorWriteViewIds: physical.ProcessorWriteViewIds, topologyRequirement: physical.TopologyRequirement));
+    }
+
+    internal static CompiledComposition SyntheticRuntime(string workflow, string? changedFact)
     {
         return CompositionRunRequestV2TestSupport.CreateRuntimeReferenceCandidate(
             modeId: workflow, experienceId: workflow,

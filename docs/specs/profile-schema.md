@@ -56,10 +56,8 @@ TPA, and TPB section sources use `source-view-coverage`: every selected
 source/metadata/validation/processor read must be in bounds, while optional
 expected outer lengths produce diagnostics only. A compatible same-IC
 FlashCode may provide a section window. Whole-container DP AB and Reference
-inputs bind an exact declared capacity. `tp-maximum-256k` and
-`normal-dp-extract-with-warning` are temporary migration tokens under ADR 0045,
-not new-profile vocabulary. Original filenames are always trace metadata and
-never IC/range truth.
+inputs bind an exact declared capacity. Original filenames are always trace
+metadata and never IC/range truth.
 
 An input selection group references existing slot definitions and declares
 `minimumSelected` plus `maximumSelected`. Member slots retain their own

@@ -103,7 +103,7 @@ public sealed partial class CtrlRamIssueTests
             Assert.DoesNotContain(List(host).Model!.Issues, item => item.DetailLines.Contains(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted));
             Assert.Equal(count, List(host).Model!.ErrorCount);
             Assert.Equal(count, host.Model.ErrorCount);
-            string blocked = useChinese ? $"有 {count} 個輸入問題阻擋 Build"
+            string blocked = useChinese ? $"有 {count} 個輸入問題阻擋建置"
                 : normalUnreadable ? "Blocked by 2 input issues" : "Blocked by 1 input issue";
             Assert.Equal(blocked, host.Panel.FindControl<TextBlock>("LayoutIssues")!.Text);
             string names = normalUnreadable ? "missing-normal.bin, missing-vn.bin" : "missing-vn.bin";

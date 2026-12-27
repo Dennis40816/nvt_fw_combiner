@@ -9,7 +9,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class HexEditorWorkspaceViewModel
 {
     private IReadOnlyList<RawBinaryEditorChangedRange> _changedRanges = [];
-    private const int RowHeight = 25;
     private int _selectedChangedRangeIndex = -1;
 
     public ReportWindowedListViewModel ChangedBlockPage { get; private set; }
@@ -42,7 +41,10 @@ internal sealed partial class HexEditorWorkspaceViewModel
         RefreshViewportLayout();
     }
 
-    partial void OnIsOriginalRowsVisibleChanged(bool value) => RefreshViewportLayout();
+    partial void OnIsOriginalRowsVisibleChanged(bool value)
+    {
+        RefreshViewportLayout();
+    }
 
     private void RefreshViewportLayout()
     {
@@ -80,7 +82,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     private ReportWindowedListViewModel CreateChangedBlockPage(IReadOnlyList<RawBinaryEditorChangedRange> ranges)
     {
-        var rows = new FactoryReadOnlyList<HexEditorChangedBlockViewModel>(
+        FactoryReadOnlyList<HexEditorChangedBlockViewModel> rows = new(
             ranges.Count, index => CreateChangedBlock(ranges[index], index));
         return ReportWindowedListViewModel.Create(rows, 64, Text.CreateReportListLabels());
     }
@@ -111,12 +113,12 @@ internal sealed partial class HexEditorWorkspaceViewModel
     private int CountVisibleRows(int row, int step)
     {
         int total = TotalRowCount;
-        int remaining = (int)(HexViewportHeight / RowHeight);
+        int remaining = (int)(HexViewportHeight / HexViewport.HexViewportSnapshot.RowHeight);
         int count = 0;
         while ((uint)row < (uint)total && remaining > 0)
         {
-            long start = checked((long)row * BytesPerRow);
-            int cost = IsOriginalRowsVisible && FindChangedBlock(start, start + BytesPerRow) >= 0 ? 2 : 1;
+            long start = checked((long)row * HexViewport.HexViewportSnapshot.BytesPerRow);
+            int cost = IsOriginalRowsVisible && FindChangedBlock(start, start + HexViewport.HexViewportSnapshot.BytesPerRow) >= 0 ? 2 : 1;
             if (cost > remaining)
             {
                 break;
@@ -153,7 +155,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     private string CreateChangedBlockReason(RawBinaryEditorChangedRange range)
     {
-        var reasons = new List<string>();
+        List<string> reasons = [];
         long valueChangeCount = range.ValueChanges.Sum(change => change.Length);
         if (valueChangeCount > 0)
         {

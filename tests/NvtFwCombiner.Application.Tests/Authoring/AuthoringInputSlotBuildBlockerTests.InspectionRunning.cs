@@ -152,8 +152,8 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
         CapabilityActionAvailability cached = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             session, ExperienceIds.StandardMerge);
         CapabilityAdmissionSnapshot admission = CapabilityAdmissionSnapshot.FromResolvedCapability(capability, revision);
-        RuntimeDependencyReadinessSnapshot runtime = new(admission.RouteId, admission.CapabilityFingerprint,
-            admission.CompilationFingerprint, admission.ResolutionToken, revision, 4, DateTimeOffset.UnixEpoch, []);
+        RuntimeDependencyReadinessSnapshot runtime = new(
+            RuntimeDependencyReadinessRequest.FromResolvedCapability(capability, revision), 4, DateTimeOffset.UnixEpoch, []);
         CapabilityActionReadinessSnapshot refreshed = CapabilityActionReadinessResolver.Resolve(admission,
             [new("selected", ResolvedChildReadiness.PendingInput, inputLifecycle: AuthoringSlotLifecycle.Selected),
                 new("empty", ResolvedChildReadiness.PendingInput, inputLifecycle: AuthoringSlotLifecycle.Empty),

@@ -65,7 +65,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
         UpdateState(result.State);
         SearchResult = result;
-        ViewportStartRow = Math.Clamp(checked((int)(result.Address / BytesPerRow)) - 4, 0, DocumentScrollMaximum);
+        ViewportStartRow = GetNavigationStartRow(result.Address);
         RefreshViewportSnapshot();
         ViewportAddress = HexRangeViewModel.FormatAddress(result.Address);
         RangeStartAddress = ViewportAddress;

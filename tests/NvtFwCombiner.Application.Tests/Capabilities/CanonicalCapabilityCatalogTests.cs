@@ -292,10 +292,10 @@ public sealed partial class CanonicalCapabilityCatalogTests
         var admission =
             CapabilityAdmissionSnapshot.FromResolvedCapability(capability, revision);
 
-        Assert.Equal(Route.RouteId, request.RouteId);
-        Assert.Equal(capability.CapabilityFingerprint, request.CapabilityFingerprint);
-        Assert.Equal(reload.Snapshot!.ResolutionToken, request.ResolutionToken);
-        Assert.Equal(revision, request.AuthoringRevision);
+        Assert.Equal(Route.RouteId, request.PublicationIdentity.RouteId);
+        Assert.Equal(capability.CapabilityFingerprint, request.PublicationIdentity.CapabilityFingerprint);
+        Assert.Equal(reload.Snapshot!.ResolutionToken, request.PublicationIdentity.ResolutionToken);
+        Assert.Equal(revision, request.PublicationIdentity.AuthoringRevision);
         Assert.Equal(revision, admission.AuthoringRevision);
         Assert.Equal(capability.ExecutionAdmitted, admission.ExecutionAdmitted);
         Assert.Equal(capability.Evidence.Value, admission.EvidenceStatus);
@@ -486,8 +486,28 @@ public sealed partial class CanonicalCapabilityCatalogTests
 
     private static FirmwareInspectionStatusBatch InspectStandardMergeSource(Func<string, byte[]?> readFirmwareImage)
     {
-        ResolvedCapability capability = AuthoringInputSlotInspectionTestSupport.CreateCapability(ExperienceIds.StandardMerge);
-        CanonicalCapabilityCatalog catalog = new(new QueueCapabilitySource());
+        ResolvedCapability synthetic = AuthoringInputSlotInspectionTestSupport.CreateCapability(ExperienceIds.StandardMerge);
+        // An IC physical capability is resolved again for each inspection, so the catalog publishes it.
+        CapabilityRouteIdentity route = new(
+            synthetic.Identity.IcId, synthetic.Identity.WorkflowId, "selector-free", synthetic.Identity.MapVariant);
+        // Discovery takes the input spaces from the published profile summary.
+        CapabilityProfileSummary summary = new("synthetic-standard-merge", IcIdentifier.Normalize(route.IcId),
+            CompositionKind.Merge, [AuthoringInputSlotInspectionTestSupport.SourceSpace], "synthetic-standard-merge.bin",
+            IcNumberInputMode: null, CompileSucceeded: true, IssueCodes: []);
+        CanonicalCapabilityDisclosure disclosure = new(
+            new Dictionary<string, IReadOnlyList<CapabilityProfileSummary>>(StringComparer.Ordinal)
+            {
+                [route.WorkflowId] = [summary],
+            },
+            new Dictionary<string, IReadOnlyList<CapabilityNumberChoice>>(StringComparer.Ordinal),
+            new Dictionary<string, CapabilityFamilySummary>(StringComparer.Ordinal),
+            []);
+        CanonicalCapabilityCatalog catalog = new(new QueueCapabilitySource(CapabilityCatalogLoadResult.Success(
+            CreateCandidate(CreateDefinition(synthetic.CompiledComposition, route,
+                capabilityFingerprint: synthetic.CapabilityFingerprint)).WithDisclosure(disclosure))));
+        _ = catalog.Reload(TestContext.Current.CancellationToken);
+        ResolvedCapability capability = Assert.IsType<ResolvedCapability>(
+            catalog.ResolveUniqueRoute(route.IcId, route.WorkflowId, route.IcCountVariant).Capability);
         CanonicalCapabilityCompilerAdapter compiler = new(catalog, new UnusedDynamicCompiler());
         StandardMergeAuthoringExperience inspector = new(
             compiler, catalog, new CanonicalCapabilityExperience(catalog, catalog));
@@ -519,9 +539,10 @@ public sealed partial class CanonicalCapabilityCatalogTests
         CapabilityAuthoringAvailability authoringAvailability =
             CapabilityAuthoringAvailability.Available,
         CapabilityEvidenceStatus evidenceStatus =
-            CapabilityEvidenceStatus.DirectGolden)
+            CapabilityEvidenceStatus.DirectGolden,
+        string? capabilityFingerprint = null)
     {
-        string fingerprint = composition.CompilationFingerprint;
+        string fingerprint = capabilityFingerprint ?? composition.CompilationFingerprint;
         CapabilityRouteIdentity effectiveRoute = route ?? Route;
         return new CanonicalCapabilityDefinition(
             effectiveRoute,

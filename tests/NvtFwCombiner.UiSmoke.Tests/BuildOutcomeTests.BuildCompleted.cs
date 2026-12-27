@@ -89,8 +89,10 @@ public sealed partial class BuildOutcomeTests
     }
 
     /// <summary>A blocked Build opens its structured report immediately so the no-output reason is visible.</summary>
-    [Fact]
-    public async Task BlockedBuildProjectionOpensFailureReport()
+    [Theory]
+    [InlineData("English", "Build did not finish.\nError report: available\nOpen Run reports to review the cause.")]
+    [InlineData("Traditional Chinese", "建置未完成。\n錯誤報告：已產生\n請到「執行報告」查看原因。")]
+    public async Task BlockedBuildProjectionOpensFailureReport(string language, string expectedToast)
     {
         CompositionRunResult result = CreateRunResult(
             succeeded: false,
@@ -100,6 +102,7 @@ public sealed partial class BuildOutcomeTests
                 "Combiner executable is not available.",
                 "run-ctrlram-postbuild")]);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
+        viewModel.SelectedLanguage = language;
 
         await viewModel.RunSession.ProjectAndApplyRunResultAsync(
             viewModel.Replace.CaptureRunContext(viewModel.Replace.SelectedReplaceMode),
@@ -110,7 +113,42 @@ public sealed partial class BuildOutcomeTests
         Assert.True(viewModel.Reports.IsReportModalOpen);
         Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
+        Assert.Equal(expectedToast, viewModel.Reports.ReportToastText);
+        Assert.Equal("build report", viewModel.Reports.LoadedReport.SourceName);
         Assert.Contains("Combiner executable is not available", Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
+    }
+
+    /// <summary>The Preview notification follows the shell language while the history source stays stable.</summary>
+    [Theory]
+    [InlineData("English", "Preview report ready in Run reports")]
+    [InlineData("Traditional Chinese", "預覽報告已就緒，請到「執行報告」查看")]
+    public async Task PreviewReportToastLocalizesTheAction(string language, string expectedToast)
+    {
+        MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
+        shell.SelectedLanguage = language;
+        await shell.RunSession.ProjectAndApplyRunResultAsync(
+            shell.Replace.CaptureRunContext(shell.Replace.SelectedReplaceMode),
+            CreateRunResult(succeeded: true, outputPath: null),
+            build: false,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(expectedToast, shell.Reports.ReportToastText);
+        Assert.Equal("preview report", shell.Reports.LoadedReport.SourceName);
+    }
+
+    /// <summary>Exception notifications translate the action without changing the error report identity.</summary>
+    [Theory]
+    [InlineData("Build", "建置", "ui-build-error-")]
+    [InlineData("Preview", "預覽", "ui-preview-error-")]
+    public void RunErrorToastKeepsTheOriginalReportIdentity(string action, string label, string runIdPrefix)
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+        var reports = new ReportPresentationViewModel(() => text, static () => { });
+        reports.LoadRunErrorReport(action, "test-profile", "NT51926", "single", "Input unavailable.", new Dictionary<string, string>());
+
+        Assert.Equal($"{label}未完成。\n錯誤報告：已產生\n請到「執行報告」查看原因。", reports.ReportToastText);
+        Assert.StartsWith(runIdPrefix, reports.LoadedReport.RunId, StringComparison.Ordinal);
+        Assert.Equal($"{action} 錯誤報告", reports.LoadedReport.SourceName);
     }
 
     /// <summary>A blocked Preview retains the report toast without treating its expected lack of committed output as Build failure.</summary>

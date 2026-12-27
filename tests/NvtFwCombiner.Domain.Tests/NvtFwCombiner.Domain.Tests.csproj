@@ -16,6 +16,8 @@
              Link="NvtEndFlagTestData.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\CompiledInputSlotTestFactory.cs"
              Link="CompiledInputSlotTestFactory.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\IcPhysicalContextTestFactory.cs"
+             Link="IcPhysicalContextTestFactory.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

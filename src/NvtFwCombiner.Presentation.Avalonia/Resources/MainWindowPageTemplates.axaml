@@ -108,9 +108,9 @@
 <DataTemplate x:Key="SettingsVersionRowTemplate" DataType="vm:SettingsVersionRowViewModel">
   <Border Classes="versionTableRow">
     <StackPanel>
-      <Grid MinHeight="58" Margin="14,0" ColumnDefinitions="1.1*,1.4*,1*,Auto,32,32" ColumnSpacing="{DynamicResource NfcSpace12}">
+      <Grid MinHeight="58" Margin="14,0" ColumnDefinitions="{x:Static views:SettingsModal.VersionTableColumns}" ColumnSpacing="{DynamicResource NfcSpace12}">
         <TextBlock VerticalAlignment="Center" Classes="bodyStrongText versionRowPrimary" Text="{Binding VersionLabel}" />
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+        <Grid Grid.Column="1" VerticalAlignment="Center" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace8}">
           <Ellipse
               Width="8"
               Height="8"
@@ -119,11 +119,11 @@
               Classes.available="{Binding IsAvailable}"
               Classes.damaged="{Binding IsDamaged}"
               Classes.healthy="{Binding IsHealthyInstalled}" />
-          <TextBlock VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap"
+          <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="captionText versionRowStatus" Text="{Binding StatusLabel}" TextWrapping="Wrap"
                      ToolTip.Tip="{Binding StatusTip}" AutomationProperties.HelpText="{Binding StatusTip}" />
-        </StackPanel>
+        </Grid>
         <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="technicalCaption versionRowPublished" Text="{Binding PublishedLabel}" />
-        <Panel Grid.Column="3" MinWidth="88">
+        <Panel Grid.Column="3" MinWidth="88" IsEnabled="{ReflectionBinding !$parent[Window].DataContext.Settings.IsVersionBusy}">
           <Button
               MinWidth="88"
               VerticalAlignment="Center"
@@ -144,6 +144,7 @@
             Classes="semanticAction iconButton danger"
             Command="{ReflectionBinding $parent[Window].DataContext.Settings.RequestDeleteVersionCommand}"
             CommandParameter="{Binding}"
+            IsEnabled="{ReflectionBinding !$parent[Window].DataContext.Settings.IsVersionBusy}"
             IsVisible="{Binding CanDelete}"
             ToolTip.Tip="{Binding DeleteActionLabel}">
           <Path Width="14" Height="14" Data="M3 4H13 M6 4V2H10V4 M5 6V13 M8 6V13 M11 6V13 M4 4L5 15H11L12 4Z" Stretch="Uniform" />
@@ -570,7 +571,7 @@
                 <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.SupportMatrixTitle}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
                   <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}" />
-                  <ToggleSwitch x:Name="SupportMatrixDeveloperToggle"
+                  <ToggleSwitch x:Name="SupportMatrixDeveloperToggle" Classes="debugSwitch"
                                 Width="42" MinHeight="24" OnContent="{x:Null}" OffContent="{x:Null}"
                                 IsVisible="{Binding Settings.IsSupportMatrixOpen}"
                                 AutomationProperties.Name="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}"

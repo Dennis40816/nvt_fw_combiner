@@ -15,7 +15,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     private readonly ShellNavigationBindings _bindings;
     private readonly List<ShellPage> _pageHistory = [ShellPage.Home];
     private PendingNavigation? _pendingNavigation;
-    private Action? _pendingExit;
+    private (Action Confirm, bool HasFiles, bool HasSettingsDraft)? _pendingExit;
     private TaskCompletionSource<bool>? _pendingHexDiscard;
 
     internal ShellNavigationViewModel(ShellNavigationBindings bindings)
@@ -33,14 +33,31 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     internal bool IsHexDiscardConfirmation => _pendingHexDiscard is not null;
     public bool IsRetainedPageNavigation => !IsExitConfirmationOpen && !IsHexDiscardConfirmation &&
         _bindings.SelectedPage() == ShellPage.HexEditor;
-    public string ConfirmationTitle => IsExitConfirmationOpen ? Text.ExitTitle :
-        IsHexDiscardConfirmation ? Text.HexEditorDiscardTitle :
-        IsRetainedPageNavigation ? Text.LeaveEditorTitle : Text.NavigationClearTitle;
+    public string ConfirmationTitle => _pendingExit switch
+    {
+        // With only a Settings draft no work is running, so the title asks about the draft.
+        { HasFiles: false } => Text.EventBufferFormatDiscardConfirmationTitle,
+        not null => Text.ExitTitle,
+        null when IsHexDiscardConfirmation => Text.HexEditorDiscardTitle,
+        _ => IsRetainedPageNavigation ? Text.LeaveEditorTitle : Text.NavigationClearTitle,
+    };
     // A closed dialog keeps its text blocks, so it must not keep the file names it listed.
-    public string ConfirmationDetail => !IsNavigationClearConfirmationOpen ? string.Empty : IsExitConfirmationOpen ? Text.Format("ExitDetail", _bindings.ConfirmationFiles(null)).TrimStart('\n') :
-        IsHexDiscardConfirmation ? Text.HexEditorDiscardDetail :
-        IsRetainedPageNavigation ? Text.LeaveEditorDetail :
-        Text.Format("NavigationClearDetail", _bindings.ConfirmationFiles(_bindings.SelectedPage()));
+    public string ConfirmationDetail => !IsNavigationClearConfirmationOpen ? string.Empty : _pendingExit switch
+    {
+        { HasFiles: false } => Text.ExitSettingsDetail,
+        { HasSettingsDraft: var hasSettingsDraft } => ExitFilesDetail(hasSettingsDraft),
+        null when IsHexDiscardConfirmation => Text.HexEditorDiscardDetail,
+        _ => IsRetainedPageNavigation ? Text.LeaveEditorDetail :
+            Text.Format("NavigationClearDetail", _bindings.ConfirmationFiles(_bindings.SelectedPage())),
+    };
+
+    // The action sentence stays last, so the Settings fact joins the files above it.
+    private string ExitFilesDetail(bool hasSettingsDraft)
+    {
+        string files = _bindings.ConfirmationFiles(null);
+        if (hasSettingsDraft) { files = $"{files}\n{Text.ExitSettingsDetail}"; }
+        return Text.Format("ExitDetail", files).TrimStart('\n');
+    }
     public string ConfirmationCancelLabel => IsExitConfirmationOpen ? Text.OutputDeliveryCancelLabel :
         IsHexDiscardConfirmation ? Text.HexEditorDiscardCancelLabel : Text.NavigationClearCancelLabel;
     public string ConfirmationAcceptLabel => IsExitConfirmationOpen ? Text.ExitConfirmLabel :
@@ -59,7 +76,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
 
     public bool CanGoBack => _pageHistory.Count > 1;
 
-    internal void RequestExitConfirmation(Action exit)
+    internal void RequestExitConfirmation(Action exit, bool hasFiles, bool hasSettingsDraft)
     {
         ArgumentNullException.ThrowIfNull(exit);
         if (_pendingExit is not null)
@@ -71,7 +88,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
         IsNavigationClearConfirmationOpen = false;
         CompleteHexDiscard(false);
         _pendingNavigation = null;
-        _pendingExit = exit;
+        _pendingExit = (exit, hasFiles, hasSettingsDraft);
         RefreshConfirmation();
         IsNavigationClearConfirmationOpen = true;
     }
@@ -176,7 +193,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
         if (_pendingExit is { } exit)
         {
             CancelNavigationClear();
-            exit();
+            exit.Confirm();
             return;
         }
         if (IsHexDiscardConfirmation)
@@ -210,7 +227,6 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     private void CompleteNavigation(PendingNavigation navigation, bool clearInputs = false)
     {
         ShellPage source = _bindings.SelectedPage();
-        ShellPage[] previousHistory = [.. _pageHistory];
         if (navigation.IsBack)
         {
             _pageHistory.RemoveAt(_pageHistory.Count - 1);
@@ -234,8 +250,14 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
             {
                 _bindings.ApplySelectedPage(source);
             }
-            _pageHistory.Clear();
-            _pageHistory.AddRange(previousHistory);
+            if (navigation.IsBack)
+            {
+                _pageHistory.Add(source);
+            }
+            else
+            {
+                _pageHistory.RemoveAt(_pageHistory.Count - 1);
+            }
             UpdateState();
             throw;
         }

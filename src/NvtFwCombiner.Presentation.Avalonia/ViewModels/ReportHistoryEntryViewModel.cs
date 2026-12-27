@@ -36,6 +36,7 @@ internal sealed class ReportHistoryEntryViewModel
         bool readFailed = snapshot.Metadata.Status == "report-json";
         bool loadFailed = Status == text.ReportLoadFailedStatus || readFailed;
         ResultLabel = loadFailed ? text.ReportLoadFailedLabel : Status;
+        MessageCenterResultLabel = IsError && !loadFailed ? text.ToolchainFailedLabel : ResultLabel;
         ResultDetail = loadFailed ? string.Join("\n", Status, text.Format("ReportSourceFacts", snapshot.SourceName),
             text.Get(readFailed ? "ReportReadHint" : "ReportLoadHint")) : null;
         StoredByteCount = GetStoredByteCount(snapshot, reportJsonUtf8ByteCount);
@@ -62,6 +63,9 @@ internal sealed class ReportHistoryEntryViewModel
 
     public string ResultLabel { get; }
 
+    /// <summary>The Message Center has a separate Issues column for the count.</summary>
+    public string MessageCenterResultLabel { get; }
+
     public string? ResultDetail { get; }
 
     public DateTimeOffset? StartedAt => ParseStartedAt(snapshot.Metadata.StartedAtUtc);
@@ -87,6 +91,9 @@ internal sealed class ReportHistoryEntryViewModel
         !string.IsNullOrWhiteSpace(snapshot.Metadata.CompositionKind) ? snapshot.Metadata.CompositionKind : "—", _language);
 
     public string Issues => _issues.Count?.ToString(CultureInfo.InvariantCulture) ?? "—";
+
+    /// <summary>Only a known zero count is muted in the Issues column.</summary>
+    public bool HasZeroIssues => _issues.Count == 0;
 
     public bool IsSuccess => _issues is (_, false, false);
     public bool IsWarning => _issues is (_, false, true);

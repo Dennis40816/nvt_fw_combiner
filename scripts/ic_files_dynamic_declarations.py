@@ -4,8 +4,6 @@
 from __future__ import annotations
 
 import copy
-import re
-from pathlib import Path
 
 if __package__:
     from . import ic_files_static_trace as static_trace
@@ -161,7 +159,6 @@ def expected_publication(row, rows, registrations, profiles):
             counterparts = [{"route-id": candidates[0]["route-id"], "map-id": map_id}]
         value[field] = counterparts
     if bank:
-        # RuntimeReferenceBankReplaceV2CompilationContext owns this identity rule.
         local_id = registration["profileId"]
         require("-ctrlram-replace-" in local_id, "Invalid V2 bank local profile")
         value["composite-profile-id"], value["composite-profile-version"] = bank_identity(local_id)
@@ -169,17 +166,10 @@ def expected_publication(row, rows, registrations, profiles):
 
 
 def bank_identity(local_id):
-    """Read the retained V2 identity literals; refuse an unrecognized owner rule."""
-    source = (Path(__file__).resolve().parents[1] / "src/NvtFwCombiner.Domain/Composition/"
-              "RuntimeReferenceBankReplaceV2CompilationContext.cs").read_text(encoding="utf-8")
-    segment = re.search(r'const string localSegment = "([^"]+)";', source)
-    prefix = re.search(r'DefinitionId = Local\.ProfileId\.Insert\(segment \+ 1, "([^"]+)"\);', source)
-    version = re.search(r'Version = "([^"]+)";', source)
-    require(segment is not None and prefix is not None and version is not None,
-            "Unrecognized V2 bank definition identity owner")
-    require(segment[1] in local_id, "Invalid V2 bank local profile")
-    position = local_id.index(segment[1]) + 1
-    return local_id[:position] + prefix[1] + local_id[position:], version[1]
+    """Name the composite AB Replace profile of one local CtrlRAM Replace profile."""
+    require("-ctrlram-replace-" in local_id, "Invalid V2 bank local profile")
+    position = local_id.index("-ctrlram-replace-") + 1
+    return local_id[:position] + "ab-" + local_id[position:], "1.0.0"
 
 
 def compare(row, expected, profiles, project_profile):

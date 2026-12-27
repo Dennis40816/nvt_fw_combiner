@@ -53,10 +53,7 @@ internal static partial class CompositionProfileNormalizer
             SourceViewCoverageInputLengthDefinition sourceView =>
                 new CompiledSourceViewCoverageInputLengthRequirement(
                     ResolveSourceViewExpectedOuterLengths(sourceView, resolvedMapCapacity),
-                    sourceView.UnexpectedOuterLengthIssueCode,
-                    sourceView.RequiredEndExclusive,
-                    sourceView.ShortInputIssueCode,
-                    sourceView.MaximumBytes),
+                    sourceView.UnexpectedOuterLengthIssueCode),
             CompiledInputLengthRequirement compiled => compiled,
             _ => throw new ArgumentOutOfRangeException(
                 nameof(lengthRequirement),

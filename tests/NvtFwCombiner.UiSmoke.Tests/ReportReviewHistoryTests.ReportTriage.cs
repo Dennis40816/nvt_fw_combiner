@@ -10,7 +10,7 @@ public sealed partial class ReportReviewHistoryTests
     {
         var report = ReportReviewViewModel.FromJson(
             ReportJsonSamples.RuntimeOnlyCommandTrace(),
-            "runtime-only.json");
+            "runtime-only.json", cancellationToken: TestContext.Current.CancellationToken);
 
         ReportLineViewModel command = Assert.Single(GetCommandOperations(report));
         Assert.False(command.HasCodeBlock);
@@ -24,7 +24,7 @@ public sealed partial class ReportReviewHistoryTests
     {
         string json = ReportJsonSamples.CtrlRamCommandIssue();
 
-        var report = ReportReviewViewModel.FromJson(json, "preview-report.json");
+        var report = ReportReviewViewModel.FromJson(json, "preview-report.json", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(report.PrimaryIssue.IssueDescription, report.OutcomeTitle);
         Assert.Equal(ShellTextResources.Neutral.Get("ReportStartWithIssue"), report.NextStepTitle);
@@ -93,7 +93,7 @@ public sealed partial class ReportReviewHistoryTests
             message: "The selected CtrlRAM Replace shape has no exact evidence-backed V2 route.",
             operationId: "number");
 
-        var report = ReportReviewViewModel.FromJson(json, "ctrlram-route.json");
+        var report = ReportReviewViewModel.FromJson(json, "ctrlram-route.json", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(report.HasPrimaryIssue);
         Assert.False(report.HasNoPrimaryIssue);
@@ -107,7 +107,7 @@ public sealed partial class ReportReviewHistoryTests
     {
         var report = ReportReviewViewModel.FromJson(
             ReportJsonSamples.CtrlRamCommandTrace(runtimeInvocationCount: 3),
-            "runtime-trace.json");
+            "runtime-trace.json", cancellationToken: TestContext.Current.CancellationToken);
 
         _ = Assert.Single(GetCommandOperations(report));
         Assert.Equal(3, report.PostbuildInvocationCount);

@@ -1,4 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -295,12 +298,28 @@ public sealed class OutputLayoutIntegratedBehaviorTests
     }
 
     /// <summary>Rejected overlap mappings remain visible and problem buttons open the affected node.</summary>
-    [AvaloniaFact]
-    public async Task ConflictShowsBothSourcesExactOverlapAndNavigableProblems()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConflictShowsBothSourcesExactOverlapAndNavigableProblems(bool dark)
     {
         using var workspace = TempWorkspace.Create("layout-conflict");
-        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, dark: dark);
         await OutputLayoutVisualScreenshots.LoadOverlapAsync(host);
+        host.Panel.Width = 360;
+        string[] sourceNames =
+        [
+            "display-controller-production-calibration-revision-2026-12.bin",
+            "touch-controller-production-calibration-revision-2026-12.bin",
+        ];
+        for (int i = 0; i < sourceNames.Length; i++)
+        {
+            GeneralMergeMappingViewModel mapping = host.Shell.Merge.GeneralMergeMappings[i];
+            string path = workspace.PathFor(sourceNames[i]);
+            File.Copy(mapping.FilePath!, path);
+            await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId, path, TestContext.Current.CancellationToken);
+        }
+        await host.SettleAsync();
         OutputLayoutNodeViewModel[] sources = [.. host.Model.Nodes.Where(node => node.Node.Kind == MemoryLayoutNodeKind.Input)];
         Assert.Equal(2, sources.Length);
         Assert.All(sources, source =>
@@ -314,11 +333,52 @@ public sealed class OutputLayoutIntegratedBehaviorTests
         Assert.All(sources, source => Assert.Contains(source.DisplayName, message, StringComparison.Ordinal));
         Assert.Contains("[0x8000, 0x10000)", message, StringComparison.Ordinal);
         Assert.EndsWith(host.Shell.Text.Get("MappingTargetIntersectionAction"), message, StringComparison.Ordinal);
-        TextBlock problemText = Assert.Single(host.Panel.FindControl<StackPanel>("LayoutProblems")!.GetVisualDescendants()
+        StackPanel problems = host.Panel.FindControl<StackPanel>("LayoutProblems")!;
+        TextBlock problemText = Assert.Single(problems.GetVisualDescendants()
             .OfType<TextBlock>(), text => text.Text?.Contains("0x08000–0x0FFFF", StringComparison.Ordinal) == true);
         Assert.Equal(FontFeatureCollection.Parse("-calt,-liga"), problemText.FontFeatures);
-        Button problem = Assert.Single(host.Panel.FindControl<StackPanel>("LayoutProblems")!.Children.OfType<Button>());
-        problem.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent)); host.Render();
+        Assert.All(sourceNames, name => Assert.Contains(name, problemText.Text, StringComparison.Ordinal));
+        Button problem = Assert.Single(problems.Children.OfType<Button>());
+        Rect buttonBounds = host.Bounds(problem);
+        Assert.True(buttonBounds.Height > 52);
+        Assert.True(problemText.TextLayout.TextLines.Count >= 3);
+        Assert.True(buttonBounds.Top > host.Bounds(problems).Top);
+        Assert.True(host.Bounds(host.Panel).Contains(buttonBounds));
+        double titleLeft = host.Bounds(host.Panel.FindControl<TextBlock>("LayoutTitle")!).Left;
+        Assert.All(problem.GetVisualDescendants().OfType<TextBlock>(), block =>
+        {
+            Rect bounds = host.Bounds(block);
+            Assert.True(buttonBounds.Contains(bounds));
+            Assert.Equal(titleLeft, bounds.Left + block.Padding.Left + block.TextLayout.TextLines[0].Start, 0.5);
+            Assert.InRange(block.TextLayout.Width, 1, bounds.Width + 0.5);
+            Assert.InRange(block.TextLayout.Height, 1, bounds.Height + 0.5);
+            // Avalonia's TextBlock appends one TextEndOfParagraph run to the final line.
+            const int endOfParagraphLength = 1;
+            Assert.Equal(block.Text!.Length + endOfParagraphLength, block.TextLayout.TextLines.Sum(line => line.Length));
+            Assert.All(block.TextLayout.TextLines, line => Assert.False(line.HasCollapsed));
+        });
+        ContentPresenter presenter = Assert.Single(problem.GetVisualDescendants().OfType<ContentPresenter>(),
+            item => item.Name == "PART_ContentPresenter");
+        Assert.True(problem.Focus(NavigationMethod.Tab));
+        host.Render();
+        Assert.Equal(new Thickness(2), presenter.BorderThickness);
+        Assert.Same(problem.FindResource(problem.ActualThemeVariant, "NfcAccentBorderStrongBrush"), presenter.BorderBrush);
+
+        _ = host.Window.FocusManager?.Focus(null);
+        problem.BringIntoView();
+        host.Render();
+        Point center = host.Bounds(problem).Center;
+        host.Window.MouseMove(center);
+        host.Render();
+        Assert.Same(problem.FindResource(problem.ActualThemeVariant, "NfcDangerSurfaceMutedBrush"), presenter.Background);
+        host.Window.MouseDown(center, MouseButton.Left);
+        host.Render();
+        Assert.Same(problem.FindResource(problem.ActualThemeVariant, "NfcTextActionDangerPressedBrush"), presenter.Background);
+        host.Window.MouseUp(center, MouseButton.Left);
+        host.Window.MouseMove(new Point(1, 1));
+        host.Render();
+        Assert.DoesNotContain(":focus-visible", problem.Classes);
+        Assert.Same(problem.FindResource(problem.ActualThemeVariant, "NfcTextActionDangerRestBrush"), presenter.BorderBrush);
         Assert.Equal([sources[0].Id], host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!.OpenPath);
     }
 

@@ -337,16 +337,7 @@ internal sealed partial class CanonicalCatalogSnapshotDigest
             writer.Line(prefix + ".context.family-content-hash", provenance.Context.FamilyContentHash);
             writer.Line(prefix + ".context.member-id", provenance.Context.MemberId);
             writer.Line(prefix + ".context.mode-id", provenance.Context.ModeId);
-            if (provenance.Context is MapBoundV2CompilationContext mapBound)
-            {
-                writer.Line(prefix + ".resolved-map", "present");
-                writer.Line(prefix + ".resolved-map.fingerprint", mapBound.ResolvedMap.ResolutionFingerprint);
-                WriteImageMap(writer, prefix + ".resolved-map.image-map", mapBound.ResolvedMap.ImageMap);
-            }
-            else
-            {
-                writer.Line(prefix + ".resolved-map", "absent");
-            }
+            writer.Line(prefix + ".resolved-map", "absent");
         }
 
         writer.Line(prefix + ".promotion.stage", provenance.Promotion.Stage);

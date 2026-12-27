@@ -100,7 +100,7 @@ internal sealed partial class MainWindowViewModel
     private void OpenSettings()
     {
         ShowSettings(() => Settings.SelectSectionCommand.Execute(
-            Settings.IsVersionConfirmationOpen || Settings.HasRetentionReview
+            Settings.IsVersionConfirmationOpen || Settings.HasRetentionReview || Settings.HasPendingRecoveryNotice
                 ? SettingsSection.Version
                 : SettingsSection.Preferences));
     }
@@ -108,6 +108,15 @@ internal sealed partial class MainWindowViewModel
     internal void OpenDiscoveredVersion()
     {
         ShowSettings(Settings.SelectDiscoveredVersion);
+    }
+
+    internal void ShowVersionRecovery()
+    {
+        Settings.PublishPendingRecoveryStatus();
+        if (!Settings.HasUnsettledActivation) { return; }
+
+        if (IsSettingsModalOpen) { Settings.SelectDiscoveredVersion(); }
+        else { OpenDiscoveredVersion(); }
     }
 
     private void ShowSettings(Action selectSection)

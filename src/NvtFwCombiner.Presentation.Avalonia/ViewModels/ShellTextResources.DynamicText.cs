@@ -1,6 +1,7 @@
 // Resource bags intentionally expose many concise bindable labels; XML comments on each label add noise.
 #pragma warning disable CS1591
 
+using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
@@ -282,6 +283,17 @@ internal sealed partial class ShellTextResources
             : Get("IcSupportDetail");
     }
 
+    internal static string FormatByteCount(long byteCount, string format = "0.0")
+    {
+        const double kib = 1024;
+        const double mib = 1024 * kib;
+        return byteCount >= mib
+            ? $"{(byteCount / mib).ToString(format, CultureInfo.InvariantCulture)} MB"
+            : byteCount >= kib
+                ? $"{(byteCount / kib).ToString(format, CultureInfo.InvariantCulture)} KB"
+                : $"{byteCount.ToString(CultureInfo.InvariantCulture)} B";
+    }
+
     private string FormatInputLength(long bytes)
     {
         // A no-break space keeps the number on the same line as its unit.
@@ -463,9 +475,15 @@ internal sealed partial class ShellTextResources
             : Format("ReportSavedToast", destinationName);
     }
 
-    public string FormatReportGeneratedToast(string action)
+    internal string FormatReportRunToast(string action, bool failed)
     {
-        return Format("ReportGeneratedToast", action);
+        string label = action switch
+        {
+            "Build" => BuildActionLabel,
+            "Preview" => SelectLanguage(action, "預覽"),
+            _ => action,
+        };
+        return Format(failed ? "ReportRunFailedToast" : "ReportGeneratedToast", label);
     }
 
     public string FormatReportSaveFailedToast(string? destinationName)

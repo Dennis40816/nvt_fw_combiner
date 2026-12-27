@@ -516,8 +516,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
     private static CapabilityActionReadinessSnapshot CtrlRamReadyDependencies(ResolvedCapability capability, AuthoringRevision revision)
     {
         RuntimeDependencyReadinessRequest request = RuntimeDependencyReadinessRequest.FromResolvedCapability(capability, revision);
-        RuntimeDependencyReadinessSnapshot runtime = new(request.RouteId, request.CapabilityFingerprint,
-            request.CompilationFingerprint, request.ResolutionToken, request.AuthoringRevision, 1, DateTimeOffset.UnixEpoch,
+        RuntimeDependencyReadinessSnapshot runtime = new(request, 1, DateTimeOffset.UnixEpoch,
             request.Dependencies.Select(static dependency => RuntimeDependencyEntry.Ready(dependency.ProcessorId, dependency.ToolBindingId)));
         return CapabilityActionReadinessResolver.Resolve(CapabilityAdmissionSnapshot.FromResolvedCapability(capability, revision),
             [new CapabilityChildReadiness(CompositionAddressSpaceIds.ReferenceBase, ResolvedChildReadiness.Ready),

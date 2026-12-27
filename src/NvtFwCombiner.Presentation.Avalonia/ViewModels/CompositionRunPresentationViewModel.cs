@@ -386,7 +386,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
             cancellationToken);
         Task<ReportReviewViewModel> projectionTask = reports.ProjectReportAsync(
             result.Report,
-            suppressOutput: false,
             $"{action.ToLowerInvariant()} report",
             result.CommittedOutputId,
             cancellationToken,
@@ -434,6 +433,12 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
             result.DeliverySucceeded), context);
         if (publishReport)
         {
+            report.ProtectedPaths =
+            [
+                .. (context.AcceptedSession?.Slots ?? []).Select(static slot => slot.SelectedPath)
+                    .Append(context.RulePath).OfType<string>(),
+                .. result.CommittedFiles().Select(static file => file.Path),
+            ];
             _stateBindings.Reports().PublishGeneratedReport(
                 report,
                 reportJson,

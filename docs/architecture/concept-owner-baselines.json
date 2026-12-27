@@ -17,14 +17,12 @@
         "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
         "src/NvtFwCombiner.Application/Authoring/SavedCompositionRuleV2ContentHasher.cs": 1,
         "src/NvtFwCombiner.Application/Capabilities/CapabilityDefinitionFingerprint.cs": 1,
-        "src/NvtFwCombiner.Application/Composition/VerifiedBankReferenceInputs.cs": 1,
         "src/NvtFwCombiner.Application/Configuration/EventBufferFormatConfigurationSession.cs": 1,
         "src/NvtFwCombiner.Application/ExternalTools/LegacyCombinerPostbuildPlanCompiler.Fingerprint.cs": 1,
         "src/NvtFwCombiner.Application/InputInspection/CompiledInputArtifactInspectionService.cs": 2,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.Fingerprint.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.IcIdentityFingerprint.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.RulePlanFingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionInputs.cs": 1,
         "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/Integrity/VendorFooterCalculator.cs": 1,
@@ -35,7 +33,7 @@
         "src/NvtFwCombiner.Infrastructure/ExternalTools/WindowsRuntimeTrustProbe.cs": 2,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs": 1,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 3,
-        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
+        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs": 1
       }
@@ -49,7 +47,6 @@
         "src/NvtFwCombiner.Application/Authoring/SavedCompositionRuleV2ContentHasher.cs": 1,
         "src/NvtFwCombiner.Application/Capabilities/CapabilityDefinitionFingerprint.cs": 1,
         "src/NvtFwCombiner.Application/Composition/CompositionRunService.OutputDifferenceBytes.cs": 1,
-        "src/NvtFwCombiner.Application/Composition/VerifiedBankReferenceInputs.cs": 1,
         "src/NvtFwCombiner.Application/Configuration/EventBufferFormatConfigurationSession.cs": 1,
         "src/NvtFwCombiner.Application/ExternalTools/LegacyCombinerPostbuildPlanCompiler.Fingerprint.cs": 1,
         "src/NvtFwCombiner.Application/InputInspection/CompiledInputArtifactInspectionService.cs": 2,
@@ -58,7 +55,6 @@
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.Fingerprint.Processors.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.IcIdentityFingerprint.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.RulePlanFingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/RuntimeReferenceBankReplaceV2CompilationContext.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionInputs.cs": 1,
         "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMetadataValue.cs": 1,
@@ -70,7 +66,7 @@
         "src/NvtFwCombiner.Infrastructure/Files/FileContentSnapshotInspector.cs": 1,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 3,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.Digest.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 2,
+        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs": 1,
         "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/UpdateSourceRegistryDocumentParser.cs": 1
       }
@@ -80,7 +76,7 @@
       "pattern": "\\bPath\\.GetFullPath\\(",
       "owner": "src/NvtFwCombiner.Infrastructure/Files/ProtectedPathGuard.cs; src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedPathSafety.cs.",
       "files": {
-        "src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs": 3,
+        "src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs": 1,
         "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs": 1,
         "src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.ContentSource.cs": 1,
         "src/NvtFwCombiner.Bootstrap/ManagedDistributionLauncherHostServices.cs": 2,

@@ -50,7 +50,7 @@ internal static partial class CompositionProfileNormalizer
         };
     }
 
-    // The IC schema does not admit every kind below; the camelCase names belong to those kinds only.
+    // The IC schema does not admit every kind below.
     private static InputLengthRequirementDefinition NormalizeLengthRule(YamlNode rule, string path)
     {
         return Text(rule, "kind") switch
@@ -64,44 +64,20 @@ internal static partial class CompositionProfileNormalizer
             "bounded" => Wrap(path, () => new CompiledBoundedInputLengthRequirement(
                 RequireRange(Hex(Required(rule, "minimum-bytes")), 1, long.MaxValue, $"{path}.minimumBytes"),
                 RequireRange(Hex(Required(rule, "maximum-bytes")), 1, long.MaxValue, $"{path}.maximumBytes"))),
-            "normal-dp-extract-with-warning" => Wrap(path, () =>
-                new SourceViewCoverageInputLengthDefinition(
-                    NormalizeExpectedLengths(rule, "expectedInputLengths", Integer, $"{path}.expectedInputLengths"),
-                    CanonicalPolicyValueRules.RequireIssueCode(Text(rule, "issueCode"), "IssueCode"))),
-            "tp-maximum-256k" => new SourceViewCoverageInputLengthDefinition(
-                maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes),
             "source-view-coverage" => Wrap(path, () =>
                 new SourceViewCoverageInputLengthDefinition(
-                    NormalizeExpectedLengths(rule, "expected-outer-lengths", Hex, $"{path}.expectedOuterLengths"),
+                    NormalizeExpectedLengths(rule, $"{path}.expectedOuterLengths"),
                     OptionalText(rule, "unexpected-outer-length-issue-code") is { } issueCode
                         ? CanonicalPolicyValueRules.RequireIssueCode(issueCode, "UnexpectedOuterLengthIssueCode")
                         : null)),
-            "declared-prefix-with-warning" => Wrap(path, () =>
-                new SourceViewCoverageInputLengthDefinition(
-                    NormalizeExpectedLengths(rule, "expected-outer-lengths", Hex, $"{path}.expectedOuterLengths"),
-                    CanonicalPolicyValueRules.RequireIssueCode(
-                        Text(rule, "unexpected-outer-length-issue-code"),
-                        "UnexpectedOuterLengthIssueCode"),
-                    RequireRange(
-                        Integer(Required(rule, "requiredEndExclusive")),
-                        1,
-                        int.MaxValue,
-                        $"{path}.requiredEndExclusive"),
-                    CanonicalPolicyValueRules.RequireIssueCode(
-                        Text(rule, "shortInputIssueCode"),
-                        "ShortInputIssueCode"))),
             _ => throw Error($"{path}.kind", "Unknown input length rule."),
         };
     }
 
-    private static long[]? NormalizeExpectedLengths(
-        YamlNode rule,
-        string key,
-        Func<YamlNode, long> read,
-        string path)
+    private static long[]? NormalizeExpectedLengths(YamlNode rule, string path)
     {
-        return Optional(rule, key) is { } lengths
-            ? [.. Items(lengths).Select((value, index) => RequireRange(read(value), 1, long.MaxValue, $"{path}[{index}]"))]
+        return Optional(rule, "expected-outer-lengths") is { } lengths
+            ? [.. Items(lengths).Select((value, index) => RequireRange(Hex(value), 1, long.MaxValue, $"{path}[{index}]"))]
             : null;
     }
 
@@ -110,13 +86,6 @@ internal static partial class CompositionProfileNormalizer
         return Text(normalization, "kind") switch
         {
             "none" => new CompiledNoInputNormalization(),
-            "pad-shorter" => Wrap(path, () => new CompiledPadShorterInputNormalization(
-                (byte)RequireRange(
-                    Integer(Required(normalization, "fillByte")),
-                    byte.MinValue,
-                    byte.MaxValue,
-                    $"{path}.fillByte"),
-                CanonicalPolicyValueRules.RequireCanonicalId(Text(normalization, "evidence-ref"), "EvidenceRef"))),
             "truncate-ctrlram" => Wrap(path, () => new CompiledTruncateCtrlRamInputNormalization(
                 CanonicalPolicyValueRules.RequireIssueCode(
                     Text(normalization, "warning-issue-code"),

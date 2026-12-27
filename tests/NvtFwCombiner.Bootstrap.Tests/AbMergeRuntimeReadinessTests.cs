@@ -523,11 +523,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             return ValueTask.FromResult(new RuntimeDependencyReadinessSnapshot(
-                request.RouteId,
-                request.CapabilityFingerprint,
-                request.CompilationFingerprint,
-                request.ResolutionToken,
-                request.AuthoringRevision,
+                request,
                 requestedGeneration,
                 DateTimeOffset.UnixEpoch,
                 request.Dependencies.Select(dependency => isReady

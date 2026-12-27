@@ -390,7 +390,7 @@ public sealed class FirmwareMismatchNoticeTests
                 Assert.Equal(chinese ? "韌體的 IC 數量與所選不同。" : "Firmware IC count differs from the selection.", model.Title);
                 Assert.Equal($"{model.Title} {model.Detail}", model.AccessibleName);
                 Assert.Equal(chinese
-                    ? "切換後，請重新確認 CtrlRAM 輸入。取消會保留目前的選擇，仍無法執行 Build。"
+                    ? "切換後，請重新確認 CtrlRAM 輸入。取消會保留目前的選擇，仍無法執行建置。"
                     : "After switching, check the CtrlRAM inputs again. Cancelling keeps the current selection and leaves Build blocked.",
                     model.Detail.Split('\n')[1]);
             }

@@ -74,8 +74,9 @@ public sealed class IssueCardProjectionTests
         ];
         CompositionRunReport source = ReportInputFeedbackTests.Report(issues, diagnostics,
             inputs: [new("tp-input", "slot", 262143, "abc", "sensor.bin")]);
-        var live = ReportReviewViewModel.FromReportCancellable(source, false, "live", null, null, language, TestContext.Current.CancellationToken);
-        var reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(source), "saved.json", language: language);
+        var live = ReportReviewViewModel.FromReportCancellable(source, "live", null, null, language, TestContext.Current.CancellationToken);
+        var reopened = ReportReviewViewModel.FromJson(
+            ReportInputFeedbackTests.Json(source), "saved.json", language: language, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(live.SummaryIssueDescriptions, reopened.SummaryIssueDescriptions);
         Assert.DoesNotContain("0xFF", reopened.Issues[0].Detail, StringComparison.Ordinal);
         Assert.DoesNotContain("0xFF", reopened.Issues[1].IssueSummary, StringComparison.Ordinal);
@@ -125,7 +126,8 @@ public sealed class IssueCardProjectionTests
             case "length": entry["Evidence"]!["ActualLength"] = -1; break;
             default: throw new ArgumentOutOfRangeException(nameof(failure), failure, null);
         }
-        var report = ReportReviewViewModel.FromJson(root.ToJsonString(), "invalid.json");
+        var report = ReportReviewViewModel.FromJson(
+            root.ToJsonString(), "invalid.json", cancellationToken: TestContext.Current.CancellationToken);
         Assert.EndsWith("Original raw diagnostic", Assert.Single(report.Issues).CodeBlock, StringComparison.Ordinal);
         Assert.DoesNotContain("only 0xFF", report.SummaryIssueDescriptions, StringComparison.Ordinal);
         Assert.Equal(0, report.BlockingIssueCount);
