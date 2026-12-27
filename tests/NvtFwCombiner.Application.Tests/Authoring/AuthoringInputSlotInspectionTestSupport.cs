@@ -15,6 +15,12 @@ internal static class AuthoringInputSlotInspectionTestSupport
     internal const string TpSpace = CompositionAddressSpaceIds.TpInput;
     internal const string TpSlot = TpSpace + "-slot";
 
+    /// <summary>The compiler-owned slot of the source space: a CtrlRAM replacement is one instance per binding.</summary>
+    internal static string SourceSlotFor(string workflowId)
+    {
+        return workflowId == ExperienceIds.CtrlRamReplace ? SourceSpace : SourceSlot;
+    }
+
     internal static ResolvedCapability CreateCapability(
         string workflowId,
         long targetStart = 0,
@@ -22,7 +28,7 @@ internal static class AuthoringInputSlotInspectionTestSupport
         CompiledValidationRequirement? validationRequirement = null,
         bool observeAbVersion = false,
         bool includeExternalProcessor = false,
-        bool tpMaximum = false,
+        bool tpSourceView = false,
         MetadataPlanDefinition? metadataPlan = null,
         IReadOnlyList<CompiledValidationRequirement>? validationRequirements = null,
         string sourceSpaceId = SourceSpace,
@@ -121,11 +127,10 @@ internal static class AuthoringInputSlotInspectionTestSupport
                 ? ["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"]
                 : null,
             allowOutputOverride: false,
-            inputLengthRequirement: inputLengthRequirement ?? (tpMaximum
-                ? new CompiledSourceViewCoverageInputLengthRequirement(
-                    maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes)
+            inputLengthRequirement: inputLengthRequirement ?? (tpSourceView
+                ? new CompiledSourceViewCoverageInputLengthRequirement()
                 : null),
-            nonReferenceArtifactClass: artifactClass);
+            nonReferenceArtifactClass: artifactClass ?? (tpSourceView ? CompiledInputArtifactClass.TpFirmware : null));
         // An IC metadata plan is admitted only beside the exact IC context its entries were declared from.
         if (metadataPlan?.Entries is [{ IcContext: { } context }, ..])
         {

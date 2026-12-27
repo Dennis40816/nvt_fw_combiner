@@ -232,10 +232,13 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
             var contract = new CanonicalCapabilityCompilationContract(
                 composition.V2Details.ProfileId,
                 composition.V2Details.ProfileVersion,
-                composition.V2Details.Provenance.Bundle.ContentHash,
+                composition.V2Details.Provenance.DefinitionContentHash,
                 ["map"],
                 CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId,
-                bindings);
+                bindings)
+            {
+                IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
+            };
             string fingerprint = CapabilityDefinitionFingerprint.Compute(
                 identity,
                 contract.ProfileId,
@@ -309,7 +312,7 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Equal([0, 0xAA, 0xBB, 3], preview.OutputBytes.ToArray());
         Assert.False(writer.WasCalled);
-        _ = Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(
+        _ = Assert.IsType<IcPhysicalMapCompilationContext>(
             composition.V2Details.Provenance.Context);
     }
 
@@ -353,7 +356,7 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
             experienceId: "general-replace",
             sourceArtifactClass: CompiledInputArtifactClass.Auxiliary);
         Assert.Equal(
-            "2033ebd60caa4c4c058088533be283b044da14f463b2012ea3a998b3a10dbe3b",
+            "f18d514e9c26e96d842b19ae93250def684e64fe986576a161fa5c8c4f939e77",
             candidate.CompilationFingerprint);
     }
 
@@ -364,9 +367,9 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
         CompiledComposition baseline = CreateRuntimeReferenceCandidate();
         CompiledComposition conditional = CreateRuntimeReferenceCandidate(allowsConditionalProcessor: true);
 
-        Assert.False(Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(
+        Assert.False(Assert.IsType<IcPhysicalMapCompilationContext>(
             baseline.V2Details.Provenance.Context).AllowsConditionalProcessor);
-        Assert.True(Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(
+        Assert.True(Assert.IsType<IcPhysicalMapCompilationContext>(
             conditional.V2Details.Provenance.Context).AllowsConditionalProcessor);
         Assert.NotEqual(baseline.CompilationFingerprint, conditional.CompilationFingerprint);
     }

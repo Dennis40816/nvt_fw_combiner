@@ -7,9 +7,9 @@ namespace NvtFwCombiner.ProfileContract.Tests;
 public sealed class CompositionProfileV2InputNormalizerTests
 {
     private const string ExactMapCapacity = "kind: \"exact-resolved-map-capacity\"";
-    private const string NormalDpWarning =
-        "kind: \"normal-dp-extract-with-warning\"\nissueCode: \"DP_SIZE_WARNING\"";
-    private const string TpMaximum = "kind: \"tp-maximum-256k\"\nmaximum-bytes: \"0x40000\"";
+    private const string SourceView = "kind: \"source-view-coverage\"";
+    private const string SourceViewWarning =
+        "kind: \"source-view-coverage\"\nunexpected-outer-length-issue-code: \"DP_SIZE_WARNING\"";
     private const string None = "kind: \"none\"";
     private const string TruncateCtrlRam =
         "kind: \"truncate-ctrlram\"\nwarning-issue-code: \"CTRLRAM_TRUNCATED\"\nevidence-ref: \"ctrlram-truncation-evidence\"";
@@ -22,7 +22,7 @@ public sealed class CompositionProfileV2InputNormalizerTests
     {
         CompositionInputSlotDefinition[] slots =
         [
-            Normalize("tp-firmware", TpMaximum, None),
+            Normalize("tp-firmware", SourceView, None),
             Normalize("dp-firmware", ExactMapCapacity, None),
             Normalize("reference-image", ExactMapCapacity, None),
             Normalize("ctrlram-replacement", ExactBytes("0x10"), None),
@@ -62,22 +62,17 @@ public sealed class CompositionProfileV2InputNormalizerTests
         CompiledBoundedInputLengthRequirement bounded = Assert.IsType<CompiledBoundedInputLengthRequirement>(
             Normalize("auxiliary", Bounded("0xA", "0x20"), None).LengthRequirement);
         SourceViewCoverageInputLengthDefinition dpWarning = Assert.IsType<SourceViewCoverageInputLengthDefinition>(
-            Normalize("dp-firmware", NormalDpWarning, None).LengthRequirement);
-        SourceViewCoverageInputLengthDefinition tpMaximum = Assert.IsType<SourceViewCoverageInputLengthDefinition>(
-            Normalize("tp-firmware", TpMaximum, None).LengthRequirement);
-        SourceViewCoverageInputLengthDefinition declaredPrefix = Assert.IsType<SourceViewCoverageInputLengthDefinition>(
-            Normalize("auxiliary", DeclaredPrefix(524288, "0x80000"), None).LengthRequirement);
+            Normalize("dp-firmware", SourceViewWarning, None).LengthRequirement);
+        SourceViewCoverageInputLengthDefinition tpView = Assert.IsType<SourceViewCoverageInputLengthDefinition>(
+            Normalize("tp-firmware", SourceView, None).LengthRequirement);
 
         Assert.Equal(16, exact.Bytes);
         Assert.Equal(10, bounded.MinimumBytes);
         Assert.Equal(32, bounded.MaximumBytes);
         Assert.Equal("DP_SIZE_WARNING", dpWarning.UnexpectedOuterLengthIssueCode);
         Assert.Empty(dpWarning.ExpectedOuterLengths);
-        Assert.Equal(InputLengthPolicyLimits.MaximumTpFirmwareBytes, tpMaximum.MaximumBytes);
-        Assert.Equal(0x80000, declaredPrefix.RequiredEndExclusive);
-        Assert.Equal([0x80000L], declaredPrefix.ExpectedOuterLengths);
-        Assert.Equal("AB_INPUT_SHORT", declaredPrefix.ShortInputIssueCode);
-        Assert.Equal("AB_INPUT_OUTER_LENGTH", declaredPrefix.UnexpectedOuterLengthIssueCode);
+        Assert.Null(tpView.UnexpectedOuterLengthIssueCode);
+        Assert.Empty(tpView.ExpectedOuterLengths);
     }
 
     /// <summary>Verifies all transient normalization policies preserve their evidence and values.</summary>
@@ -86,13 +81,9 @@ public sealed class CompositionProfileV2InputNormalizerTests
     {
         _ = Assert.IsType<CompiledNoInputNormalization>(
             Normalize("auxiliary", ExactBytes("0x10"), None).Normalization);
-        CompiledPadShorterInputNormalization padding = Assert.IsType<CompiledPadShorterInputNormalization>(
-            Normalize("dp-firmware", ExactMapCapacity, PadShorter(255)).Normalization);
         CompiledTruncateCtrlRamInputNormalization truncation = Assert.IsType<CompiledTruncateCtrlRamInputNormalization>(
             Normalize("ctrlram-replacement", Bounded("0x1", "0x10"), TruncateCtrlRam).Normalization);
 
-        Assert.Equal(0xFF, padding.FillByte);
-        Assert.Equal("dp-padding-evidence", padding.EvidenceRef);
         Assert.Equal("CTRLRAM_TRUNCATED", truncation.WarningIssueCode);
         Assert.Equal("ctrlram-truncation-evidence", truncation.EvidenceRef);
     }
@@ -103,8 +94,8 @@ public sealed class CompositionProfileV2InputNormalizerTests
     {
         AssertRejected(
             "inputSlots[0].acceptance.normalization: Identifier is not in canonical lowercase form. (Parameter 'EvidenceRef')",
-            () => Normalize("dp-firmware", ExactMapCapacity,
-                "kind: \"pad-shorter\"\nfillByte: 255\nevidence-ref: \"Evidence\""));
+            () => Normalize("ctrlram-replacement", Bounded("0x1", "0x10"),
+                "kind: \"truncate-ctrlram\"\nwarning-issue-code: \"CTRLRAM_TRUNCATED\"\nevidence-ref: \"Evidence\""));
         AssertRejected(
             "inputSlots[0].acceptance.normalization: Value is not a canonical issue code. (Parameter 'WarningIssueCode')",
             () => Normalize("ctrlram-replacement", Bounded("0x1", "0x10"),
@@ -135,7 +126,7 @@ public sealed class CompositionProfileV2InputNormalizerTests
             () => Normalize("auxiliary", ExactBytes("0x1"), "kind: \"future\""));
     }
 
-    /// <summary>Verifies exact integer parsing rejects fractions, overflow, zero, and invalid fill bytes.</summary>
+    /// <summary>Verifies exact integer parsing rejects fractions, overflow, and zero.</summary>
     [Fact]
     public void InputSlotRejectsInvalidNumericValuesWithPaths()
     {
@@ -147,23 +138,21 @@ public sealed class CompositionProfileV2InputNormalizerTests
             () => Normalize("auxiliary", ExactBytes("0x8000000000000000"), None)).Error.Code);
         AssertRejected("inputSlots[0].acceptance.lengthRule.bytes: Integer must be between 1 and 9223372036854775807.",
             () => Normalize("auxiliary", ExactBytes("0x0"), None));
-        AssertRejected("inputSlots[0].acceptance.normalization.fillByte: Integer must be between 0 and 255.",
-            () => Normalize("dp-firmware", ExactMapCapacity, PadShorter(256)));
     }
 
     /// <summary>Verifies graph-independent firmware policy errors remain attributable to the slot.</summary>
     [Fact]
     public void InputSlotRejectsInvalidFirmwarePolicyAtSlotPath()
     {
-        AssertRejected(TpPolicy, () => Normalize("tp-firmware", ExactBytes("0x10"), PadShorter(255)));
+        AssertRejected(TpPolicy, () => Normalize("tp-firmware", ExactMapCapacity, None));
     }
 
-    /// <summary>Verifies a Normal-DP warning rule retains its declared outer-container expectations.</summary>
+    /// <summary>Verifies a source-view warning rule retains its declared outer-container expectations.</summary>
     [Fact]
-    public void NormalDpWarningRetainsDeclaredOuterContainerLengths()
+    public void SourceViewWarningRetainsDeclaredOuterContainerLengths()
     {
         CompositionInputSlotDefinition slot = Normalize(
-            "dp-firmware", NormalDpWarning + "\nexpectedInputLengths: [524288, 2097152]", None);
+            "dp-firmware", SourceViewWarning + "\nexpected-outer-lengths: [\"0x80000\", \"0x200000\"]", None);
 
         SourceViewCoverageInputLengthDefinition rule = Assert.IsType<SourceViewCoverageInputLengthDefinition>(
             slot.LengthRequirement);
@@ -181,38 +170,14 @@ public sealed class CompositionProfileV2InputNormalizerTests
         AssertRejected(TpPolicy, () => Normalize("tp-firmware", ExactBytes("0x40001"), None));
     }
 
-    /// <summary>Verifies Normal-DP outer-container lengths fail closed when their declaration is not canonical.</summary>
+    /// <summary>Verifies source-view outer-container lengths fail closed when their declaration is not canonical.</summary>
     [Fact]
-    public void NormalDpWarningRejectsUnsortedOuterContainerLengths()
+    public void SourceViewWarningRejectsUnsortedOuterContainerLengths()
     {
         AssertRejected(
             "inputSlots[0].acceptance.lengthRule: Expected outer lengths must be positive and strictly ascending. (Parameter 'expectedOuterLengths')",
-            () => Normalize("dp-firmware", NormalDpWarning + "\nexpectedInputLengths: [2097152, 524288]", None));
-    }
-
-    /// <summary>Verifies the TP-only 256 KiB rule cannot be assigned to another artifact class during normalization.</summary>
-    [Theory]
-    [InlineData("auxiliary")]
-    [InlineData("ctrlram-replacement")]
-    public void InputSlotRejectsTpMaximumRuleForNonTpArtifact(string artifactClass)
-    {
-        AssertRejected("inputSlots[0]: The fixed 256 KiB rule is restricted to TP firmware.",
-            () => Normalize(artifactClass, TpMaximum, None));
-    }
-
-    /// <summary>Verifies admitted declared-prefix authority rejects one-byte-invalid boundaries.</summary>
-    [Fact]
-    public void DeclaredPrefixAuthorityRejectsInvalidCanonicalBoundaries()
-    {
-        AssertRejected(
-            "inputSlots[0].acceptance.lengthRule: Expected outer lengths must cover the explicit required end and fit the in-memory limit. (Parameter 'expectedOuterLengths')",
-            () => Normalize("auxiliary", DeclaredPrefix(16, "0xF"), None));
-        AssertRejected(
-            "inputSlots[0].acceptance.lengthRule.requiredEndExclusive: Integer must be between 1 and 2147483647.",
-            () => Normalize("auxiliary", DeclaredPrefix(2147483648, "0x80000000"), None));
-        AssertRejected(TpPolicy, () => Normalize("tp-firmware", DeclaredPrefix(262145, "0x40001"), None));
-        AssertRejected("inputSlots[0]: Short-input padding requires exact resolved-map capacity.",
-            () => Normalize("dp-firmware", DeclaredPrefix(16, "0x10"), PadShorter(255)));
+            () => Normalize("dp-firmware",
+                SourceViewWarning + "\nexpected-outer-lengths: [\"0x200000\", \"0x80000\"]", None));
     }
 
     private static void AssertRejected(string reason, Func<CompositionInputSlotDefinition> normalize)
@@ -269,22 +234,5 @@ public sealed class CompositionProfileV2InputNormalizerTests
     private static string Bounded(string minimumBytes, string maximumBytes)
     {
         return $"kind: \"bounded\"\nminimum-bytes: \"{minimumBytes}\"\nmaximum-bytes: \"{maximumBytes}\"";
-    }
-
-    private static string DeclaredPrefix(long requiredEndExclusive, string expectedOuterLength)
-    {
-        return FormattableString.Invariant($"""
-            kind: "declared-prefix-with-warning"
-            requiredEndExclusive: {requiredEndExclusive}
-            expected-outer-lengths: ["{expectedOuterLength}"]
-            shortInputIssueCode: "AB_INPUT_SHORT"
-            unexpected-outer-length-issue-code: "AB_INPUT_OUTER_LENGTH"
-            """).ReplaceLineEndings("\n");
-    }
-
-    private static string PadShorter(int fillByte)
-    {
-        return FormattableString.Invariant(
-            $"kind: \"pad-shorter\"\nfillByte: {fillByte}\nevidence-ref: \"dp-padding-evidence\"");
     }
 }

@@ -25,19 +25,22 @@ public sealed partial class IcContextReviewRegressionTests
         Assert.Equal("Logical-output provenance does not contain a resolved firmware image map.", refusal.Message);
     }
 
-    /// <summary>A V2 publication cannot carry an IC metadata entry even when profile and geometry match.</summary>
+    /// <summary>A family-backed publication cannot carry an IC metadata entry.</summary>
     [Fact]
-    public void V2CompilationRefusesIcMetadataPlan()
+    public void FamilyCompilationRefusesIcMetadataPlan()
     {
         (CompiledComposition ic, FirmwareImageMap map) = IcCompilationContractTestFixture.Static();
-        CompiledComposition legacy = LegacyStatic(ic, map);
+        CompiledComposition logical = MemoryLayoutProjectorTestSupport.CreateLogicalGeneralMergeComposition();
         MetadataPlanDefinition metadata = IcCompilationContractTestFixture.Metadata(ic, map);
-        CapabilityRouteIdentity identity = new("NT-SYNTHETIC", ExperienceIds.StandardMerge, "1-ic", "map");
-        CanonicalCapabilityCompilationContract contract = new(legacy.V2Details.ProfileId, legacy.V2Details.ProfileVersion,
-            legacy.V2Details.Provenance.DefinitionContentHash, ["map"], CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId);
+        CapabilityRouteIdentity identity = new(logical.V2Details.Provenance.Context.MemberId,
+            logical.V2Details.ExperienceId, "1-ic", "generic");
+        CanonicalCapabilityCompilationContract contract = new(logical.V2Details.ProfileId,
+            logical.V2Details.ProfileVersion, logical.V2Details.Provenance.DefinitionContentHash, ["generic"],
+            CapabilityDefinitionFingerprint.LogicalOutputCompilerSemanticId, ["family:synthetic-family"],
+            allowsLogicalOutput: true);
 
         CompilationContextRefusalException refusal = Assert.Throws<CompilationContextRefusalException>(() =>
-            contract.ValidateCompilation(identity, legacy, metadata, null));
+            contract.ValidateCompilation(identity, logical, metadata, null));
 
         Assert.Equal("compilation.context.family-required", refusal.Code);
     }
@@ -136,27 +139,4 @@ public sealed partial class IcContextReviewRegressionTests
             [new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Field, "value")],
             [MetadataReferencePurpose.Inspection], [], source));
     }
-
-    private static FirmwareFamilyResolutionDefinition Family(FirmwareImageMap map)
-    {
-        return new FirmwareFamilyResolutionDefinition("synthetic-family", "1.0.0", new string('c', 64), [map],
-            map.MetadataSetBindings.Select(static binding => binding.Value));
-    }
-
-    private static CompiledComposition LegacyStatic(CompiledComposition source, FirmwareImageMap map, SourceEnvelopeExtent? envelope = null)
-    {
-        FirmwareFamilyResolutionDefinition family = Family(map);
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = family.ResolveMap(
-            new FirmwareMapResolutionInputs("NT-SYNTHETIC", source.V2Details.ExperienceId, 8, null,
-                [new FirmwareArtifactPayload("input", new byte[8])])).ResolvedMap ??
-            throw new InvalidOperationException("The synthetic map must resolve.");
-        V2CompiledCompositionDetails original = source.V2Details;
-        V2CompilationProvenance provenance = new(new ProfileBundleIdentity("synthetic", "1.0.0", new string('a', 64), "test"),
-            new ProfileBundleEntryIdentity("profile", new string('b', 64)), new ResolvedMapV2CompilationContext(resolved, envelope),
-            original.Provenance.Promotion, ["synthetic-evidence"], [], []);
-        return CompiledComposition.CreateV2(source.Plan, new V2CompiledCompositionDetails(original.ProfileId,
-            original.ProfileVersion, original.ExperienceId, original.CompositionKind, provenance,
-            original.InputContract, original.RegionAccessContract, original.OutputNamingRequirement));
-    }
-
 }

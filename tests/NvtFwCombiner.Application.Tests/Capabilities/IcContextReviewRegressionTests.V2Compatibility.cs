@@ -1,31 +1,16 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Tests.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.Capabilities;
 
 public sealed partial class IcContextReviewRegressionTests
 {
-    /// <summary>A V2 bank never publishes the layout envelope warning on its reference slot.</summary>
-    [Fact]
-    public void V2BankInspectionDoesNotApplyLayoutSourceEnvelopeWarning()
-    {
-        CompiledComposition composition = LegacyBank();
-
-        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(
-            composition, "reference-base", new byte[8]);
-
-        Assert.NotEqual("synthetic-envelope-warning", inspection.IssueCode);
-        Assert.DoesNotContain(inspection.Findings, static finding => finding.Identity.IssueCode == "synthetic-envelope-warning");
-    }
-
     /// <summary>Shared physical access preserves the V2 exception instead of throwing an invalid cast.</summary>
     [Fact]
     public void V2LogicalPhysicalReadRetainsException()
@@ -109,33 +94,5 @@ public sealed partial class IcContextReviewRegressionTests
 
         _ = Assert.Throws<InvalidOperationException>(() => contract.ValidateCompilation(identity, logical,
             new MetadataPlanDefinition([]), null, memory));
-    }
-
-    private static CompiledComposition LegacyBank()
-    {
-        CompiledComposition ic = IcCompilationContractTestFixture.Bank();
-        IcReferenceBankCompilationContext original = (IcReferenceBankCompilationContext)ic.V2Details.Provenance.PhysicalContext.BankReference!;
-        IPhysicalCompilationContext physical = original.LayoutComposition.V2Details.Provenance.PhysicalContext;
-        FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect("map", "flash",
-            new FirmwareMapApplicability(["NT-SYNTHETIC"], [ExperienceIds.AbMerge], TopologyRequirement.NoTopologyConstraint(), 8),
-            FirmwareImageMapCoveragePolicy.CompleteWithExplicitGaps,
-            [new FirmwareRegionSet("regions", "flash", physical.Geometry.Regions, ["synthetic-evidence"])], [], ["synthetic-evidence"]);
-        SourceEnvelopeExtent envelope = new("reference-base", "root", "map", 8, 8, [16], "synthetic-envelope-warning");
-        CompiledComposition layout = LegacyStatic(original.LayoutComposition, map, envelope);
-        CompiledComposition localSource = IcCompilationContractTestFixture.LegacyRuntime(ExperienceIds.CtrlRamReplace, null);
-        V2CompiledCompositionDetails localDetails = localSource.V2Details;
-        CompiledComposition local = CompiledComposition.CreateV2(localSource.Plan,
-            new V2CompiledCompositionDetails("synthetic-ctrlram-replace-map", localDetails.ProfileVersion,
-                localDetails.ExperienceId, localDetails.CompositionKind, localDetails.Provenance,
-                localDetails.InputContract, localDetails.RegionAccessContract, localDetails.OutputNamingRequirement));
-        BankReferenceReplaceDefinition definition = new(layout, local);
-        CompiledReferenceBank selected = original.Banks[0];
-        RuntimeReferenceBankReplaceV2CompilationContext context = new(layout, original.Reference, definition, original.CheckedPlan,
-            [new CompiledReferenceBank(selected.BankId, selected.WorkspaceId, selected.OutputRange, selected.Reference, local)]);
-        V2CompilationProvenance provenance = new(layout.V2Details.Provenance.Bundle, layout.V2Details.Provenance.ProfileEntry,
-            context, ic.V2Details.Provenance.Promotion, ["synthetic-evidence"], [], []);
-        return CompiledComposition.CreateV2(original.CheckedPlan, new V2CompiledCompositionDetails(definition.DefinitionId,
-            definition.Version, ExperienceIds.CtrlRamReplace, CompositionKind.Replace, provenance,
-            ic.V2Details.InputContract, ic.V2Details.RegionAccessContract, ic.V2Details.OutputNamingRequirement));
     }
 }

@@ -86,7 +86,9 @@ public sealed class AbCtrlRamAutoDetectionTests
         Assert.Empty(batch.CtrlRamBaseInspection.Banks);
         Assert.Empty(batch.Issues);
         Assert.NotNull(batch.Catalog);
-        Assert.IsNotType<RuntimeReferenceBankReplaceV2CompilationContext>(batch.Catalog.Routes[0].ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        Assert.Null(Assert.IsType<IPhysicalCompilationContext>(
+            batch.Catalog.Routes[0].ExactCapability!.CompiledComposition.V2Details.Provenance.Context,
+            exactMatch: false).BankReference);
     }
 
     /// <summary>Each bank's observed byte comes from its own captured Backup, including zero and unknown values.</summary>

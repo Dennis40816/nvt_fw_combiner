@@ -62,15 +62,13 @@ public sealed partial class IcRuntimeReferenceContextTests
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolved = family.ResolveMap(
             new FirmwareMapResolutionInputs("member", modeId, 8, null, [])).ResolvedMap ??
             throw new InvalidOperationException("The synthetic map must resolve.");
-        ResolvedMapV2CompilationContext baseline = new(resolved);
-
         IcPhysicalMapCompilationContext context = new(Identity(), modeId, resolved.ImageMap.MapId,
             resolved.ImageMap.Geometry, [], nvtEndFlagResolution: resolved.NvtEndFlagResolution);
 
         Assert.True(context.NvtEndFlagResolution.UsesLegacyCompatibilityRead);
-        Assert.Same(baseline.NvtEndFlagResolution, context.NvtEndFlagResolution);
-        Assert.Same(baseline.Geometry, context.Geometry);
-        Assert.Equal(baseline.MapId, context.MapId);
+        Assert.Same(resolved.NvtEndFlagResolution, context.NvtEndFlagResolution);
+        Assert.Same(resolved.ImageMap.Geometry, context.Geometry);
+        Assert.Equal(resolved.ImageMap.MapId, context.MapId);
     }
 
     /// <summary>Unknown, provider-only, differently cased and suffixed families never acquire compatibility.</summary>
