@@ -1,30 +1,27 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Collections.Immutable;
-using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 
-/// <summary>Checks the admitted tree identity used by IC Saved Rule parents.</summary>
+/// <summary>Checks the IC tree identity and the catalog admission behind IC Saved Rule parents.</summary>
 public sealed class IcSavedRuleParentIdentityTests
 {
-    /// <summary>Catalog content omitted from UnitH3 still invalidates the saved parent.</summary>
+    /// <summary>Catalog content omitted from UnitH3 still changes the tree identity.</summary>
     [Theory]
     [InlineData("catalog/routes-nt51950-part1.yaml", "profile-version: \"0.1.0\"", "profile-version: \"0.1.1\"")]
     [InlineData("ic/nt51950.yaml", "\"0x5016\"", "\"0x5017\"")]
-    public void CoveredIcContentChangesTheParent(string path, string before, string after)
+    public void CoveredIcContentChangesTheTreeDigest(string path, string before, string after)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
 
         IcTreeResourceFixture resources = new();
-        IcBuiltInFirmwareSource original = new(resources.Source());
-        SavedRuleParentIdentity parent = original.ReadGeneralMergeSavedRuleParents().Require()["NT51950"].ParentBinding;
-        BuiltInIcTreeCapture capture = IcTreeResourceFixture.Success(original.Capture);
+        BuiltInIcTreeCapture capture = IcTreeResourceFixture.Success(resources.Source().Capture());
         // The layouts take their records from a part file, so the IC value moves in both files.
         string[] paths = path == "ic/nt51950.yaml" ? [path, "parts/nt51950.facts.yaml"] : [path];
         foreach (string target in paths)
@@ -40,15 +37,9 @@ public sealed class IcSavedRuleParentIdentityTests
         }
         IcBuiltInFirmwareSource updated = new(resources.Source());
 
-        SavedRuleParentIdentity current = updated.ReadGeneralMergeSavedRuleParents().Require()["NT51950"].ParentBinding;
-        BuiltInIcTreeCapture updatedCapture = IcTreeResourceFixture.Success(updated.Capture);
-
-        Assert.Equal(capture.Identity.TreeDigest, parent.BundleContentHash);
-        Assert.Equal(updatedCapture.Identity.TreeDigest, current.BundleContentHash);
-        Assert.Equal(current.BundleContentHash, current.ProfileContentHash);
-        Assert.Equal(current.BundleContentHash, current.FamilyContentHash);
-        Assert.NotEqual(parent.BundleContentHash, current.BundleContentHash);
-        Assert.False(new SavedRuleParentTrust(current, []).Matches(parent));
+        Assert.True(updated.ReadGeneralMergeSavedRuleParents().Require().ContainsKey("NT51950"));
+        Assert.NotEqual(capture.Identity.TreeDigest,
+            IcTreeResourceFixture.Success(updated.Capture).Identity.TreeDigest);
     }
 
     /// <summary>A resealed version move without its adjacent boundary remains an invalid catalog.</summary>
@@ -73,7 +64,7 @@ public sealed class IcSavedRuleParentIdentityTests
         // The boundary record that no longer matches is the one the layouts share.
         Assert.Equal("parts/nt51950.facts.yaml", error.SourcePath);
         Assert.Equal(refusal, Assert.IsType<BuiltInFirmwareSourceResult<
-            ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>.Refused>(
+            ImmutableDictionary<string, GeneralMergeParent>>.Refused>(
             source.ReadGeneralMergeSavedRuleParents()).Refusal);
     }
 }

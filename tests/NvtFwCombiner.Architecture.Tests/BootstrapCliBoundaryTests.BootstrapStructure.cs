@@ -216,11 +216,7 @@ public sealed partial class BootstrapCliBoundaryTests
             issueCodes,
             StringComparison.Ordinal);
         Assert.Contains(
-            "public const string V2ContractInvalid = \"saved-rule.v2.contract-invalid\"",
-            issueCodes,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "public const string ProcessorDependencyUnsupported =",
+            "public const string V2Retired = \"saved-rule.v2.unsupported\"",
             issueCodes,
             StringComparison.Ordinal);
         Assert.DoesNotContain("PropertyUnknown", issueCodes, StringComparison.Ordinal);

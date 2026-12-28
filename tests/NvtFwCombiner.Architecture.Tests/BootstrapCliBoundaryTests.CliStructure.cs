@@ -64,55 +64,6 @@ public sealed partial class BootstrapCliBoundaryTests
             "WriteWorkbenchReportFileIfRequestedAsync", "EnsureReportDoesNotAliasProtectedPaths");
     }
 
-    /// <summary>Verifies v2 rule inspection admits the complete canonical contract before draft projection.</summary>
-    [Fact]
-    public void SavedRuleV2InspectionUsesCanonicalSchemaBeforeMaterialization()
-    {
-        string inspector = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2Inspector.cs");
-        string draftLoader = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2GeneralMergeDraftLoader.cs");
-        string admission = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/SavedCompositionRuleV2Admission.cs");
-        string schema = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Contracts/SavedCompositionRuleV2Schema.cs");
-        string infrastructureProject = ReadText(
-            "src/NvtFwCombiner.Infrastructure/NvtFwCombiner.Infrastructure.csproj");
-
-        Assert.Contains(
-            "SavedRuleV2GeneralMergeDraftLoader.Load(",
-            inspector,
-            StringComparison.Ordinal);
-        int admissionIndex = draftLoader.IndexOf(
-            "SavedCompositionRuleV2Admission.ValidateGeneralMerge",
-            StringComparison.Ordinal);
-        int materializationIndex = draftLoader.IndexOf(
-            "new GeneralMappingDraftState",
-            StringComparison.Ordinal);
-        Assert.True(admissionIndex >= 0);
-        Assert.True(materializationIndex > admissionIndex);
-        Assert.DoesNotContain(
-            "SavedRuleV2GeneralMergeInitializerLoader.Parse",
-            draftLoader,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "SavedCompositionRuleV2Schema.IsValid",
-            admission,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "TopLevelProperties",
-            admission,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "ProfileBundleSchemaValidator.IsInstanceValid",
-            schema,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            @"..\..\docs\contracts\saved-composition-rule-v2.schema.json",
-            infrastructureProject,
-            StringComparison.Ordinal);
-    }
-
     /// <summary>Verifies Replace CLI no longer owns a legacy profile compiler or selector adapter.</summary>
     [Fact]
     public void ReplaceCliUsesWorkbenchCompiledArtifactsOnly()

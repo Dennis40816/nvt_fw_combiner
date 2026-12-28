@@ -38,11 +38,6 @@ internal static partial class SavedRuleCliCommandHandler
         }
 
         SavedRuleInspection inspection = authoring.InspectSavedRule(args[1]);
-        if (inspection.V2 is { } v2)
-        {
-            return await RunV2Async(v2, action, output, error).ConfigureAwait(false);
-        }
-
         if (inspection.V3 is not { } rule)
         {
             await PrintIssuesAsync(inspection.Issues, error).ConfigureAwait(false);

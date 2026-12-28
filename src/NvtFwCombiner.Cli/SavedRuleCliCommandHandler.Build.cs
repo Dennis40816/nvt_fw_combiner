@@ -28,12 +28,6 @@ internal static partial class SavedRuleCliCommandHandler
         }
 
         SavedRuleInspection inspection = services.SavedRuleAuthoring.InspectSavedRule(args[0]);
-        if (inspection.V2 is not null)
-        {
-            await error.WriteLineAsync($"error: {V2ConversionNotice}").ConfigureAwait(false);
-            return CompositionFailed;
-        }
-
         if (inspection.V3 is not { } rule)
         {
             await PrintIssuesAsync(inspection.Issues, error).ConfigureAwait(false);

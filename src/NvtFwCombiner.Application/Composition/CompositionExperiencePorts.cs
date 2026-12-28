@@ -212,9 +212,6 @@ public interface ISavedRuleAuthoring
 
     /// <summary>Returns canonical UTF-8 bytes or a refusal with no bytes.</summary>
     SavedRuleValidationIssue? WriteSavedRuleV3(SavedRuleV3 rule, out byte[]? bytes);
-
-    /// <summary>Inspects one Saved Rule v2 document against its exact trusted Parent.</summary>
-    SavedRuleV2InspectionResult InspectSavedRuleV2(string path);
 }
 
 /// <summary>Focused CtrlRAM Replace authoring owner.</summary>

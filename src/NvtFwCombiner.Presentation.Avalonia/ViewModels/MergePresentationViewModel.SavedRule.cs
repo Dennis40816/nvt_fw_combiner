@@ -45,7 +45,7 @@ internal sealed partial class MergePresentationViewModel
             return false;
         }
         string fileName = Path.GetFileName(fullPath);
-        if (inspection.V2 is not null)
+        if (inspection.Issues is [{ Code: "saved-rule.v2.unsupported" }])
         {
             return RefuseRule("saved-rule.v2.unsupported", text => text.Format("RuleVersionTwo", fileName));
         }

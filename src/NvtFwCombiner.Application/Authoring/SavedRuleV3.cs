@@ -5,9 +5,8 @@ using NvtFwCombiner.Application.UserScripts;
 
 namespace NvtFwCombiner.Application.Authoring;
 
-/// <summary>Inspection selects one format. Refusals carry issues and no usable rule.</summary>
+/// <summary>One inspected Saved Rule. Refusals carry issues and no usable rule.</summary>
 public sealed record SavedRuleInspection(
-    SavedRuleV2InspectionResult? V2,
     SavedRuleV3? V3,
     IReadOnlyList<SavedRuleValidationIssue> Issues);
 

@@ -4,6 +4,10 @@ This design describes how a reviewed general mapping could become a reusable
 rule. The [current implementation](#current-implementation-status) supports
 document inspection and CLI builds from Saved Rule 3.0.
 
+Saved Rule 2.0 is retired
+([ADR 0015](../adr/0015-canonical-firmware-map-and-compiled-composition.md)). The parent binding,
+access envelope and promotion fields below describe the 2.0 design and are history.
+
 ## Terms
 
 | Term | Meaning |
@@ -64,10 +68,6 @@ identity, and potentially output bytes. A future parameterized rule must
 declare a reviewed typed parameter and bounds; an unrelated UI/CLI value is
 not an implicit parameter.
 
-Inspection resolves the [Customized Merge rename](../contracts/saved-composition-rule-v2.md#exact-parent-binding) before matching the current parent. The IC
-source digest contributes to parent identity. If that identity changes, review
-and save the rule again with the installed definitions.
-
 The rule stores only the exact parent binding identity; it never embeds or
 duplicates the Trusted Profile/Family/Bundle documents. Importing a rule does
 not import trust. The exact parent bundle must be installed and verified
@@ -115,15 +115,6 @@ General authoring uses the intersection of Application technical ceilings
 and Trusted Parent limits for mapping count, total write bytes and input-file
 lengths. Each source range must fit the accepted input. An unreferenced file
 tail is allowed within the whole-file and slot limits.
-
-Saved Rule inspection separately checks the document's `accessEnvelope`
-against its mappings and the current parent. It never supplies limits to
-Customized Merge Preview or Build.
-
-The currently pinned v2 Saved Rule schema carries mapping-count and total-write
-caps but no per-slot input-length narrowing. Adding that narrowing requires a
-versioned schema revision and strict loader/compiler round-trip tests; a
-consumer must not invent it from UI state.
 
 ## Mapping fragment fields
 
@@ -179,19 +170,10 @@ A 3.0 document has no parent binding. For rules with an empty `scripts` array,
 `run <rule.json>` binds each slot with `--slot name=path` and submits the
 resulting draft to the same Customized Merge build.
 
-For a [Saved Rule v2](../contracts/saved-composition-rule-v2.md) document:
-
-- `saved-rule validate <rule.json>` checks the complete schema, exact current
-  parent, promotion, slot policy, validation and processor references, initializer
-  and access envelope. The result includes the canonical content hash, parent,
-  mapping count and untrusted Draft state.
-- `saved-rule mappings <rule.json>` performs the same checks and prints the
-  normalized rows and CLI mapping fragments. It reads no firmware bytes.
-
-Both commands reject v1 with `saved-rule.schema-version.unsupported`.
-They reject a v2 rule for the retired Replace experience with
-`saved-rule.v2.contract-invalid`. The parent of a v2 rule must match the
-current bundle, profile, family and map exactly.
+`saved-rule validate`, `saved-rule mappings` and `run` refuse a
+[retired 2.0](../contracts/saved-composition-rule-v2.md) document with
+`saved-rule.v2.unsupported`. Rebuild the rule in Customized Merge and save it
+again. They reject v1 with `saved-rule.schema-version.unsupported`.
 
 For Customized Merge Preview or Build, provide `--size`, optional `--fill` and
 one or more `--mapping` arguments. Replace each source placeholder in the

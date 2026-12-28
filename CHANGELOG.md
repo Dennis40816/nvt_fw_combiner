@@ -157,7 +157,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Support status: A Saved Rule cannot add support for an IC or operation. General Replace rules are rejected.
 - Compatibility: Replace `--rule` and `--slot` with `--size` and one or more `--mapping source-start+target-start+length=path` arguments. Unmapped bytes now default to `0xFF`. Use `--fill` or the Desktop Build Settings to choose another value; an explicit `0x00` is preserved. Update automated comparisons for the new workflow and composition identifiers and the AB format source hash.
 - Verification: Tests cover manual builds, the default filename and opening older reports from history.
-- Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. For a 2.0 Saved Rule, they recognize the old General Merge name but still check the referenced built-in definitions. A Saved Rule from 1.2.1 fails this check, so both commands refuse it. `saved-rule mappings` prints the rule's `--mapping` arguments, and you fill in each file path. NFC does not build from a 2.0 Saved Rule. A 3.0 Saved Rule builds with `run`.
+- Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. Saved Rule 2.0 is retired: both commands and `run` refuse a 2.0 file with `saved-rule.v2.unsupported`. A Saved Rule from 1.2.1 is a 2.0 file. Rebuild the rule in Customized Merge and save it again. `saved-rule mappings` prints a 3.0 rule's `--mapping` arguments, and you fill in each file path. A 3.0 Saved Rule builds with `run`.
 
 #### 13. The package updates its bundled tools and uses embedded IC definitions
 
@@ -220,7 +220,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Before → After: 1.2.1 used 2.0 Saved Rules. Desktop now opens, saves and saves copies of 3.0 rules in Customized Merge. The command line builds with `run rule.json --slot tp=TP.bin --slot dp=DP.bin --output out.bin`. A rule stores the IC, output size and fill, and mappings from named inputs.
 - Affected: Desktop Customized Merge, `run`, `saved-rule validate` and `saved-rule mappings`.
 - Support status: A Saved Rule cannot add support for an IC or operation.
-- Compatibility: Rules store no file paths. After opening one, select the required input files. Desktop requires the matching IC to be selected. NFC does not convert 2.0 rules; recreate them in 3.0 or use explicit mappings. `run` uses the same output naming and delivery choices as `customized-merge build`.
+- Compatibility: Rules store no file paths. After opening one, select the required input files. Desktop requires the matching IC to be selected. NFC refuses 2.0 rules with `saved-rule.v2.unsupported` and does not convert them; recreate them in 3.0 or use explicit mappings. `run` uses the same output naming and delivery choices as `customized-merge build`.
 - Verification: Tests cover Desktop opening and saving, input assignment and invalid rules, and compare the complete BIN from `run` with `customized-merge build`.
 - Limitations: `run` has no preview. Desktop and `run` refuse rules that list their own scripts; configured global scripts use the per-build consent described above.
 

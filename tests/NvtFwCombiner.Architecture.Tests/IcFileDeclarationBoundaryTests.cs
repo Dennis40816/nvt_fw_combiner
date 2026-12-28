@@ -150,7 +150,6 @@ public sealed partial class IcFileDeclarationBoundaryTests
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Disclosure.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Dynamic.Banks.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.Compiler.cs",
-                "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.SavedRuleParents.cs",
                 "NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs"], consumers);
     }
 

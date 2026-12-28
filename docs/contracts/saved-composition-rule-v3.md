@@ -106,8 +106,8 @@ path for this check.
 
 ## Compatibility
 
-Inspection also supports [2.0](saved-composition-rule-v2.md) with its own
-parent checks. NFC 1.3.0 does not convert it. Other versions are refused.
+[Saved Rule 2.0](saved-composition-rule-v2.md) is retired. NFC refuses it with
+`saved-rule.v2.unsupported` and does not convert it. Other versions are refused.
 Higher versions and unknown properties prompt users to check for a newer NFC.
 Later versions may add optional properties and will never change the meaning
 of an existing property.

@@ -41,63 +41,6 @@ public sealed class GeneralMergeMappingCompatibilityTests(BuiltInFirmwareSourceF
         }
         """;
 
-    /// <summary>Earlier workflow names resolve against the current parent without changing the rule identity.</summary>
-    [Theory]
-    [InlineData(true, (byte)0xFF)]
-    [InlineData(false, (byte)0xA5)]
-    public void V2KeepsInitializerFragmentOrderAndSavedProvenance(bool omitFill, byte fill)
-    {
-        IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic);
-        JsonObject rule = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
-            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(), source);
-        rule["sourceExperienceId"] = "general-merge";
-        rule["parentBinding"]!["profileId"] = "nt51950-general-merge-logical-candidate";
-        if (omitFill)
-        {
-            _ = rule["imageInitialization"]!.AsObject().Remove("fillByte");
-        }
-
-        JsonArray fragments = rule["mappingFragments"]!.AsArray();
-        JsonNode last = fragments[0]!.DeepClone();
-        last["fragmentId"] = "last-byte";
-        last["sourceRange"]!["start"] = 3;
-        last["targetOffset"] = 3;
-        last["reason"] = "Copy the last byte.";
-        fragments.Insert(0, last);
-        rule["accessEnvelope"]!["maximumMappingCount"] = 2;
-        rule["accessEnvelope"]!["maximumTotalWriteBytes"] = 2;
-        JsonElement document = JsonSerializer.SerializeToElement(rule);
-
-        SavedCompositionRuleV2AdmissionResult admission = SavedCompositionRuleV2Admission.ValidateGeneralMerge(
-            document, source.ReadGeneralMergeParent("NT51950").Require());
-        Assert.Empty(admission.Issues);
-        Assert.Equal(new GeneralMergeOutputInitializer(4, fill), admission.Initializer);
-        SavedRuleV2InspectionResult inspection = Assert.IsType<SavedRuleV2InspectionResult>(
-            SavedRuleSchemaVersionGate.Inspect(document, source).V2);
-        Assert.Empty(inspection.Issues);
-        Assert.Equal(SavedCompositionRuleV2ContentHasher.Calculate(document), inspection.Identity!.ContentHash);
-        IReadOnlyList<GeneralMappingDraftRow> rows = inspection.Mappings!.Rows;
-        Assert.Equal(["last-byte", "reviewed-copy-operation"], rows.Select(row => row.MappingId));
-        Assert.Equal([new ByteRange(3, 1), new ByteRange(0, 1)], rows.Select(row => row.SourceRange));
-        Assert.Equal([new ByteRange(3, 1), new ByteRange(1, 1)], rows.Select(row => row.TargetRange));
-        Assert.Equal(["Copy the last byte.", "Reviewed Customized Merge v2 mapping."], rows.Select(row => row.Reason));
-        Assert.All(rows, static (row, index) =>
-        {
-            Assert.Equal(GeneralMappingFileRangePreset.SourceSlice, row.FileRangePreset);
-            ExplicitMapping copy = row.ToGeneralMergeMapping(index, "source-bin");
-            Assert.Equal(row.MappingId, copy.MappingId);
-            Assert.Equal(index == 0 ? 100 : 110, copy.Sequence);
-            Assert.Equal(ExplicitMappingOperationKind.CopyRange, copy.OperationKind);
-            Assert.Equal(OverlapPolicy.Reject, copy.OverlapPolicy);
-            Assert.Equal("output-image", copy.TargetSpaceId);
-            Assert.Null(copy.TargetRegionId);
-            Assert.Equal(1, copy.Alignment);
-            Assert.Equal("saved-rule", copy.Provenance.Kind);
-            Assert.Equal("copy-display-window", copy.Provenance.SourceId);
-            Assert.Equal("1.0.0", copy.Provenance.SourceVersion);
-        });
-    }
-
     /// <summary>Saved copies use file order, one-based IDs and the full length of each selected file.</summary>
     [Fact]
     public void V3KeepsCanonicalBytesAndCompilesTheExactOrderedCopies()
@@ -163,23 +106,14 @@ public sealed class GeneralMergeMappingCompatibilityTests(BuiltInFirmwareSourceF
         Assert.Equal([0xA5, 20, 21, 22, 0xA5, 0xA5, 14, 15], execution.OutputBytes.ToArray());
     }
 
-    /// <summary>Both file readers retain the original location and complete refusal text.</summary>
+    /// <summary>The file reader retains the original location and complete refusal text.</summary>
     [Fact]
     public void SavedRulesKeepMappingRefusals()
     {
         IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic);
-        JsonObject v2 = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
-            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject(), source);
-        v2["mappingFragments"]![0]!["overlapPolicy"] = "allow-declared";
-        SavedRuleInspection rejected = SavedRuleSchemaVersionGate.Inspect(JsonSerializer.SerializeToElement(v2), source);
-        Assert.Null(rejected.V2!.Mappings);
-        Assert.Equal(new SavedRuleValidationIssue("saved-rule.mapping-row.overlap-policy-unsupported",
-            "Customized Merge Saved Rule v2 mappings must reject overlap.", "$.mappingFragments[0].overlapPolicy"),
-            Assert.Single(rejected.Issues));
-
         JsonObject v3 = JsonNode.Parse(V3)!.AsObject();
         v3["copies"]![1]!["length"] = "0x0";
-        rejected = SavedRuleSchemaVersionGate.Inspect(JsonSerializer.SerializeToElement(v3), source);
+        SavedRuleInspection rejected = SavedRuleSchemaVersionGate.Inspect(JsonSerializer.SerializeToElement(v3), source);
         Assert.Null(rejected.V3);
         Assert.Equal(new SavedRuleValidationIssue("authoring.general.mapping.range-invalid",
             "Range length must be a positive hexadecimal or decimal byte count.", "$.copies[1]"),

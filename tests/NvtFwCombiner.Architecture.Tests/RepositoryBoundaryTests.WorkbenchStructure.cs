@@ -246,7 +246,7 @@ public sealed partial class RepositoryBoundaryTests
 
     /// <summary>Saved Rule v1 remains historical contract evidence and cannot regain a production parser or projection.</summary>
     [Fact]
-    public void GeneralSavedRulesExposeOnlyTheV2RuntimeContract()
+    public void GeneralSavedRulesExposeOnlyTheV3RuntimeContract()
     {
         string bootstrap = ReadBootstrapSources();
         string infrastructureComposition = ReadInfrastructureCompositionSources();
@@ -265,10 +265,10 @@ public sealed partial class RepositoryBoundaryTests
             bootstrap,
             StringComparison.Ordinal);
         Assert.Contains(
-            "Saved Rule v1 is retired; migrate the document to Saved Rule v2",
+            "Saved Rule 1.0 is retired. Rebuild the rule in Customized Merge and save it again.",
             infrastructureComposition,
             StringComparison.Ordinal);
-        Assert.DoesNotContain("Saved Rule v1 is retired", bootstrap, StringComparison.Ordinal);
+        Assert.DoesNotContain("Saved Rule 1.0 is retired", bootstrap, StringComparison.Ordinal);
         Assert.DoesNotContain(
             "LegacyTimestampFileStampCompatibilityAdapter",
             ReadProductionSources(),
@@ -357,16 +357,12 @@ public sealed partial class RepositoryBoundaryTests
             "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringMappingUseCase.cs");
         string locations = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionIssueSnapshotProjector.cs");
-        string savedRuleV2 = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2GeneralMergeDraftLoader.cs");
 
         Assert.Contains("public const string OutputRegionId = \"general-output\";", ids, StringComparison.Ordinal);
         Assert.Contains("GeneralMergeIds.OutputRegionId", locations, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", locations, StringComparison.Ordinal);
-        Assert.Contains("GeneralMergeIds.OutputRegionId", savedRuleV2, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", mapping, StringComparison.Ordinal);
         Assert.DoesNotContain("\"general-output\"", authoring, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"general-output\"", savedRuleV2, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies the raw Hex Editor stays independent from firmware composition policy and UI file I/O.</summary>

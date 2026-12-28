@@ -24,12 +24,11 @@ Standard Merge, AB Merge, General Merge and CtrlRAM Replace remain.
 
 ## Compatibility
 
-The former CLI command remains unknown. Saved Rule v2 inspection accepts only
-General Merge and rejects retired documents with `saved-rule.v2.contract-invalid`.
-Removing IC declarations changes the tree digest that binds General Merge
-parents. Review and save affected rules again against the installed parent.
-There is no automatic conversion. Published run reports, including diagnostic
-previews, remain readable.
+The former CLI command remains unknown. Saved Rule 2.0 is retired
+([ADR 0015](0015-canonical-firmware-map-and-compiled-composition.md)). Inspection
+refuses every 2.0 file with `saved-rule.v2.unsupported`. A 3.0 Saved Rule has no
+parent binding. NFC does not convert a 2.0 file. Published run reports, including
+diagnostic previews, remain readable.
 
 ## Evidence
 

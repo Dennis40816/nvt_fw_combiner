@@ -46,12 +46,12 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string validator = ReadText(
             "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleSchemaValidator.cs");
-        string savedRuleSchema = ReadText(
-            "src/NvtFwCombiner.Infrastructure/Contracts/SavedCompositionRuleV2Schema.cs");
+        string eventBufferStorage = ReadText(
+            "src/NvtFwCombiner.Infrastructure/Configuration/EventBufferFormatConfigurationStorage.cs");
 
         Assert.Contains("internal static JsonSchema LoadEmbeddedSchema(", validator, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static JsonSchema LoadSchema()", savedRuleSchema, StringComparison.Ordinal);
-        Assert.Contains("ProfileBundleSchemaValidator.LoadEmbeddedSchema(", savedRuleSchema, StringComparison.Ordinal);
+        Assert.DoesNotContain("private static JsonSchema LoadSchema()", eventBufferStorage, StringComparison.Ordinal);
+        Assert.Contains("ProfileBundleSchemaValidator.LoadEmbeddedSchema(", eventBufferStorage, StringComparison.Ordinal);
     }
 
 }
