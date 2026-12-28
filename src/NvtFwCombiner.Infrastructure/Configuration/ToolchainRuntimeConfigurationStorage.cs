@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Persistence;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Contracts.Configuration;
-using NvtFwCombiner.Infrastructure.Bundles;
 
 namespace NvtFwCombiner.Infrastructure.Configuration;
 
@@ -62,7 +62,8 @@ internal sealed class ToolchainRuntimeConfigurationStorage(ILocalFileStore files
         try
         {
             _ = StrictUtf8.GetCharCount(bytes);
-            using JsonDocument json = StrictJsonDocumentReader.ParseOwnedSnapshot(bytes, MaximumBytes, MaximumDepth);
+            using JsonDocument json = LocalJsonDocument.DeserializeStrict(
+                bytes, MaximumBytes, MaximumDepth, useOwnedSnapshot: true);
             ToolchainRuntimeConfigurationDocument document = json.RootElement.Deserialize(
                 ToolchainRuntimeConfigurationJsonContext.Default.ToolchainRuntimeConfigurationDocument)
                 ?? throw new ToolchainRuntimeConfigurationFormatException();

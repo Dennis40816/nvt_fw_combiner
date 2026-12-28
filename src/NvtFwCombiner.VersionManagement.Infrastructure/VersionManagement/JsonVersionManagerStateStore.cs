@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Persistence;
 using NvtFwCombiner.Contracts.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Activation;
@@ -89,9 +90,8 @@ public sealed class JsonVersionManagerStateStore :
             {
                 return Failure(VersionManagerStateLoadIssue.Invalid);
             }
-            using JsonDocument stateJson = EmbeddedVersionManagementSchema.ParseStrict(
-                bytes,
-                maximumDepth: 32);
+            using JsonDocument stateJson = LocalJsonDocument.DeserializeStrict(
+                bytes, MaximumStateBytes, 32, useOwnedSnapshot: true);
             VersionManagerStateDocument? document = JsonSerializer.Deserialize(
                 stateJson.RootElement,
                 JsonContext.VersionManagerStateDocument);

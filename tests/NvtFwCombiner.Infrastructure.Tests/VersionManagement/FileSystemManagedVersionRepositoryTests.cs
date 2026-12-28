@@ -1,3 +1,4 @@
+using JsonLauncherMutationFence = Nvt.Core.Launcher.Activation.JsonLauncherMutationFence;
 using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
 using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
 using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
@@ -447,7 +448,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 new JsonVersionManagerStateStore(statePath),
                 new FileSystemUpdateCatalogSource(),
                 new FileSystemManagedVersionRepository(),
-                new JsonLauncherMutationFence(statePath));
+                new JsonLauncherMutationFence(new JsonLauncherBootstrapStateStore(statePath)));
         }
 
         async ValueTask<ManagedLauncherResult> RunLauncherAsync()

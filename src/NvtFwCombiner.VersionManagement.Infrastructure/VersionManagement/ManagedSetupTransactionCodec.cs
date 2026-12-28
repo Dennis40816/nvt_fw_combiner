@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -19,15 +20,10 @@ internal static class ManagedSetupTransactionCodec
 
     internal static ManagedSetupTransactionDocument? Parse(ReadOnlyMemory<byte> bytes)
     {
-        if (bytes.Length is < 1 or > MaximumDocumentBytes)
-        {
-            return null;
-        }
         try
         {
-            using JsonDocument document = EmbeddedVersionManagementSchema.ParseStrict(
-                bytes,
-                maximumDepth: 16);
+            using JsonDocument document = LocalJsonDocument.DeserializeStrict(
+                bytes, MaximumDocumentBytes, 16, useOwnedSnapshot: true);
             return ManagedSetupTransactionSchema.IsValid(document.RootElement)
                 ? JsonSerializer.Deserialize(
                     document.RootElement,
@@ -47,7 +43,7 @@ internal static class ManagedSetupTransactionCodec
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(
             marker,
             JsonContext.ManagedSetupTransactionDocument);
-        return bytes.Length <= MaximumDocumentBytes && Parse(bytes) is not null
+        return Parse(bytes) is not null
             ? bytes
             : throw new InvalidDataException("Setup marker violated its canonical schema.");
     }

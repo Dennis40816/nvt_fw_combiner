@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Persistence;
 using R = Nvt.Core.Launcher.Repository;
 using Recovery = Nvt.Core.Launcher.Recovery;
 using T = Nvt.Core.Launcher.Transport;
@@ -172,7 +173,8 @@ internal static partial class CoreExperienceDependencies
 
         public Recovery.ManagedSetupPayloadDescriptor? ReadValidated(ReadOnlyMemory<byte> exactBytes)
         {
-            using JsonDocument json = EmbeddedVersionManagementSchema.ParseStrict(exactBytes, maximumDepth: 12);
+            using JsonDocument json = LocalJsonDocument.DeserializeStrict(
+                exactBytes, MaximumSetupDescriptorBytes, 12, useOwnedSnapshot: true);
             if (!ManagedSetupPayloadAdmissionSchema.IsValid(json.RootElement))
             {
                 return null;
