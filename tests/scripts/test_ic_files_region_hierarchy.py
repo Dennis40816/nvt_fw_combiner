@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from test_ic_files_profile_checks import IC_FILES, checker as checker
+from conftest import IC_FILES
 
 
 CTRLRAMS = ("nf-ctrlram", "normal-ctrlram", "vn-ctrlram")

@@ -24,33 +24,6 @@ BUILT_IC_FILES = sorted(name for name in ic_targets.built_documents(IC_FILES) if
 
 
 @pytest.fixture(scope="module")
-def checker_module():
-    with pytest.MonkeyPatch.context() as patch:
-        patch.syspath_prepend(str(SCRIPT.parent))
-        spec = importlib.util.spec_from_file_location("check_ic_files", SCRIPT)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-    return module
-
-
-@pytest.fixture
-def checker(checker_module, monkeypatch):
-    monkeypatch.syspath_prepend(str(SCRIPT.parent))
-    return checker_module
-
-
-@pytest.fixture(scope="module")
-def _baseline_tree(checker_module):
-    # Validate once per module and copy before any test changes the tree.
-    return checker_module.Tree(IC_FILES)
-
-
-@pytest.fixture
-def tree(_baseline_tree):
-    return copy.deepcopy(_baseline_tree)
-
-
-@pytest.fixture(scope="module")
 def _baseline_documents(checker_module):
     # Parse once for schema tests and copy before changing the documents.
     return checker_module.load_documents(IC_FILES)
@@ -474,26 +447,31 @@ def test_registration_removal_rejects_existing_binding(checker, registration_tre
 @pytest.mark.parametrize("field", ["may-read", "may-write"])
 @pytest.mark.parametrize("fault", ["missing", "range"])
 def test_every_reused_builtin_stage_rejects_range_drift(checker, tree, field, fault) -> None:
-    baseline = tree
     stage_ids = {s["processorStageId"] for p in checker.builtin_documents() if isinstance(p, dict) and "profileId" in p for s in p["processorStages"]}
     checked = set()
-    for file, document in baseline.documents.items():
+    for file, document in tree.documents.items():
         if not file.startswith("ic/"):
             continue
         for raw in document["layouts"]:
-            layout = baseline.layout(file, raw["id"])
+            layout = tree.layout(file, raw["id"])
             for item in layout["integrity"]:
                 if item["id"] not in stage_ids or item.get("run") in checked or "run" not in item:
                     continue
                 checked.add(item["run"])
-                tree = copy.deepcopy(baseline)
                 run = tree.invocations[item["run"]]
+                original = run.copy()
+                changed = copy.deepcopy(run[field])
                 if fault == "missing":
-                    run[field].pop()
+                    changed.pop()
                 else:
-                    run[field][0]["offset"] = "0x1"
-                with pytest.raises(ValueError, match="Processor " + field + " ranges differ from built-in profile:"):
-                    checker.processor_stage_checks(tree)
+                    changed[0]["offset"] = "0x1"
+                try:
+                    run[field] = changed
+                    with pytest.raises(ValueError, match="Processor " + field + " ranges differ from built-in profile:"):
+                        checker.processor_stage_checks(tree)
+                finally:
+                    run[field] = original[field]
+                assert run == original
     assert len(checked) == 50
 
 
