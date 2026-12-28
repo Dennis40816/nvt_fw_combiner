@@ -56,5 +56,19 @@ pull request head `b4ae69d00c5b7e09b9a572ac632514f84da11544` of nfc#1398, whose 
 failed on its first attempt and passed when retried. The job log shows only the flaky report, with no exception type
 or message, so this entry does not show that the cause is the same. The pull request changes no code under test.
 
+Recurrence with the change in place (2026-12-27T23:30Z, run `52188377347`, job `161382302930`
+`dotnet / test (core)`, pull request head `f7d31368a0f10e33907b15ca7c7ade3f8ac65711` of nfc#1455). The head holds the
+`ExecutableImageRelease` waits. The test result counts 4 failed tests and the job log names three, each with
+`System.AggregateException`:
+
+- `NvtFwCombiner.Infrastructure.Tests.VersionManagement.FileSystemManagedVersionRepositoryTests.LocalFolderUpgradeLabSurvivesRelocationAndOfflineSwitching`
+- `NvtFwCombiner.Infrastructure.Tests.VersionManagement.FileSystemManagedVersionRepositoryTests.RealCandidateProcessFailureRollsBackToVerifiedPriorVersion`
+- `NvtFwCombiner.Infrastructure.Tests.VersionManagement.FileSystemManagedVersionRepositoryTests.RealCrashAfterReadyDoesNotTriggerAutomaticRollback`
+
+In the same job
+`NvtFwCombiner.Infrastructure.Tests.VersionManagement.BootstrapProgramSeedExitTests.MissingOrMalformedStateAndSeedExitInvalidStateWithoutChangingFiles`
+did not finish (hang or crash evidence), so the verifier refused a retry. The job log shows no message or stack. The
+pull request changes no version management, Launcher or child process file. The root cause is not proven.
+
 Owner: Claude Code PC-NFC, `feature/1.3.x/test-file-release`
 Resolution: none yet. Close only after later CI runs show no recurrence.
