@@ -66,9 +66,12 @@ resource ceiling.
 
 For built-in workflows, `IcBuiltInFirmwareSource` reads the IC files after
 `BuiltInIcTreeSource` verifies them against the embedded receipt.
-`IcFileTreeLoader` validates the YAML against the embedded IC schemas and
-resolves references. `IcRuleCompiler` compiles the selected rule into a
-Domain plan.
+`IcFileTreeLoader` resolves references. The product does not check its own
+embedded documents against the IC schemas at startup. A test runs the loader's
+schema check over every one of them instead. The build does not replace that
+test, because it does not check lengths, enums or required fields. The loader
+validates every other source. `IcRuleCompiler` compiles the selected rule into
+a Domain plan.
 
 ### Source envelope in schema 2.16
 

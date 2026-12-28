@@ -45,7 +45,10 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
         // Only tests supply a non-supported policy view; the default always reads the canonical owner.
         _policy = new(() => diagnosticPolicy ?? BuiltInCanonicalCapabilityPolicy.Load());
         _capture = new(source.Capture, LazyThreadSafetyMode.ExecutionAndPublication);
-        _catalog = new(() => LoadCatalog(_capture.Value), LazyThreadSafetyMode.ExecutionAndPublication);
+        // A test checks every embedded document against its schema with this loader, so only the
+        // embedded tree skips that check at start. Every other source is validated.
+        bool validate = !ReferenceEquals(source, BuiltInIcTreeSource.Instance);
+        _catalog = new(() => LoadCatalog(_capture.Value, validate), LazyThreadSafetyMode.ExecutionAndPublication);
         _publication = new(() => new IcBuiltInFirmwarePublication(
             _catalog.Value.Require(), _capture.Value.Capture!, _policy, declarations), LazyThreadSafetyMode.ExecutionAndPublication);
         Compilation = new(this);
@@ -149,7 +152,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
         });
     }
 
-    private static BuiltInFirmwareSourceResult<IcRuleCatalog> LoadCatalog(BuiltInIcTreeCaptureResult result)
+    private static BuiltInFirmwareSourceResult<IcRuleCatalog> LoadCatalog(BuiltInIcTreeCaptureResult result, bool validate)
     {
         if (result.Refusal is { } refusal)
         {
@@ -159,7 +162,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
 
         BuiltInIcTreeCapture capture = result.Capture ??
             throw new InvalidOperationException("A successful IC capture must contain its immutable sources.");
-        return IcFileTreeLoader.Load(capture.Sources) switch
+        return IcFileTreeLoader.Load(capture.Sources, validate: validate) switch
         {
             IcFileResult<IcRuleCatalog>.Success success => new BuiltInFirmwareSourceResult<IcRuleCatalog>.Available(success.Value),
             IcFileResult<IcRuleCatalog>.Failure failure => new BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused(new(
