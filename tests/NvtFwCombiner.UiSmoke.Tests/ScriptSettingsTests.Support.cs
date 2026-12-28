@@ -87,6 +87,8 @@ public sealed partial class ScriptSettingsTests
         internal List<UserScriptGlobalsEdit> Saves { get; } = [];
         internal UserScriptStoreFailure? NextSaveFailure { get; set; }
         internal UserScriptStoreFailure? NextReadFailure { get; set; }
+        internal string? NextReadSubject { get; set; }
+        internal UserScriptLanguage? NextReadLanguage { get; set; }
         internal bool ThrowOnSave { get; set; }
         internal TaskCompletionSource? ReadGate { get; set; }
         internal TaskCompletionSource? SaveGate { get; set; }
@@ -107,7 +109,7 @@ public sealed partial class ScriptSettingsTests
             if (NextReadFailure is { } failure)
             {
                 NextReadFailure = null;
-                return new UserScriptCatalogResult.Refused(failure);
+                return new UserScriptCatalogResult.Refused(failure) { Subject = NextReadSubject, Language = NextReadLanguage };
             }
             return Project(await Inner.ReadCatalogAsync(skippedGlobals, cancellationToken));
         }

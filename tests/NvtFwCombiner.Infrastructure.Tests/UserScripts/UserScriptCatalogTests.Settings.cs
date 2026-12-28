@@ -58,6 +58,10 @@ public sealed partial class UserScriptCatalogTests
         UserScriptCatalogResult result = await fixture.Catalog.SaveGlobalsAsync(InvalidEdit(scenario, before), TestContext.Current.CancellationToken);
 
         Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(result).Failure);
+        if (scenario is "unknown" or "path" or "language")
+        {
+            Assert.Equal(InvalidEdit(scenario, before).Entries[0].Script.Name, Assert.IsType<UserScriptCatalogResult.Refused>(result).Subject);
+        }
         AssertUnchanged(before, await fixture.ReadAsync());
         Assert.Equal(document, await ScriptCatalogFixture.ReadBytesAsync(fixture.Workspace.PathFor("user/script-globals.json")));
     }

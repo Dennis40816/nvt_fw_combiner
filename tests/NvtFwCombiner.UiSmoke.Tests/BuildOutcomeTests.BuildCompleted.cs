@@ -120,8 +120,8 @@ public sealed partial class BuildOutcomeTests
 
     /// <summary>The Preview notification follows the shell language while the history source stays stable.</summary>
     [Theory]
-    [InlineData("English", "Preview report ready in Run reports")]
-    [InlineData("Traditional Chinese", "預覽報告已就緒，請到「執行報告」查看")]
+    [InlineData("English", "Preview report ready.\nOpen Run reports to review it.")]
+    [InlineData("Traditional Chinese", "預覽報告已就緒。\n請開啟「執行報告」查看。")]
     public async Task PreviewReportToastLocalizesTheAction(string language, string expectedToast)
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();

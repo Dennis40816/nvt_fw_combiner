@@ -76,17 +76,17 @@ internal sealed partial class HexEditorWorkspaceViewModel
             "The output BIN was not written. Choose a new writable path that does not already exist." => "HexEditorSaveFailedDetail",
             _ => null,
         };
-        if (key is null)
+        string fileName = Path.GetFileName(path);
+        string description = key is null
+            ? Text.FormatInvariant("HexEditorFileOperationFailedContextDetail", fileName,
+                Text.Get(isSave ? "HexEditorRetrySaveAction" : "HexEditorRetryOpenAction"))
+            : Text.FormatInvariant(key, fileName, SourceName, RawBinaryEditorSession.MaximumDocumentLength);
+        // A folder-only path has no file name, so the line that would show it is left out.
+        if (fileName.Length == 0 && description.Split('\n') is [string title, _, string action])
         {
-            EditorStatus = Text.FormatInvariant("HexEditorFileOperationFailedContextDetail", path,
-                Text.Get(isSave ? "HexEditorRetrySaveAction" : "HexEditorRetryOpenAction"));
-            return;
+            description = $"{title}\n{action}";
         }
 
-        string fileName = Path.GetFileName(path);
-        string description = fileName.Length == 0 && Text.Get(key).Split('\n') is [string title, _, string action]
-            ? $"{title}\n{action}"
-            : Text.FormatInvariant(key, fileName, SourceName, RawBinaryEditorSession.MaximumDocumentLength);
         Status = (description, path);
     }
 }

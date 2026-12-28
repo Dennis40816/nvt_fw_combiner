@@ -72,6 +72,8 @@ public sealed partial class UserScriptCatalogTests
 
         Assert.Equal(UserScriptStoreFailure.InvalidGlobals, Assert.IsType<UserScriptCatalogResult.Refused>(read).Failure);
         Assert.Equal(UserScriptStoreFailure.InvalidGlobals, Assert.IsType<UserScriptCatalogResult.Refused>(save).Failure);
+        Assert.Equal("script-globals.json", Assert.IsType<UserScriptCatalogResult.Refused>(read).Subject);
+        Assert.Equal("script-globals.json", Assert.IsType<UserScriptCatalogResult.Refused>(save).Subject);
         Assert.Equal(bytes, await ScriptCatalogFixture.ReadBytesAsync(path));
         Assert.False(File.Exists(fixture.Workspace.PathFor("user/script-revision.json")));
     }

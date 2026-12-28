@@ -11,6 +11,7 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     private readonly Func<ShellTextResources> _textProvider;
     private readonly Action _back;
     private UserScriptStoreFailure? _failure;
+    private UserScriptInterpreterSettingsResult.Refused? _refusal;
     private bool _staleReloaded;
 
     public ScriptInterpretersViewModel(IUserScriptInterpreterSettingsRepository? repository,
@@ -30,7 +31,7 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     public bool HasError => _failure is not null || Scripts.HasError;
     public bool HasNotice => !HasSettings || HasError || _staleReloaded;
     public string Notice => !HasSettings ? Text.InterpreterSettingsUnavailable
-        : _failure is { } failure ? Text.Failure(failure)
+        : _failure is { } failure ? Text.Failure(failure, _refusal?.Path, language: _refusal?.Language)
         : _staleReloaded ? Text.InterpreterSettingsReloaded : Scripts.Notice;
 
     [ObservableProperty]
@@ -96,7 +97,8 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
             Revision = ready.Revision;
             return true;
         }
-        _failure = ((UserScriptInterpreterSettingsResult.Refused)result).Failure;
+        _refusal = (UserScriptInterpreterSettingsResult.Refused)result;
+        _failure = _refusal.Failure;
         return false;
     }
 
@@ -112,6 +114,7 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     {
         IsBusy = true;
         _failure = null;
+        _refusal = null;
         _staleReloaded = false;
         RefreshText();
         try
@@ -132,6 +135,7 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     public void ReportUnavailable()
     {
         _failure = UserScriptStoreFailure.Unavailable;
+        _refusal = null;
         RefreshText();
     }
 

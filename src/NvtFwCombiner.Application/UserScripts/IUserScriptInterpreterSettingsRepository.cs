@@ -29,5 +29,11 @@ public abstract record UserScriptInterpreterSettingsResult
     public sealed record Ready(UserScriptInterpreterSettings Settings, long Revision) : UserScriptInterpreterSettingsResult;
 
     /// <summary>A typed refusal without a settings receipt.</summary>
-    public sealed record Refused(UserScriptStoreFailure Failure) : UserScriptInterpreterSettingsResult;
+    public sealed record Refused(UserScriptStoreFailure Failure) : UserScriptInterpreterSettingsResult
+    {
+        /// <summary>Rejected configured path and its language, when known by the producer.</summary>
+        public string? Path { get; init; }
+        /// <summary>Language of the rejected configured path.</summary>
+        public UserScriptLanguage? Language { get; init; }
+    }
 }

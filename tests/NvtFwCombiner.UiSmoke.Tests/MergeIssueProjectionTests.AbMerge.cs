@@ -14,7 +14,7 @@ public sealed partial class MergeIssueProjectionTests
     [InlineData("AB_FORMAT_PRIMARY_INVALID", "The TP FWConfig cannot be read.", "無法讀取 TP 的 FWConfig。", "AbPrimaryUnreadableNoInput")]
     [InlineData("AB_FORMAT_TOPOLOGY_REQUIRED", "The AB topology has not been selected.", "尚未選擇 AB 拓撲。", "AbFormatTopologyRequired")]
     [InlineData("AB_FORMAT_TOPOLOGY_UNEXPECTED", "This IC does not accept a topology selection.", "此 IC 不接受拓撲選項。", "AbFormatTopologyUnexpected")]
-    [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "No single AB layout matches this format and IC Count", "無法依這個格式和 IC 數量選出唯一的 AB 配置", "AbFormatMapUnavailable")]
+    [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "No single AB layout matches this format and IC Count.", "無法依這個格式和 IC 數量選出唯一的 AB 配置。", "AbFormatMapUnavailable")]
     [InlineData("AB_FORMAT_INPUT_INVALID", "The inputs do not match the AB mode.", "輸入與 AB 模式不符。", "AbFormatInputInvalid")]
     [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "Cannot build this AB format.", "目前無法建置這個 AB 格式。", "AbFormatRouteUnavailable")]
     [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The inspection result is out of date.", "檢查結果已過期。", "AbFormatRouteMismatch")]

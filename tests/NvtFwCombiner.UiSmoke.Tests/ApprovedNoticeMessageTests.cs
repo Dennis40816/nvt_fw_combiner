@@ -90,8 +90,8 @@ public sealed class ApprovedNoticeMessageTests
     [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Error, "預覽需要確認。\n請開啟「執行報告」查看詳細內容。")]
     [InlineData(false, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build failed.\nOpen Run reports for details.")]
     [InlineData(true, "activity.composition.build-failed", SystemActivitySeverity.Error, "建置失敗。\n請開啟「執行報告」查看詳細內容。")]
-    [InlineData(false, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "System activity could not be exported.\nSelect Export and choose another local folder.")]
-    [InlineData(true, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。")]
+    [InlineData(false, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "System activity could not be exported.\nDestination: workflow\nSelect Export and choose another local folder.")]
+    [InlineData(true, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "系統活動無法匯出。\n目的地：workflow\n請按「匯出」並選擇另一個本機資料夾。")]
     public void ActivitySentenceKeepsSeverity(bool chinese, string code,
         SystemActivitySeverity severity, string expected)
     {
