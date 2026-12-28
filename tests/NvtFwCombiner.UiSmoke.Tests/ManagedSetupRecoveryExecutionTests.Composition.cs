@@ -211,7 +211,7 @@ public sealed partial class DistributionLauncherLayoutTests
                 ManagedDistributionLauncherHostServices.BootstrapResourceName => new MemoryStream(bootstrap),
                 _ => null,
             },
-            _ => workspace.PathFor(FileSystemUpdateSourceRegistry.RegistryFileName),
+            _ => workspace.PathFor(UpdateSourceRegistryDocumentParser.RegistryFileName),
             workspace.PathFor("state/" + JsonVersionManagerStateStore.StateFileName),
             new ManualTimeProvider());
     }
@@ -230,7 +230,7 @@ public sealed partial class DistributionLauncherLayoutTests
         UpdateSourceRegistryDocument registry = new(
             1, "nvt-fw-combiner-production", 1, DateTimeOffset.UnixEpoch,
             new(package.Version.ToString(), 1, digest), [new("latest", catalog)]);
-        _ = workspace.Write(FileSystemUpdateSourceRegistry.RegistryFileName,
+        _ = workspace.Write(UpdateSourceRegistryDocumentParser.RegistryFileName,
             JsonSerializer.SerializeToUtf8Bytes(registry, JsonSerializerOptions.Web));
         return package;
     }

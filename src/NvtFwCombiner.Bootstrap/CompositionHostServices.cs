@@ -1,3 +1,4 @@
+using JsonLauncherMutationFence = Nvt.Core.Launcher.Activation.JsonLauncherMutationFence;
 using ReplicatedUpdateSourceRegistry = Nvt.Core.Launcher.Integration.ReplicatedUpdateSourceRegistry;
 using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
@@ -392,7 +393,7 @@ public sealed partial class CompositionHostServices
             new JsonVersionManagerStateStore(exactStatePath),
             new FileSystemUpdateCatalogSource(),
             new FileSystemManagedVersionRepository(),
-            new JsonLauncherMutationFence(exactStatePath),
+            new JsonLauncherMutationFence(new JsonLauncherBootstrapStateStore(exactStatePath)),
             CreateUpdateSourceRegistry(updateSourceRegistryPaths));
     }
 
@@ -425,10 +426,7 @@ public sealed partial class CompositionHostServices
     /// <summary>Wraps every Registry locator, even a single one, in the bounded replicated reader.</summary>
     internal static IUpdateSourceRegistry? CreateUpdateSourceRegistry(IReadOnlyList<string> updateSourceRegistryPaths)
     {
-        IUpdateSourceRegistry[] registries =
-        [.. updateSourceRegistryPaths.Select(static path => string.IsNullOrWhiteSpace(path)
-            ? new FileSystemUpdateSourceRegistry(path)
-            : UpdateSourceRegistryAdapterFactory.Create(path))];
+        IUpdateSourceRegistry[] registries = [.. updateSourceRegistryPaths.Select(UpdateSourceRegistryAdapterFactory.Create)];
         return registries.Length switch
         {
             0 => null,

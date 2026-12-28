@@ -1,13 +1,11 @@
-using System.Security.Cryptography;
 using System.Text.Json;
-using Nvt.Core.Launcher.Repository;
-using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Contracts.VersionManagement;
 using Nvt.Core.Launcher.Integration;
+using Nvt.Core.Persistence;
+using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
-/// <summary>Bounded non-recursive filesystem adapter for strict update catalogs v1 and v2.</summary>
+/// <summary>Selects and validates strict update catalogs v1 and v2.</summary>
 public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
 {
     /// <summary>The exact configured-root catalog name.</summary>
@@ -19,207 +17,64 @@ public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
     /// <summary>The maximum raw catalog length.</summary>
     public const int MaximumCatalogBytes = 1024 * 1024;
 
+    private static readonly IUpdateCatalogSource V2 = UpdateSources.Catalog(
+        CatalogV2FileName, MaximumCatalogBytes,
+        static (bytes, digest) => Decode(bytes, digest, UpdateCatalogValidator.V2SchemaVersion));
+    private static readonly IUpdateCatalogSource V1 = UpdateSources.Catalog(
+        CatalogFileName, MaximumCatalogBytes,
+        static (bytes, digest) => Decode(bytes, digest, UpdateCatalogValidator.CurrentSchemaVersion));
+    private static readonly IUpdateCatalogSource Exact = UpdateSources.Catalog(
+        CatalogFileName, MaximumCatalogBytes,
+        static (bytes, digest) => Decode(bytes, digest, expectedSchemaVersion: null));
+
     /// <inheritdoc />
     public async ValueTask<UpdateCatalogLoadResult> LoadAsync(
         string sourceRoot,
         CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceRoot);
-        cancellationToken.ThrowIfCancellationRequested();
-        try
-        {
-            string fullRoot = Path.GetFullPath(sourceRoot);
-            if (RepositoryPathSafety.HasReparseComponent(fullRoot))
-            {
-                return Failure(UpdateCatalogLoadIssue.UnsafeSource);
-            }
-            UpdateCatalogLoadResult v2 = await LoadValidatedPathAsync(
-                Path.Combine(fullRoot, CatalogV2FileName),
-                UpdateCatalogValidator.V2SchemaVersion,
-                cancellationToken).ConfigureAwait(false);
-            return v2.Issue != UpdateCatalogLoadIssue.SourceMissing
-                ? v2
-                : await LoadValidatedPathAsync(
-                    Path.Combine(fullRoot, CatalogFileName),
-                    UpdateCatalogValidator.CurrentSchemaVersion,
-                    cancellationToken).ConfigureAwait(false);
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            return Failure(ClassifyReadFailure(exception));
-        }
-        catch (IOException exception)
-        {
-            return Failure(ClassifyReadFailure(exception));
-        }
-        catch (Exception exception) when (exception is NotSupportedException or ArgumentException)
-        {
-            return Failure(UpdateCatalogLoadIssue.UnsafeSource);
-        }
+        UpdateCatalogLoadResult v2 = await V2.LoadAsync(sourceRoot, cancellationToken).ConfigureAwait(false);
+        return v2.Issue == UpdateCatalogLoadIssue.SourceMissing
+            ? await V1.LoadAsync(sourceRoot, cancellationToken).ConfigureAwait(false)
+            : v2;
     }
 
     /// <inheritdoc />
-    public async ValueTask<UpdateCatalogLoadResult> LoadCatalogAsync(
+    public ValueTask<UpdateCatalogLoadResult> LoadCatalogAsync(
         string catalogPath,
         CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(catalogPath);
-        cancellationToken.ThrowIfCancellationRequested();
-        try
-        {
-            if (!RepositoryPathSafety.TryNormalizeExactAbsolutePath(
-                    catalogPath,
-                    out string fullPath))
-            {
-                return Failure(UpdateCatalogLoadIssue.UnsafeSource);
-            }
-            string? parent = Path.GetDirectoryName(fullPath);
-            return string.IsNullOrWhiteSpace(parent)
-                ? Failure(UpdateCatalogLoadIssue.SourceMissing)
-                : RepositoryPathSafety.HasReparseComponent(parent)
-                    ? Failure(UpdateCatalogLoadIssue.UnsafeSource)
-                    : await LoadValidatedPathAsync(
-                        fullPath,
-                        expectedSchemaVersion: null,
-                        cancellationToken).ConfigureAwait(false);
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            return Failure(ClassifyReadFailure(exception));
-        }
-        catch (IOException exception)
-        {
-            return Failure(ClassifyReadFailure(exception));
-        }
-        catch (Exception exception) when (exception is NotSupportedException or ArgumentException)
-        {
-            return Failure(UpdateCatalogLoadIssue.UnsafeSource);
-        }
+        return Exact.LoadCatalogAsync(catalogPath, cancellationToken);
     }
 
-    private static async ValueTask<UpdateCatalogLoadResult> LoadValidatedPathAsync(
-        string catalogPath,
-        int? expectedSchemaVersion,
-        CancellationToken cancellationToken)
+    private static UpdateCatalogLoadResult Decode(
+        ReadOnlyMemory<byte> bytes,
+        string digest,
+        int? expectedSchemaVersion)
     {
-        try
+        using JsonDocument json = LocalJsonDocument.DeserializeStrict(
+            bytes, MaximumCatalogBytes, 16, useOwnedSnapshot: true);
+        JsonElement root = json.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("schemaVersion", out JsonElement schemaVersion) ||
+            schemaVersion.ValueKind != JsonValueKind.Number ||
+            !schemaVersion.TryGetInt32(out int version) ||
+            (expectedSchemaVersion is not null && version != expectedSchemaVersion))
         {
-            if (RepositoryPathSafety.HasReparseComponent(catalogPath))
-            {
-                return Failure(UpdateCatalogLoadIssue.UnsafeSource);
-            }
+            return new(null, UpdateCatalogLoadIssue.InvalidManifest);
+        }
 
-            await using var stream = new FileStream(
-                catalogPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                bufferSize: 64 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            long admittedLength = stream.Length;
-            if (admittedLength is < 1 or > MaximumCatalogBytes)
-            {
-                return admittedLength > MaximumCatalogBytes
-                    ? Failure(UpdateCatalogLoadIssue.CatalogTooLarge)
-                    : Failure(UpdateCatalogLoadIssue.InvalidManifest);
-            }
-
-            byte[] bytes = new byte[checked((int)admittedLength)];
-            await stream.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
-            if (stream.Length != admittedLength || stream.Position != admittedLength)
-            {
-                return Failure(UpdateCatalogLoadIssue.UnstableRead);
-            }
-
-            using JsonDocument catalogJson = EmbeddedVersionManagementSchema.ParseStrict(bytes, maximumDepth: 16);
-            if (catalogJson.RootElement.ValueKind != JsonValueKind.Object ||
-                !catalogJson.RootElement.TryGetProperty("schemaVersion", out JsonElement schemaVersion) ||
-                !schemaVersion.TryGetInt32(out int admittedSchemaVersion))
-            {
-                return Failure(UpdateCatalogLoadIssue.InvalidManifest);
-            }
-            if (expectedSchemaVersion is not null &&
-                admittedSchemaVersion != expectedSchemaVersion.Value)
-            {
-                return Failure(UpdateCatalogLoadIssue.InvalidManifest);
-            }
-            UpdateCatalogValidationResult validation;
-            if (admittedSchemaVersion == UpdateCatalogValidator.CurrentSchemaVersion)
-            {
-                if (!UpdateCatalogSchema.IsValid(catalogJson.RootElement))
-                {
-                    return Failure(UpdateCatalogLoadIssue.InvalidManifest);
-                }
-                UpdateCatalogDocument? document = JsonSerializer.Deserialize(
-                    bytes,
-                    VersionManagementJsonContext.Read.UpdateCatalogDocument);
-                if (document is null)
-                {
-                    return Failure(UpdateCatalogLoadIssue.InvalidManifest);
-                }
-                validation = UpdateCatalogValidator.Validate(document);
-            }
-            else if (admittedSchemaVersion == UpdateCatalogValidator.V2SchemaVersion)
-            {
-                if (!UpdateCatalogV2Schema.IsValid(catalogJson.RootElement))
-                {
-                    return Failure(UpdateCatalogLoadIssue.InvalidManifest);
-                }
-                UpdateCatalogV2Document? document = JsonSerializer.Deserialize(
-                    bytes,
-                    VersionManagementJsonContext.Read.UpdateCatalogV2Document);
-                if (document is null)
-                {
-                    return Failure(UpdateCatalogLoadIssue.InvalidManifest);
-                }
-                validation = UpdateCatalogValidator.Validate(document);
-            }
-            else
-            {
-                return Failure(UpdateCatalogLoadIssue.InvalidManifest);
-            }
-            return validation.IsValid
-                ? new(
-                    validation.Snapshot,
-                    UpdateCatalogLoadIssue.None,
-                    new(
-                        admittedSchemaVersion,
-                        Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()))
-                : Failure(UpdateCatalogLoadIssue.InvalidManifest);
-        }
-        catch (UnauthorizedAccessException exception)
+        UpdateCatalogValidationResult? validation = version switch
         {
-            return Failure(ClassifyReadFailure(exception));
-        }
-        catch (JsonException)
-        {
-            return Failure(UpdateCatalogLoadIssue.InvalidManifest);
-        }
-        catch (IOException exception)
-        {
-            return Failure(ClassifyReadFailure(exception));
-        }
-        catch (Exception exception) when (exception is NotSupportedException or ArgumentException)
-        {
-            return Failure(UpdateCatalogLoadIssue.UnsafeSource);
-        }
-    }
-
-    internal static UpdateCatalogLoadIssue ClassifyReadFailure(Exception exception)
-    {
-        ArgumentNullException.ThrowIfNull(exception);
-        return exception switch
-        {
-            FileNotFoundException or DirectoryNotFoundException =>
-                UpdateCatalogLoadIssue.SourceMissing,
-            UnauthorizedAccessException => UpdateCatalogLoadIssue.PermissionDenied,
-            _ => UpdateCatalogLoadIssue.SourceUnavailable,
+            UpdateCatalogValidator.CurrentSchemaVersion when UpdateCatalogSchema.IsValid(root) =>
+                UpdateCatalogValidator.Validate(JsonSerializer.Deserialize(
+                    bytes.Span, VersionManagementJsonContext.Read.UpdateCatalogDocument)!),
+            UpdateCatalogValidator.V2SchemaVersion when UpdateCatalogV2Schema.IsValid(root) =>
+                UpdateCatalogValidator.Validate(JsonSerializer.Deserialize(
+                    bytes.Span, VersionManagementJsonContext.Read.UpdateCatalogV2Document)!),
+            _ => null,
         };
+        return validation is { IsValid: true }
+            ? new(validation.Snapshot, UpdateCatalogLoadIssue.None, new(version, digest))
+            : new(null, UpdateCatalogLoadIssue.InvalidManifest);
     }
-
-    private static UpdateCatalogLoadResult Failure(UpdateCatalogLoadIssue issue)
-    {
-        return new(null, issue);
-    }
-
 }

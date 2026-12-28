@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Persistence;
 using Nvt.Core.Launcher.Contracts;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
@@ -29,9 +30,8 @@ internal static class ManagedPackageVerifier
         ReleaseManifestDocument? parsed;
         try
         {
-            using JsonDocument manifestJson = EmbeddedVersionManagementSchema.ParseStrict(
-                manifestBytes,
-                maximumDepth: 32);
+            using JsonDocument manifestJson = LocalJsonDocument.DeserializeStrict(
+                manifestBytes, FileSystemManagedVersionRepository.MaximumManifestBytes, 32, useOwnedSnapshot: true);
             if (!ReleaseManifestSchema.IsValid(manifestJson.RootElement))
             {
                 return false;

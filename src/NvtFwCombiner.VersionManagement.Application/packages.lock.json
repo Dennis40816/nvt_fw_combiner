@@ -4,9 +4,9 @@
     "net10.0": {
       "Nvt.Core": {
         "type": "Direct",
-        "requested": "[0.9.18, 0.9.18]",
-        "resolved": "0.9.18",
-        "contentHash": "h3DhaRvBPjFd3IH3Dxl8xoAE7qx99EeXZMserNF/h0xVnzJ3IYfww0XIabGnROJe4E2AgcpLBmdAl6/czGpuRw=="
+        "requested": "[0.9.20, 0.9.20]",
+        "resolved": "0.9.20",
+        "contentHash": "dZtpQiQApEYETtXIupImLbJJBvbvQjcUC7Q+9ZXQ6xxaGfbu3sdr4FogtCbDBCA9oW8hCmhMQ7vioEQSo96nbw=="
       },
       "nvtfwcombiner.contracts": {
         "type": "Project"

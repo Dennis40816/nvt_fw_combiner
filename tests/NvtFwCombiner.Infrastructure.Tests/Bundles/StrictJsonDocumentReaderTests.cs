@@ -1,10 +1,10 @@
 using System.Text;
 using System.Text.Json;
-using NvtFwCombiner.Infrastructure.Bundles;
+using Nvt.Core.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.Tests.Bundles;
 
-/// <summary>Tests bounded strict JSON parsing before bundle schema validation.</summary>
+/// <summary>Tests the strict JSON contract used by NFC document decoders.</summary>
 public sealed class StrictJsonDocumentReaderTests
 {
     /// <summary>Verifies one valid nested JSON value is preserved.</summary>
@@ -26,15 +26,16 @@ public sealed class StrictJsonDocumentReaderTests
     [InlineData(/*lang=json,strict*/ "[{\"id\":1,\"id\":2}]")]
     public void ParseRejectsDuplicateKeys(string json)
     {
-        JsonException exception = Assert.Throws<JsonException>(() => Parse(json));
-        Assert.Contains("Duplicate JSON property 'id'", exception.Message, StringComparison.Ordinal);
+        ArgumentNullException.ThrowIfNull(json);
+        Exception exception = AssertStrictJsonFailure(Encoding.UTF8.GetBytes(json), 1024, 16);
+        Assert.Contains("id", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies escaped and literal spellings of one property remain duplicates.</summary>
     [Fact]
     public void ParseRejectsEscapedEquivalentKeys()
     {
-        _ = Assert.Throws<JsonException>(() => Parse(/*lang=json,strict*/ "{\"id\":1,\"\\u0069d\":2}"));
+        _ = AssertStrictJsonFailure("{\"id\":1,\"\\u0069d\":2}"u8.ToArray(), 1024, 16);
     }
 
     /// <summary>Verifies equal keys in separate objects remain valid.</summary>
@@ -50,7 +51,7 @@ public sealed class StrictJsonDocumentReaderTests
     public void ParseSnapshotsCallerMemory()
     {
         byte[] bytes = Encoding.UTF8.GetBytes(/*lang=json,strict*/ "{\"value\":1}");
-        using JsonDocument document = StrictJsonDocumentReader.Parse(bytes, bytes.Length, 8);
+        using JsonDocument document = LocalJsonDocument.DeserializeStrict(bytes, bytes.Length, 8);
 
         bytes[^2] = (byte)'2';
 
@@ -64,18 +65,18 @@ public sealed class StrictJsonDocumentReaderTests
     {
         byte[] bytes = Encoding.UTF8.GetBytes(
             /*lang=json,strict*/ $"{{\"payload\":\"{new string('a', 1024 * 1024)}\"}}");
-        using (StrictJsonDocumentReader.ParseOwnedSnapshot(bytes, bytes.Length, 8))
+        using (LocalJsonDocument.DeserializeStrict(bytes, bytes.Length, 8, useOwnedSnapshot: true))
         {
         }
 
-        using (StrictJsonDocumentReader.Parse(bytes, bytes.Length, 8))
+        using (LocalJsonDocument.DeserializeStrict(bytes, bytes.Length, 8))
         {
         }
 
         long ownedAllocation = MeasureMinimumAllocation(
-            () => StrictJsonDocumentReader.ParseOwnedSnapshot(bytes, bytes.Length, 8));
+            () => LocalJsonDocument.DeserializeStrict(bytes, bytes.Length, 8, useOwnedSnapshot: true));
         long defensiveAllocation = MeasureMinimumAllocation(
-            () => StrictJsonDocumentReader.Parse(bytes, bytes.Length, 8));
+            () => LocalJsonDocument.DeserializeStrict(bytes, bytes.Length, 8));
 
         TestContext.Current.TestOutputHelper?.WriteLine(
             $"STRICT_JSON_OWNERSHIP bytes={bytes.Length} " +
@@ -97,8 +98,8 @@ public sealed class StrictJsonDocumentReaderTests
     {
         byte[] bytes = Encoding.UTF8.GetBytes(/*lang=json,strict*/ "{\"id\":1}");
         byte[] nested = Encoding.UTF8.GetBytes(/*lang=json,strict*/ "{\"entry\":{}}");
-        _ = Assert.Throws<JsonException>(() => StrictJsonDocumentReader.Parse(bytes, bytes.Length - 1, 8));
-        _ = Assert.ThrowsAny<JsonException>(() => StrictJsonDocumentReader.Parse(nested, nested.Length, 1));
+        _ = Assert.Throws<JsonException>(() => LocalJsonDocument.DeserializeStrict(bytes, bytes.Length - 1, 8));
+        _ = Assert.ThrowsAny<JsonException>(() => LocalJsonDocument.DeserializeStrict(nested, nested.Length, 1));
     }
 
     /// <summary>Verifies BOM, comments, trailing commas, and multiple roots are rejected.</summary>
@@ -107,7 +108,7 @@ public sealed class StrictJsonDocumentReaderTests
     {
         byte[] withBom = [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("{}")];
 
-        _ = Assert.Throws<JsonException>(() => StrictJsonDocumentReader.Parse(withBom, 16, 8));
+        _ = AssertStrictJsonFailure(withBom, 16, 8);
         _ = Assert.ThrowsAny<JsonException>(() => Parse(/*lang=json*/ "{/* comment */\"id\":1}"));
         _ = Assert.ThrowsAny<JsonException>(() => Parse(/*lang=json*/ "{\"id\":1,}"));
         _ = Assert.ThrowsAny<JsonException>(() => Parse("{}{}"));
@@ -118,14 +119,33 @@ public sealed class StrictJsonDocumentReaderTests
     public void ParseRejectsInvalidLimits()
     {
         byte[] bytes = Encoding.UTF8.GetBytes("{}");
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => StrictJsonDocumentReader.Parse(bytes, 0, 8));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => StrictJsonDocumentReader.Parse(bytes, 8, 0));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => LocalJsonDocument.DeserializeStrict(bytes, 0, 8));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => LocalJsonDocument.DeserializeStrict(bytes, 8, 0));
+    }
+
+    private static Exception AssertStrictJsonFailure(byte[] bytes, int maximumBytes, int maximumDepth)
+    {
+        // System.Text.Json supplies the exact exception type and localized diagnostic.
+        JsonException expected = Assert.ThrowsAny<JsonException>(() =>
+        {
+            using JsonDocument document = JsonDocument.Parse(bytes, new JsonDocumentOptions
+            {
+                AllowDuplicateProperties = false,
+                MaxDepth = maximumDepth,
+            });
+        });
+        Exception actual = Assert.Throws(expected.GetType(), () =>
+        {
+            using JsonDocument document = LocalJsonDocument.DeserializeStrict(bytes, maximumBytes, maximumDepth);
+        });
+        Assert.Equal(expected.Message, actual.Message);
+        return actual;
     }
 
     private static JsonDocument Parse(string json)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(json);
-        return StrictJsonDocumentReader.Parse(bytes, 1024, 16);
+        return LocalJsonDocument.DeserializeStrict(bytes, 1024, 16);
     }
 
     private static long MeasureAllocation(Func<JsonDocument> parse)

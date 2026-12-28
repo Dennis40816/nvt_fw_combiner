@@ -2,9 +2,9 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Nvt.Core.Persistence;
 using Nvt.Core.Processes;
 using NvtFwCombiner.Domain;
-using NvtFwCombiner.Infrastructure.Bundles;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
@@ -50,7 +50,8 @@ internal sealed class RuntimeTrustProbeProcess(
         if (result.ExitCode != 0) { return new("runtime.trust.probe-failed"); }
         try
         {
-            using JsonDocument json = StrictJsonDocumentReader.Parse(Encoding.UTF8.GetBytes(result.StandardOutput), 4096, 4);
+            using JsonDocument json = LocalJsonDocument.DeserializeStrict(
+                Encoding.UTF8.GetBytes(result.StandardOutput), 4096, 4);
             RuntimeTrustProbeResponse? response = json.Deserialize(RuntimeTrustProbeJson.Default.RuntimeTrustProbeResponse);
             return response is null || response.ProtocolVersion != 1 || response.RequestId != requestId ||
                 !string.Equals(response.Sha256, sha256, StringComparison.Ordinal) ||

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Json.Schema;
+using Nvt.Core.Persistence;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Contracts.Configuration;
 using NvtFwCombiner.Infrastructure.Bundles;
@@ -67,7 +68,8 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
         {
             // JsonDocument can defer decoding string payloads; reject malformed UTF-8 anywhere.
             ValidateEncodedText(bytes);
-            using JsonDocument json = StrictJsonDocumentReader.ParseOwnedSnapshot(bytes, MaximumBytes, MaximumDepth);
+            using JsonDocument json = LocalJsonDocument.DeserializeStrict(
+                bytes, MaximumBytes, MaximumDepth, useOwnedSnapshot: true);
             return ProfileBundleSchemaValidator.IsInstanceValid(Schema.Value, json.RootElement)
                 ? json.RootElement.Deserialize(
                     EventBufferFormatConfigurationJsonContext.Default.EventBufferFormatConfigurationDocument)
