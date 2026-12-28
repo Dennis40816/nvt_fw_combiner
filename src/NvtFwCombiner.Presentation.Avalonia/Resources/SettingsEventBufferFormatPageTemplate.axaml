@@ -56,10 +56,27 @@
             <ItemsControl IsEnabled="{Binding !Settings.IsEventBufferFormatBusy}" ItemsSource="{Binding Settings.EventBufferFormatRows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="vm:EventBufferFormatDraftRowViewModel">
-                  <Border Classes="panelSurface" ClipToBounds="True">
-                    <Grid>
+                  <Border Classes="panelSurface" ClipToBounds="True" Container.Name="FormatCard" Container.Sizing="Width">
+                    <Border.Styles>
+                      <Style Selector="Border.formatOutput">
+                        <Setter Property="Grid.Column" Value="1" />
+                        <Setter Property="BorderThickness" Value="1,0,0,0" />
+                      </Style>
+                      <ContainerQuery Name="FormatCard" Query="max-width:559">
+                        <Style Selector="Grid.formatFields">
+                          <Setter Property="Grid.ColumnSpan" Value="2" />
+                        </Style>
+                        <Style Selector="Border.formatOutput">
+                          <Setter Property="Grid.Column" Value="0" />
+                          <Setter Property="Grid.Row" Value="1" />
+                          <Setter Property="Grid.ColumnSpan" Value="2" />
+                          <Setter Property="BorderThickness" Value="0,1,0,0" />
+                        </Style>
+                      </ContainerQuery>
+                    </Border.Styles>
+                    <Grid RowDefinitions="Auto,Auto">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="16*" /><ColumnDefinition Width="9*" MinWidth="240" /></Grid.ColumnDefinitions>
-                      <Grid Margin="23,19,24,15" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace24}" RowSpacing="{DynamicResource NfcSpace16}">
+                      <Grid Classes="formatFields" Margin="23,19,24,15" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace24}" RowSpacing="{DynamicResource NfcSpace16}">
                         <!-- The inputs stop at 240; the recognition values use the whole width. -->
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="999*" MaxWidth="240" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                         <TextBlock Classes="panelTitle describedTitle" VerticalAlignment="Center" Text="{Binding Text.EventBufferFormatUniqueIdLabel}"
@@ -127,8 +144,8 @@
                         </StackPanel>
                       </Grid>
 
-                      <Border Grid.Column="1" Padding="24,19" Background="{DynamicResource NfcSurfaceSubtleBrush}"
-                          BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="1,0,0,0">
+                      <Border Classes="formatOutput" Padding="24,19" Background="{DynamicResource NfcSurfaceSubtleBrush}"
+                          BorderBrush="{DynamicResource NfcDividerBrush}">
                         <StackPanel Spacing="10">
                           <TextBlock Classes="panelTitle" Text="{Binding Text.EventBufferFormatOutputStartLabel}" />
                           <ItemsControl ItemsSource="{Binding OutputEffects}">

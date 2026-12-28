@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -69,6 +70,8 @@ public sealed partial class FirmwareSlotCard
     {
         SetCurrentValue(DisplayProperty, new(DataContext as FirmwareSlotViewModel,
             DataContext as GeneralMergeMappingViewModel, Labels?.Language ?? ShellLanguage.English));
+        // A message grows a loaded source card. Centred actions would move; the style margin keeps them at this top position.
+        this.FindControl<StackPanel>("SlotActions")!.VerticalAlignment = Display.IsSource && Display.HasFile ? VerticalAlignment.Top : VerticalAlignment.Center;
         if (this.FindControl<StackPanel>("SlotIdentity") is { } identity &&
             this.FindControl<Button>("SlotFileName") is { } fileName)
         {
