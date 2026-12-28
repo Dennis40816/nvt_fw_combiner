@@ -236,56 +236,11 @@ def rejection_cases(documents, checked_copy, policy, builtin_documents, registra
         ("metadata-plan", 0, "target-references", 0, "target-id"),
         ("metadata-plan", 0, "evidence-refs"),
     ]
-    rejected = []
-    for field_path in paths:
-        found = None
-        for file, document in documents.items():
-            if not file.startswith("catalog/"):
-                continue
-            for row_index, row in enumerate(document["routes"]):
-                if row["ic"] in metadata_checks.ICS_WITHOUT_V2:
-                    continue
-                for profile_index, profile in enumerate(row["profiles"]):
-                    value = profile
-                    try:
-                        for key in field_path:
-                            value = value[key]
-                    except (KeyError, IndexError):
-                        continue
-                    found = file, row_index, profile_index
-                    break
-                if found:
-                    break
-            if found:
-                break
-        require(found is not None, "No negative-control witness for " + str(field_path))
-        for mode in ("missing", "wrong", "extra"):
-            sample = copy.deepcopy(documents)
-            file, row_index, profile_index = found
-            parent = sample[file]["routes"][row_index]["profiles"][profile_index]
-            for key in field_path[:-1]:
-                parent = parent[key]
-            key = field_path[-1]
-            original = parent[key]
-            if mode == "missing":
-                del parent[key]
-            elif mode == "wrong":
-                parent[key] = wrong_value(original)
-            elif isinstance(original, list):
-                parent[key] = original + [copy.deepcopy(original[0]) if original else "extra"]
-            elif isinstance(original, dict):
-                parent[key] = {**original, "unexpected": True}
-            else:
-                parent["unexpected-" + str(key)] = copy.deepcopy(original)
-            name = "static fact " + ".".join(map(str, field_path)) + " " + mode
-            try:
-                admit(sample, checked_copy, policy, builtin_documents, registrations)
-            except ValueError as error:
-                require("Profile provenance differs from V2" in str(error),
-                        "Unexpected static-fact rejection: " + str(error))
-                rejected.append(name)
-            else:
-                raise ValueError("Negative case accepted: " + name)
+    rejected = static_trace.negative_controls(
+        documents, paths, partial(admit, checked_copy=checked_copy, policy=policy,
+                                  builtin_documents=builtin_documents, registrations=registrations),
+        wrong_value, metadata_checks.ICS_WITHOUT_V2, "static fact ",
+        "No negative-control witness for ", "Unexpected static-fact rejection: ")
     rows = [row for path, document in documents.items() if path.startswith("catalog/")
             for row in document["routes"] if row["ic"] not in metadata_checks.ICS_WITHOUT_V2]
     profiles = {p["profileId"]: p for p in builtin_documents

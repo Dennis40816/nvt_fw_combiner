@@ -141,6 +141,16 @@ def rejection_cases(documents, checked_copy, policy, builtin_documents, admit, u
                for key in ("rule-id", "issue-code", "view-id")],
              *[("static-trace", field, 2, "layouts")
                for field in ("operations", "validations")]]
+    return negative_controls(
+        documents, paths, lambda sample: admit(sample, checked_copy, policy, builtin_documents),
+        lambda original: original + 1 if isinstance(original, int) else "wrong-trace",
+        unfrozen_ics, "static trace ", "Missing trace negative-control witness: ",
+        "Unexpected trace rejection: ")
+
+
+def negative_controls(documents, paths, admit, wrong_value, unfrozen_ics,
+                      name_prefix, witness_message, rejection_message):
+    """Mutate one catalog document per case without changing shared source facts."""
     rejected = []
     for field_path in paths:
         found = None
@@ -157,37 +167,39 @@ def rejection_cases(documents, checked_copy, policy, builtin_documents, admit, u
                             original = original[key]
                     except (KeyError, IndexError):
                         continue
-                    found = file, row_index, profile_index, original
+                    found = file, row_index, profile_index
                     break
                 if found:
                     break
             if found:
                 break
         if found is None:
-            raise ValueError("Missing trace negative-control witness: " + str(field_path))
-        file, row_index, profile_index, original = found
+            raise ValueError(witness_message + str(field_path))
+        file, row_index, profile_index = found
         for mode in ("missing", "wrong", "extra"):
-            sample = copy.deepcopy(documents)
+            sample = documents.copy()
+            sample[file] = copy.deepcopy(documents[file])
             parent = sample[file]["routes"][row_index]["profiles"][profile_index]
             for key in field_path[:-1]:
                 parent = parent[key]
             key = field_path[-1]
+            original = parent[key]
             if mode == "missing":
                 del parent[key]
             elif mode == "wrong":
-                parent[key] = original + 1 if isinstance(original, int) else "wrong-trace"
+                parent[key] = wrong_value(original)
             elif isinstance(original, list):
                 parent[key] = original + [copy.deepcopy(original[0]) if original else "extra"]
             elif isinstance(original, dict):
                 parent[key] = {**original, "unexpected": True}
             else:
                 parent["unexpected-" + str(key)] = copy.deepcopy(original)
-            name = "static trace " + ".".join(map(str, field_path)) + " " + mode
+            name = name_prefix + ".".join(map(str, field_path)) + " " + mode
             try:
-                admit(sample, checked_copy, policy, builtin_documents)
+                admit(sample)
             except ValueError as error:
                 if "Profile provenance differs from V2" not in str(error):
-                    raise ValueError("Unexpected trace rejection: " + str(error)) from error
+                    raise ValueError(rejection_message + str(error)) from error
                 rejected.append(name)
             else:
                 raise ValueError("Negative case accepted: " + name)

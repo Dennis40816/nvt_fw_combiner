@@ -6,17 +6,14 @@ from __future__ import annotations
 
 import pytest
 
-from test_ic_files_profile_checks import IC_FILES, checker as checker
-
 
 FILE = "ic/nt51929.yaml"
 LAYOUT = "nt51919-ab-merge-512k-ab-merge-ic-count1"
 
 
 @pytest.fixture
-def ab_layout(checker):
+def ab_layout(tree):
     """Reuse the existing checker fixture with an uncached declared AB layout."""
-    tree = checker.Tree(IC_FILES)
     layout = next(x for x in tree.documents[FILE]["layouts"] if x["id"] == LAYOUT)
     return tree, layout
 
