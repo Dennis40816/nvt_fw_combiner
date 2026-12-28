@@ -10,7 +10,7 @@ import sys
 import pytest
 from jsonschema import Draft202012Validator
 
-from test_ic_files_profile_checks import IC_FILES, checker as checker
+from conftest import IC_FILES
 
 
 def test_comparison_has_no_second_tree_state_builder(checker):
