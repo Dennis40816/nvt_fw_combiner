@@ -50,6 +50,24 @@ public sealed class IcPhysicalMapContextTests
             changed.BindCapabilityFingerprint(capability).CompilationFingerprint);
     }
 
+    /// <summary>
+    /// Records today's identity split: a new map name, topology label or grouping level moves the compilation
+    /// fingerprint while the executable rule plan stays the same.
+    /// </summary>
+    [Theory]
+    [InlineData("display-name")]
+    [InlineData("label")]
+    [InlineData("grouping")]
+    public void PresentationChangeMovesCompilationFingerprintButNotRulePlan(string changedField)
+    {
+        CompiledComposition baseline = CreateComposition();
+        CompiledComposition changed = CreateComposition(changedField);
+
+        Assert.NotEqual(baseline.CompilationFingerprint, changed.CompilationFingerprint);
+        Assert.Equal(CompiledComposition.FingerprintRulePlan(baseline.Plan),
+            CompiledComposition.FingerprintRulePlan(changed.Plan));
+    }
+
     /// <summary>Equivalent independent IC physical values have identical compilation identities.</summary>
     [Fact]
     public void EqualPhysicalContextsPreserveFingerprint()
@@ -114,7 +132,8 @@ public sealed class IcPhysicalMapContextTests
             changedField == "source-id" ? "changed" : "selection");
         IcPhysicalMapCompilationContext context = new(identity, mode, changedField == "map" ? "changed" : "map", geometry,
             [new IcPhysicalBankContext(changedField == "bank" ? "changed" : "a", "lower", new ByteRange(0, 4)),
-                new IcPhysicalBankContext("b", "upper", new ByteRange(4, 4))], topology);
+                new IcPhysicalBankContext("b", "upper", new ByteRange(4, 4))], topology,
+            displayName: changedField == "display-name" ? "renamed map" : null);
         V2CompilationProvenance provenance = new(identity, context,
             new CompiledProfilePromotion(CompiledProfilePromotionStage.Compilable, []), ["synthetic-physical-map-evidence"], [], []);
         V2CompiledCompositionDetails details = new("profile", "1.0.0", mode,
@@ -140,13 +159,25 @@ public sealed class IcPhysicalMapContextTests
 
     private static FirmwareMapGeometry Geometry(string? changedField = null)
     {
-        return new FirmwareMapGeometry(changedField == "space" ? "other-flash" : "flash", 8,
-            [new FirmwareRegion("root", null, FirmwareRegionOwner.System, FirmwareRegionKind.Image,
+        List<FirmwareRegion> regions =
+        [
+            new FirmwareRegion("root", null, FirmwareRegionOwner.System, FirmwareRegionKind.Image,
                 new ByteRange(0, 8), FirmwareWriteConstraint.ExplicitRange),
-                new FirmwareRegion("lower", "root", FirmwareRegionOwner.System, FirmwareRegionKind.Code,
-                    new ByteRange(0, 4), changedField == "geometry" ? FirmwareWriteConstraint.WholeRegion : FirmwareWriteConstraint.ExplicitRange),
-                new FirmwareRegion("upper", "root", FirmwareRegionOwner.System, FirmwareRegionKind.Code,
-                    new ByteRange(4, 4), FirmwareWriteConstraint.ExplicitRange)]);
+            new FirmwareRegion("lower", "root", FirmwareRegionOwner.System, FirmwareRegionKind.Code,
+                new ByteRange(0, 4), changedField == "geometry" ? FirmwareWriteConstraint.WholeRegion : FirmwareWriteConstraint.ExplicitRange),
+            new FirmwareRegion("upper", "root", FirmwareRegionOwner.System, FirmwareRegionKind.Code,
+                new ByteRange(4, 4), FirmwareWriteConstraint.ExplicitRange),
+        ];
+        if (changedField == "grouping")
+        {
+            // A parent must be split completely by its children, so grouping changes by adding a level.
+            regions.Add(new FirmwareRegion("upper-first", "upper", FirmwareRegionOwner.System, FirmwareRegionKind.Code,
+                new ByteRange(4, 2), FirmwareWriteConstraint.ExplicitRange));
+            regions.Add(new FirmwareRegion("upper-second", "upper", FirmwareRegionOwner.System, FirmwareRegionKind.Code,
+                new ByteRange(6, 2), FirmwareWriteConstraint.ExplicitRange));
+        }
+
+        return new FirmwareMapGeometry(changedField == "space" ? "other-flash" : "flash", 8, regions);
     }
 
     private static IcCompilationIdentity Identity(string? changedField = null)
