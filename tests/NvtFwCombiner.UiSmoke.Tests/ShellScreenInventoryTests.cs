@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -207,10 +208,28 @@ public sealed class ShellScreenInventoryTests
                     Assert.Equal(isNavigation, selector.FocusAdorner is null);
                     ContentPresenter presenter = Assert.Single(selector.GetVisualDescendants().OfType<ContentPresenter>(),
                         item => item.Name == "PART_ContentPresenter");
-                    string focusKey = isNavigation ? "NfcAccentBrush" : "NfcAccentBorderStrongBrush";
-                    Assert.True(window.TryFindResource(focusKey, window.ActualThemeVariant, out object? focusBrush));
-                    Assert.Equal(focusBrush, presenter.BorderBrush);
                     Assert.True(presenter.Bounds.Width > 0 && presenter.Bounds.Height > 0);
+                    if (isNavigation)
+                    {
+                        Assert.True(window.TryFindResource("NfcAccentBrush", window.ActualThemeVariant, out object? focusBrush));
+                        Assert.Equal(focusBrush, presenter.BorderBrush);
+                    }
+                    else
+                    {
+                        // An activity filter pill marks its selection with a fill and no border, also while focused.
+                        Assert.Equal(default, presenter.BorderThickness);
+                        Assert.True(window.TryFindResource("NfcAccentSurfaceBrush", window.ActualThemeVariant, out object? fillBrush));
+                        Assert.Equal(fillBrush, presenter.Background);
+                        Color fill = Assert.IsType<ISolidColorBrush>(fillBrush, exactMatch: false).Color;
+                        ToggleButton[] resting = [.. window.GetVisualDescendants().OfType<ToggleButton>()
+                            .Where(item => item.Classes.Contains("activityFilter") && item.IsChecked != true)];
+                        foreach (ToggleButton other in resting)
+                        {
+                            ContentPresenter surface = Assert.Single(other.GetVisualDescendants().OfType<ContentPresenter>(),
+                                item => item.Name == "PART_ContentPresenter");
+                            Assert.NotEqual(fill, Assert.IsType<ISolidColorBrush>(surface.Background, exactMatch: false).Color);
+                        }
+                    }
                 }
             }
         }

@@ -24,7 +24,7 @@ public sealed partial class RunReportsTable : UserControl
     }
 
     /// <summary>Each header or row grid needs its own column definitions.</summary>
-    public static ColumnDefinitions ReportColumns => new("200*,110*,210*,150*,90*,228*");
+    public static ColumnDefinitions ReportColumns => new("216*,136*,216*,152*,188*,88");
 
     private void Table_OnGotFocus(object? sender, RoutedEventArgs e)
     {

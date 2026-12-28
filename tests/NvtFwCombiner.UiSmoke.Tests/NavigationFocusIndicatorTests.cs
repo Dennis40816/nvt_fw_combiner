@@ -31,7 +31,8 @@ public sealed class NavigationFocusIndicatorTests
     /// that keeps the underline clear of the focus ring drawn just outside the tab's own bottom edge.</summary>
     private const double UnderlineBottomGap = 3;
 
-    /// <summary>Each selected activity filter keeps its border and gains a separate ring only on keyboard focus.</summary>
+    /// <summary>Every activity filter gains a ring only on keyboard focus; the selected one is filled without a
+    /// border.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -49,6 +50,8 @@ public sealed class NavigationFocusIndicatorTests
         Assert.Equal(3, filters.Length);
         foreach (RadioButton filter in filters)
         {
+            // Keyboard focus left by the previous round would keep its ring through a click on the same filter.
+            _ = window.FocusManager?.Focus(null);
             Point center = host.Bounds(filter).Center;
             window.MouseMove(center);
             window.MouseDown(center, MouseButton.Left);
@@ -58,8 +61,9 @@ public sealed class NavigationFocusIndicatorTests
             Assert.True(filter.IsChecked);
             ContentPresenter presenter = Assert.Single(filter.GetVisualDescendants().OfType<ContentPresenter>(),
                 item => item.Name == "PART_ContentPresenter");
-            object? selected = filter.FindResource(filter.ActualThemeVariant, "NfcAccentBorderStrongBrush");
-            Assert.Same(selected, presenter.BorderBrush);
+            object? selected = filter.FindResource(filter.ActualThemeVariant, "NfcAccentSurfaceBrush");
+            Assert.Same(selected, presenter.Background);
+            Assert.Equal(default, presenter.BorderThickness);
             PixelRect outside = RingHaloRegion(window, filter, outset: 4);
             Assert.Equal(0, CountColorPixels(window, outside, ring, tolerance: 24));
 
@@ -69,8 +73,23 @@ public sealed class NavigationFocusIndicatorTests
             host.Render();
             host.Render();
             Assert.True(filter.IsChecked);
-            Assert.Same(selected, presenter.BorderBrush);
+            Assert.Same(selected, presenter.Background);
+            Assert.Equal(default, presenter.BorderThickness);
             Assert.True(CountColorPixels(window, outside, ring, tolerance: 24) > 20);
+
+            foreach (RadioButton other in filters.Where(item => item != filter))
+            {
+                PixelRect around = RingHaloRegion(window, other, outset: 4);
+                _ = window.FocusManager?.Focus(null);
+                host.Render();
+                host.Render();
+                Assert.Equal(0, CountColorPixels(window, around, ring, tolerance: 24));
+                Assert.True(other.Focus(NavigationMethod.Tab));
+                host.Render();
+                host.Render();
+                Assert.False(other.IsChecked);
+                Assert.True(CountColorPixels(window, around, ring, tolerance: 24) > 20);
+            }
         }
     }
 
