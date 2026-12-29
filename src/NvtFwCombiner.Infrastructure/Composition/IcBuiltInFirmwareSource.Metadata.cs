@@ -15,7 +15,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         FirmwareMetadataStructureDefinitionReferenceDocument reference)
     {
         ArgumentNullException.ThrowIfNull(reference);
-        return ResolveOwnedMetadataDefinition(reference);
+        return WithCatalog(() => Publication.ResolveOwnedMetadataDefinition(reference));
     }
 
     public BuiltInFirmwareSourceResult<CanonicalCapabilityDisclosure> CreateCapabilityDisclosure(
@@ -29,12 +29,12 @@ internal sealed partial class IcBuiltInFirmwareSource
 
     public BuiltInFirmwareSourceResult<IReadOnlyList<MetadataPlanDefinition>> CreateFullImageMetadataPlans()
     {
-        return CreateOwnedFullImageMetadataPlans();
+        return WithCatalog(() => Publication.CreateOwnedFullImageMetadataPlans());
     }
 
     public BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition> LoadConfigurationFamily()
     {
-        return LoadOwnedConfigurationFamily();
+        return WithCatalog(() => Publication.LoadOwnedConfigurationFamily());
     }
 
     // These independent read-only values are diagnostic products. They grant
@@ -44,25 +44,26 @@ internal sealed partial class IcBuiltInFirmwareSource
         BuiltInIcMetadataFieldRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return _catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
-            ? new BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Refused(refused.Refusal)
-            : Publication.ReadMetadataDefinition(request);
+        return WithCatalog(() => Publication.ReadMetadataDefinition(request));
     }
 
     /// <summary>Projects one diagnostic format policy from the declared field.</summary>
     internal BuiltInFirmwareSourceResult<FirmwareAbFormatPolicy> ReadFormatPolicy(BuiltInIcMetadataFieldRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return _catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
-            ? new BuiltInFirmwareSourceResult<FirmwareAbFormatPolicy>.Refused(refused.Refusal)
-            : Publication.ReadFormatPolicy(request);
+        return WithCatalog(() => Publication.ReadFormatPolicy(request));
     }
 
     private BuiltInFirmwareSourceResult<T> RefuseMetadata<T>(string fact,
         ImmutableArray<BuiltInFirmwareMetadataItemRefusal> items)
     {
-        return _catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
+        return WithCatalog<T>(() => IcBuiltInFirmwarePublication.RefuseMetadata<T>(fact, items));
+    }
+
+    private BuiltInFirmwareSourceResult<T> WithCatalog<T>(Func<BuiltInFirmwareSourceResult<T>> read)
+    {
+        return Catalog is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused
             ? new BuiltInFirmwareSourceResult<T>.Refused(refused.Refusal)
-            : IcBuiltInFirmwarePublication.RefuseMetadata<T>(fact, items);
+            : read();
     }
 }

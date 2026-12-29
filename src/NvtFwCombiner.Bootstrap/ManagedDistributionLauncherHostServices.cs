@@ -49,21 +49,6 @@ public sealed class ManagedDistributionLauncherRecoverySession
     internal ManagedDistributionLauncherRecoverySession(
         string managedRoot,
         Nvt.Core.Launcher.Activation.IVersionManagerStateReader stateReader,
-        Recovery.ManagedInstallationRecoveryExperience diagnosis,
-        Recovery.ManagedSetupRecoveryExecutionCoordinator execution,
-        Func<CancellationToken, ValueTask<ManagedDistributionLauncherHostResult>> rerunEntry)
-        : this(
-            managedRoot,
-            stateReader,
-            diagnosis.DiagnoseAsync,
-            execution.ExecuteAsync,
-            rerunEntry)
-    {
-    }
-
-    internal ManagedDistributionLauncherRecoverySession(
-        string managedRoot,
-        Nvt.Core.Launcher.Activation.IVersionManagerStateReader stateReader,
         Func<string, CancellationToken, ValueTask<Recovery.ManagedSetupRecoveryDiagnosis>> diagnose,
         Func<
             Recovery.ManagedSetupRecoveryPlan,
@@ -138,44 +123,6 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
 
     private bool _disposed;
 
-    private ManagedDistributionLauncherHostServices(
-        string managedRoot,
-        string statePath,
-        JsonVersionManagerStateStore stateStore,
-        Nvt.Core.Launcher.Setup.IManagedInstallationRootProbe rootProbe,
-        EmbeddedManagedDistributionPayloadSource payloadSource,
-        VersionManagementExperience versionManagement,
-        FileSystemManagedFirstInstallationRootMaterializer rootMaterializer,
-        StableLauncherHandoff handoff,
-        Recovery.ManagedInstallationRecoveryExperience recoveryExperience,
-        Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution,
-        ManagedAppVersion runningLauncherVersion,
-        TimeProvider timeProvider)
-    {
-        ManagedRoot = managedRoot;
-        StatePath = statePath;
-        StateStore = stateStore;
-        VersionManagement = versionManagement;
-        EntryCoordinator = new(
-            managedRoot,
-            stateStore,
-            rootProbe,
-            payloadSource,
-            runningLauncherVersion,
-            handoff,
-            timeProvider: timeProvider);
-        SetupExperience = new(
-            statePath,
-            stateStore,
-            rootProbe,
-            payloadSource,
-            versionManagement,
-            rootMaterializer,
-            handoff);
-        RecoveryExperience = recoveryExperience;
-        RecoveryExecution = recoveryExecution;
-    }
-
     /// <summary>Gets the deterministic delivery-media child used only while durable state is missing.</summary>
     public string ManagedRoot { get; }
 
@@ -202,7 +149,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
         Assembly launcherAssembly = Assembly.GetEntryAssembly() ??
             throw new InvalidOperationException("The running Launcher assembly is unavailable.");
         string launcherVersion = ManagedAppVersion.FromAssembly(launcherAssembly).ToString();
-        return Create(
+        return new(
             launcherPath,
             launcherVersion,
             launcherAssembly.GetManifestResourceStream,
@@ -210,7 +157,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             JsonVersionManagerStateStore.GetDefaultPath());
     }
 
-    internal static ManagedDistributionLauncherHostServices Create(
+    internal ManagedDistributionLauncherHostServices(
         string launcherPath,
         string launcherVersion,
         Func<string, Stream?> openEmbeddedResource,
@@ -264,19 +211,29 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter);
         Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution = new(
             stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter, recoveryAdapter);
-        return new(
+
+        ManagedRoot = managedRoot;
+        StatePath = exactStatePath;
+        StateStore = stateStore;
+        VersionManagement = versionManagement;
+        EntryCoordinator = new(
             managedRoot,
+            stateStore,
+            rootProbe,
+            payloadSource,
+            runningLauncherVersion,
+            handoff,
+            timeProvider: timeProvider ?? TimeProvider.System);
+        SetupExperience = new(
             exactStatePath,
             stateStore,
             rootProbe,
             payloadSource,
             versionManagement,
             rootMaterializer,
-            handoff,
-            recoveryExperience,
-            recoveryExecution,
-            runningLauncherVersion,
-            timeProvider ?? TimeProvider.System);
+            handoff);
+        RecoveryExperience = recoveryExperience;
+        RecoveryExecution = recoveryExecution;
     }
 
     /// <summary>
@@ -295,24 +252,20 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
                 : entry.Outcome == ManagedLauncherEntryOutcome.PayloadInvalid
                     ? ManagedDistributionPayloadIssue.Invalid
                     : ManagedDistributionPayloadIssue.None;
-        return issue == ManagedDistributionPayloadIssue.None
-            ? new(
-                entry,
-                entry.Outcome == ManagedLauncherEntryOutcome.SetupRequired ? SetupExperience : null,
-                entry is
-                {
-                    Outcome: ManagedLauncherEntryOutcome.RecoveryRequired,
-                    ManagedRoot: not null,
-                }
-                    ? new(
-                        entry.ManagedRoot,
-                        StateStore,
-                        RecoveryExperience,
-                        RecoveryExecution,
-                        token => RunAsync(token))
-                    : null,
-                ManagedDistributionPayloadIssue.None)
-            : new(null, null, null, issue);
+        if (issue != ManagedDistributionPayloadIssue.None)
+        {
+            return new(null, null, null, issue);
+        }
+
+        ManagedFirstInstallationExperience? setup =
+            entry.Outcome == ManagedLauncherEntryOutcome.SetupRequired ? SetupExperience : null;
+        ManagedDistributionLauncherRecoverySession? recovery =
+            entry.Outcome == ManagedLauncherEntryOutcome.RecoveryRequired &&
+            entry.ManagedRoot is { } root
+                ? new(root, StateStore, RecoveryExperience.DiagnoseAsync,
+                    RecoveryExecution.ExecuteAsync, token => RunAsync(token))
+                : null;
+        return new(entry, setup, recovery, issue);
     }
 
     /// <inheritdoc />

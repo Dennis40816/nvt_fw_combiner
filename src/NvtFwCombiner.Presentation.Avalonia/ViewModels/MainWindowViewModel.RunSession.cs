@@ -1,4 +1,3 @@
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -32,49 +31,6 @@ internal sealed partial class MainWindowViewModel
             succeeded ? SystemActivitySeverity.Success : SystemActivitySeverity.Error,
             context.Mode,
             context.Ic));
-    }
-
-    private void ShowActionReadiness(
-        CompositionRunContext context,
-        CapabilityActionReadinessSnapshot readiness,
-        bool build)
-    {
-        RunSession.ShowActionReadiness(context, readiness, build);
-    }
-
-    private bool IsCompositionRunInProgress()
-    {
-        return RunSession.IsRunInProgress;
-    }
-
-    private bool ActiveRunShowsNumberSelector()
-    {
-        return RunSession.ActiveRunShowsNumberSelector;
-    }
-
-    private string GetDisplayedDeviceIc()
-    {
-        return RunSession.DisplayedDeviceIc;
-    }
-
-    private string GetDisplayedDeviceNumber()
-    {
-        return RunSession.DisplayedDeviceNumber;
-    }
-
-    private string GetDisplayedDeviceContextRefreshSummary()
-    {
-        return RunSession.DisplayedDeviceContextRefreshSummary;
-    }
-
-    private void NotifyRunContextChanged()
-    {
-        RunSession.NotifyContextChanged();
-    }
-
-    private void ResetRunResultForContextChange(CompositionRunContext context)
-    {
-        RunSession.ResetRunResultForContextChange(context);
     }
 
     private void PublishLastRunResult(WorkflowRunState owner, UiRunResultViewModel result)
