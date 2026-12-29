@@ -15,10 +15,9 @@ internal static partial class ReplaceCliCommandHandler
         "--b-firmware-version", "--b-firmware-sub-version",
     ];
 
-    private static bool TryParseCtrlRamChoices(
-        ParsedCliOptions options, TextWriter error, out CtrlRamCliChoices choices)
+    private static CtrlRamCliChoices? ParseCtrlRamChoices(
+        ParsedCliOptions options, TextWriter error)
     {
-        choices = new(null, null, null, null);
         AbCtrlRamBankSelection? banks = null;
         if (options.Values.TryGetValue("--bank", out string? token))
         {
@@ -32,7 +31,7 @@ internal static partial class ReplaceCliCommandHandler
             if (banks is null)
             {
                 error.WriteLine("error: --bank must be a, b or both");
-                return false;
+                return null;
             }
         }
 
@@ -40,17 +39,16 @@ internal static partial class ReplaceCliCommandHandler
             !TryParseCtrlRamVersion(options, "--a-firmware-version", "--a-firmware-sub-version", error, out CtrlRamFirmwareVersionDraftState? aVersion) ||
             !TryParseCtrlRamVersion(options, "--b-firmware-version", "--b-firmware-sub-version", error, out CtrlRamFirmwareVersionDraftState? bVersion))
         {
-            return false;
+            return null;
         }
 
         if (version is not null && (banks is not null || aVersion is not null || bVersion is not null))
         {
             error.WriteLine("error: Standard firmware-version options cannot be combined with AB bank options");
-            return false;
+            return null;
         }
 
-        choices = new(banks, version, aVersion, bVersion);
-        return true;
+        return new(banks, version, aVersion, bVersion);
     }
 
     private static bool TryParseCtrlRamVersion(

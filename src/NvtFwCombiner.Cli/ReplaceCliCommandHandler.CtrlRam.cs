@@ -25,10 +25,10 @@ internal static partial class ReplaceCliCommandHandler
             return UsageError;
         }
 
-        if (!TryParseCtrlRamChoices(options, error, out CtrlRamCliChoices choices) ||
+        if (ParseCtrlRamChoices(options, error) is not { } choices ||
             !options.RequireOption("--ic-num", error, out string? icNumber) ||
             !options.RequireOption("--base", error, out string? basePath) ||
-            !TryParseCtrlRamSlotArguments(options, error, out IReadOnlyList<CtrlRamSlotArgument>? ctrlRamArguments))
+            ParseCtrlRamSlotArguments(options, error) is not { } ctrlRamArguments)
         {
             return UsageError;
         }
@@ -48,8 +48,9 @@ internal static partial class ReplaceCliCommandHandler
             string resolvedBasePath = Path.GetFullPath(basePath);
             byte[] acceptedBaseBytes = await CliFixedWorkflowInputReader.ReadSlotAsync(
                 localFiles, CompositionSlotIds.ReplaceBase, resolvedBasePath, cancellationToken).ConfigureAwait(false);
-            if (!TryCreateCtrlRamSlotPaths(services.CtrlRamAuthoring, icId, icNumber, resolvedBasePath,
-                    acceptedBaseBytes, ctrlRamArguments, error, out slotPaths))
+            slotPaths = CreateCtrlRamSlotPaths(services.CtrlRamAuthoring, icId, icNumber,
+                resolvedBasePath, acceptedBaseBytes, ctrlRamArguments, error);
+            if (slotPaths is null)
             {
                 return UsageError;
             }
