@@ -275,7 +275,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 23. Portable copies keep their own update settings
 
 - Before → After: Portable copies and the Launcher shared version settings. Each portable application folder now has its own settings for updates. Changing the source in a portable copy leaves the managed installation's source alone.
-- Desktop and the Launcher use updated colors. Settings has more compact rows, and text boxes have clearer placeholder text. Point to a heading or use Tab to read its explanation. You can also point to a rejected Toolchain detection result or tab to it for diagnostic codes.
+- Desktop and the Launcher use updated colors. Settings has more compact rows, and empty text boxes have clearer hint text. Point to a heading or use Tab to read its explanation. You can also point to a rejected Toolchain detection result or tab to it for diagnostic codes.
 - Event Buffer Format now shows the settings and the TP B start address for each IC and flash capacity together on a card. In a narrow window the addresses move below the fields. Restore defaults and Reload are in the page header.
 - Closing Desktop or restarting to switch versions now asks before discarding unsaved Event Buffer Format or Toolchain changes. If you discard a draft during a version change, start the switch again.
 - When an automatic check finds an update, Settings > Version opens with the results already found. Installation still needs confirmation. The prompt scrolls into view and closes if the version disappears from the catalog. Changing languages no longer reopens a dismissed prompt.
