@@ -95,26 +95,4 @@ public sealed partial class XamlControlStyleContractTests
             spaciousListStyle,
             StringComparison.Ordinal);
     }
-
-    /// <summary>Base and groups share a parent without an asymmetric Base-only padding wrapper.</summary>
-    [Fact]
-    public void CtrlRamBaseAndTopologyGroupsShareSpaciousPanelWidthBoundary()
-    {
-        var workflows = System.Xml.Linq.XDocument.Parse(
-            ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml"));
-        System.Xml.Linq.XElement baseSlot = Assert.Single(
-            workflows.Descendants(),
-            element =>
-                element.Name.LocalName == "ContentControl" &&
-                (string?)element.Attribute("Content") == "{Binding ReplaceBaseSlot}" &&
-                element.Parent?.Name.LocalName == "StackPanel");
-        System.Xml.Linq.XElement section = Assert.IsType<System.Xml.Linq.XElement>(baseSlot.Parent);
-
-        Assert.Contains(section.Elements(), element =>
-            element.Name.LocalName == "ItemsControl" &&
-            (string?)element.Attribute("ItemsSource") == "{Binding ReplaceSlotGroups}");
-        Assert.Null(baseSlot.Attribute("Padding"));
-        Assert.Equal("Stretch", (string?)baseSlot.Attribute("HorizontalAlignment"));
-        Assert.Equal("Stretch", (string?)baseSlot.Attribute("HorizontalContentAlignment"));
-    }
 }

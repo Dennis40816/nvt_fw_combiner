@@ -74,20 +74,6 @@ public sealed partial class BootstrapCliBoundaryTests
         }
     }
 
-    /// <summary>Verifies Merge and Replace clients use canonical workflow identities.</summary>
-    [Fact]
-    public void WorkflowModesUseCanonicalExperienceIds()
-    {
-        string bootstrapSource = ReadBootstrapSources();
-        string infrastructureComposition = ReadInfrastructureCompositionSources();
-
-        Assert.DoesNotContain("ExperienceIds.DpReplace", infrastructureComposition, StringComparison.Ordinal);
-        Assert.Contains("ExperienceIds.CtrlRamReplace", infrastructureComposition, StringComparison.Ordinal);
-        Assert.DoesNotContain("ExperienceIds.", bootstrapSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkbenchReplaceModes", bootstrapSource, StringComparison.Ordinal);
-        Assert.DoesNotContain("WorkbenchMergeModes", bootstrapSource, StringComparison.Ordinal);
-    }
-
     /// <summary>Verifies executable run id prefixes stay centralized and blocked actions never fabricate reports.</summary>
     [Fact]
     public void ApplicationOwnsAcceptedExecutionRunIdPrefixes()

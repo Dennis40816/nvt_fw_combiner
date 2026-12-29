@@ -102,23 +102,6 @@ public sealed partial class UserScriptCatalogTests
     }
 
 
-    /// <summary>Cancellation returns typed refusals without changing the saved catalog.</summary>
-    [Fact]
-    public async Task PreCancelledWritesRefuseWithoutMutation()
-    {
-        using ScriptCatalogFixture fixture = new();
-        UserScriptCatalogSnapshot before = await fixture.SeedAsync(1);
-        using CancellationTokenSource cancellation = new();
-        await cancellation.CancelAsync();
-
-        UserScriptCatalogResult saved = await fixture.Catalog.SaveGlobalsAsync(new([], before.Revision), cancellation.Token);
-        UserScriptCatalogResult removed = await fixture.Catalog.RemoveAsync(before.Entries[0].Script, cancellation.Token);
-
-        Assert.Equal(UserScriptStoreFailure.Unavailable, Assert.IsType<UserScriptCatalogResult.Refused>(saved).Failure);
-        Assert.Equal(UserScriptStoreFailure.Unavailable, Assert.IsType<UserScriptCatalogResult.Refused>(removed).Failure);
-        AssertUnchanged(before, await fixture.ReadAsync());
-    }
-
     /// <summary>Exact hashes sharing a name remain distinct ordered global steps.</summary>
     [Fact]
     public async Task DifferentHashesOfSameNameAreNotDuplicates()

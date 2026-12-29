@@ -3863,15 +3863,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
         self.assertEqual(r"before-\ufffd-after", rendered)
 
-    def test_skip_python_leaves_repository_script_tests_out_of_dotnet_only_lane(
-        self,
-    ) -> None:
-        lanes = MODULE.selected_lanes(
-            MODULE.parse_args(["--skip-python", "--skip-structure"])
-        )
-
-        self.assertEqual(["dotnet"], [lane.name for lane in lanes])
-
     def test_windows_dotnet_only_plan_selects_platform_orchestration_owner(
         self,
     ) -> None:

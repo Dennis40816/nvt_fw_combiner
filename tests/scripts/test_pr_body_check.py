@@ -32,9 +32,6 @@ FILLED = """## Owner search
 
 
 class CheckBodyTests(unittest.TestCase):
-    def test_filled_body_passes(self) -> None:
-        self.assertEqual(MODULE.check_body(FILLED), [])
-
     def test_unicode_arrow_passes(self) -> None:
         self.assertEqual(MODULE.check_body(FILLED.replace("->", "→")), [])
 

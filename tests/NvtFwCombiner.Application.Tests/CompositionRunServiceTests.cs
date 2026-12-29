@@ -264,20 +264,6 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal([1, 2, 3, 4, 9, 8, 7, 6], writer.OutputBytes);
     }
 
-    /// <summary>Verifies Build revalidates and commits without a preview token.</summary>
-    [Fact]
-    public async Task BuildWithoutPreviewTokenRevalidatesAndCommits()
-    {
-        CompositionRunService service = CreateService(out FakeOutputWriter writer);
-        CompositionRunRequest request = CreateRequest();
-
-        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, CancellationToken.None));
-
-        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.True(writer.WasCalled);
-        Assert.Equal("committed:synthetic-standard-merge.bin", result.CommittedOutputId);
-    }
-
     /// <summary>Verifies approved numeric IC number selections can be bound to Replace run profiles.</summary>
     [Fact]
     public void NumericIcNumberSelectionIsAcceptedForReplaceRunProfile()

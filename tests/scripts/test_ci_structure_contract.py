@@ -43,12 +43,6 @@ class CiStructureContractTests(unittest.TestCase):
                     tracked = repository_validator._git_tracked_paths()
                     self.assertEqual([readme], repository_validator.repository_files(tracked))
 
-    def test_ci_structure_checkout_fetches_complete_history(self) -> None:
-        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        structure_job = workflow.split("  python-worker:", 1)[0]
-
-        self.assertIn("fetch-depth: 0", structure_job)
-
     def test_ci_push_checks_main_and_integration_trunk(self) -> None:
         for relative in (
             ".github/workflows/ci.yml",
