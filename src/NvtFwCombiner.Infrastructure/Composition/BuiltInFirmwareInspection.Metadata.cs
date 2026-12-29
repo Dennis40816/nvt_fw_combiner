@@ -80,31 +80,6 @@ internal sealed partial class BuiltInFirmwareInspection
         return profiles.Count == 0 ? null : profiles[0];
     }
 
-    internal static bool TryResolvePostbuildProfileFromAcceptedBaseForDisplay(
-        IBuiltInFirmwareSource firmwareSource,
-        ICompositionCapabilityExperience projection,
-        string icId,
-        ReadOnlySpan<byte> acceptedBaseBytes,
-        out LegacyCombinerPostbuildProfile? postbuildProfile,
-        out string? commonFwVersion)
-    {
-        FirmwareConfigMetadata? metadata =
-            TryReadFirmwareConfigBackupMetadata(
-                firmwareSource,
-                projection,
-                icId,
-                acceptedBaseBytes,
-                out FirmwareConfigMetadata parsed)
-                    ? parsed
-                    : null;
-        commonFwVersion = metadata?.CommonFwVersion;
-        return TryResolvePostbuildProfileForDisplay(
-            projection,
-            icId,
-            metadata,
-            out postbuildProfile);
-    }
-
     private static (
         DpVersionMetadata? Version,
         CmiDpCodeMetadata? Cmi,
