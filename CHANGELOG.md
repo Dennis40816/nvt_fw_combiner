@@ -5,24 +5,19 @@ All notable changes to NVT FW Combiner are documented here. The project follows 
 Released entries describe the state at publication. For current future-version
 assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
-## [Unreleased]
-
-Later changes remain assigned by the canonical roadmap.
-
-- A successful CLI Build now exits with code `1` instead of `0` if an I/O or access error prevents it from replacing an existing `--report` file. The firmware stays committed and the old report remains. A failed first write still exits with code `0`. In both cases, check stderr for `cli.report.failed` and the process exit code separately from `Status: Succeeded` on stdout.
-- Before → After: For NT51919, NT51929 and NT51932 AB Merge, the A code only file copied the customer region 0x6000–0x6FFF from the DP AB BIN. That region is now filled with 0xFF, or with the fill byte you choose. The rest of the file and the AB FlashCode are unchanged.
-
 ## [1.3.0] - Unreleased
 
 ### Summary
 
 You can now try Standard Merge and CtrlRAM Replace on NT51925, and Standard Merge on NT51928BT. Normal AB Merge saves a separate TP file alongside the FlashCode. NT51951 AB Merge now accepts an optional LDC BIN. On NT51950 and NT51951, Standard Merge pastes the TP BIN over the DP BIN in its TP area. Without LDC, NT51951 Standard Merge still accepts a 256 KiB DP BIN. NFC now warns about its size.
 
+Standard Merge and AB Merge now recognize INX footers on input files. In Desktop, a checksum32 footer can turn on Append footer automatically. On NT51919, NT51929 and NT51932, the optional A code only file now uses the selected fill byte in the customer area.
+
 Desktop now shows where each input goes in the output. You can open an input error in a read-only Hex view when its location is known.
 
-General Merge is now called Customized Merge. Update command-line jobs to use `customized-merge` with explicit mappings. Desktop can open and save a Saved Rule in the new 3.0 format, and the command line can build from it. Customized Merge can run imported global scripts after you confirm them for that build. A Saved Rule from 1.2.1 cannot be inspected or built. Recreate it in the 3.0 format or use explicit mappings. General Replace has been removed. Existing run reports remain readable.
+General Merge is now called Customized Merge. Update command-line jobs to use `customized-merge` with explicit mappings. Desktop can save a 3.0 Saved Rule with the global scripts you want to skip. The command line can build from the rule and reports which scripts it skipped. Scripts that run still need your consent for each build. Recreate 1.2.1 rules in the 3.0 format or use explicit mappings. General Replace has been removed. Existing run reports remain readable.
 
-Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new license file path.
+Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new license file path. Each portable folder now has its own update settings. Setup lets you check an unavailable update source again.
 
 ### Product changes
 
@@ -42,12 +37,14 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - The NT51923 multi-chip layout now shows both DIFF CtrlRAM regions. Both use the same DiffDLM file.
 - The NT51951 output layout names the LDC areas in AB Merge and Standard Merge. The AB layout also labels the DP areas before and after TP in both banks. With two TP ICs, Standard Merge still shows the 4 KiB page between its two LDC areas as DP. This changes the display, not the output bytes.
 - The CtrlRAM Replace verification notice now has an opaque background so you can read it over the page.
+- Selecting an area used to dim the text in other rows. Now only the background fades. Addresses in rows with conflicts are easier to read, and keyboard focus is easier to see.
+- In Customized Merge, overlapping mappings now show every source in Output Layout. An invalid address or length can leave the last valid ranges on screen with their file names. Changing the source file or removing a row clears those old ranges.
 
 - Affected: Merge and CtrlRAM Replace output layout displays.
 - Support status: No additional IC is certified by this display change.
-- Compatibility: Inspecting or expanding the layout does not edit the BIN. A failed inspection removes the previous output layout instead of leaving it visible as if it were current.
+- Compatibility: Inspecting or expanding the layout does not edit the BIN. A failed file inspection clears the previous layout.
 - Verification: Existing display and interaction tests cover layout groups, positions, bank selection and stale-layout removal.
-- Limitations: A layout is available only when the selected inputs can be inspected successfully.
+- Limitations: A visible layout does not mean you can build with a rejected mapping. Correct the highlighted range first.
 
 #### 3. Input problems show the file and location to check
 
@@ -55,7 +52,9 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - In a wide window, Merge shows Issues beside Build. In a narrow window, it moves Issues to the bottom. An expanded issue stays open through refreshes and language changes until the issue clears.
 - When Issues explains an error, the input card shows a red Error marker and the layout shows a count. An AB chip-count mismatch counts once across DP_AB, TPA and TPB. Errors without an Issues entry keep their explanation on the card.
 - A short input message identifies the blocked step and its planned output range. A CtrlRAM Base size error shows the actual and allowed lengths. Desktop explains minimum Common FW requirements in the selected language.
-- Messages on input cards and the Build status, and about output delivery, Saved Rules, reports and Merge issues, now say what is wrong, what was read and what is required, and what to do next.
+- Input cards, Issues, Build settings and reports now explain the problem, show the relevant file, value or range when known and suggest a next step. A marked AB version location opened from Issues is labeled Read only.
+- Build settings used to list every output name when one was invalid. It now identifies the rejected name and whether it belongs to the main output or the additional A FlashCode. A general warning names the input to check. Point to the warning to see its diagnostic code when available.
+- In Customized Merge, a rejected range used to leave inspection unfinished with a Retry prompt. Inspection now finishes and shows the range to correct. Browse and Remove stay in place when a message makes a source card taller.
 - CtrlRAM inputs selected before the Base BIN now wait for it. A Merge card waiting for TP explains whether it needs the Common FW version or the IC count.
 - If another program locks the output file, Standard Merge and Customized Merge report the write failure. For an exclusive lock on an existing output, the CLI now returns exit code `1` instead of `70`. Close the file and try again.
 
@@ -68,6 +67,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 4. Builds stop when selected files have changed
 
 - Before → After: A file could change on disk after selection while the screen still showed its earlier inspection. Standard Merge, AB Merge and CtrlRAM Replace now check the selected file's length and SHA-256 before writing output. Changed or unreadable inputs are identified and must be selected again. If one input cannot be read, other readable inputs remain available, reducing unnecessary reselection.
+- When you use the same file path for more than one input, Build now reads it once for this check and compares the result with each selection.
 - Affected: Standard Merge, AB Merge and CtrlRAM Replace in Desktop and the command line.
 - Support status: Available ICs are unchanged.
 - Compatibility: Select the file again to accept its new contents. Clearing AB Merge or changing CtrlRAM inputs also invalidates the previous preparation, so an older result cannot replace the new state.
@@ -85,12 +85,14 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 6. AB Merge saves the TP file in the output folder
 
+- Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF` by default. Saving this file does not change the main FlashCode.
 - An input copy with the same name as the TP output now receives a suffix, so both files can be saved in the bundle. With `--loose-files`, the CLI lists the TP file alongside the primary output. The report records both output hashes.
-- Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF` by default. The FlashCode is unchanged.
+- On NT51919, NT51929 and NT51932, the optional A file used to copy the customer area at `0x6000`–`0x6FFF` from the DP AB BIN. Select Also export A code only in Desktop or use `--include-a-flashcode` on the command line. The A file now fills that area with `0xFF` by default, or the byte you choose with `--fill`. This can also change the A file's optional checksum footer. The rest of its data, the main AB FlashCode and the separate TP file are unaffected by this correction.
 - Affected: Normal AB Merge for every available IC, in Desktop and the command line. Both now default to an output folder named after the FlashCode, containing the FlashCode, TP file and copies of the selected inputs. On supported builds, `--include-a-flashcode` adds an A FlashCode to the folder or beside the loose files.
 - Support status: Available ICs and Dummy DP availability are unchanged.
-- Compatibility: An explicit Dummy build defaults to a single file. The CLI creates the folder in the current directory unless you specify `--bundle-parent`. Use `--loose-files` for separate files. A normal build requires this option when you specify `--output`. With `--loose-files --include-a-flashcode`, the CLI writes the A FlashCode last. If that write fails, the CLI returns exit code `1`. The main FlashCode and TP file remain on disk. An existing output folder receives a numbered sibling instead of being overwritten.
-- Verification: Tests compare complete TP outputs with explicit Dummy outputs and cover names, local dates, delivery defaults and destination conflicts. These comparisons do not provide an independent TP-firmware reference output.
+- Compatibility: An explicit Dummy build defaults to a single file. The CLI creates the folder in the current directory unless you specify `--bundle-parent`. An existing output folder receives a numbered sibling. Use `--loose-files` for separate files. A normal build requires this option when you specify `--output`.
+- With `--loose-files --include-a-flashcode`, the CLI writes the A FlashCode last. If that write fails, the CLI now prints `Status: Build partially delivered` and exits with code `1`. The main FlashCode and TP file remain on disk.
+- Verification: Tests cover the A file's customer area and separate checksums for the two FlashCodes. They also cover naming, output destinations and complete TP outputs compared with explicit Dummy builds. These comparisons do not provide an independent TP-firmware reference output.
 - Limitations: The TP file does not replace the normal DP image. The run report still needs to be saved separately.
 
 #### 7. Automatic filenames use the computer's local date
@@ -105,6 +107,9 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 8. The command line offers more build choices and removes General Replace
 
 - Before → After: Use `workflows list` to find CLI workflows, then add `--workflow` with one of the listed IDs to see that workflow's ICs, AB topologies and CtrlRAM slot IDs. General Replace preview and build commands now return an unknown-command error.
+- Use `workflows list --workflow ab-merge --ab-topology <token>` to list matching ICs. Omit `--ic-num` when using this filter.
+- AB Merge can now warn when a file name or BIN header suggests a different available IC. Check the input and `--profile` before using the output. The warning does not change your selection.
+- A successful build could leave an old report beside new firmware and still exit with code `0`. If an I/O or access error prevents replacing an existing `--report` file, the CLI now exits with code `1`. The firmware and old report remain on disk. A failed first report write still returns `0` after a successful build. In both cases, check stderr for `cli.report.failed` and the exit code even if stdout says `Status: Succeeded`.
 - Affected: `ab-merge` preview and build accept `--dp-mode dummy --acknowledge-non-tp-ff` in place of `--dp-ab`. Supply both TP files. Dummy DP starts with `0xFF` outside the TP areas by default.
 - Support status: The selected IC and Base BIN determine which CtrlRAM banks you can edit. These command-line choices do not certify additional ICs.
 - Compatibility: Use `ctrlram-replace` with `--bank a`, `--bank b` or `--bank both` for an AB Base. Omitting the option keeps the default selection. A-only output is unavailable for NT51950 and NT51951; Desktop explains why, and the command line refuses that choice.
@@ -113,70 +118,78 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 9. Reports, notifications and dialogs are clearer
 
-- Changed: Local-state and Saved Rule file errors now identify the problem, the affected file when known and what to try next. If preferences cannot be loaded, NFC uses defaults; if report history cannot be loaded, open the original report files. The local-state notice has a labeled Retry button, and its detail tooltip opens above the message.
-- Fixed: A report toast, such as the one after saving a report, now appears above the open report window instead of behind it. A notice that waits for an answer still stays under open windows.
-- Fixed: Traditional Chinese report-window text consistently uses "報告", and report headers show local time in the same format as the history list.
-- Fixed: Starting Desktop with input files it cannot load no longer clears the saved report history. When the IC or IC Number is not available, the notice names it and the values you can use.
-- NFC now warns you when it cannot read an existing preferences or report history file. The notice shows only the file name. Previously, NFC silently used default preferences or an empty history.
-- Messages in Settings and Message Center now explain what went wrong and what to do next. They follow the same format as other NFC messages.
-- Fixed: The two switches in Settings > Appearance no longer show the English word "On" or "Off" in the Traditional Chinese window. Like the other switches in the app, they show the switch alone.
-- Before → After: Report failures could use technical wording, clearing history had no confirmation, and some dialogs let Tab leave the open dialog. Reports and history now use clearer translated messages, Clear all asks for confirmation, and more dialogs keep keyboard focus inside. Build completion appears at the top centre, with Open folder kept beside the workflow. You can see the result and recover from a save failure more easily.
-- Affected: Report history, Message Center, system activity, Build notifications, diagnostics export and modal dialogs.
+- Before → After: Clearing history had no confirmation, and some dialogs let Tab leave the open dialog. Clear all now asks for confirmation, and more dialogs keep keyboard focus inside. Report and Saved Rule errors name the affected file when known and suggest what to try next.
+- Message Center now uses compact lists for Run reports and System activity. A dot and label show each report's result. Blocking diagnostics have moved from Warnings to Errors. The activity filters show keyboard focus. Debug, Export and Refresh are in the title row. With reduced motion on, text shows when a refresh is in progress.
+- A failed DP/CtrlRAM Replace Preview or Build could show a repeated `-replace` suffix in its error report. The report and history now identify the run as DP/CtrlRAM Replace.
+- When you save a report in the same Desktop session, NFC refuses to overwrite that run's inputs, Saved Rule or output files. The CLI also checks `--report` against all files it delivered, including the separate TP and A files.
+- If Desktop starts with a CtrlRAM slot the Base BIN does not offer, it now shows the error without clearing history or displacing an older report. For an unavailable IC or IC Number, the notice lists the rejected value and available choices.
+- NFC used to fall back silently when it could not read preferences or report history. The notice now shows the file name, a Retry button and details above the message. NFC uses default preferences if needed. If history cannot be loaded, open the original report files.
+- Build completion appears at the top centre, with Open folder beside the workflow. Report notifications appear above the report window. Notices that need an answer still wait behind open windows.
+- Report headers now use the same local time format as history. In Traditional Chinese, Build is labeled 建置 and reports are called 報告. The Appearance switches no longer show English On or Off labels.
+- Affected: Report history, Message Center, Build notifications, diagnostics export, Desktop startup and modal dialogs.
 - Support status: Available ICs are unchanged.
 - Compatibility: Clearing history removes saved history entries, not the generated BINs. Reports now record support and verification status. Older reports still open. Missing details appear as unavailable.
 - Verification: Existing tests cover history confirmation, report messages, notifications, keyboard navigation and diagnostics-export failure guidance.
-- Limitations: This does not promise that every persistence or installation failure has been eliminated.
+- Limitations: After restarting Desktop, history retains the main output path for overwrite protection. Choose a separate report file to protect the other files from the run.
 
-#### 10. Support Matrix and input details are easier to read
+#### 10. Support Matrix, input details and Hex Editor are easier to use
 
 - Before → After: The matrix exposed several technical status labels and its tooltips could flicker over the pointed cell. It now presents Available or Experimental and positions tooltips clear of the cell. Input details use a single detail entry and show at most three information items per row, and the inspection-failure card can be collapsed. You can review availability and firmware facts with less visual interruption.
 - The IC prompt tells you whether the file name or BIN header suggested a different IC. Its buttons name both choices.
-- In Hex Editor, applying a change after moving with the arrow keys now writes to the highlighted byte.
-- Hex Editor errors now show the entered value or selected path, relevant address or byte-count limits and a recovery step. An insert blocked by the BIN size limit shows the remaining space.
+- Hex Editor now puts the file name, size and Browse button beside the page title. Point to the name for the full path or select it to show the file in its folder.
+- Opening another BIN could replace edits made while it was loading. Hex Editor now keeps your edits and undo history. Save or discard the changes before opening the other BIN again. If a restart through the Launcher fails, closing the reopened window also asks before discarding unsaved Hex edits. Cancel keeps the window open.
+- After moving with the arrow keys, applying a change now writes to the highlighted byte. For fills and overwrites, Hex Editor updates the affected differences without rescanning the whole BIN.
+- Hex Editor errors now show the file name or entered value, relevant address or byte-count limits and a recovery step. Point to a file error for the full path. An insert blocked by the BIN size limit shows the remaining space.
 - Hexadecimal numbers such as `0x17` now show a plain letter x everywhere, not a multiplication sign.
 - Affected: Support Matrix, input details, inspection messages and Hex Editor.
 - Support status: Simpler labels do not certify previously unverified outputs. Experimental outputs still require checking before use.
 - Compatibility: The Support Matrix now includes Customized Merge. Viewing the matrix does not change firmware bytes.
-- Verification: Existing tests cover matrix labels, tooltip placement, input details and the collapsible failure card.
+- Verification: Tests cover matrix labels, tooltip placement, input details, the collapsible failure card, editing during a file read and closing after a failed restart.
 - Limitations: On a very small screen, a tooltip can still be clipped by the screen edge.
 
 #### 11. Customized Merge can run scripts managed in Settings
 
 - Before → After: Settings now lets you import Python and PowerShell scripts, configure interpreters, reorder global scripts, remove them and set timeouts. Customized Merge can run the configured global scripts after mapping the inputs. Build Settings lets you run or skip each script for that build.
+- Saving interpreter paths while the script list was loading could leave you on the interpreter page. NFC now waits for loading to finish, refreshes the list and returns to it. Errors identify the script, interpreter or path to check when known.
+- Skipped scripts need neither consent nor an interpreter. The reports for `customized-merge build` and `run` now list skipped scripts even when you skip every configured global script.
 - Affected: Settings > Scripts, Customized Merge Build in Desktop, and command-line Customized Merge and Saved Rule builds.
 - Support status: Adding or running a script does not certify its output or add IC support.
 - Compatibility: Execution needs consent for the exact script contents on each build. On the command line, use `--allow-global-scripts` for consent and `--skip-global-script <name>=<sha256>` to skip an individual global script. A changed output length needs separate confirmation in Desktop or `--allow-script-length-change` on the command line.
 - Verification: Tests cover library settings, interpreter errors and recovery, per-build consent, skipping scripts, execution order and confirmation of changed output lengths.
-- Limitations: NFC does not bundle script interpreters. Preview, Standard Merge, AB Merge and DP/CtrlRAM Replace do not run global scripts. A 3.0 Saved Rule cannot select its own scripts.
+- Limitations: NFC does not bundle script interpreters. Preview, Standard Merge, AB Merge and DP/CtrlRAM Replace do not run global scripts. A 3.0 Saved Rule can remember which configured scripts to skip (item 19). It cannot supply scripts or authorize execution.
 
 #### 12. General Merge is now Customized Merge
 
 - Before → After: Choose Customized Merge on the Desktop home page or Customized in the Merge mode selector. The CLI now accepts `customized-merge preview` and `customized-merge build`. The old `general-merge` command returns an unknown-command error.
 - Affected: The default filename changes from `nt51950-general-merge.bin` to `nt51950-customized-merge.bin` for NT51950. Other ICs follow the same pattern.
 - Desktop numbers the mappings and renumbers them after a row is removed. It hides range fields until you select a file. It pads addresses with leading zeros when you leave a field. You can swap in a file of the same length or clear the last source. Size and fill errors appear beneath their fields.
+- On the command line, a malformed `--mapping` now identifies the row to correct. If Customized Merge fails, the CLI prints the issues even when it also writes a JSON report.
 - Support status: A Saved Rule cannot add support for an IC or operation. General Replace rules are rejected.
 - Compatibility: Replace `--rule` and `--slot` with `--size` and one or more `--mapping source-start+target-start+length=path` arguments. Unmapped bytes now default to `0xFF`. Use `--fill` or the Desktop Build Settings to choose another value; an explicit `0x00` is preserved. Update automated comparisons for the new workflow and composition identifiers and the AB format source hash.
 - Verification: Tests cover manual builds, the default filename and opening older reports from history.
-- Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. Saved Rule 2.0 is retired: both commands and `run` refuse a 2.0 file with `saved-rule.v2.unsupported`. A Saved Rule from 1.2.1 is a 2.0 file. Rebuild the rule in Customized Merge and save it again. `saved-rule mappings` prints a 3.0 rule's `--mapping` arguments, and you fill in each file path. A 3.0 Saved Rule builds with `run`.
+- Limitations: `saved-rule validate` and `saved-rule mappings` only inspect 3.0 rules. `saved-rule mappings` prints the `--mapping` arguments so you can fill in each file path. Use `run` to build. All three commands refuse any 2.0 rule, including those from 1.2.1, with `saved-rule.v2.unsupported`. Rebuild the rule in Customized Merge and save it again.
 
 #### 13. The package updates its bundled tools and uses embedded IC definitions
 
 - Before → After: AB Merge and DP/CtrlRAM Replace used Combiner 1.13.0. The package now bundles Windows x64 Combiner 1.14.0 and the Nvt.Core license. NFC reads embedded IC definitions instead of editable definition files beside the application. Unused flash-map reference documents are no longer included.
-- Affected: The Windows x64 package, AB Merge and DP/CtrlRAM Replace.
-- Support status: Updating the bundled tool does not add supported ICs.
-- Compatibility: The compared firmware output bytes are preserved. The 1.2.0 and 1.2.1 updaters reject the additional license file, so install the complete 1.3.0 package. The new updater accepts both license locations and either `MIT` or `LicenseRef-Proprietary` in a package manifest; this package still declares `MIT`.
+- The package and new run reports now use updated capability fingerprints for all 95 combinations of IC, workflow and layout. Older reports keep their original values. Update any automated comparisons of these fingerprints or the checksum of `canonical-capability-policy-v1.json`.
+- Affected: The Windows x64 package, AB Merge, DP/CtrlRAM Replace and scripts that compare run reports.
+- Support status: The fingerprint update leaves availability, publication and verification decisions unchanged. A new fingerprint alone does not indicate different firmware bytes.
+- Compatibility: Changing the bundled Combiner preserved the firmware bytes in the comparisons. The 1.2.0 and 1.2.1 updaters reject the additional license file, so install the complete 1.3.0 package. The new updater accepts both license locations and either `MIT` or `LicenseRef-Proprietary` in a package manifest. This package still declares `MIT`.
 - Verification: Package checks cover the declared contents and licenses. Firmware comparisons cover the bundled Combiner replacement.
 - Limitations: Files from an earlier installation do not substitute for the complete new package.
 
-#### 14. Managed starts and external-tool failures retain better diagnostics
+#### 14. Setup and the Launcher explain how to continue after a failure
 
-- Fixed: Removing an incomplete managed installation can be interrupted after some program files are deleted. The next start then said that automatic recovery was not safe, and the files had to be removed by hand. The next start now usually recognizes the remaining files and offers the removal again. If the interruption hits the last stage of clearing a temporary folder, it does not, and you may need to remove that folder by hand. Recovery now looks for the saved installation record in the matching version folder. 1.2.0 and 1.2.1 have the same defect.
-
-- Before → After: Starting a managed process could leave an inconsistent state in some cases, installation conflicts could lose the failing step, and collecting an external tool's output could stall a build. The merged fixes close those cases, retain the failing installation step and collect process output independently. This makes failures easier to diagnose and avoids the reproduced output-collection stall.
+- Before → After: Setup could show Verified while still checking the update source and leave Install disabled after a failed check. It now shows Verified only when the installation is ready. If the source is unavailable or has changed, select Check again.
+- If the location is in use, Setup explains how to choose another folder or resume the earlier installation. Long paths wrap, and you can scroll to the instructions in a small window. Closing Setup during installation or recovery waits for the current step to finish and tells you it is waiting.
+- The Launcher could close without explanation. It now shows a message and a Close button when another copy is running, the installation cannot be checked, the package is unusable or the app cannot start. Recovery identifies the folder and the next action. Point to a folder name for its full path or to a failed first launch for technical details.
+- If removal of an incomplete installation was interrupted, the next start could require manual cleanup. Recovery now checks the matching version folder for the saved installation record and can usually offer removal again. An interruption while clearing the last temporary folder may still require manual cleanup.
+- A managed start could leave the installation in an inconsistent state, and collecting an external tool's output could stall a build. NFC now handles those failures and identifies the failing installation step.
 - Affected: Managed application startup, installation diagnostics and builds using external tools.
 - Support status: Available ICs are unchanged.
 - Compatibility: A managed installation from 1.2.0 or 1.2.1 cannot move to 1.3.0 in place. Use the portable package as described under Upgrade and rollback.
-- Verification: Existing startup, installation and external-tool tests cover the corrected cases.
+- Verification: Tests cover source rechecks, occupied locations, closing during installation, Launcher messages, recovery and external-tool failures.
 - Limitations: These tests do not run an installation or a recovery on a clean machine.
 
 #### 15. Saved reports can be captured as PNG files
@@ -218,11 +231,14 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 19. Desktop and the command line can reuse a 3.0 Saved Rule
 
 - Before → After: 1.2.1 used 2.0 Saved Rules. Desktop now opens, saves and saves copies of 3.0 rules in Customized Merge. The command line builds with `run rule.json --slot tp=TP.bin --slot dp=DP.bin --output out.bin`. A rule stores the IC, output size and fill, and mappings from named inputs.
+- You no longer have to skip the same global scripts on every build. In Build settings, uncheck the scripts, confirm the build and save the rule. Cancel leaves the previous choices intact. When you reopen the rule, scripts with the same name and contents start unchecked.
+- If a skipped script has the same name but different contents, Desktop asks you to choose again. Check the box to run the changed script or clear it to skip it. The CLI stops even with `--allow-global-scripts`. Review the script in Desktop, confirm your choice and save the rule again.
+- `run` combines saved skips with any `--skip-global-script` arguments. A saved skip for a script that is not configured on this computer is ignored and stays in the rule. A skip supplied on the command line must match a configured script and applies only to that run.
 - Affected: Desktop Customized Merge, `run`, `saved-rule validate` and `saved-rule mappings`.
 - Support status: A Saved Rule cannot add support for an IC or operation.
-- Compatibility: Rules store no file paths. After opening one, select the required input files. Desktop requires the matching IC to be selected. NFC refuses 2.0 rules with `saved-rule.v2.unsupported` and does not convert them; recreate them in 3.0 or use explicit mappings. `run` uses the same output naming and delivery choices as `customized-merge build`.
-- Verification: Tests cover Desktop opening and saving, input assignment and invalid rules, and compare the complete BIN from `run` with `customized-merge build`.
-- Limitations: `run` has no preview. Desktop and `run` refuse rules that list their own scripts; configured global scripts use the per-build consent described above.
+- Compatibility: Rules store no file paths. Select the matching IC before opening a rule in Desktop, then select its input files. Existing 3.0 rules still open. NFC writes the optional `skippedGlobalScripts` field only when there are skips. Earlier builds that do not recognize this field refuse the rule. NFC does not convert 2.0 rules.
+- Verification: Tests cover opening and saving, input assignment, invalid rules, cancelling Build settings, changed and missing scripts and reports with every script skipped. They also compare the complete BIN from `run` with `customized-merge build`.
+- Limitations: `run` has the same output choices as `customized-merge build` and no preview. Desktop and `run` refuse rules that list their own scripts. Consent is still required for each build that runs scripts.
 
 #### 20. NT51928BT is available for experimental Standard Merge
 
@@ -233,30 +249,46 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Verification: Tests cover input checks, DP copying and TP placement with constructed inputs.
 - Limitations: No real firmware sample or independent reference output is available. Firmware-owner review is still pending. This does not add AB Merge or DP/CtrlRAM Replace for NT51928BT.
 
-#### 21. Builds can append or refresh an optional checksum footer
+#### 21. Builds can recognize, append or refresh INX footers
 
-- Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. In 1.2.1, CtrlRAM Replace could leave an old INX footer in place after changing the payload. Build Settings shows the resulting output size and name before confirmation.
-- In the desktop app, Standard Merge and AB Merge now turn the Append footer switch on when the DP input, or the TP input if DP has none, carries an INX footer with method `0x0`. Switch it off to build without a footer; selecting vendor None does not remove it. Command-line Merge is unchanged and adds a footer only with `--inx-footer <method>`.
-- On the Base card, an INX footer method other than `0x0` now shows its code with a warning mark and the hint that it is not supported.
-- In the desktop app, a Customized Merge source row now shows the INX footer method, date, time and value of its file once every range is valid and every file slot of an opened rule has a file. NFC does not remove the footer or turn Append footer on, and the output is unchanged. A file whose footer value does not match shows no footer fields.
-- Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields. On the command line, `--inx-footer <method|off>` selects a footer method or turns the footer off.
+- Before → After: Standard Merge and AB Merge used the full input length, including any INX footer. Desktop and the CLI now recognize a footer when the file length, format and method match the IC's rules. They check its value and use only the data before it to select the layout and build the output. A mismatched value blocks the build, even with `--inx-footer off`.
+- Desktop input cards show the footer method, date, time and value. A method other than `checksum32` (`0x0`) shows its code with a warning.
+- Where the footer option is available, Desktop checks DP first, then TP if DP has no footer. In AB Merge it checks DP AB, then TP A, then TP B. If the first footer found uses `checksum32`, Append footer starts on. Switch it off to omit the footer. Selecting vendor None keeps the automatic choice.
+- On the command line, Standard Merge and AB Merge leave the output without a footer unless you specify `--inx-footer <method>`. The CLI warns when the chosen method has not been verified against a sample.
+- Customized Merge keeps the entire source file available to mappings. Once the ranges are valid and all required files are selected, the source row shows recognized footer fields. A mismatched value shows no fields. Neither case turns on Append footer automatically.
+- In 1.2.1, CtrlRAM Replace could leave an old INX footer after changing the data. DP/CtrlRAM Replace now checks the Base footer and refreshes it with the detected method by default. A mismatched value blocks the build even if you turn the footer off. You can choose another available method or switch off Append footer to save just the data. Cancel restores the opening choices.
+- Affected: Desktop Build settings and command-line Merge and DP/CtrlRAM Replace. Use `--inx-footer <method|off>` to choose a method or disable the footer.
 - Support status: Only NT51929 Standard Merge with `checksum32` has an independent reference comparison. Other offered combinations remain unverified.
-- Compatibility: Enabling the footer changes output bytes and naming. An INX footer adds `_INX` before the filename extension. `--output out.bin` produces `out_INX.bin` even when DP/CtrlRAM Replace refreshes the footer automatically. Adding a new footer increases the length. Replacing an existing Base footer can leave the length unchanged. DP/CtrlRAM Replace refuses a Base BIN if a recognized INX footer does not match the payload. This check still applies with `--inx-footer off`. For a valid Base footer, NFC uses the detected method unless you disable the footer or explicitly choose another permitted method. For a Base that already has a footer, Build Settings now shows an Append footer switch, enabled by default, and selects the detected method. Switching it off produces the payload without a footer. The size display shows the exact byte difference, and Cancel restores the opening choices.
-- Verification: Tests cover footer calculation, Base detection, replacement, output names and an NT51929 complete-output reference comparison.
-- Limitations: A footer does not certify the rest of the image. Check unverified combinations before production use.
+- Compatibility: A new footer adds 16 bytes and marks the file name with `_INX`. Refreshing a Base footer can keep the same length. Even an automatic refresh changes `--output out.bin` to `out_INX.bin`. Build settings shows the final names and sizes, including the separate A FlashCode. The report no longer counts an automatic `_INX` mark as a manual rename.
+- Verification: Tests cover input checks, DP and TP priority, Desktop defaults, CLI output, Customized Merge copies, Base footer replacement, naming and a complete NT51929 reference comparison.
+- Limitations: The main AB FlashCode and optional A FlashCode each get their own checksum when enabled. The separate TP file gets no footer. A footer does not certify the rest of the image. Check unverified combinations before production use.
 
 #### 22. Standard Merge and AB Merge can override the blank fill byte
 
 - Before → After: Standard Merge and AB Merge used their default blank fill without a command-line override. Their preview and build commands now accept `--fill <0x00..0xFF>`, as Customized Merge already does. For example, `--fill 0x00` fills otherwise blank output bytes with zero. Omitting it uses `0xFF`.
-- Affected: Command-line Standard Merge and AB Merge, including Dummy DP and the separate TP file saved by a normal AB build. The TP file uses the same selected fill outside its TP areas.
+- Affected: Command-line Standard Merge and AB Merge, including Dummy DP and the separate TP file saved by a normal AB build. The TP file uses the selected fill outside its TP areas. For Dummy DP, the CLI warns about a custom fill and shows the actual byte in the acknowledgement message.
 - Support status: A fill override does not add IC support or certify the output.
-- Compatibility: The override applies only to that run and to blank output initialization. It does not replace mapped input bytes or change how empty bytes in an input are detected. AB Dummy names still use `Dummy`; reports record the selected fill. Replace continues to start from the Base BIN.
+- Compatibility: The override applies to this run's blank output bytes and to the customer area of the optional A code only file on NT51919, NT51929 and NT51932 (item 6). It does not change how empty bytes in an input are detected. AB Dummy names still use `Dummy`. Reports record the selected fill. Replace continues to start from the Base BIN.
 - Verification: The change includes complete-output tests for Standard Merge and Dummy AB Merge with default, zero and other fill values, plus invalid-value checks.
 - Limitations: This adds no Desktop fill control for Standard Merge or AB Merge. Check outputs made with a non-default fill before use.
 
+#### 23. Portable copies keep their own update settings
+
+- Before → After: Portable copies and the Launcher shared version settings. Each portable application folder now has its own settings for updates. Changing the source in a portable copy leaves the managed installation's source alone.
+- Desktop and the Launcher use updated colors. Settings has more compact rows, and text boxes have clearer placeholder text. Point to a heading or use Tab to read its explanation. You can also point to a rejected Toolchain detection result or tab to it for diagnostic codes.
+- Event Buffer Format now shows the settings and the TP B start address for each IC and flash capacity together on a card. In a narrow window the addresses move below the fields. Restore defaults and Reload are in the page header.
+- Closing Desktop or restarting to switch versions now asks before discarding unsaved Event Buffer Format or Toolchain changes. If you discard a draft during a version change, start the switch again.
+- When an automatic check finds an update, Settings > Version opens with the results already found. Installation still needs confirmation. The prompt scrolls into view and closes if the version disappears from the catalog. Changing languages no longer reopens a dismissed prompt.
+- Version shows progress during installation, deletion and switching. A failed switch no longer brings back an older version list. Only the active version is labeled Current. NFC identifies settings from another installation, explains when the Launcher needs an installed version and warns before you delete its rollback version.
+- Affected: Desktop Settings, portable copies, the Launcher and `version-self-test`. When the command checks automatic sources, it now reports how many passed and warns about unverified sources even if another source works.
+- Support status: Available ICs are unchanged.
+- Compatibility: Desktop preferences and report history keep their existing locations. If you chose an update source manually in an earlier portable build, select it again in Settings > Version. Managed installations keep their existing version settings.
+- Verification: Tests cover separate portable folders, reopening a folder, starting Setup after configuring a portable copy, unsaved changes, update prompts and rollback warnings.
+- Limitations: Moving a portable copy to a different folder can require selecting the update source again.
+
 ### Security
 
-Source BINs remain read-only during composition. Importing a script does not authorize it to run; each build requires consent for the selected script contents. Scripts run with your account permissions and are not isolated from other files or the network. Run only scripts you trust. The read-only Hex view cannot change an input file.
+Source BINs remain read-only during composition. Neither importing a script nor saving a skip choice authorizes execution. Each build requires consent for the selected script contents. Scripts run with your account permissions and are not isolated from other files or the network. Run only scripts you trust. The read-only Hex view cannot change an input file.
 
 ### Known issues
 
@@ -272,7 +304,9 @@ Source BINs remain read-only during composition. Importing a script does not aut
 
 When upgrading from 1.2.0 or 1.2.1, use the complete 1.3.0 portable package in a separate folder. The old updater rejects the new license file path. A managed 1.2.x installation cannot move to 1.3.0 in place: the new Launcher opens the recovery window, which offers no action. Close it and use the portable package. Nothing in the old installation changes, so you can keep using it.
 
-Keep the previous application folder, settings, rules and outputs. Extract the portable package into a separate directory. Update batch jobs that use General Replace, General Merge or Saved Rules. Check scripts that rely on AB output paths, automatic dates, report identifiers or AB source hashes. Check how they handle the new exit code for locked outputs (item 3) and `_INX` filenames (item 21).
+Keep the previous application folder, settings, rules and outputs. In a new portable folder, select any manually configured update source again in Settings > Version. Keep earlier copies of rules for builds that cannot read saved script skips.
+
+Update batch jobs that use General Replace, General Merge or Saved Rules. Check comparisons of A code only files, INX footers, report fingerprints and AB source hashes. Check how scripts handle AB output paths, local dates, `_INX` names and exit code `1` for locked outputs, partial delivery or failure to replace an existing report.
 
 To roll back, close 1.3.0 and use the preserved complete earlier installation and its saved settings and rules. Keep newly generated outputs separately. Rolling back the application leaves firmware on the hardware unchanged.
 
