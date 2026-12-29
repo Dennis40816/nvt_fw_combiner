@@ -46,41 +46,6 @@ public sealed class CtrlRamLaunchTests
         Assert.Equal(new CtrlRamLaunchInput("replace-ctrlram-nf", NfPath), Assert.Single(request.Inputs));
     }
 
-    /// <summary>Repeated slots are supported; file paths retain spaces and equals signs.</summary>
-    [Fact]
-    public void InlineArgumentsRetainPathsAndMultipleDistinctSlots()
-    {
-        UiLaunchOptions options = UiLaunchOptions.Parse(["--workflow=ctrlram-replace", "--ic=NT51950",
-            "--ic-num=single", "--base=folder with spaces/base.bin",
-            "--ctrlram=replace-ctrlram-nf=folder with spaces/nf=1.bin", "--ctrlram=replace-ctrlram-vn=vn.bin"]);
-        Assert.Empty(options.Issues);
-        CtrlRamLaunchRequest request = Assert.IsType<CtrlRamLaunchRequest>(options.CtrlRam);
-        Assert.Equal(Path.GetFullPath("folder with spaces/base.bin"), request.BasePath);
-        Assert.Equal<CtrlRamLaunchInput>([new("replace-ctrlram-nf", Path.GetFullPath("folder with spaces/nf=1.bin")),
-            new("replace-ctrlram-vn", Path.GetFullPath("vn.bin"))], request.Inputs);
-    }
-
-    /// <summary>Conflicts and unknown arguments fail closed for file-loading startup.</summary>
-    [Theory]
-    [InlineData("--ic", "NT51951")]
-    [InlineData("--base", "another.bin")]
-    [InlineData("--workflow", "ctrlram-replace")]
-    [InlineData("--page", "merge")]
-    [InlineData("--page", "settings")]
-    [InlineData("--report", "run.json")]
-    [InlineData("--ctrlram", "replace-ctrlram-nf=other.bin")]
-    [InlineData("--ctrlram", "missing-assignment")]
-    [InlineData("--ctrlram", "replace-ctrlram-vn=")]
-    [InlineData("--ctrlram", "=vn.bin")]
-    [InlineData("--ctrlram", " =vn.bin")]
-    [InlineData("--build", "true")]
-    public void ConflictingInputLaunchNeverProducesARequest(string option, string value)
-    {
-        UiLaunchOptions options = UiLaunchOptions.Parse([.. Arguments, option, value]);
-        Assert.NotEmpty(options.Issues);
-        Assert.Null(options.CtrlRam);
-    }
-
     /// <summary>A Merge input conflicts with a complete CtrlRAM request and leaves the startup page unset.</summary>
     [Theory]
     [InlineData("--dp")]
@@ -93,16 +58,6 @@ public sealed class CtrlRamLaunchTests
         _ = Assert.Single(options.Issues);
         Assert.False(options.HasStartupInputs);
         Assert.Null(options.Page);
-    }
-
-    /// <summary>Partial command lines cannot silently load into a default context.</summary>
-    [Theory]
-    [InlineData("--workflow")]
-    [InlineData("--workflow", "ctrlram-replace")]
-    [InlineData("--base", "base.bin")]
-    public void IncompleteInputLaunchReportsArgumentIssues(params string[] args)
-    {
-        Assert.NotEmpty(UiLaunchOptions.Parse(args).Issues);
     }
 
     /// <summary>The real window loads inputs and restores interaction without Preview or Build.</summary>

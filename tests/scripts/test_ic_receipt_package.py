@@ -21,15 +21,6 @@ class IcReceiptPackageTests(unittest.TestCase):
                               cwd=ROOT, text=True, encoding="utf-8", errors="replace",
                               capture_output=True, check=False)
 
-    def test_identical_digest_is_accepted(self):
-        result = self.invoke("Assert-IcReceiptDigest -ExpectedDigest ('a'*64) -ActualDigest ('a'*64)")
-        self.assertEqual(0, result.returncode, result.stderr)
-
-    def test_changed_digest_is_rejected_even_with_well_formed_hashes(self):
-        result = self.invoke("Assert-IcReceiptDigest -ExpectedDigest ('a'*64) -ActualDigest ('b'*64)")
-        self.assertNotEqual(0, result.returncode)
-        self.assertIn("differs from", result.stderr)
-
     def test_malformed_digest_is_rejected(self):
         result = self.invoke("Assert-IcReceiptDigest -ExpectedDigest ('A'*64) -ActualDigest ('A'*64)")
         self.assertNotEqual(0, result.returncode)

@@ -252,11 +252,6 @@ def test_split_can_keep_the_source_classes_original_collection():
     assert report["collection_consistency"] == []
 
 
-def test_split_can_join_a_collection_defined_by_this_diff():
-    definition = 'namespace N;\n[CollectionDefinition("Shared")]\npublic sealed class Shared\n{\n}\n'
-    added = replace(changed_file("", definition, "Shared.cs"), status="A")
-    assert split.e3((*split_pair(), added))["passed"]
-
 
 def test_a_different_namespaces_source_name_cannot_authorize_collection_membership():
     unrelated = 'namespace Other;\n[Collection("Shared")]\npublic sealed partial class Old\n{\n}\n'

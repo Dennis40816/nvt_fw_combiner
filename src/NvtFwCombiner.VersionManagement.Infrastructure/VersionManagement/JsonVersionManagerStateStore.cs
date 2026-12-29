@@ -30,6 +30,16 @@ public sealed class JsonVersionManagerStateStore :
         WriteIndented = true,
     };
     private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
+    private static readonly JournalNames<VersionActivationPhase> Phases = new(
+        "Unknown activation transaction phase.",
+        ("requested", VersionActivationPhase.Requested),
+        ("candidateLaunchRecorded", VersionActivationPhase.CandidateLaunchRecorded),
+        ("rollbackLaunchRecorded", VersionActivationPhase.RollbackLaunchRecorded),
+        ("activeLaunchRecorded", VersionActivationPhase.ActiveLaunchRecorded));
+    private static readonly JournalNames<ManagedVersionMutationKind> MutationKinds = new(
+        "Unknown managed-version mutation kind.",
+        ("install", ManagedVersionMutationKind.Install),
+        ("delete", ManagedVersionMutationKind.Delete));
     private readonly bool _allowUnboundSeedTemplate;
     private readonly P.VersionManagerStateFile _file;
 
@@ -170,7 +180,7 @@ public sealed class JsonVersionManagerStateStore :
                 string.IsNullOrWhiteSpace(pendingDocument.CandidateAdmissionIdentity) ||
                 !TryParseOptional(pendingDocument.PreviousActiveVersion, out ManagedAppVersion? previousActive) ||
                 !TryParseOptional(pendingDocument.PreviousLastKnownGoodVersion, out ManagedAppVersion? previousLastKnownGood) ||
-                !TryParseActivationPhase(pendingDocument.Phase, out VersionActivationPhase phase))
+                Phases.Parse(pendingDocument.Phase ?? "requested") is not { } phase)
             {
                 return null;
             }
@@ -185,7 +195,7 @@ public sealed class JsonVersionManagerStateStore :
         PendingManagedVersionMutation? pendingMutation = null;
         if (document.PendingMutation is { } mutationDocument)
         {
-            if (!TryParseMutationKind(mutationDocument.Kind, out ManagedVersionMutationKind kind) ||
+            if (MutationKinds.Parse(mutationDocument.Kind) is not { } kind ||
                 mutationDocument.Admission is not { } admissionDocument ||
                 !ManagedAppVersion.TryParse(admissionDocument.Version, out ManagedAppVersion mutationVersion) ||
                 string.IsNullOrWhiteSpace(admissionDocument.AdmissionIdentity) ||
@@ -244,16 +254,17 @@ public sealed class JsonVersionManagerStateStore :
                 value.CandidateAdmissionIdentity,
                 value.PreviousActiveVersion?.ToString(),
                 value.PreviousLastKnownGoodVersion?.ToString(),
-                FormatActivationPhase(value.Phase))
+                value.Phase == VersionActivationPhase.Requested ? null : Phases.Format(value.Phase))
             : null;
-        PendingManagedVersionMutationDocument? pendingMutation = state.PendingMutation is { } mutation
-            ? new(
-                FormatMutationKind(mutation.Kind),
-                new(
-                    mutation.Admission.Version.ToString(),
-                    mutation.Admission.AdmissionIdentity,
-                    mutation.Admission.ReleaseManifestSha256))
-            : null;
+        PendingManagedVersionMutationDocument? pendingMutation =
+            state.PendingMutation is { } mutation
+                ? new(
+                    MutationKinds.Format(mutation.Kind),
+                    new(
+                        mutation.Admission.Version.ToString(),
+                        mutation.Admission.AdmissionIdentity,
+                        mutation.Admission.ReleaseManifestSha256))
+                : null;
         VersionSourceRegistryStateDocument? sourceRegistryState = state.SourceRegistryState is { } registry
             ? new(registry.AcceptedRevision, registry.AcceptedDigest, registry.IsManualPin)
             : null;
@@ -272,67 +283,6 @@ public sealed class JsonVersionManagerStateStore :
             pendingMutation,
             state.ManagedRootIdentity,
             sourceRegistryState);
-    }
-
-    private static bool TryParseActivationPhase(string? value, out VersionActivationPhase phase)
-    {
-        switch (value)
-        {
-            case null:
-            case "requested":
-                phase = VersionActivationPhase.Requested;
-                return true;
-            case "candidateLaunchRecorded":
-                phase = VersionActivationPhase.CandidateLaunchRecorded;
-                return true;
-            case "rollbackLaunchRecorded":
-                phase = VersionActivationPhase.RollbackLaunchRecorded;
-                return true;
-            case "activeLaunchRecorded":
-                phase = VersionActivationPhase.ActiveLaunchRecorded;
-                return true;
-            default:
-                phase = default;
-                return false;
-        }
-    }
-
-    private static string? FormatActivationPhase(VersionActivationPhase phase)
-    {
-        return phase switch
-        {
-            VersionActivationPhase.Requested => null,
-            VersionActivationPhase.CandidateLaunchRecorded => "candidateLaunchRecorded",
-            VersionActivationPhase.RollbackLaunchRecorded => "rollbackLaunchRecorded",
-            VersionActivationPhase.ActiveLaunchRecorded => "activeLaunchRecorded",
-            _ => throw new InvalidOperationException("Unknown activation transaction phase."),
-        };
-    }
-
-    private static bool TryParseMutationKind(string? value, out ManagedVersionMutationKind kind)
-    {
-        switch (value)
-        {
-            case "install":
-                kind = ManagedVersionMutationKind.Install;
-                return true;
-            case "delete":
-                kind = ManagedVersionMutationKind.Delete;
-                return true;
-            default:
-                kind = default;
-                return false;
-        }
-    }
-
-    private static string FormatMutationKind(ManagedVersionMutationKind kind)
-    {
-        return kind switch
-        {
-            ManagedVersionMutationKind.Install => "install",
-            ManagedVersionMutationKind.Delete => "delete",
-            _ => throw new InvalidOperationException("Unknown managed-version mutation kind."),
-        };
     }
 
     private static bool TryParseOptional(string? value, out ManagedAppVersion? version)

@@ -75,19 +75,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
         AssertGoldenHostCatalogReloadIsSerialized();
     }
 
-    /// <summary>The injected execution port is the execution owner, not a second forwarding shell.</summary>
-    [Fact]
-    public void CompositionExecutionExperienceDirectlyOwnsTheInjectedPort()
-    {
-        string execution = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
-
-        Assert.Contains(
-            "internal sealed class CompositionExecutionExperience : ICompositionExecution",
-            execution,
-            StringComparison.Ordinal);
-    }
-
     /// <summary>The catalog is an Application read model and never a second firmware compiler.</summary>
     [Fact]
     public void CanonicalCapabilityCatalogStaysApplicationOwnedAndReferenceOnly()

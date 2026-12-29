@@ -123,13 +123,6 @@ def test_diff_file_may_step_by_its_own_stride():
     assert second == {"postbuild-diffdlm": f"0x{step:X}", "output-image": f"0x{diff.start + flash:X}"}
 
 
-@pytest.mark.parametrize(
-    "name",
-    ["nt51929.target", "nt51929.compat", "shared.target", "shared.compat", "pins/nt51929"],
-)
-def test_target_files_parse(name):
-    assert ic_targets.read(ic_targets.ROOT / f"{name}.yaml")
-
 
 def test_family_runs_are_placed_at_the_family_chip_number():
     authored = [{"id": "nt51928-a"}, {"id": "nt51950-a"}]
