@@ -21,30 +21,17 @@ internal static class CliBundleOptions
     {
         ArgumentNullException.ThrowIfNull(error);
         bool hasParent = IsEnabled(values);
-        if (!hasParent && !values.ContainsKey(NameOption))
+        return (hasParent, action) switch
         {
-            return true;
-        }
-
-        if (action != "build")
-        {
-            error.WriteLine("error: --bundle-parent is available only for build");
-            return false;
-        }
-
-        if (!hasParent)
-        {
-            error.WriteLine("error: --bundle-name requires --bundle-parent");
-            return false;
-        }
-
-        if (values.ContainsKey("--output"))
-        {
-            error.WriteLine("error: --bundle-parent cannot be combined with --output");
-            return false;
-        }
-
-        return true;
+            (false, _) when !values.ContainsKey(NameOption) => true,
+            (_, not "build") =>
+                CliOptionParser.Fail(error, "--bundle-parent is available only for build"),
+            (false, _) =>
+                CliOptionParser.Fail(error, "--bundle-name requires --bundle-parent"),
+            _ when values.ContainsKey("--output") =>
+                CliOptionParser.Fail(error, "--bundle-parent cannot be combined with --output"),
+            _ => true,
+        };
     }
 
     internal static bool TryCreateIntent(

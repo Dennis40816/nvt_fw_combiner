@@ -51,8 +51,8 @@ internal sealed class ExternalProcessorEnvironmentLoader :
     private Task _active = Task.CompletedTask;
     private long _requestGeneration;
     private long _publicationGeneration;
-    private ExternalProcessorEnvironmentStatus CurrentState { get; set; } = Status(
-        ExternalProcessorEnvironmentState.NotLoaded, 0, 0, 0, []);
+    private ExternalProcessorEnvironmentStatus CurrentState { get; set; } =
+        new(ExternalProcessorEnvironmentState.NotLoaded, 0, 0, 0, []);
 
     internal ExternalProcessorEnvironmentLoader()
         : this(LoadDefaultAsync)
@@ -95,12 +95,8 @@ internal sealed class ExternalProcessorEnvironmentLoader :
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _requestGeneration = 1;
         _publicationGeneration = 1;
-        CurrentState = Status(
-            ExternalProcessorEnvironmentState.Current,
-            requestGeneration: 1,
-            publicationGeneration: 1,
-            environment.ManifestCount,
-            []);
+        CurrentState = new(ExternalProcessorEnvironmentState.Current,
+            _requestGeneration, _publicationGeneration, environment.ManifestCount, []);
     }
 
     /// <inheritdoc />
@@ -138,12 +134,8 @@ internal sealed class ExternalProcessorEnvironmentLoader :
             previousCancellation = _activeCancellation;
             previous = _active;
             _activeCancellation = requestCancellation;
-            CurrentState = Status(
-                ExternalProcessorEnvironmentState.Loading,
-                requestGeneration,
-                _publicationGeneration,
-                _environment?.ManifestCount ?? 0,
-                []);
+            CurrentState = new(ExternalProcessorEnvironmentState.Loading,
+                requestGeneration, _publicationGeneration, _environment?.ManifestCount ?? 0, []);
             _active = Task.Run(async () =>
             {
                 await admitted.Task.ConfigureAwait(false);
@@ -161,25 +153,16 @@ internal sealed class ExternalProcessorEnvironmentLoader :
         return updates.Reader.ReadAllAsync(CancellationToken.None);
     }
 
+    private ExternalProcessorRuntimeEnvironment? CurrentEnvironment =>
+        _environment is { } environment && IsConfigurationCurrent(environment) ? environment : null;
+
     internal ExternalProcessorEnvironmentLease AcquireCurrent()
     {
         lock (_gate)
         {
-            if (_environment is null)
-            {
-                return new(
-                    Generation: 0,
-                    Processor: null,
-                    UnpublishedReadinessProvider.Instance);
-            }
-
-            ExternalProcessorRuntimeEnvironment environment = _environment;
-            return !IsConfigurationCurrent(environment)
-                ? new(0, null, UnpublishedReadinessProvider.Instance)
-                : new(
-                    _publicationGeneration,
-                    environment.Processor,
-                    environment.ReadinessProvider);
+            return CurrentEnvironment is { } environment
+                ? new(_publicationGeneration, environment.Processor, environment.ReadinessProvider)
+                : new(0, null, UnpublishedReadinessProvider.Instance);
         }
     }
 
@@ -284,19 +267,8 @@ internal sealed class ExternalProcessorEnvironmentLoader :
             }
             _publicationGeneration = checked(_publicationGeneration + 1);
             _environment = candidate;
-            CurrentState = Status(
-                ExternalProcessorEnvironmentState.Current,
-                requestGeneration,
-                _publicationGeneration,
-                candidate.ManifestCount,
-                []);
-            return new(
-                ExternalProcessorEnvironmentLoadOutcome.Succeeded,
-                requestGeneration,
-                _publicationGeneration,
-                candidate.ManifestCount,
-                RetainedLastKnownGood: false,
-                []);
+            return Complete(new(ExternalProcessorEnvironmentState.Current,
+                requestGeneration, _publicationGeneration, candidate.ManifestCount, []));
         }
     }
 
@@ -306,38 +278,36 @@ internal sealed class ExternalProcessorEnvironmentLoader :
     {
         lock (_gate)
         {
-            bool retained = _environment is not null && IsConfigurationCurrent(_environment);
-            int manifestCount = retained ? _environment!.ManifestCount : 0;
-            CurrentState = Status(
-                retained
-                    ? ExternalProcessorEnvironmentState.LastKnownGood
-                    : ExternalProcessorEnvironmentState.Unavailable,
-                requestGeneration,
-                _publicationGeneration,
-                manifestCount,
-                [issue]);
-            return new(
-                ExternalProcessorEnvironmentLoadOutcome.Failed,
-                requestGeneration,
-                _publicationGeneration,
-                manifestCount,
-                retained,
-                [issue]);
+            ExternalProcessorRuntimeEnvironment? retained = CurrentEnvironment;
+            ExternalProcessorEnvironmentState state = retained is null
+                ? ExternalProcessorEnvironmentState.Unavailable
+                : ExternalProcessorEnvironmentState.LastKnownGood;
+            return Complete(new(state, requestGeneration, _publicationGeneration,
+                retained?.ManifestCount ?? 0, [issue]));
         }
+    }
+
+    private ExternalProcessorEnvironmentLoadResult Complete(
+        ExternalProcessorEnvironmentStatus status)
+    {
+        CurrentState = status;
+        ExternalProcessorEnvironmentLoadOutcome outcome =
+            status.State == ExternalProcessorEnvironmentState.Current
+                ? ExternalProcessorEnvironmentLoadOutcome.Succeeded
+                : ExternalProcessorEnvironmentLoadOutcome.Failed;
+        return new(outcome, status.RequestGeneration, status.PublicationGeneration,
+            status.ManifestCount, status.State == ExternalProcessorEnvironmentState.LastKnownGood,
+            status.Issues);
     }
 
     private ExternalProcessorEnvironmentLoadResult Superseded(long requestGeneration)
     {
         lock (_gate)
         {
-            bool retained = _environment is not null && IsConfigurationCurrent(_environment);
-            return new(
-                ExternalProcessorEnvironmentLoadOutcome.Superseded,
-                requestGeneration,
-                _publicationGeneration,
-                retained ? _environment!.ManifestCount : 0,
-                RetainedLastKnownGood: retained,
-                []);
+            ExternalProcessorRuntimeEnvironment? retained = CurrentEnvironment;
+            return new(ExternalProcessorEnvironmentLoadOutcome.Superseded,
+                requestGeneration, _publicationGeneration,
+                retained?.ManifestCount ?? 0, retained is not null, []);
         }
     }
 
@@ -355,15 +325,12 @@ internal sealed class ExternalProcessorEnvironmentLoader :
 
     private void RestoreCurrentState(long requestGeneration)
     {
-        bool current = _environment is not null && IsConfigurationCurrent(_environment);
-        CurrentState = Status(
-            current
-                ? ExternalProcessorEnvironmentState.Current
-                : ExternalProcessorEnvironmentState.NotLoaded,
-            requestGeneration,
-            _publicationGeneration,
-            current ? _environment!.ManifestCount : 0,
-            []);
+        ExternalProcessorRuntimeEnvironment? current = CurrentEnvironment;
+        ExternalProcessorEnvironmentState state = current is null
+            ? ExternalProcessorEnvironmentState.NotLoaded
+            : ExternalProcessorEnvironmentState.Current;
+        CurrentState = new(state, requestGeneration, _publicationGeneration,
+            current?.ManifestCount ?? 0, []);
     }
 
     private bool IsCurrentRequest(long requestGeneration)
@@ -390,16 +357,6 @@ internal sealed class ExternalProcessorEnvironmentLoader :
             throw new InvalidOperationException(
                 "The bounded external environment progress channel rejected an admitted update.");
         }
-    }
-
-    private static ExternalProcessorEnvironmentStatus Status(
-        ExternalProcessorEnvironmentState state,
-        long requestGeneration,
-        long publicationGeneration,
-        int manifestCount,
-        IReadOnlyList<ExternalProcessorEnvironmentIssue> issues)
-    {
-        return new(state, requestGeneration, publicationGeneration, manifestCount, issues);
     }
 
     private static ExternalProcessorEnvironmentIssue IssueFor(Exception exception)

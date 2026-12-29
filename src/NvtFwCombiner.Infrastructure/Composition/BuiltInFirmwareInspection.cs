@@ -53,16 +53,19 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         _contentInspector = contentInspector ?? new FileContentSnapshotInspector();
     }
 
+    /// <summary>Reprojects CtrlRAM display state from an immutable inspection.</summary>
     public CtrlRamInspectionDisplay ProjectCtrlRamInspectionDisplay(
         string icId,
         string numberToken,
         FirmwareConfigMetadataSnapshot? baseFirmware)
     {
-        return ProjectCtrlRamInspectionDisplay(
-            this,
-            icId,
-            numberToken,
-            baseFirmware);
+        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(numberToken, "number");
+
+        string? version = baseFirmware?.CommonFwVersion;
+        return BuiltInCtrlRamAuthoringAdapter.CreateDisplay(
+            icId, numberToken, DisplayProfile(_projection, icId, version), version,
+            hasReadableBase: true);
     }
 
     /// <summary>Reads every distinct selected path once and returns named immutable projections.</summary>
@@ -337,23 +340,16 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 firmwareConfig = metadata;
             }
         }
-        LegacyCombinerPostbuildProfile? postbuildProfile = TryResolvePostbuildProfileForDisplay(
-            inspection._projection,
-            icId,
-            firmwareConfig,
-            out LegacyCombinerPostbuildProfile? resolvedProfile)
-                ? resolvedProfile
-                : null;
+        LegacyCombinerPostbuildProfile? postbuildProfile = DisplayProfile(
+            inspection._projection, icId, firmwareConfig?.CommonFwVersion);
         CtrlRamInspectionDisplay? ctrlRamDisplay = ctrlRamRequest is { } request
             ? isAbReference
-                ? ProjectCtrlRamInspectionDisplay(inspection, icId, request.NumberToken,
-                    baseInspection!.Banks.FirstOrDefault(static bank => bank.FirmwareConfig is not null)?.FirmwareConfig)
+                ? inspection.ProjectCtrlRamInspectionDisplay(icId, request.NumberToken,
+                    baseInspection!.Banks.FirstOrDefault(
+                        static bank => bank.FirmwareConfig is not null)?.FirmwareConfig)
                 : BuiltInCtrlRamAuthoringAdapter.CreateDisplay(
-                icId,
-                request.NumberToken,
-                postbuildProfile,
-                firmwareConfig?.CommonFwVersion,
-                hasReadableBase: true)
+                    icId, request.NumberToken, postbuildProfile, firmwareConfig?.CommonFwVersion,
+                    hasReadableBase: true)
             : null;
 
         bool isCurrentStandardBase = baseInspection is not null &&
@@ -394,55 +390,17 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         };
     }
 
-    /// <summary>Reprojects CtrlRAM display state from an existing immutable firmware inspection.</summary>
-    internal static CtrlRamInspectionDisplay ProjectCtrlRamInspectionDisplay(
-        BuiltInFirmwareInspection inspection,
-        string icId,
-        string number,
-        FirmwareConfigMetadataSnapshot? firmwareConfig)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(number);
-
-        LegacyCombinerPostbuildProfile? postbuildProfile = TryResolvePostbuildProfileForDisplay(
-            inspection._projection,
-            icId,
-            firmwareConfig?.CommonFwVersion,
-            out LegacyCombinerPostbuildProfile? resolvedProfile)
-                ? resolvedProfile
-                : null;
-        return BuiltInCtrlRamAuthoringAdapter.CreateDisplay(
-            icId,
-            number,
-            postbuildProfile,
-            firmwareConfig?.CommonFwVersion,
-            hasReadableBase: true);
-    }
-
     internal static FirmwareConfigMetadataSnapshot? ReadFirmwareConfigMetadata(
         IBuiltInFirmwareSource firmwareSource,
         ICompositionCapabilityExperience projection,
         string icId,
         ReadOnlySpan<byte> image)
     {
-        if (!TryReadFirmwareConfigBackupMetadata(
-                firmwareSource,
-                projection,
-                icId,
-                image,
-                out FirmwareConfigMetadata firmwareConfig))
-        {
-            return null;
-        }
-
-        LegacyCombinerPostbuildProfile? postbuildProfile = TryResolvePostbuildProfileForDisplay(
-            projection,
-            icId,
-            firmwareConfig,
-            out LegacyCombinerPostbuildProfile? resolvedProfile)
-                ? resolvedProfile
+        return TryReadFirmwareConfigBackupMetadata(
+            firmwareSource, projection, icId, image, out FirmwareConfigMetadata firmwareConfig)
+                ? ReadFirmwareConfigMetadata(firmwareConfig,
+                    DisplayProfile(projection, icId, firmwareConfig.CommonFwVersion))
                 : null;
-        return ReadFirmwareConfigMetadata(firmwareConfig, postbuildProfile);
     }
 
     private static FirmwareConfigMetadataSnapshot? ReadFirmwareConfigMetadata(
@@ -487,52 +445,28 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 : null;
     }
 
-    private static bool TryResolvePostbuildProfileForDisplay(
+    internal static LegacyCombinerPostbuildProfile? DisplayProfile(
         ICompositionCapabilityExperience projection,
         string icId,
-        FirmwareConfigMetadata? metadata,
-        out LegacyCombinerPostbuildProfile? postbuildProfile)
-    {
-        return TryResolvePostbuildProfileForDisplay(
-            projection,
-            icId,
-            metadata?.CommonFwVersion,
-            out postbuildProfile);
-    }
-
-    private static bool TryResolvePostbuildProfileForDisplay(
-        ICompositionCapabilityExperience projection,
-        string icId,
-        string? commonFwVersion,
-        out LegacyCombinerPostbuildProfile? postbuildProfile)
+        string? commonFwVersion)
     {
         if (!projection.IsKnownIcId(icId))
         {
-            postbuildProfile = null;
-            return false;
+            return null;
         }
 
+        string normalizedIcId = IcIdentifier.Normalize(icId);
         IReadOnlyList<LegacyCombinerPostbuildProfile> profiles =
-            BuiltInPostbuildProfileCatalog.GetProfiles(
-                IcIdentifier.Normalize(icId));
-        postbuildProfile = null;
-        if (profiles.Count == 0)
+            BuiltInPostbuildProfileCatalog.GetProfiles(normalizedIcId);
+        return profiles.Count switch
         {
-            return false;
-        }
-
-        if (profiles.Count == 1)
-        {
-            postbuildProfile = profiles[0];
-            return true;
-        }
-
-        return !string.IsNullOrWhiteSpace(commonFwVersion) &&
-            BuiltInPostbuildProfileCatalog.TrySelectProfileForCommonFwVersion(
-                IcIdentifier.Normalize(icId),
-                commonFwVersion,
-                out postbuildProfile,
-                out _,
-                out _);
+            0 => null,
+            1 => profiles[0],
+            _ when !string.IsNullOrWhiteSpace(commonFwVersion) &&
+                BuiltInPostbuildProfileCatalog.TrySelectProfileForCommonFwVersion(
+                    normalizedIcId, commonFwVersion, out LegacyCombinerPostbuildProfile? profile,
+                    out _, out _) => profile,
+            _ => null,
+        };
     }
 }

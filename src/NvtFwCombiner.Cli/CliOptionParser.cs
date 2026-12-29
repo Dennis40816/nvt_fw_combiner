@@ -65,6 +65,7 @@ internal static class CliOptionParser
         Dictionary<string, string> values = new(StringComparer.Ordinal);
         Dictionary<string, List<string>> multiValues = new(StringComparer.Ordinal);
         HashSet<string> flags = new(StringComparer.Ordinal);
+        parsed = default!;
         for (int index = 0; index < args.Length; index++)
         {
             string name = args[index];
@@ -72,7 +73,7 @@ internal static class CliOptionParser
             {
                 if (!flags.Add(name))
                 {
-                    return Fail($"error: duplicate option '{name}'", error, out parsed);
+                    return Fail(error, $"duplicate option '{name}'");
                 }
 
                 continue;
@@ -80,7 +81,7 @@ internal static class CliOptionParser
 
             if (!valueOptions.Contains(name))
             {
-                return Fail($"error: unknown option '{name}'", error, out parsed);
+                return Fail(error, $"unknown option '{name}'");
             }
 
             if (index + 1 >= args.Length ||
@@ -88,7 +89,7 @@ internal static class CliOptionParser
                  (!allowUnrecognizedOptionValues || valueOptions.Contains(args[index + 1]) ||
                   flagOptions.Contains(args[index + 1]))))
             {
-                return Fail($"error: option '{name}' requires a value", error, out parsed);
+                return Fail(error, $"option '{name}' requires a value");
             }
 
             string value = args[++index];
@@ -107,7 +108,7 @@ internal static class CliOptionParser
 
             if (!values.TryAdd(name, value))
             {
-                return Fail($"error: duplicate option '{name}'", error, out parsed);
+                return Fail(error, $"duplicate option '{name}'");
             }
         }
 
@@ -115,10 +116,9 @@ internal static class CliOptionParser
         return true;
     }
 
-    private static bool Fail(string message, TextWriter error, out ParsedCliOptions parsed)
+    internal static bool Fail(TextWriter error, string reason)
     {
-        error.WriteLine(message);
-        parsed = default!;
+        error.WriteLine($"error: {reason}");
         return false;
     }
 }

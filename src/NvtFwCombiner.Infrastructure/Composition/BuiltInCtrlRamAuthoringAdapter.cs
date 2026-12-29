@@ -45,22 +45,14 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         string number,
         ReadOnlyMemory<byte> acceptedBaseBytes)
     {
-        LegacyCombinerPostbuildProfile? postbuildProfile =
-            BuiltInFirmwareInspection.TryResolvePostbuildProfileFromAcceptedBaseForDisplay(
-                _firmwareSource,
-                _projection,
-                icId,
-                acceptedBaseBytes.Span,
-                out LegacyCombinerPostbuildProfile? profile,
-                out string? commonFwVersion)
-                    ? profile
-                    : null;
-        return CreateDisplay(
-            icId,
-            number,
-            postbuildProfile,
-            commonFwVersion,
-            hasReadableBase: true);
+        string? commonFwVersion = BuiltInFirmwareInspection.TryReadFirmwareConfigBackupMetadata(
+            _firmwareSource, _projection, icId, acceptedBaseBytes.Span,
+            out FirmwareConfigMetadata parsed)
+                ? parsed.CommonFwVersion
+                : null;
+        LegacyCombinerPostbuildProfile? profile =
+            BuiltInFirmwareInspection.DisplayProfile(_projection, icId, commonFwVersion);
+        return CreateDisplay(icId, number, profile, commonFwVersion, hasReadableBase: true);
     }
 
     internal static CtrlRamInspectionDisplay CreateDisplay(

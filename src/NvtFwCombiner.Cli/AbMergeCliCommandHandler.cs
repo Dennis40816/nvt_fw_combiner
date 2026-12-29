@@ -36,13 +36,8 @@ internal static partial class AbMergeCliCommandHandler
             return exitCode;
         }
 
-        int modeExit = ParseDpMode(options, error, out AbMergeDpMode dpMode);
-        if (modeExit != Success)
-        {
-            return modeExit;
-        }
-
-        if (!CliBundleOptions.TryValidateCombination(args[0], options.Values, error))
+        if (!TryParseDpMode(options, error, out AbMergeDpMode dpMode) ||
+            !CliBundleOptions.TryValidateCombination(args[0], options.Values, error))
         {
             return UsageError;
         }
@@ -294,27 +289,19 @@ internal static partial class AbMergeCliCommandHandler
         return true;
     }
 
-    private static bool ValidateTopology(IReadOnlyList<CapabilityTopologyChoice> choices, string? token, TextWriter error)
+    private static bool ValidateTopology(
+        IReadOnlyList<CapabilityTopologyChoice> choices, string? token, TextWriter error)
     {
-        if (choices.Count == 0)
+        return (choices.Count, token) switch
         {
-            if (token is null)
-            {
-                return true;
-            }
-            error.WriteLine("error: --ab-topology is not used by this AB Merge profile");
-            return false;
-        }
-        if (token is null)
-        {
-            error.WriteLine("error: --ab-topology is required; use single or cascade");
-            return false;
-        }
-        if (!choices.Any(choice => StringComparer.OrdinalIgnoreCase.Equals(choice.Token, token.Trim())))
-        {
-            error.WriteLine("error: --ab-topology must be single or cascade");
-            return false;
-        }
-        return true;
+            (0, null) => true,
+            (0, _) =>
+                CliOptionParser.Fail(error, "--ab-topology is not used by this AB Merge profile"),
+            (_, null) =>
+                CliOptionParser.Fail(error, "--ab-topology is required; use single or cascade"),
+            (_, string value) when choices.Any(choice =>
+                StringComparer.OrdinalIgnoreCase.Equals(choice.Token, value.Trim())) => true,
+            _ => CliOptionParser.Fail(error, "--ab-topology must be single or cascade"),
+        };
     }
 }
