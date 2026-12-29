@@ -22,7 +22,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
         var clock = new ManualTimeProvider();
         var resourceObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using ManagedDistributionLauncherHostServices host =
-            ManagedDistributionLauncherHostServices.Create(
+            new ManagedDistributionLauncherHostServices(
                 workspace.PathFor("NvtFwCombiner.DistributionLauncher.exe"),
                 "1.0.3",
                 name =>
@@ -64,7 +64,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
         var clock = new ManualTimeProvider();
         var resourceObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using ManagedDistributionLauncherHostServices host =
-            ManagedDistributionLauncherHostServices.Create(
+            new ManagedDistributionLauncherHostServices(
                 launcher,
                 "1.0.3",
                 name =>
@@ -112,7 +112,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
         var clock = new ManualTimeProvider();
         var resourceObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using ManagedDistributionLauncherHostServices host =
-            ManagedDistributionLauncherHostServices.Create(
+            new ManagedDistributionLauncherHostServices(
                 launcher,
                 "1.0.3",
                 name =>
@@ -163,7 +163,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
         var clock = new ManualTimeProvider();
         var resourceObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using ManagedDistributionLauncherHostServices host =
-            ManagedDistributionLauncherHostServices.Create(
+            new ManagedDistributionLauncherHostServices(
                 launcher,
                 "1.0.3",
                 name =>
@@ -283,7 +283,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
         string configuredRegistry = workspace.PathFor("registry/update-source-registry.json");
         string? observedEnvironmentName = null;
         using ManagedDistributionLauncherHostServices host =
-            ManagedDistributionLauncherHostServices.Create(
+            new ManagedDistributionLauncherHostServices(
                 workspace.PathFor("NvtFwCombiner.DistributionLauncher.exe"),
                 "1.0.3",
                 name => OpenResource(resources, name),
@@ -323,7 +323,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
         var clock = new ManualTimeProvider();
         var resourceObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using ManagedDistributionLauncherHostServices host =
-            ManagedDistributionLauncherHostServices.Create(
+            new ManagedDistributionLauncherHostServices(
                 workspace.PathFor("NvtFwCombiner.DistributionLauncher.exe"),
                 "1.0.3",
                 name =>

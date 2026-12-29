@@ -139,6 +139,13 @@ python scripts/sync_derived.py
 python scripts/verify.py --all
 ```
 
+After updating a checkout that was built before #1431, delete the old generated IC
+files once, before running `python scripts/verify.py --all`:
+
+```powershell
+Get-ChildItem src/NvtFwCombiner.Infrastructure/obj, tests/*/bin, tests/*/obj -Recurse -Directory -Filter ic-tree-files | Remove-Item -Recurse -Force
+```
+
 The first check reports drift with a nonzero exit and a diff. Select only providers
 whose source changes are within the current authorization; the example selects a
 workflow/CI edit. Agents should perform that mechanical step autonomously, review

@@ -202,7 +202,7 @@ public sealed partial class DistributionLauncherLayoutTests
         byte[] bootstrap = FileSystemManagedVersionRepositoryTests.WindowlessLauncherProbeBytes(
             Path.Combine(AppContext.BaseDirectory, "ready-probe-single-file", "NvtFwCombiner.ReadyProbe.exe"));
         byte[] descriptor = ManagedDistributionLauncherHostServicesTests.PayloadDescriptor(bootstrap);
-        return ManagedDistributionLauncherHostServices.Create(
+        return new ManagedDistributionLauncherHostServices(
             workspace.PathFor(FileSystemManagedFirstInstallationRootMaterializer.DistributionLauncherFileName),
             "1.0.3",
             name => name switch

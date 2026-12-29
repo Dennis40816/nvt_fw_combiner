@@ -72,6 +72,21 @@ internal sealed partial class MainWindowViewModel
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
         BuildResult = new BuildResultViewModel(fileRevealService ?? hostServices.FileReveal, NotifyFileRevealFailed);
         BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
+        bool Running()
+        {
+            return RunSession!.IsRunInProgress;
+        }
+
+        bool Loaded()
+        {
+            return WorkflowSession!.IsWorkflowLoaded;
+        }
+
+        void Reset(CompositionRunContext context)
+        {
+            RunSession!.ResetRunResultForContextChange(context);
+        }
+
         Merge = new MergePresentationViewModel(_compositionServices, () => Text,
             new MergeStateBindings(
                 () => WorkflowSession!.GetWorkflowPageIc(WorkflowInspectionOwner.Merge),
@@ -79,22 +94,22 @@ internal sealed partial class MainWindowViewModel
                 () => WorkflowSession!.DeviceContextRefreshSummary,
                 (icId, workflowId) => WorkflowSession!.IsPublishedWorkflowAuthorable(icId, workflowId),
                 icId => WorkflowSession!.GetPublishedAbMergeTopologyChoices(icId),
-                IsCompositionRunInProgress,
+                Running,
                 () => SelectedPage == ShellPage.Merge,
                 () => WorkflowSession!.IsAbDummyDpTransitionInProgress,
                 IsGlobalBuildBlocked,
-                IsWorkflowLoaded,
-                IsWorkflowLoading,
+                Loaded,
+                () => WorkflowSession!.IsLoadingWorkflow,
                 static slot => slot.InspectedFileLength,
                 () => Reports!,
                 RunCompositionAsync,
                 PublishLastRunResult,
-                RefreshWorkflowNumberChoices,
+                () => WorkflowSession!.RefreshNumberChoicesForSelectedIc(),
                 () => WorkflowSession!.PublishAcceptedMergeSharedContext(),
                 () => WorkflowSession!.RefreshRetainedMergeFirmwareInspectionsIfStaleAsync(),
                 (path, cancellationToken) => WorkflowSession!.SetAbSameTpFileAsync(path, cancellationToken),
                 (enabled, cancellationToken) => WorkflowSession!.SetAbDummyDpModeAsync(enabled, cancellationToken),
-                ResetRunResultForContextChange,
+                Reset,
                 () => RefreshCommandState(),
                 OutputDelivery), hostServices.LocalFiles, hostServices.UserScriptRunPreparation);
         Merge.PropertyChanged += Merge_OnPropertyChanged;
@@ -105,16 +120,17 @@ internal sealed partial class MainWindowViewModel
                 () => WorkflowSession!.GetWorkflowPageNumber(WorkflowInspectionOwner.Replace),
                 () => WorkflowSession!.DeviceContextRefreshSummary,
                 (icId, workflowId) => WorkflowSession!.IsPublishedWorkflowAuthorable(icId, workflowId),
-                IsCompositionRunInProgress,
+                Running,
                 IsGlobalBuildBlocked,
-                IsWorkflowLoaded,
+                Loaded,
                 () => Replace!.ReplaceBaseSlot.CurrentInspectionProjection,
-                 () => Reports!,
-                 RunCompositionAsync,
-                 ShowActionReadiness,
-                 () => WorkflowSession!.ApplyAcceptedReplaceModeContext(),
+                () => Reports!,
+                RunCompositionAsync,
+                (context, readiness, build) =>
+                    RunSession!.ShowActionReadiness(context, readiness, build),
+                () => WorkflowSession!.ApplyAcceptedReplaceModeContext(),
                 () => WorkflowSession!.RefreshSelectedReplaceFirmwareInspectionsAsync(),
-                ResetRunResultForContextChange,
+                Reset,
                 () => RefreshCommandState(refreshReplaceReadiness: false),
                 OutputDelivery));
         Replace.PropertyChanged += Replace_OnPropertyChanged;
@@ -137,15 +153,15 @@ internal sealed partial class MainWindowViewModel
             () => ExpandInputDetailsByDefault,
             new WorkflowSessionStateBindings(
                 () => SelectedPage,
-                IsCompositionRunInProgress,
-                ActiveRunShowsNumberSelector,
-                GetDisplayedDeviceIc,
-                GetDisplayedDeviceNumber,
-                GetDisplayedDeviceContextRefreshSummary,
-                ResetRunResultForContextChange,
+                Running,
+                () => RunSession!.ActiveRunShowsNumberSelector,
+                () => RunSession!.DisplayedDeviceIc,
+                () => RunSession!.DisplayedDeviceNumber,
+                () => RunSession!.DisplayedDeviceContextRefreshSummary,
+                Reset,
                 () => RefreshCommandState(),
                 () => RefreshCommandState(),
-                NotifyRunContextChanged));
+                () => RunSession!.NotifyContextChanged()));
         WorkflowSession.PropertyChanged += WorkflowSession_OnPropertyChanged;
         Settings.ReapplyEventBufferFormatAsync = Merge.ReapplyAbMergeConfigurationAsync;
         RunSession = new CompositionRunPresentationViewModel(

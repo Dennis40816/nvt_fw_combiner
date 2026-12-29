@@ -55,7 +55,7 @@ public sealed partial class ManagedDistributionLauncherHostServicesTests
         ManualTimeProvider clock = new();
         TaskCompletionSource resourceObserved = new(TaskCreationOptions.RunContinuationsAsynchronously);
         using ManagedDistributionLauncherHostServices host =
-            ManagedDistributionLauncherHostServices.Create(
+            new ManagedDistributionLauncherHostServices(
                 launcher,
                 "1.0.3",
                 name =>

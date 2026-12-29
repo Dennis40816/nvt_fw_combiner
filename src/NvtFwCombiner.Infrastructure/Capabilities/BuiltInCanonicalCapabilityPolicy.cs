@@ -81,78 +81,41 @@ internal static class BuiltInCanonicalCapabilityPolicy
             throw Invalid("routeId");
         }
 
-        PinnedCapabilityDecision<CapabilityAuthoringAvailability> authoring =
-            CreateDecision(
-                source.Authoring,
-                source.RouteId,
-                source.CapabilityFingerprint,
-                static value => value switch
-                {
-                    "available" => CapabilityAuthoringAvailability.Available,
-                    "unavailable" => CapabilityAuthoringAvailability.Unavailable,
-                    _ => throw Invalid("authoring value"),
-                },
-                "authoring");
-        PinnedCapabilityDecision<CapabilityPublicationStatus> publication =
-            CreateDecision(
-                source.Publication,
-                source.RouteId,
-                source.CapabilityFingerprint,
-                static value => value switch
-                {
-                    "supported" => CapabilityPublicationStatus.Supported,
-                    "candidate" => CapabilityPublicationStatus.Candidate,
-                    "internal" => CapabilityPublicationStatus.Internal,
-                    "test-only" => CapabilityPublicationStatus.TestOnly,
-                    _ => throw Invalid("publication value"),
-                },
-                "publication");
-        PinnedCapabilityDecision<CapabilityEvidenceStatus> evidence =
-            CreateDecision(
-                source.Evidence,
-                source.RouteId,
-                source.CapabilityFingerprint,
-                static value => value switch
-                {
-                    "direct-golden" => CapabilityEvidenceStatus.DirectGolden,
-                    "approved-alias" => CapabilityEvidenceStatus.ApprovedAlias,
-                    "synthetic-oracle" => CapabilityEvidenceStatus.SyntheticOracle,
-                    "contract-only" => CapabilityEvidenceStatus.ContractOnly,
-                    "missing" => CapabilityEvidenceStatus.Missing,
-                    _ => throw Invalid("evidence value"),
-                },
-                "evidence");
-        return new CanonicalCapabilityPolicyRoute(
-            identity,
-            source.CapabilityFingerprint,
-            authoring,
-            publication,
-            evidence);
-    }
+        PinnedCapabilityDecision<T> Decision<T>(
+            CanonicalCapabilityDecisionDocument? pin, string label, Func<string, T> parse)
+            where T : struct, Enum
+        {
+            return pin is null || pin.RouteId != source.RouteId ||
+                pin.CapabilityFingerprint != source.CapabilityFingerprint
+                ? throw Invalid($"{label} pin")
+                : new PinnedCapabilityDecision<T>(pin.DecisionId, pin.RouteId,
+                    pin.CapabilityFingerprint, parse(pin.Value), pin.SourceReference);
+        }
 
-    private static PinnedCapabilityDecision<TValue> CreateDecision<TValue>(
-        CanonicalCapabilityDecisionDocument? source,
-        string routeId,
-        string capabilityFingerprint,
-        Func<string, TValue> parse,
-        string label)
-        where TValue : struct, Enum
-    {
-        CanonicalCapabilityDecisionDocument pinned =
-            source is not null &&
-            StringComparer.Ordinal.Equals(source.RouteId, routeId) &&
-            StringComparer.Ordinal.Equals(
-                source.CapabilityFingerprint,
-                capabilityFingerprint)
-                ? source
-                : throw Invalid($"{label} pin");
-
-        return new PinnedCapabilityDecision<TValue>(
-            pinned.DecisionId,
-            pinned.RouteId,
-            pinned.CapabilityFingerprint,
-            parse(pinned.Value),
-            pinned.SourceReference);
+        return new CanonicalCapabilityPolicyRoute(identity, source.CapabilityFingerprint,
+            Decision(source.Authoring, "authoring", static value => value switch
+            {
+                "available" => CapabilityAuthoringAvailability.Available,
+                "unavailable" => CapabilityAuthoringAvailability.Unavailable,
+                _ => throw Invalid("authoring value"),
+            }),
+            Decision(source.Publication, "publication", static value => value switch
+            {
+                "supported" => CapabilityPublicationStatus.Supported,
+                "candidate" => CapabilityPublicationStatus.Candidate,
+                "internal" => CapabilityPublicationStatus.Internal,
+                "test-only" => CapabilityPublicationStatus.TestOnly,
+                _ => throw Invalid("publication value"),
+            }),
+            Decision(source.Evidence, "evidence", static value => value switch
+            {
+                "direct-golden" => CapabilityEvidenceStatus.DirectGolden,
+                "approved-alias" => CapabilityEvidenceStatus.ApprovedAlias,
+                "synthetic-oracle" => CapabilityEvidenceStatus.SyntheticOracle,
+                "contract-only" => CapabilityEvidenceStatus.ContractOnly,
+                "missing" => CapabilityEvidenceStatus.Missing,
+                _ => throw Invalid("evidence value"),
+            }));
     }
 
     private static bool IsIsoDate(string value)
