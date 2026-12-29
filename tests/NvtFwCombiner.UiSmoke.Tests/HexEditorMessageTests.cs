@@ -145,9 +145,11 @@ public sealed class HexEditorMessageTests
         {
             var editor = new HexEditorWorkspaceViewModel(
                 ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
-            editor.ShowFileFailure(RawBinaryEditorFileResult.Failure("raw diagnostic"), "selected.bin", isSave);
+            string selected = Path.Combine("folder", "selected.bin");
+            editor.ShowFileFailure(RawBinaryEditorFileResult.Failure("raw diagnostic"), selected, isSave);
             Assert.Equal(editor.Text.FormatInvariant("HexEditorFileOperationFailedContextDetail", "selected.bin", editor.Text.Get(actionKey)),
                 editor.EditorStatus);
+            Assert.Equal($"{editor.EditorStatus}\n{selected}", editor.EditorStatusTooltip);
             Assert.Equal(2, editor.Text.HexEditorFileOperationFailedDetail.Split('\n').Length);
         }
     }
@@ -240,7 +242,7 @@ public sealed class HexEditorMessageTests
         }
     }
 
-    /// <summary>The existing status binding renders only the headline and keeps all three lines in its tooltip.</summary>
+    /// <summary>The status tooltip shows each file name separately. The source tooltip retains the full path.</summary>
     [AvaloniaFact]
     public async Task StatusLabelUsesHeadlineAndExistingTooltip()
     {
@@ -272,6 +274,22 @@ public sealed class HexEditorMessageTests
                     label => label.Text == editor.EditorStatusHeadline);
                 Assert.Equal(editor.EditorStatus, ToolTip.GetTip(label));
                 Assert.DoesNotContain('\n', label.Text!);
+
+                editor.SetByteToZeroCommand.Execute(0L);
+                string destination = workspace.PathFor("source.BIN");
+                await editor.SaveAsAsync(destination, TestContext.Current.CancellationToken);
+                Dispatcher.UIThread.RunJobs();
+                string message = Assert.IsType<string>(ToolTip.GetTip(label));
+                Assert.Equal($"{editor.Text.FormatInvariant("HexEditorSourceReadOnlyDetail", "source.BIN", "source.bin")}\n{destination}", message);
+                string[] lines = message.Split('\n');
+                Assert.Equal(5, lines.Length);
+                Assert.Equal(lines[0], label.Text);
+                Assert.Equal(language == ShellLanguage.English ? "Source: source.bin" : "來源：source.bin", lines[1]);
+                Assert.Equal(language == ShellLanguage.English ? "Output: source.BIN" : "輸出：source.BIN", lines[2]);
+                Button file = Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
+                    button => Equals(button.CommandParameter, source));
+                Assert.Equal(source, ToolTip.GetTip(file));
+
                 string missing = workspace.PathFor("missing.bin");
                 await editor.LoadAsync(missing, TestContext.Current.CancellationToken);
                 Dispatcher.UIThread.RunJobs();

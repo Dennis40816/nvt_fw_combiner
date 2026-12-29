@@ -17,6 +17,9 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     private readonly ExternalEnvironmentPublication _environmentPublication = new();
     private Task? _activeRefresh;
     private bool _activeRefreshReloadsCatalog;
+    private string? _exportFailureFileName;
+    private string ExportFailureText => _exportFailureFileName is { } file
+        ? Text.Format("DiagnosticsExportFailedDestinationLabel", file) : Text.DiagnosticsExportFailedLabel;
 
     internal MessageCenterViewModel(
         Func<ShellTextResources> textProvider,
@@ -307,19 +310,20 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
             ArgumentException)
         {
             if (contextGeneration != ExportContextGeneration) { return; }
-            ReportExportFailure();
+            ReportExportFailure(destinationPath);
         }
     }
 
-    internal void ReportExportFailure()
+    internal void ReportExportFailure(string? destinationPath = null)
     {
+        _exportFailureFileName = destinationPath is null ? null : Path.GetFileName(destinationPath);
         _systemInformation.RecordActivity(new SystemActivityDraft(
             SystemActivityCodes.DiagnosticsExportFailed,
             SystemActivityImportance.Important,
             SystemActivityCategory.Diagnostics,
-            SystemActivitySeverity.Error));
+            SystemActivitySeverity.Error, _exportFailureFileName));
         HasExportFailure = true;
-        ExportStatus = Text.DiagnosticsExportFailedLabel;
+        ExportStatus = ExportFailureText;
         NotifyActivityChanged();
     }
 
@@ -334,7 +338,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(GlobalBuildBlockerText));
         OnPropertyChanged(nameof(RefreshActionLabel));
         OnPropertyChanged(nameof(DebugActivityActionLabel));
-        ExportStatus = HasExportFailure ? Text.DiagnosticsExportFailedLabel : string.Empty;
+        ExportStatus = HasExportFailure ? ExportFailureText : string.Empty;
     }
 
     internal void NotifyReportHistoryChanged()

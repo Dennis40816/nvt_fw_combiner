@@ -104,7 +104,7 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Contains("1/1", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
         Assert.Contains("0.10.6", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
         Assert.Contains("Primary", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
-        Assert.Contains("stale revision 7", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
+        Assert.Contains("update source list version 7 is older", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
         Assert.DoesNotContain(privateSource, viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
         Assert.False(viewModel.Settings.IsSourceChecking);
         Assert.False(viewModel.Settings.IsVersionSelfTestRunning);
@@ -115,24 +115,24 @@ public sealed partial class VersionManagementSettingsTests
     [Fact]
     public async Task EnvironmentSelfTestUsesSharedRegistryAndCandidateOutcomes()
     {
-        const string missing = "Primary: the fixed Registry file is missing · ";
-        const string selected = "Backup 1: revision 8 selected";
+        const string missing = "Primary: the update source list file is missing · ";
+        const string selected = "Backup 1: update source list version 8 selected";
         const string unavailable = " · Latest: source folder is unavailable";
 
         await AssertStatusAsync(await VersionSelfTestCases.MissingRegistry,
-            "The update environment self-test failed.\nthe fixed Registry file is missing · " + missing + "Backup 1: the fixed Registry request timed out.\nReopen Settings and run self-test again.");
+            "The update environment self-test failed.\nCause: the update source list file is missing · " + missing + "Backup 1: the update source list request timed out\nCheck the reported cause, then select Run self-test.");
         await AssertStatusAsync(await VersionSelfTestCases.StateUnavailable,
-            "The update environment self-test failed.\nthe durable version state is unavailable · " + missing + selected + ".\nReopen Settings and run self-test again.");
+            "The update environment self-test failed.\nCause: saved version information cannot be read · " + missing + selected + "\nCheck the reported cause, then select Run self-test.");
         await AssertStatusAsync(await VersionSelfTestCases.Rollback,
-            "The update environment self-test failed.\nthe selected Registry revision is older than the last accepted revision · " +
-            missing + "Backup 1: stale revision 7 (accepted 8).\nReopen Settings and run self-test again.");
+            "The update environment self-test failed.\nCause: the update source list is older than the one already accepted · " +
+            missing + "Backup 1: update source list version 7 is older than the accepted version 8\nCheck the reported cause, then select Run self-test.");
         await AssertStatusAsync(await VersionSelfTestCases.Unverified,
-            "Self-test failed.\nVerified automatic sources: 0/1; " + missing + selected + unavailable + ".\nCheck the update source.");
+            "Self-test failed.\nVerified automatic sources: 0/1; " + missing + selected + unavailable + "\nCheck the reported sources, then select Run self-test.");
         await AssertStatusAsync(await VersionSelfTestCases.Partial,
             "Self-test needs attention.\nVerified automatic sources: 1/2; " + missing + selected + unavailable +
-            " · Available: version 0.10.6 verified.\nCheck the update source.");
+            " · Available: version 0.10.6 verified\nCheck the reported sources, then select Run self-test.");
         await AssertStatusAsync(await VersionSelfTestCases.Partial,
-            "自我測試需要注意。\n已驗證的自動來源：1/2；主要: 找不到固定 Registry 檔案 · 備援 1：已選用版本 8 · 最新：來源資料夾無法使用 · 可用：版本 0.10.6 驗證成功。\n請檢查更新來源。",
+            "自我測試需要注意。\n已驗證的自動來源：1/2；主要: 找不到更新來源清單檔案 · 備援 1：已選用更新來源清單版本 8 · 最新：來源資料夾無法使用 · 可用：版本 0.10.6 驗證成功\n請檢查列出的來源後按「執行自我測試」。",
             "Traditional Chinese");
     }
 
@@ -178,11 +178,11 @@ public sealed partial class VersionManagementSettingsTests
     [InlineData(
         UpdateSourceRegistryLoadIssue.AuthenticationRequired,
         "English",
-        "configured HTTPS source")]
+        "sign-in to the configured HTTPS source is required to read the update source list")]
     [InlineData(
         UpdateSourceRegistryLoadIssue.AuthenticationRequired,
         "Traditional Chinese",
-        "設定的 HTTPS 來源")]
+        "需要登入設定的 HTTPS 來源才能讀取更新來源清單")]
     [InlineData(
         UpdateSourceRegistryLoadIssue.RegistryTimedOut,
         "English",

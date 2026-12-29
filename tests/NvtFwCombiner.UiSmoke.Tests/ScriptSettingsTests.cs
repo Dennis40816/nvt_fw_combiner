@@ -48,7 +48,7 @@ public sealed partial class ScriptSettingsTests
         {
             Assert.Same(row, vm.Rows[0]);
             Assert.Equal(before, vm.Rows.Select(item => item.Entry));
-            Assert.Equal(vm.Text.Failure(UserScriptStoreFailure.InvalidTimeout), vm.Notice);
+            Assert.Equal(vm.Text.Failure(UserScriptStoreFailure.InvalidTimeout, row.Name, draft), vm.Notice);
             Assert.Equal(0, vm.Revision);
         }
     }

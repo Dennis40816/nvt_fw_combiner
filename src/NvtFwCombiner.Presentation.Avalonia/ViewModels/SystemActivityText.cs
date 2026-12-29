@@ -71,7 +71,8 @@ internal static class SystemActivityText
             SystemActivityCodes.BuildFailed => text.Get("ActivityBuildFailed"),
             SystemActivityCodes.DiagnosticsRefreshRequested => text.Get("ActivityDiagnosticsRefreshRequested"),
             SystemActivityCodes.DiagnosticsExported => text.Get("ActivityDiagnosticsExported"),
-            SystemActivityCodes.DiagnosticsExportFailed => text.DiagnosticsExportFailedLabel,
+            SystemActivityCodes.DiagnosticsExportFailed => activity.SubjectId is { } file
+                ? text.Format("DiagnosticsExportFailedDestinationLabel", file) : text.DiagnosticsExportFailedLabel,
             SystemActivityCodes.UiEventFailed => text.Get("UiEventFailedTitle"),
             _ => showDebug ? activity.Code : string.Empty,
         };

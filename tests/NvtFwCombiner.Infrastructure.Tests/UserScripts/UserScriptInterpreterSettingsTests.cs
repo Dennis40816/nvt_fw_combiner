@@ -52,6 +52,7 @@ public sealed class UserScriptInterpreterSettingsTests
     [InlineData("{\"schemaVersion\":1,\"pythonPath\":null,\"powerShellPath\":\"\"}", UserScriptStoreFailure.InvalidInterpreterPath)]
     public async Task InvalidSettingsRemainPreserved(string json, UserScriptStoreFailure failure)
     {
+        ArgumentNullException.ThrowIfNull(json);
         using ScriptCatalogFixture fixture = new();
         ScriptCatalogFixture.SeedInterpreterSettings(fixture.Workspace, new());
         byte[] bytes = Encoding.UTF8.GetBytes(json);
@@ -66,6 +67,15 @@ public sealed class UserScriptInterpreterSettingsTests
         Assert.Equal(failure, Assert.IsType<UserScriptInterpreterSettingsResult.Refused>(result).Failure);
         Assert.Equal(failure, Assert.IsType<UserScriptCatalogResult.Refused>(catalog).Failure);
         Assert.Equal(failure, Assert.IsType<UserScriptInterpreterSettingsResult.Refused>(saved).Failure);
+        if (failure == UserScriptStoreFailure.InvalidInterpreterPath)
+        {
+            UserScriptLanguage language = json.Contains("pythonPath\":null", StringComparison.Ordinal) ? UserScriptLanguage.PowerShell : UserScriptLanguage.Python;
+            string rejectedPath = language == UserScriptLanguage.Python ? "python" : string.Empty;
+            Assert.Equal(new UserScriptInterpreterSettingsResult.Refused(failure) { Language = language, Path = rejectedPath }, result);
+            Assert.Equal(result, saved);
+            Assert.Equal(rejectedPath, Assert.IsType<UserScriptCatalogResult.Refused>(catalog).Subject);
+            Assert.Equal(language, Assert.IsType<UserScriptCatalogResult.Refused>(catalog).Language);
+        }
         Assert.Equal(bytes, await ScriptCatalogFixture.ReadBytesAsync(path));
         Assert.Equal(revision, await ScriptCatalogFixture.ReadBytesAsync(fixture.Workspace.PathFor("user/script-revision.json")));
     }
@@ -244,7 +254,11 @@ public sealed class UserScriptInterpreterSettingsTests
         UserScriptInterpreterSettingsResult result = await fixture.Catalog.SaveInterpreterSettingsAsync(
             new(new(pythonPath, powerShellPath), 0), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new UserScriptInterpreterSettingsResult.Refused(UserScriptStoreFailure.InvalidInterpreterPath), result);
+        Assert.Equal(new UserScriptInterpreterSettingsResult.Refused(UserScriptStoreFailure.InvalidInterpreterPath)
+        {
+            Language = pythonPath is null ? UserScriptLanguage.PowerShell : UserScriptLanguage.Python,
+            Path = pythonPath ?? powerShellPath,
+        }, result);
         Assert.False(Directory.Exists(fixture.Workspace.PathFor("user")));
     }
 

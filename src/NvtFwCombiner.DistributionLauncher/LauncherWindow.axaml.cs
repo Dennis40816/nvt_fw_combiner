@@ -287,8 +287,8 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                 OutcomeText.Text = result.Execution.Outcome switch
                 {
                     ManagedSetupRecoveryExecutionOutcome.LifetimeActive or ManagedSetupRecoveryExecutionOutcome.Busy => BusyMessage,
-                    ManagedSetupRecoveryExecutionOutcome.PermissionDenied => "Allow access to the installation folder and try again.",
-                    ManagedSetupRecoveryExecutionOutcome.ManualInterventionRequired => "Contact support before trying recovery again.",
+                    ManagedSetupRecoveryExecutionOutcome.PermissionDenied => WithRootTip(OutcomeText, _recovery!.ManagedRoot, "Recovery cannot access this folder.\nAllow access to the installation folder and try again."),
+                    ManagedSetupRecoveryExecutionOutcome.ManualInterventionRequired => WithRootTip(OutcomeText, _recovery!.ManagedRoot, "Recovery needs assistance.\nContact support before trying recovery again."),
                     ManagedSetupRecoveryExecutionOutcome.Completed or
                         ManagedSetupRecoveryExecutionOutcome.ConfirmationRequired or
                         ManagedSetupRecoveryExecutionOutcome.HealthUnavailable or
@@ -296,7 +296,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                         ManagedSetupRecoveryExecutionOutcome.SourceChanged or
                         ManagedSetupRecoveryExecutionOutcome.RecoveryRequired or
                         ManagedSetupRecoveryExecutionOutcome.Cancelled or
-                        _ => "Close Setup and reopen the Launcher to check recovery.",
+                        _ => WithRootTip(OutcomeText, _recovery!.ManagedRoot, "Recovery did not finish.\nClose Setup and reopen the Launcher to check recovery."),
                 };
             }
             else if (_setup is not null)
@@ -419,6 +419,13 @@ internal sealed partial class LauncherWindow : Window, IDisposable
     private static string WithFolderTip(TextBlock target, string title, string root, string step)
     {
         return $"{title}.\n{FolderFact(target, root)}\n{step}";
+    }
+
+    // The recovery page already shows the folder above the message, so only the full path goes in the tip.
+    private static string WithRootTip(TextBlock target, string root, string message)
+    {
+        ToolTip.SetTip(target, root);
+        return message;
     }
 
     private static string FolderFact(TextBlock target, string root)

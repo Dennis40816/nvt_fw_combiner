@@ -171,7 +171,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Empty(vm.Interpreters);
         // Rows that need an absent interpreter replace the resting notice with the warning.
         Assert.True(vm.ShowsMissingInterpreter);
-        Assert.Equal(vm.Text.MissingInterpreter, vm.Notice);
+        Assert.Equal(vm.Text.MissingInterpreterFor(string.Join(", ", vm.Rows.Select(static row => row.Name))), vm.Notice);
         Assert.Contains(Page(host).GetVisualDescendants().OfType<Border>(),
             border => border.Classes.Contains("statusNotice") && border.Classes.Contains("warning"));
         host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Interpreters);

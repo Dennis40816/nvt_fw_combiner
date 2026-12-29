@@ -14,6 +14,9 @@ internal sealed partial class ScriptSettingsViewModel(
 {
     private UserScriptCatalogSnapshot? _snapshot;
     private UserScriptStoreFailure? _failure;
+    private string? _failureFileName;
+    private UserScriptLanguage? _failureLanguage;
+    private string? _failureTimeout;
     private bool _staleReloaded;
     // Set by a stale write: the drafts were typed against an older list, so the next adopted read drops them.
     private bool _discardDrafts;
@@ -36,15 +39,18 @@ internal sealed partial class ScriptSettingsViewModel(
         BeginSectionLoad(SettingsSection.Interpreters);
         selectSection?.Invoke(SettingsSection.Interpreters);
     });
-    private bool HasMissingInterpreter => _snapshot is { } snapshot && Rows.Any(row =>
-        !snapshot.Interpreters.Any(interpreter => interpreter.Language == row.CatalogEntry.Language &&
-            (row.Entry.Interpreter is null || row.Entry.Interpreter == interpreter.Id)));
+    private IReadOnlyList<string> MissingInterpreterScripts => _snapshot is { } snapshot
+        ? [.. Rows.Where(row => !snapshot.Interpreters.Any(interpreter =>
+            interpreter.Language == row.CatalogEntry.Language &&
+            (row.Entry.Interpreter is null || row.Entry.Interpreter == interpreter.Id))).Select(static row => row.Name)]
+        : [];
+    private bool HasMissingInterpreter => MissingInterpreterScripts.Count > 0;
     public bool ShowsMissingInterpreter => !HasError && !_staleReloaded && HasMissingInterpreter;
     public bool ShowsInformation => !HasError && !ShowsMissingInterpreter;
     public bool HasNoInterpreters => Interpreters.Count == 0;
-    public string Notice => _failure is { } failure ? Text.Failure(failure)
+    public string Notice => _failure is { } failure ? Text.Failure(failure, _failureFileName, _failureTimeout, _failureLanguage)
         : _staleReloaded ? Text.StaleReloaded
-        : HasMissingInterpreter ? Text.MissingInterpreter : string.Empty;
+        : HasMissingInterpreter ? Text.MissingInterpreterFor(string.Join(", ", MissingInterpreterScripts)) : string.Empty;
     public bool HasNotice => Notice.Length > 0;
     public IReadOnlyList<ScriptInterpreterRowViewModel> Interpreters => _snapshot is { } snapshot
         ? [.. snapshot.Interpreters.Select(item => new ScriptInterpreterRowViewModel(
@@ -124,7 +130,7 @@ internal sealed partial class ScriptSettingsViewModel(
     {
         if (result is UserScriptCatalogResult.Refused refused)
         {
-            SetFailure(refused.Failure);
+            SetFailure(refused.Failure, refused.Subject, language: refused.Language);
             return false;
         }
         UserScriptCatalogSnapshot snapshot = ((UserScriptCatalogResult.Ready)result).Snapshot;
@@ -172,12 +178,20 @@ internal sealed partial class ScriptSettingsViewModel(
         }
         if (!int.TryParse(row.TimeoutText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seconds))
         {
-            SetFailure(UserScriptStoreFailure.InvalidTimeout);
+            SetFailure(UserScriptStoreFailure.InvalidTimeout, row.Name, row.TimeoutText);
             return Task.CompletedTask;
         }
         // Bounds belong to SaveGlobalsAsync. Only text-to-whole-seconds conversion lives here.
-        return OperateAsync(() => SaveAsync(_snapshot!.Globals.Replace(row.Entry,
-            row.Entry with { Timeout = TimeSpan.FromSeconds(seconds) })));
+        return OperateAsync(async () =>
+        {
+            bool saved = await SaveAsync(_snapshot!.Globals.Replace(row.Entry,
+                row.Entry with { Timeout = TimeSpan.FromSeconds(seconds) }));
+            if (_failure == UserScriptStoreFailure.InvalidTimeout)
+            {
+                SetFailure(_failure, row.Name, row.TimeoutText);
+            }
+            return saved;
+        });
     }
 
     public Task ImportAsync(string name, string path)
@@ -189,12 +203,14 @@ internal sealed partial class ScriptSettingsViewModel(
                 UserScriptLibraryResult imported = await catalog.ImportAsync(name, path, CancellationToken.None);
                 if (imported.Failure is { } failure)
                 {
-                    SetFailure(failure);
+                    SetFailure(failure, failure == UserScriptStoreFailure.Unavailable ? null : Path.GetFileName(name));
                     return false;
                 }
                 // Import changes the catalog revision; keep unrelated timeout drafts during that read.
-                return await ReloadAsync() &&
+                bool saved = await ReloadAsync() &&
                     await SaveAsync(_snapshot!.Globals.Add(new UserScriptGlobalEntry(imported.Identity!)));
+                if (_failure is not null && _failureFileName is null) { SetFailure(_failure, _failure == UserScriptStoreFailure.Unavailable ? null : Path.GetFileName(name)); }
+                return saved;
             });
     }
 
@@ -230,9 +246,12 @@ internal sealed partial class ScriptSettingsViewModel(
         }
     }
 
-    private void SetFailure(UserScriptStoreFailure? failure)
+    private void SetFailure(UserScriptStoreFailure? failure, string? fileName = null, string? timeout = null, UserScriptLanguage? language = null)
     {
         _failure = failure;
+        _failureFileName = fileName;
+        _failureLanguage = language;
+        _failureTimeout = timeout;
         _staleReloaded = false;
         NotifyNotice();
     }
