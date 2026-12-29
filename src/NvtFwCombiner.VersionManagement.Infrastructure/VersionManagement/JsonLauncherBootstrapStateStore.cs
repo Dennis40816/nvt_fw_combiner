@@ -20,6 +20,12 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
         WriteIndented = true,
     };
     private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
+    private static readonly JournalNames<LauncherActivationPhase> Phases = new(
+        "Unknown launcher activation phase.",
+        ("requested", LauncherActivationPhase.Requested),
+        ("candidateLaunchRecorded", LauncherActivationPhase.CandidateLaunchRecorded),
+        ("rollbackLaunchRecorded", LauncherActivationPhase.RollbackLaunchRecorded),
+        ("activeLaunchRecorded", LauncherActivationPhase.ActiveLaunchRecorded));
     private readonly P.LauncherBootstrapStateFile _file;
 
     internal JsonLauncherBootstrapStateStore(string versionManagerStatePath)
@@ -108,7 +114,7 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
                 candidate is null ||
                 !TryProject(pendingDocument.PreviousActive, out ManagedLauncherIdentity? previousActive) ||
                 !TryProject(pendingDocument.PreviousLastKnownGood, out ManagedLauncherIdentity? previousLastKnownGood) ||
-                !TryParsePhase(pendingDocument.Phase, out LauncherActivationPhase phase))
+                Phases.Parse(pendingDocument.Phase) is not { } phase)
             {
                 return null;
             }
@@ -129,7 +135,7 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
                 Project(value.Candidate),
                 value.PreviousActive is null ? null : Project(value.PreviousActive),
                 value.PreviousLastKnownGood is null ? null : Project(value.PreviousLastKnownGood),
-                FormatPhase(value.Phase))
+                Phases.Format(value.Phase))
             : null;
         return new(
             1,
@@ -182,40 +188,6 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
             identity = null;
             return false;
         }
-    }
-
-    private static bool TryParsePhase(string? value, out LauncherActivationPhase phase)
-    {
-        switch (value)
-        {
-            case "requested":
-                phase = LauncherActivationPhase.Requested;
-                return true;
-            case "candidateLaunchRecorded":
-                phase = LauncherActivationPhase.CandidateLaunchRecorded;
-                return true;
-            case "rollbackLaunchRecorded":
-                phase = LauncherActivationPhase.RollbackLaunchRecorded;
-                return true;
-            case "activeLaunchRecorded":
-                phase = LauncherActivationPhase.ActiveLaunchRecorded;
-                return true;
-            default:
-                phase = default;
-                return false;
-        }
-    }
-
-    private static string FormatPhase(LauncherActivationPhase phase)
-    {
-        return phase switch
-        {
-            LauncherActivationPhase.Requested => "requested",
-            LauncherActivationPhase.CandidateLaunchRecorded => "candidateLaunchRecorded",
-            LauncherActivationPhase.RollbackLaunchRecorded => "rollbackLaunchRecorded",
-            LauncherActivationPhase.ActiveLaunchRecorded => "activeLaunchRecorded",
-            _ => throw new InvalidOperationException("Unknown launcher activation phase."),
-        };
     }
 
     private static LauncherBootstrapStateLoadResult Failure(LauncherBootstrapStateLoadIssue issue)
