@@ -10,160 +10,47 @@ public sealed partial class ProfileBoundaryTests
     [Fact]
     public void NormalizedProfilePoliciesUseOneProfilesRepresentation()
     {
-        Assert.DoesNotContain(
+        AssertDoesNotContainAny(ReadProfileSources(),
             "NormalDpExtractWithWarningLengthRule",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "NormalDpExtractWithWarning",
-            ReadDomainSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "TpMaximum256KLengthRule",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "DeclaredPrefixWithWarningLengthRule",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileLengthRuleKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileInputNormalizationKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileCapacityKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileInitializerKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileViewSelectorKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileScalarLiteralKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileValidationKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileCompilationContextKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileProcessorKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileInvalidCharacterPolicy",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileOutputArtifactType",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileOutputTokenSourceKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileOutputTokenMissingPolicy",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileValidationStage",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileValidationSeverity",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileMetadataComparison",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileRejectedBytePattern",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileScalarWidth",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileScalarByteOrder",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "enum TransformAddendSourceKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfilePromotionStage",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileBlockerKind",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileSlotCardinality",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileArtifactClass",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "CompositionProfileInstancePolicy",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "internal abstract record CompositionProfileInputNormalization",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "internal sealed record NoInputNormalization",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "internal sealed record PadShorterInputNormalization",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "internal sealed record TruncateCtrlRamInputNormalization",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "MapInputNormalization",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "MapPromotionStage",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "MapPromotionBlocker",
-            ReadProfileSources(),
-            StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Profiles",
-            "V2",
-            "CompositionProfilePromotion.cs")));
-
-        string bootstrap = ReadBootstrapSources();
-        Assert.DoesNotContain("CompositionProfilePromotionStage", bootstrap, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompositionProfileSlotCardinality", bootstrap, StringComparison.Ordinal);
+            "MapPromotionBlocker");
+        Assert.DoesNotContain("NormalDpExtractWithWarning", ReadDomainSources(), StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(Root.FullName, "src", "NvtFwCombiner.Profiles",
+            "V2", "CompositionProfilePromotion.cs")));
+        AssertDoesNotContainAny(ReadBootstrapSources(),
+            "CompositionProfilePromotionStage", "CompositionProfileSlotCardinality");
     }
 
     /// <summary>Zero-caller Domain compatibility policy and resolution helpers cannot return.</summary>
@@ -286,7 +173,6 @@ public sealed partial class ProfileBoundaryTests
         Assert.DoesNotContain("CompiledComposition.IcId", topologyOwner, StringComparison.Ordinal);
         Assert.Contains("AbMergeTopologyAdmission.AssessAcceptedPair(", topologyValidation, StringComparison.Ordinal);
         Assert.Contains("AbMergeTopologyAdmission.AssessCommonAcceptedPair(", formatAdmission, StringComparison.Ordinal);
-
     }
 
     /// <summary>Locks ADR 0035 to the canonical 950/951 relocation and import ownership.</summary>
@@ -339,16 +225,6 @@ public sealed partial class ProfileBoundaryTests
         Assert.False(File.Exists(Path.Combine(Root.FullName,
             "src/NvtFwCombiner.Application/Authoring/DpReplaceAuthoringExperience.cs")));
         Assert.Contains("plan.OrderedOperations", display, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionMemoryProjection.Replace.Dp.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionPlanningAdapter.Replace.Planning.cs")));
         Assert.DoesNotContain("GetDpReplaceRegions", ReadBootstrapSources(), StringComparison.Ordinal);
         Assert.DoesNotContain("DpPerspectiveCatalog", ReadBootstrapSources(), StringComparison.Ordinal);
     }

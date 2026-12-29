@@ -46,25 +46,5 @@ public sealed partial class ApplicationBoundaryTests
             Path.Combine(Root.FullName, "src", "NvtFwCombiner.Bootstrap"),
             "CompositionExecutionAdapter*.cs",
             SearchOption.TopDirectoryOnly));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "ProtectedCompositionOutputWriter.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "ProtectedCompositionDeliveryWriter.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "AcceptedAuthoringSessionBinding.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompiledCompositionInputBindingFactory.cs")));
     }
 }

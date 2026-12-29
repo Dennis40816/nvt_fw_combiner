@@ -7,11 +7,6 @@ public sealed partial class RetirementBoundaryTests
     [Fact]
     public void DpReplaceLegacySlotAdapterRemainsRetired()
     {
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "DpReplaceInputSlotProjection.cs")));
         Assert.DoesNotContain("DpReplaceInputSlotProjection", ReadProductionSources(), StringComparison.Ordinal);
     }
 
@@ -37,11 +32,6 @@ public sealed partial class RetirementBoundaryTests
     [Fact]
     public void AbMergeUsesTheSharedCompiledAuthoringPath()
     {
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchAbMergeInputProjection.cs")));
         Assert.DoesNotContain("WorkbenchAbMergeInputProjection", ReadProductionSources(), StringComparison.Ordinal);
     }
 

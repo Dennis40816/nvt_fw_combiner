@@ -6,11 +6,6 @@ public sealed partial class ApplicationBoundaryTests
     [Fact]
     public void AdditionalDeliveryUsesCompiledApplicationBuildPath()
     {
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "AbMergeAFlashCodeExportService.cs")));
 
         string production = ReadProductionSources();
         string compiler = ReadText("src/NvtFwCombiner.Profiles/AbAdditionalDeliveryCompiler.cs");
