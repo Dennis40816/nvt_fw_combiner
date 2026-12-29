@@ -320,7 +320,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
         if (composition.V2Details.Provenance.IcIdentity is { } source &&
             _semanticBindingIds.Any(static binding => binding.StartsWith(RuntimeSourceTreeBindingPrefix, StringComparison.Ordinal)))
         {
-            actualBindings = actualBindings.Append(RuntimeSourceTreeBinding(source.Tree));
+            actualBindings = actualBindings.Append(RuntimeSourceTreeBinding(source.Receipt.Tree));
         }
         string[] normalized =
         [
@@ -385,7 +385,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
                 composition.V2Details.Provenance.Context is
                     LogicalOutputV2CompilationContext)
         {
-            IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
+            IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Receipt.Tree,
         };
     }
 }

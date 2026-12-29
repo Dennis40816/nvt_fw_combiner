@@ -4,13 +4,16 @@ using NvtFwCombiner.Domain.Firmware;
 namespace NvtFwCombiner.TestSupport;
 
 /// <summary>Builds the IC physical context that production compiles, from a synthetic resolved map.</summary>
-internal static class IcPhysicalContextTestFactory
+public static class IcPhysicalContextTestFactory
 {
-    internal static IcCompilationIdentity Identity(string memberId = "NT-SYNTHETIC")
+    /// <summary>Creates a synthetic IC selection with a single admitted document.</summary>
+    public static IcCompilationIdentity Identity(string memberId = "NT-SYNTHETIC",
+        string layout = "layout", char receipt = 'a')
     {
         string digest = new('a', 64);
-        return new(digest, new IcTreeSourceIdentity(digest, 1, 1), "ic/synthetic.yaml", digest, "binding", "rule",
-            "plan", "naming", digest, "layout", memberId);
+        IcSourceReceipt source = new(new string(receipt, 64),
+            new IcTreeSourceIdentity(digest, 1, 1), "ic/synthetic.yaml", digest, digest);
+        return new(source, "binding", "rule", "plan", "naming", layout, memberId);
     }
 
     internal static IcPhysicalMapCompilationContext FromResolvedMap(

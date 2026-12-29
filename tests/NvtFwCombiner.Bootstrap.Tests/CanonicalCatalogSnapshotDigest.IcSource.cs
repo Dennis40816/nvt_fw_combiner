@@ -9,17 +9,18 @@ internal sealed partial class CanonicalCatalogSnapshotDigest
 {
     private static void WriteIcIdentity(CanonicalTextWriter writer, string prefix, IcCompilationIdentity identity)
     {
-        writer.Line(prefix + ".receipt-sha256", identity.ReceiptSha256);
-        writer.Line(prefix + ".tree.digest", identity.Tree.TreeDigest);
-        writer.Line(prefix + ".tree.file-count", identity.Tree.FileCount);
-        writer.Line(prefix + ".tree.schema-version", identity.Tree.SchemaVersion);
-        writer.Line(prefix + ".source-path", identity.SourcePath);
-        writer.Line(prefix + ".source-h1", identity.SourceH1);
+        IcSourceReceipt receipt = identity.Receipt;
+        writer.Line(prefix + ".receipt-sha256", receipt.ReceiptSha256);
+        writer.Line(prefix + ".tree.digest", receipt.Tree.TreeDigest);
+        writer.Line(prefix + ".tree.file-count", receipt.Tree.FileCount);
+        writer.Line(prefix + ".tree.schema-version", receipt.Tree.SchemaVersion);
+        writer.Line(prefix + ".source-path", receipt.SourcePath);
+        writer.Line(prefix + ".source-h1", receipt.SourceH1);
         writer.Line(prefix + ".binding-id", identity.BindingId);
         writer.Line(prefix + ".rule-id", identity.RuleId);
         writer.Line(prefix + ".plan-id", identity.PlanId);
         writer.Line(prefix + ".naming-id", identity.NamingId);
-        writer.Line(prefix + ".unit-h3", identity.UnitH3);
+        writer.Line(prefix + ".unit-h3", receipt.UnitH3);
         writer.Line(prefix + ".layout-id", identity.LayoutId);
         writer.Line(prefix + ".member-id", identity.MemberId);
     }

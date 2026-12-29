@@ -104,9 +104,7 @@ public sealed class IcReferenceBankCompilationContext : IReferenceBankCompilatio
 
     private static void RequireSameSource(IcCompilationIdentity identity, IcCompilationIdentity? source)
     {
-        DomainInvariant.Reject(source is null || identity.Tree != source.Tree ||
-            identity.ReceiptSha256 != source.ReceiptSha256 || identity.MemberId != source.MemberId ||
-            identity.UnitH3 != source.UnitH3,
+        DomainInvariant.Reject(!identity.HasSameSourceSnapshot(source),
             "Bank parents must belong to the same admitted IC source snapshot and member.");
     }
 }

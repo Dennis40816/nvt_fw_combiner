@@ -52,18 +52,19 @@ public sealed partial class CompiledComposition
         {
             return;
         }
+        IcSourceReceipt receipt = identity.Receipt;
         AppendField(builder, "ic.authority.kind", "embedded-ic-tree-v1");
-        AppendField(builder, "ic.receipt.sha256", identity.ReceiptSha256);
-        AppendField(builder, "ic.tree.h3", identity.Tree.TreeDigest);
-        AppendInteger(builder, "ic.tree.file-count", identity.Tree.FileCount);
-        AppendInteger(builder, "ic.tree.schema-version", identity.Tree.SchemaVersion);
-        AppendField(builder, "ic.document.path", identity.SourcePath);
-        AppendField(builder, "ic.document.h1", identity.SourceH1);
+        AppendField(builder, "ic.receipt.sha256", receipt.ReceiptSha256);
+        AppendField(builder, "ic.tree.h3", receipt.Tree.TreeDigest);
+        AppendInteger(builder, "ic.tree.file-count", receipt.Tree.FileCount);
+        AppendInteger(builder, "ic.tree.schema-version", receipt.Tree.SchemaVersion);
+        AppendField(builder, "ic.document.path", receipt.SourcePath);
+        AppendField(builder, "ic.document.h1", receipt.SourceH1);
         AppendField(builder, "ic.binding", identity.BindingId);
         AppendField(builder, "ic.rule", identity.RuleId);
         AppendField(builder, "ic.plan", identity.PlanId);
         AppendField(builder, "ic.naming", identity.NamingId);
-        AppendField(builder, "ic.unit.h3", identity.UnitH3);
+        AppendField(builder, "ic.unit.h3", receipt.UnitH3);
         AppendField(builder, "ic.layout", identity.LayoutId);
         AppendField(builder, "ic.member", identity.MemberId);
     }

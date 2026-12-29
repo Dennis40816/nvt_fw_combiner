@@ -48,7 +48,7 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
         return new SortedDictionary<string, object?>(StringComparer.Ordinal)
         {
             ["Identity.Tree"] = details.Provenance.IcIdentity,
-            ["Identity.Receipt"] = details.Provenance.IcIdentity?.ReceiptSha256,
+            ["Identity.Receipt"] = details.Provenance.IcIdentity?.Receipt.ReceiptSha256,
             ["Composition.CompilationFingerprint"] = composition.CompilationFingerprint,
             ["CapabilityFingerprint"] = route.CapabilityFingerprint,
             ["Composition.Plan"] = composition.Plan,

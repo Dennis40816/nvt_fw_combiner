@@ -68,7 +68,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         return source is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused sourceRefused
             ? new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(sourceRefused.Refusal)
             : Publication.PublishDynamicContract(identity, new CanonicalCapabilityCompilationContract(profile.ProfileId,
-                profile.ProfileVersion, source.Require().UnitH3, [identity.MapVariant],
+                profile.ProfileVersion, source.Require().Receipt.UnitH3, [identity.MapVariant],
                 CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId, bindings), memory: memory.Require());
     }
 

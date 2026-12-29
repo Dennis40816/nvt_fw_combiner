@@ -32,7 +32,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
     {
         // Check source authority before comparing profile, bundle, metadata or bank identities.
         // A retained V2 reader cannot turn its artifact into an IC publication.
-        if (IcSourceTree != provenance.IcIdentity?.Tree)
+        if (IcSourceTree != provenance.IcIdentity?.Receipt.Tree)
         {
             throw new CompilationContextRefusalException(SourceMismatchIssueCode,
                 "The compiled artifact and its publication require the same firmware source and IC tree.", nameof(provenance));
@@ -57,9 +57,12 @@ public sealed partial record CanonicalCapabilityCompilationContract
             }
             return;
         }
-        if ((plan.SourceIdentity is { } source && !HasSameIcSnapshot(identity, source.IcIdentity)) ||
-            plan.Entries.Any(entry => !HasSameIcSnapshot(identity, entry.IcContext?.IcIdentity) ||
-                (provenance.Context is IPhysicalCompilationContext physical && !entry.MatchesCompilationContext(physical) &&
+        if ((plan.SourceIdentity is { } source &&
+                !identity.HasSameSourceSnapshot(source.IcIdentity)) ||
+            plan.Entries.Any(entry =>
+                !identity.HasSameSourceSnapshot(entry.IcContext?.IcIdentity) ||
+                (provenance.Context is IPhysicalCompilationContext physical &&
+                 !entry.MatchesCompilationContext(physical) &&
                  !IsDeclaredReportMetadata(entry, plan.SourceIdentity))))
         {
             throw new ArgumentException("Metadata must retain the exact compiled IC source snapshot and declared map binding.", nameof(plan));
@@ -73,11 +76,5 @@ public sealed partial record CanonicalCapabilityCompilationContract
             _semanticBindingIds.Contains($"report-metadata-map:{entry.ImageMap.MapId}", StringComparer.Ordinal) &&
             _semanticBindingIds.Contains($"report-metadata-profile:{source.ProfileId}@{source.ProfileVersion}", StringComparer.Ordinal) &&
             _semanticBindingIds.Contains($"report-metadata-bundle:{source.TrustedDefinitionSha256}", StringComparer.Ordinal);
-    }
-
-    private static bool HasSameIcSnapshot(IcCompilationIdentity identity, IcCompilationIdentity? source)
-    {
-        return source is not null && source.ReceiptSha256 == identity.ReceiptSha256 &&
-            source.Tree == identity.Tree && source.UnitH3 == identity.UnitH3 && source.MemberId == identity.MemberId;
     }
 }

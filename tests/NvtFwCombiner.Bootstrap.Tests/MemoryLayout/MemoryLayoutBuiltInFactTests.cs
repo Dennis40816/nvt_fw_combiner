@@ -190,7 +190,7 @@ public sealed class MemoryLayoutBuiltInFactTests
                     $"report-metadata-bundle:{source.TrustedDefinitionSha256}",
                     "report-metadata-slot:tp-input<-reference-base"])
             {
-                IcSourceTree = details.Provenance.IcIdentity?.Tree,
+                IcSourceTree = details.Provenance.IcIdentity?.Receipt.Tree,
             };
         }
         ResolvedCapability capability = Capability(route, profile.Composition, profile.MetadataPlan, contract);

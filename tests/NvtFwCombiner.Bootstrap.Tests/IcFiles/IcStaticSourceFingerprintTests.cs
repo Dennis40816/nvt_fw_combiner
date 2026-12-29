@@ -20,7 +20,8 @@ public sealed partial class IcStaticSourceFingerprintTests
         V2CompiledCompositionDetails details = publication.Composition.V2Details;
 
         Assert.Equal(CapabilityDefinitionFingerprint.Compute(identity, details.ProfileId, details.ProfileVersion,
-            details.Provenance.IcIdentity!.UnitH3, [identity.MapVariant], CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId,
+            details.Provenance.IcIdentity!.Receipt.UnitH3, [identity.MapVariant],
+            CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId,
             details.InputContract.SelectionGroups.SelectMany(static group => group.MemberSlotIds)), publication.CapabilityFingerprint);
         Assert.NotEqual(wrongPin, publication.CapabilityFingerprint);
 

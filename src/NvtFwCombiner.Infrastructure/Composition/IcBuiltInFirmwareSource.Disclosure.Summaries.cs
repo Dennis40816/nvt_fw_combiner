@@ -33,8 +33,8 @@ internal sealed partial class IcBuiltInFirmwareSource
             definition.CompilationContract.ProfileId == reference.ProfileId &&
             route.Profiles.Any(profile => profile.ProfileId == reference.ProfileId &&
                 profile.ProfileVersion == definition.CompilationContract.ProfileVersion) &&
-            definition.CompilationContract.TrustedDefinitionSha256 == expected.UnitH3 &&
-            definition.CompilationContract.IcSourceTree == expected.Tree &&
+            definition.CompilationContract.TrustedDefinitionSha256 == expected.Receipt.UnitH3 &&
+            definition.CompilationContract.IcSourceTree == expected.Receipt.Tree &&
             definition.CompilationContract.AllowedMapVariantIds.Contains(mapId, StringComparer.Ordinal))];
         if (products.Length + dynamicProducts.Length != 1)
         {

@@ -30,9 +30,7 @@ internal static partial class IcContractProjector
     {
         return Capture<IcPhysicalContextFacts>(selection, () =>
         {
-            if (identity.SourcePath != selection.Ic.SourcePath || identity.BindingId != selection.Binding.Id ||
-                identity.RuleId != selection.Binding.RuleId || identity.LayoutId != selection.Layout.Id ||
-                identity.PlanId != selection.Plan.Id || identity.NamingId != selection.Naming.Id ||
+            if (!MatchesSelection(selection, identity) ||
                 !selection.Binding.IcRefs.Contains(identity.MemberId, StringComparer.Ordinal))
             {
                 return Missing<IcPhysicalContextFacts>(selection, "Context.IcIdentity", "exact selection identity is required");

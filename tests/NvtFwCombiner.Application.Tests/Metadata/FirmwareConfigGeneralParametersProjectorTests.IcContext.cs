@@ -30,7 +30,8 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
         Assert.Equal((byte?)expectedValue, observation.Facts.EventBufferFormatVersion);
         if (observation.EventBuffer is { } eventBuffer)
         {
-            Assert.Equal(entry.IcContext!.IcIdentity!.Tree.TreeDigest, eventBuffer.FamilyContentHash);
+            Assert.Equal(entry.IcContext!.IcIdentity!.Receipt.Tree.TreeDigest,
+                eventBuffer.FamilyContentHash);
             Assert.Equal(entry.StructureDefinition.StructureId, eventBuffer.StructureId);
             Assert.Equal(entry.StructureDefinition.Definition.DefinitionId, eventBuffer.DefinitionId);
             Assert.Equal(entry.SpaceId, eventBuffer.ArtifactBindingId);

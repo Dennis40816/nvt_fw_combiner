@@ -473,8 +473,10 @@ public sealed partial class CompiledCompositionTests
         string layout = "layout")
     {
         string digest = new('a', 64);
-        return new(receipt ?? digest, new IcTreeSourceIdentity(tree ?? digest, 1, 1), sourcePath, sourceH1 ?? digest,
-            binding, rule, plan, naming, unit ?? digest, layout, "NT-SYNTHETIC");
+        IcSourceReceipt source = new(receipt ?? digest,
+            new IcTreeSourceIdentity(tree ?? digest, 1, 1), sourcePath, sourceH1 ?? digest,
+            unit ?? digest);
+        return new(source, binding, rule, plan, naming, layout, "NT-SYNTHETIC");
     }
 
     private static CompiledComposition CreateV2(

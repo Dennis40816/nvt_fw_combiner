@@ -325,9 +325,11 @@ public sealed class Nt51925MapClassificationTests
         {
             MetadataPlanSourceIdentity source = plan.SourceIdentity!;
             IcCompilationIdentity original = source.IcIdentity!;
-            IcCompilationIdentity changed = new(original.ReceiptSha256, original.Tree, original.SourcePath,
-                original.SourceH1, original.BindingId, original.RuleId, original.PlanId, original.NamingId,
-                new string('a', 64), original.LayoutId, original.MemberId);
+            IcSourceReceipt receipt = original.Receipt;
+            IcSourceReceipt changedReceipt = new(receipt.ReceiptSha256, receipt.Tree,
+                receipt.SourcePath, receipt.SourceH1, new string('a', 64));
+            IcCompilationIdentity changed = new(changedReceipt, original.BindingId, original.RuleId,
+                original.PlanId, original.NamingId, original.LayoutId, original.MemberId);
             MetadataPlanSourceIdentity changedSource = MetadataPlanSourceIdentity.ForIcSource(
                 source.ProfileId!, source.ProfileVersion!, changed);
             IcPhysicalMapCompilationContext context = plan.Entries[0].IcContext!;

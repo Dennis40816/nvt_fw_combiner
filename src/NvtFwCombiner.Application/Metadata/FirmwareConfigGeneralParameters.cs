@@ -155,7 +155,7 @@ public static class FirmwareConfigGeneralParametersProjector
 
         FirmwareAddressedRange structureRange = resolved.LocatorOutcome.ResolvedRange;
         string sourceHash = entry.IcContext?.IcIdentity is { } identity
-            ? identity.Tree.TreeDigest
+            ? identity.Receipt.Tree.TreeDigest
             : (entry.FamilySource ?? throw new CompilationContextRefusalException(
                 "compilation.context.family-required", "IC metadata has no firmware family identity."))
                 .FamilyContentHash;

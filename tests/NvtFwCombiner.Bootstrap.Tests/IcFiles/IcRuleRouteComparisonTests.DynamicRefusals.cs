@@ -46,7 +46,7 @@ public sealed partial class IcRuleRouteComparisonTests
                 composition.V2Details.Provenance.DefinitionContentHash, ["generic"], CapabilityDefinitionFingerprint.LogicalOutputCompilerSemanticId,
                 ["family:synthetic-family"], allowsLogicalOutput: true)
             {
-                IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
+                IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Receipt.Tree,
             };
 
             CompilationContextRefusalException refusal = Assert.Throws<CompilationContextRefusalException>(() =>

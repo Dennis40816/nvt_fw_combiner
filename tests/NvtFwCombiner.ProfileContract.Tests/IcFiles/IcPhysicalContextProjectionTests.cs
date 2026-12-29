@@ -134,7 +134,8 @@ public sealed class IcPhysicalContextProjectionTests
     private static IcCompilationIdentity Identity()
     {
         string digest = new('a', 64);
-        return new(digest, new IcTreeSourceIdentity(digest, 1, 1), "ic/synthetic.yaml", digest,
-            "binding", "rule", "plan", "naming", digest, "layout", "member");
+        IcSourceReceipt receipt = new(digest, new IcTreeSourceIdentity(digest, 1, 1),
+            "ic/synthetic.yaml", digest, digest);
+        return new(receipt, "binding", "rule", "plan", "naming", "layout", "member");
     }
 }
