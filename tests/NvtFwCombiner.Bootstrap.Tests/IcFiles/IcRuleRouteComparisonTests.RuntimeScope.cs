@@ -20,7 +20,8 @@ public sealed partial class IcRuleRouteComparisonTests
             CanonicalCapabilityCompilationContract baseline = Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CompilationContract;
             CanonicalCompiledRoute product = Comparison.Products.DynamicSource.Compilation
                 .CompileMapBoundPublication(identity, null, [], null, null, null, declarationOnly: true).Require();
-            IcTreeSourceIdentity tree = product.Composition.V2Details.Provenance.IcIdentity!.Tree;
+            IcTreeSourceIdentity tree =
+                product.Composition.V2Details.Provenance.IcIdentity!.Receipt.Tree;
             CanonicalCapabilityCompilationContract right = baseline.WithRuntimeSourceTree(tree);
             right.ValidateCompilation(identity, product.Composition, product.MetadataPlan, null);
             CanonicalCapabilityCompilationContract wrong = baseline.WithRuntimeSourceTree(

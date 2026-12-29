@@ -25,12 +25,11 @@ public sealed record IcTreeSourceIdentity
     public int SchemaVersion { get; }
 }
 
-/// <summary>Actual receipt, document and dependency closure of one IC compilation.</summary>
-public sealed record IcCompilationIdentity
+/// <summary>Admitted IC tree, source document and per-IC dependency closure.</summary>
+public sealed record IcSourceReceipt
 {
-    internal IcCompilationIdentity(string receiptSha256, IcTreeSourceIdentity tree,
-        string sourcePath, string sourceH1, string bindingId, string ruleId,
-        string planId, string namingId, string unitH3, string layoutId, string memberId)
+    internal IcSourceReceipt(string receiptSha256, IcTreeSourceIdentity tree,
+        string sourcePath, string sourceH1, string unitH3)
     {
         ArgumentNullException.ThrowIfNull(tree);
         ReceiptSha256 = CanonicalSha256.Require(receiptSha256, nameof(receiptSha256));
@@ -38,14 +37,10 @@ public sealed record IcCompilationIdentity
         UnitH3 = CanonicalSha256.Require(unitH3, nameof(unitH3));
         SourcePath = RequiredValue.NotBlank(sourcePath);
         DomainInvariant.Reject(sourcePath.StartsWith('/') || sourcePath.Contains('\\') ||
-            sourcePath.Contains(':') || sourcePath.Split('/').Any(static part => part is "" or "." or ".."),
-            "An IC document identity requires a relative canonical source path.", nameof(sourcePath));
-        BindingId = RequiredValue.NotBlank(bindingId);
-        RuleId = RequiredValue.NotBlank(ruleId);
-        PlanId = RequiredValue.NotBlank(planId);
-        NamingId = RequiredValue.NotBlank(namingId);
-        LayoutId = RequiredValue.NotBlank(layoutId);
-        MemberId = RequiredValue.NotBlank(memberId);
+            sourcePath.Contains(':') ||
+            sourcePath.Split('/').Any(static part => part is "" or "." or ".."),
+            "An IC document identity requires a relative canonical source path.",
+            nameof(sourcePath));
         Tree = tree;
     }
 
@@ -57,6 +52,28 @@ public sealed record IcCompilationIdentity
     public string SourcePath { get; }
     /// <summary>Normalized H1 of that exact IC document.</summary>
     public string SourceH1 { get; }
+    /// <summary>Per-IC H3 over its complete dependency closure.</summary>
+    public string UnitH3 { get; }
+}
+
+/// <summary>Source receipt and declarations selected for one IC compilation.</summary>
+public sealed record IcCompilationIdentity
+{
+    internal IcCompilationIdentity(IcSourceReceipt receipt, string bindingId, string ruleId,
+        string planId, string namingId, string layoutId, string memberId)
+    {
+        ArgumentNullException.ThrowIfNull(receipt);
+        Receipt = receipt;
+        BindingId = RequiredValue.NotBlank(bindingId);
+        RuleId = RequiredValue.NotBlank(ruleId);
+        PlanId = RequiredValue.NotBlank(planId);
+        NamingId = RequiredValue.NotBlank(namingId);
+        LayoutId = RequiredValue.NotBlank(layoutId);
+        MemberId = RequiredValue.NotBlank(memberId);
+    }
+
+    /// <summary>Admitted files used by the selection.</summary>
+    public IcSourceReceipt Receipt { get; }
     /// <summary>Selected binding declaration.</summary>
     public string BindingId { get; }
     /// <summary>Selected rule declaration.</summary>
@@ -65,14 +82,20 @@ public sealed record IcCompilationIdentity
     public string PlanId { get; }
     /// <summary>Selected naming declaration.</summary>
     public string NamingId { get; }
-    /// <summary>Per-IC H3 over its complete dependency closure.</summary>
-    public string UnitH3 { get; }
     /// <summary>Exact selected layout.</summary>
     public string LayoutId { get; }
     /// <summary>Explicit IC member, including members sharing one document.</summary>
     public string MemberId { get; }
     // The observed LDC selection can differ from the publication template.
     internal long? ObservedTpCount { get; init; }
+
+    /// <summary>Compares the receipt hash, tree and member closure across selections.</summary>
+    public bool HasSameSourceSnapshot(IcCompilationIdentity? other)
+    {
+        return other is not null && MemberId == other.MemberId &&
+            Receipt.ReceiptSha256 == other.Receipt.ReceiptSha256 &&
+            Receipt.Tree == other.Receipt.Tree && Receipt.UnitH3 == other.Receipt.UnitH3;
+    }
 }
 
 public sealed partial class V2CompilationProvenance
@@ -91,5 +114,6 @@ public sealed partial class V2CompilationProvenance
 
     /// <summary>Active definition closure; IC H3 is never exposed as a bundle hash.</summary>
     public string DefinitionContentHash => IcIdentity is null ? Bundle.ContentHash :
-        (Context as IPhysicalCompilationContext)?.BankReference?.DefinitionContentHash ?? IcIdentity.UnitH3;
+        (Context as IPhysicalCompilationContext)?.BankReference?.DefinitionContentHash ??
+        IcIdentity.Receipt.UnitH3;
 }

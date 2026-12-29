@@ -78,7 +78,7 @@ public sealed record MetadataPlanSourceIdentity
     public static MetadataPlanSourceIdentity ForIcSource(string profileId, string profileVersion, IcCompilationIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
-        return new MetadataPlanSourceIdentity(profileId, profileVersion, identity.UnitH3)
+        return new MetadataPlanSourceIdentity(profileId, profileVersion, identity.Receipt.UnitH3)
         {
             IcIdentity = identity,
         };

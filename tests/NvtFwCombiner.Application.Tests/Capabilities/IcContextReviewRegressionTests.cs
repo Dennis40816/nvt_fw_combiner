@@ -122,8 +122,8 @@ public sealed partial class IcContextReviewRegressionTests
     {
         (CompiledComposition composition, FirmwareImageMap map) = IcCompilationContractTestFixture.Static();
         IcCompilationIdentity original = composition.V2Details.Provenance.IcIdentity!;
-        IcCompilationIdentity identity = new(original.ReceiptSha256, original.Tree, original.SourcePath, original.SourceH1,
-            original.BindingId, original.RuleId, original.PlanId, original.NamingId, original.UnitH3, original.LayoutId,
+        IcCompilationIdentity identity = new(original.Receipt, original.BindingId, original.RuleId,
+            original.PlanId, original.NamingId, original.LayoutId,
             changedFact == "member" ? "other-member" : original.MemberId);
         IcPhysicalMapCompilationContext context = new(identity,
             changedFact == "mode" ? ExperienceIds.CtrlRamReplace : ExperienceIds.StandardMerge,

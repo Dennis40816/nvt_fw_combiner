@@ -46,7 +46,7 @@ public sealed class IcCompilationIdentityTests
         Assert.Same(original.V2Details.Provenance.Promotion, provenance.Promotion);
         Assert.Equal(CompiledCompositionEligibility.V2PlanCompiled, composition.Eligibility);
         Assert.Equal(IcIdentity(), provenance.IcIdentity);
-        Assert.Equal(IcIdentity().UnitH3, provenance.DefinitionContentHash);
+        Assert.Equal(IcIdentity().Receipt.UnitH3, provenance.DefinitionContentHash);
         _ = Assert.Throws<InvalidOperationException>(() => provenance.Bundle);
         _ = Assert.Throws<InvalidOperationException>(() => provenance.ProfileEntry);
         _ = Assert.Throws<InvalidOperationException>(() => provenance.Context.FamilyContentHash);
@@ -141,15 +141,16 @@ public sealed class IcCompilationIdentityTests
         string changedHash = new('b', 64);
         IcTreeSourceIdentity tree = new(changedField == "Tree.TreeDigest" ? changedHash : unchangedHash,
             changedField == "Tree.FileCount" ? 3 : 2, changedField == "Tree.SchemaVersion" ? 2 : 1);
-        return new IcCompilationIdentity(
+        IcSourceReceipt receipt = new(
             changedField == "ReceiptSha256" ? changedHash : unchangedHash, tree,
             changedField == "SourcePath" ? "ic/changed.yaml" : "ic/synthetic.yaml",
             changedField == "SourceH1" ? changedHash : unchangedHash,
+            changedField == "UnitH3" ? changedHash : unchangedHash);
+        return new IcCompilationIdentity(receipt,
             changedField == "BindingId" ? "changed-binding" : "binding",
             changedField == "RuleId" ? "changed-rule" : "rule",
             changedField == "PlanId" ? "changed-plan" : "plan",
             changedField == "NamingId" ? "changed-naming" : "naming",
-            changedField == "UnitH3" ? changedHash : unchangedHash,
             changedField == "LayoutId" ? "changed-layout" : "layout",
             changedField == "MemberId" ? "changed-member" : "member");
     }

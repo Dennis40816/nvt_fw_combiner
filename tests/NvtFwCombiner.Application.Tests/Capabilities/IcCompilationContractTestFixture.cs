@@ -13,9 +13,7 @@ internal static partial class IcCompilationContractTestFixture
     internal static IcCompilationIdentity Identity(string layout = "layout", char receipt = 'a',
         string memberId = "NT-SYNTHETIC")
     {
-        string digest = new('a', 64);
-        return new(new string(receipt, 64), new IcTreeSourceIdentity(digest, 1, 1),
-            "ic/synthetic.yaml", digest, "binding", "rule", "plan", "naming", digest, layout, memberId);
+        return IcPhysicalContextTestFactory.Identity(memberId, layout, receipt);
     }
 
     internal static CompiledComposition Runtime(string workflow = ExperienceIds.CtrlRamReplace,
@@ -33,8 +31,11 @@ internal static partial class IcCompilationContractTestFixture
 
     internal static IcCompilationIdentity OtherTree(IcCompilationIdentity identity)
     {
-        return new(identity.ReceiptSha256, new IcTreeSourceIdentity(new string('b', 64), 1, 1), identity.SourcePath,
-            identity.SourceH1, identity.BindingId, identity.RuleId, identity.PlanId, identity.NamingId, identity.UnitH3,
+        IcSourceReceipt receipt = identity.Receipt;
+        IcSourceReceipt changed = new(receipt.ReceiptSha256,
+            new IcTreeSourceIdentity(new string('b', 64), 1, 1),
+            receipt.SourcePath, receipt.SourceH1, receipt.UnitH3);
+        return new(changed, identity.BindingId, identity.RuleId, identity.PlanId, identity.NamingId,
             identity.LayoutId, identity.MemberId);
     }
 
@@ -148,7 +149,7 @@ internal static partial class IcCompilationContractTestFixture
             physical?.BankReference?.DefinitionContentHash ?? composition.V2Details.Provenance.DefinitionContentHash,
             [identity.MapVariant], semantic, bindings, logical, declaredLogicalFamilyId)
         {
-            IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
+            IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Receipt.Tree,
         };
         string fingerprint = CapabilityDefinitionFingerprint.Compute(identity, contract.ProfileId, contract.ProfileVersion,
             contract.TrustedDefinitionSha256, contract.AllowedMapVariantIds, contract.CompilerSemanticId, contract.SemanticBindingIds);

@@ -123,8 +123,6 @@ public sealed partial class IcRuntimeReferenceContextTests
 
     private static IcCompilationIdentity Identity(string member = "member")
     {
-        string digest = new('a', 64);
-        return new(digest, new IcTreeSourceIdentity(digest, 1, 1), "ic/synthetic.yaml", digest,
-            "binding", "rule", "plan", "naming", digest, "layout", member);
+        return IcPhysicalContextTestFactory.Identity(member);
     }
 }

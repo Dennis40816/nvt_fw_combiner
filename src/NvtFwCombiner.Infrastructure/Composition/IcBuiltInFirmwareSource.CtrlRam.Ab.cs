@@ -163,7 +163,8 @@ internal sealed partial class IcBuiltInFirmwareSource
 
     public AbReferenceValidation ValidateAbReference(CompiledComposition layout, ReadOnlyMemory<byte> reference)
     {
-        if (layout.V2Details.Provenance.IcIdentity is not { } source || source.Tree != _capture.Value.Capture?.Identity)
+        if (layout.V2Details.Provenance.IcIdentity is not { } source ||
+            source.Receipt.Tree != _capture.Value.Capture?.Identity)
         {
             return new(false, [new CompositionIssue(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode,
                 "AB detection requires a bank association from the same firmware source.")]);

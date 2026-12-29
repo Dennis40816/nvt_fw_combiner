@@ -78,9 +78,12 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         BuiltInIcTreeCapture capture = Assert.IsType<BuiltInIcTreeCapture>(BuiltInIcTreeSource.Instance.Capture().Capture);
         IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
             fixture.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
-        IcCompilationIdentity expected = new(capture.ReceiptSha256, capture.Identity, declaration.SourcePath,
-            capture.FileHashes[declaration.SourcePath], declaration.BindingId, selected.Binding.RuleId,
-            declaration.PlanId, selected.Naming.Id, capture.UnitHashes[identity.IcId], declaration.LayoutId, identity.IcId);
+        IcSourceReceipt receipt = new(capture.ReceiptSha256, capture.Identity,
+            declaration.SourcePath, capture.FileHashes[declaration.SourcePath],
+            capture.UnitHashes[identity.IcId]);
+        IcCompilationIdentity expected = new(receipt, declaration.BindingId,
+            selected.Binding.RuleId, declaration.PlanId, selected.Naming.Id, declaration.LayoutId,
+            identity.IcId);
 
         IcCompilationIdentity actual = source.Compilation.ReadRuntimeIdentity(identity, declaration).Require();
 

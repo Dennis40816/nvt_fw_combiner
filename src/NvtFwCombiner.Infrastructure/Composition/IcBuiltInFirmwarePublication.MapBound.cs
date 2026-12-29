@@ -25,7 +25,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
         BuiltInFirmwareSourceResult<IcCompilationIdentity> source = ProjectDynamicPublicationIdentity(identity, selections[0]);
         return source is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused sourceRefused
             ? new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(sourceRefused.Refusal)
-            : ProjectMapBoundPublication(identity, row.Profiles[0], selections, family.Require(), source.Require().UnitH3);
+            : ProjectMapBoundPublication(identity, row.Profiles[0], selections, family.Require(),
+                source.Require().Receipt.UnitH3);
     }
 
     private BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition> ReadMapBoundFamily(IcPublishedRoute row)

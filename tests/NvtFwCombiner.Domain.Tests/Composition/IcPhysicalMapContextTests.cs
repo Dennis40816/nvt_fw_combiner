@@ -182,9 +182,7 @@ public sealed class IcPhysicalMapContextTests
 
     private static IcCompilationIdentity Identity(string? changedField = null)
     {
-        string digest = new('a', 64);
-        return new IcCompilationIdentity(changedField == "receipt" ? new string('b', 64) : digest,
-            new IcTreeSourceIdentity(digest, 1, 1), "ic/synthetic.yaml", digest,
-            "binding", "rule", "plan", "naming", digest, "layout", "member");
+        return IcPhysicalContextTestFactory.Identity("member",
+            receipt: changedField == "receipt" ? 'b' : 'a');
     }
 }

@@ -39,8 +39,8 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
         CapabilityRouteIdentity identity = RouteIdentity(publication);
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
         IcCompilationIdentity original = source.Compilation.ReadRuntimeIdentity(identity, declaration).Require();
-        IcCompilationIdentity changed = new(original.ReceiptSha256, original.Tree, original.SourcePath, original.SourceH1,
-            original.BindingId, original.RuleId, original.PlanId, original.NamingId, original.UnitH3, "other-layout", original.MemberId);
+        IcCompilationIdentity changed = new(original.Receipt, original.BindingId, original.RuleId,
+            original.PlanId, original.NamingId, "other-layout", original.MemberId);
 
         IcFileError error = Assert.IsType<IcFileResult<IcPhysicalMapCompilationContext>.Failure>(
             IcContractProjector.ProjectPhysicalContext(Select(identity, declaration), changed, identity.MapVariant)).Error;

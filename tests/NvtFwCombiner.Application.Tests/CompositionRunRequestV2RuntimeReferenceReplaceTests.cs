@@ -237,7 +237,7 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
                 CapabilityDefinitionFingerprint.RuntimeReferenceReplaceCompilerSemanticId,
                 bindings)
             {
-                IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Tree,
+                IcSourceTree = composition.V2Details.Provenance.IcIdentity?.Receipt.Tree,
             };
             string fingerprint = CapabilityDefinitionFingerprint.Compute(
                 identity,

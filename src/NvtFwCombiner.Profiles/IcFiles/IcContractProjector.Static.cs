@@ -23,10 +23,7 @@ internal static partial class IcContractProjector
                 return new IcFileResult<IcPhysicalMapCompilationContext>.Failure(failure.Error);
             }
             FirmwareMapGeometry? geometry = ((IcFileResult<FirmwareMapGeometry?>.Success)memory).Value;
-            return geometry is null ||
-                identity.SourcePath != selection.Ic.SourcePath || identity.BindingId != selection.Binding.Id ||
-                identity.LayoutId != selection.Layout.Id || identity.PlanId != selection.Plan.Id ||
-                identity.RuleId != selection.Binding.RuleId || identity.NamingId != selection.Naming.Id ||
+            return geometry is null || !MatchesSelection(selection, identity) ||
                 identity.MemberId != facts.MemberId || facts.ModeId != selection.Plan.Kind ||
                 !SameDynamicGeometry(geometry, facts.ImageMap.Geometry) || facts.ArtifactIdentities.Count != 0
                 ? Missing<IcPhysicalMapCompilationContext>(selection, "Context.StaticMap.ExactSource",

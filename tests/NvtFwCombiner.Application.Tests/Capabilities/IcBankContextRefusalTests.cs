@@ -70,9 +70,9 @@ public sealed class IcBankContextRefusalTests
         CompiledComposition local = bank.Banks[0].LocalComposition;
         IcPhysicalMapCompilationContext localContext = (IcPhysicalMapCompilationContext)local.V2Details.Provenance.Context;
         IcCompilationIdentity identity = localContext.IcIdentity!;
-        IcCompilationIdentity changedIdentity = new(identity.ReceiptSha256, identity.Tree, identity.SourcePath, identity.SourceH1,
-            identity.BindingId, changedFact == "rule" ? "other-rule" : identity.RuleId, identity.PlanId, identity.NamingId,
-            identity.UnitH3, identity.LayoutId, identity.MemberId);
+        IcCompilationIdentity changedIdentity = new(identity.Receipt, identity.BindingId,
+            changedFact == "rule" ? "other-rule" : identity.RuleId, identity.PlanId,
+            identity.NamingId, identity.LayoutId, identity.MemberId);
         CompiledComposition changed = IcCompilationContractTestFixture.Recontextualize(local,
             new IcPhysicalMapCompilationContext(changedIdentity, localContext.ModeId,
                 changedFact == "map" ? "other-map" : localContext.MapId, localContext.Geometry, []));
@@ -86,7 +86,7 @@ public sealed class IcBankContextRefusalTests
             changedProfile, changedFact == "range" ? new ByteRange(1, 3) : bank.LocalBankRange,
             changedFact == "finalization" ? BankReferenceFinalizationKind.RunAbHeaderProcessor : bank.FinalizationKind);
 
-        Assert.NotEqual(bank.Identity.UnitH3, bank.DefinitionContentHash);
+        Assert.NotEqual(bank.Identity.Receipt.UnitH3, bank.DefinitionContentHash);
         Assert.NotEqual(bank.DefinitionContentHash, hash);
     }
 
