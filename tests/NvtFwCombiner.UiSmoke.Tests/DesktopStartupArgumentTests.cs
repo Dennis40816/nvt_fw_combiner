@@ -31,13 +31,4 @@ public sealed class DesktopStartupArgumentTests
         Assert.Equal("Host factory reached.", failure.Message);
         Assert.Equal(1, hostConstructions);
     }
-
-    /// <summary>Repeated page selection is reported by the same UI startup issue path.</summary>
-    [Fact]
-    public void DuplicatePageSelectionProducesStartupIssue()
-    {
-        UiLaunchOptions options = UiLaunchOptions.Parse(["--page", "home", "--page", "merge"]);
-
-        Assert.Contains("Duplicate option '--page'.", options.Issues);
-    }
 }

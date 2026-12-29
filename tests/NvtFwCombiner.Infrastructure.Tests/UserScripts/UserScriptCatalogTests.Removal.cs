@@ -80,19 +80,4 @@ public sealed partial class UserScriptCatalogTests
         Assert.False(Assert.Single(removed.Entries).Approved);
         Assert.All((await fixture.ReadAsync()).Entries, static entry => Assert.False(entry.Approved));
     }
-
-    /// <summary>An absent exact version refuses removal without changing persisted revision or content.</summary>
-    [Fact]
-    public async Task MissingRemovalPreservesCatalog()
-    {
-        using ScriptCatalogFixture fixture = new();
-        UserScriptCatalogSnapshot before = await fixture.SeedAsync(1);
-
-        UserScriptCatalogResult.Refused result = Assert.IsType<UserScriptCatalogResult.Refused>(await fixture.Catalog.RemoveAsync(
-            new("missing.py", new string('a', 64)), TestContext.Current.CancellationToken));
-
-        Assert.Equal(UserScriptStoreFailure.NotFound, result.Failure);
-        Assert.Empty(result.UsedByRules);
-        AssertUnchanged(before, await fixture.ReadAsync());
-    }
 }

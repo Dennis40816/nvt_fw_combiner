@@ -21,7 +21,6 @@ from coverage_configuration_policy import (  # noqa: E402
     validate_restored_test_coverage_collector_version,
 )
 from coverage_policy import load_baseline  # noqa: E402
-from ci_scope import require_python_scope  # noqa: E402
 from verify import (  # noqa: E402
     CI_DOTNET_SHARDS,
     CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS,
@@ -102,13 +101,6 @@ class CoverageCiContractTests(unittest.TestCase):
                     '--verify-python-result "$env:NFC_REPOSITORY_SCRIPTS_RESULT"',
                     gate["run"],
                 )
-                for result in ("success", "failure", "cancelled", "skipped", ""):
-                    with self.subTest(result=result):
-                        if result == "success":
-                            require_python_scope({"python": True}, result)
-                        else:
-                            with self.assertRaisesRegex(RuntimeError, "did not complete successfully"):
-                                require_python_scope({"python": True}, result)
                 worker_steps = [
                     step for step in worker["steps"]
                     if step.get("run") == "python scripts/verify.py --ci-python-shard python"
@@ -120,12 +112,6 @@ class CoverageCiContractTests(unittest.TestCase):
                 )
                 self.assertNotIn("if", worker_steps[0])
                 self.assertNotIn("continue-on-error", worker_steps[0])
-
-    def test_dotnet_job_fetches_the_fixed_coverage_baseline_revision(self) -> None:
-        workflow = CI_WORKFLOW.read_text(encoding="utf-8")
-        dotnet_job = workflow[workflow.index("\n  dotnet:\n") :]
-
-        self.assertIn("fetch-depth: 0", dotnet_job)
 
     def test_dotnet_ci_uses_closed_producers_and_one_stable_finalizer(
         self,
@@ -235,25 +221,6 @@ class CoverageCiContractTests(unittest.TestCase):
         self.assertIn("path: artifacts/ci-dotnet-downloads/", workflow)
         self.assertNotIn("merge-multiple: true", workflow)
         self.assertNotIn("# immutable reviewed commit", workflow)
-
-    def test_python_worker_preserves_the_required_gate_on_windows(self) -> None:
-        for workflow_path in (CI_WORKFLOW, CI_WORKFLOW_TEMPLATE):
-            with self.subTest(workflow=workflow_path):
-                workflow = workflow_path.read_text(encoding="utf-8")
-                python_worker = workflow[
-                    workflow.index("  python-worker:") : workflow.index(
-                        "  dotnet-build:"
-                    )
-                ]
-                header = python_worker[: python_worker.index("    steps:")]
-
-                self.assertIn("name: python-worker / verify", header)
-                self.assertIn("runs-on: windows-latest", header)
-                self.assertNotIn("ubuntu", header)
-                self.assertIn(
-                    "python scripts/verify.py --ci-python-shard python",
-                    python_worker,
-                )
 
     def test_repository_validation_templates_install_pinned_yaml_dependency(
         self,

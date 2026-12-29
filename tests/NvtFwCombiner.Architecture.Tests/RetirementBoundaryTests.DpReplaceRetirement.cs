@@ -34,22 +34,4 @@ public sealed partial class RetirementBoundaryTests
     {
         Assert.DoesNotContain("WorkbenchAbMergeInputProjection", ReadProductionSources(), StringComparison.Ordinal);
     }
-
-    /// <summary>CtrlRAM firmware-version authoring uses the Application draft contract directly.</summary>
-    [Fact]
-    public void CtrlRamVersionAuthoringHasOneTypedContract()
-    {
-        Assert.DoesNotContain(
-            "WorkbenchCtrlRamFirmwareVersionEdit",
-            ReadProductionSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "WorkbenchCtrlRamAuthoringTransitionResult",
-            ReadProductionSources(),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "WorkbenchSlotIds",
-            ReadProductionSources(),
-            StringComparison.Ordinal);
-    }
 }

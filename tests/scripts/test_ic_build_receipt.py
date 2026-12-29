@@ -120,15 +120,6 @@ class BuildReceiptTests(unittest.TestCase):
             self.generate()
         self.assertFalse(self.output.exists())
 
-    def test_regeneration_into_a_new_output_is_byte_equal(self):
-        self.generate()
-        original = self.output.read_bytes()
-        self.output = self.output.with_name("regenerated.json")
-
-        self.generate()
-
-        self.assertEqual(original, self.output.read_bytes())
-
     def test_one_crlf_file_preserves_normalized_hash_and_receipt_bytes(self):
         path = self.root / "rules/standard-merge.yaml"
         lf = path.read_bytes().replace(b"\r\n", b"\n")

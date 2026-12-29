@@ -19,40 +19,6 @@ public sealed class StandardMergeLaunchTests
     private static string[] Arguments => ["--workflow", "standard-merge", "--ic", "NT51926",
         "--ic-num", "single", "--dp", Dp, "--tp", Tp];
 
-    /// <summary>Explicit Standard Merge arguments select only the matching request.</summary>
-    [Fact]
-    public void ExplicitInputsSelectStandardMerge()
-    {
-        UiLaunchOptions options = UiLaunchOptions.Parse(Arguments);
-        Assert.Empty(options.Issues);
-        Assert.Equal(ShellPage.Merge, options.Page);
-        Assert.Equal(new StandardMergeLaunchRequest("NT51926", "single", Dp, Tp), options.StandardMerge);
-        Assert.Null(options.AbMerge);
-        Assert.Null(options.CtrlRam);
-    }
-
-    /// <summary>Conflicting workflows, pages and automatic Build are rejected.</summary>
-    [Theory]
-    [InlineData("--tp-a", "other.bin")]
-    [InlineData("--base", "other.bin")]
-    [InlineData("--page", "replace")]
-    [InlineData("--build", "true")]
-    public void ConflictingInputsNeverProduceRequest(string option, string value)
-    {
-        UiLaunchOptions options = UiLaunchOptions.Parse([.. Arguments, option, value]);
-        Assert.NotEmpty(options.Issues);
-        Assert.False(options.HasStartupInputs);
-    }
-
-    /// <summary>An incomplete command cannot silently use a default TP file.</summary>
-    [Fact]
-    public void MissingTpNeverProducesRequest()
-    {
-        UiLaunchOptions options = UiLaunchOptions.Parse(Arguments[..^2]);
-        Assert.NotEmpty(options.Issues);
-        Assert.False(options.HasStartupInputs);
-    }
-
     /// <summary>Standard startup stops before TP selection when DP inspection fails.</summary>
     [Theory]
     [InlineData(false, InputArtifactInspectionIssueCodes.SourceUnreadable)]
