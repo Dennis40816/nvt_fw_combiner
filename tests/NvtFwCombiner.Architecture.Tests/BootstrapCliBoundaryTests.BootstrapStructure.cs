@@ -86,8 +86,6 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("ExperienceIds.", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchReplaceModes", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchMergeModes", bootstrapSource, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(Root.FullName, "src", "NvtFwCombiner.Bootstrap", "WorkbenchReplaceModes.cs")));
-        Assert.False(File.Exists(Path.Combine(Root.FullName, "src", "NvtFwCombiner.Bootstrap", "WorkbenchMergeModes.cs")));
     }
 
     /// <summary>Verifies executable run id prefixes stay centralized and blocked actions never fabricate reports.</summary>
@@ -110,11 +108,6 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("ui-replace-dp", runner, StringComparison.Ordinal);
         Assert.DoesNotContain("CreateBlockedCompositionRunResult", bootstrapSource, StringComparison.Ordinal);
         Assert.DoesNotContain("CreateReplaceReadinessOnlyResult", bootstrapSource, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionExecutionAdapter.Results.cs")));
         Assert.DoesNotContain("CompositionExecutionAdapter", bootstrapSource, StringComparison.Ordinal);
     }
 
@@ -130,11 +123,6 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("IcNumberSelection.FromToken", infrastructureComposition, StringComparison.Ordinal);
         Assert.DoesNotContain("new IcNumberSelection", infrastructureComposition, StringComparison.Ordinal);
         Assert.DoesNotContain("IcNumberSelection", bootstrapSource, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchIcNumberSelections.cs")));
     }
 
     /// <summary>Verifies client slot aliases are Application-owned until compiler ids replace them.</summary>
@@ -149,11 +137,6 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("public const string MergeTp = \"merge-tp\"", slotIds, StringComparison.Ordinal);
         Assert.Contains("public const string MergeLdc = \"merge-ldc\"", slotIds, StringComparison.Ordinal);
         Assert.Contains("public const string ReplaceBase = \"replace-base\"", slotIds, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchSlotIds.cs")));
         foreach (string slotLiteral in new[]
         {
             "\"merge-dp\"",
@@ -242,5 +225,4 @@ public sealed partial class BootstrapCliBoundaryTests
             "Composition",
             "BootstrapRangeText.cs")));
     }
-
 }

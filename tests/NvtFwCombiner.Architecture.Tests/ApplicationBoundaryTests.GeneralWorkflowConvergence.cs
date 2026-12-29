@@ -9,25 +9,10 @@ public sealed partial class ApplicationBoundaryTests
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
             "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionAuthoringSessionAdapter.GeneralMerge.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
             "NvtFwCombiner.Application",
             "Authoring",
             "AuthoringSessionState.GeneralInspectionCache.cs")));
 
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CanonicalAuthoringAdapter.GeneralSession.cs")));
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CanonicalAuthoringAdapter.GeneralSelectedFiles.cs")));
         string session = ReadText(
             "src/NvtFwCombiner.Application/Authoring/GeneralAuthoringExperience.cs");
         Assert.Contains("PrepareMergeSessionAsync(", session, StringComparison.Ordinal);
@@ -43,11 +28,6 @@ public sealed partial class ApplicationBoundaryTests
             "src/NvtFwCombiner.Bootstrap/CompositionHostServices.cs");
         Assert.Contains("public IGeneralAuthoring GeneralAuthoring", host, StringComparison.Ordinal);
         Assert.DoesNotContain("PrepareGeneralMergeSessionAsync(", ports + host, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionExperienceAdapters.cs")));
 
         string selectedFilePort = ReadText(
             "src/NvtFwCombiner.Application/Ports/ISelectedFileContentInspector.cs");

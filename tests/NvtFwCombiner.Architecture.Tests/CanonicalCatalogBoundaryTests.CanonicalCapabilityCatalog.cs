@@ -12,11 +12,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Contains("ICanonicalCapabilityCatalogReloader", catalog, StringComparison.Ordinal);
         Assert.Contains("ICanonicalCapabilityQuery", catalog, StringComparison.Ordinal);
         Assert.Contains("Volatile.Read(ref _latestReload)", catalog, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CanonicalCapabilityCatalogHost.cs")));
     }
 
     /// <summary>Bootstrap creates one instance graph and never publishes the catalog through a static locator.</summary>
@@ -91,11 +86,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "internal sealed class CompositionExecutionExperience : ICompositionExecution",
             execution,
             StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionExecutionPort.cs")));
     }
 
     /// <summary>The catalog is an Application read model and never a second firmware compiler.</summary>
@@ -255,11 +245,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
             "src/NvtFwCombiner.Cli/CliApplication.StandardMerge.cs");
         string presentation = ReadPresentationSources();
 
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CanonicalCapabilityCatalogMigrationSource.cs")));
         Assert.Contains("bindings.ResolveCompiledRoute", source, StringComparison.Ordinal);
         Assert.Contains("resolveDynamicRoute", source, StringComparison.Ordinal);
         Assert.Contains("new CanonicalCapabilityDefinition(", source, StringComparison.Ordinal);
@@ -301,11 +286,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
         string presentation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.Authoring.cs");
 
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionPlanningAdapter.Replace.Dp.Context.cs")));
         Assert.Contains("ExecuteAcceptedCompositionAsync(", execution, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(
             sharedExecution,

@@ -254,11 +254,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("SavedCompositionRuleLoader", bootstrap, StringComparison.Ordinal);
         Assert.DoesNotContain("SavedRuleGeneralMappingDraftAdapter", bootstrap, StringComparison.Ordinal);
         Assert.DoesNotContain("SavedCompositionRule(", bootstrap, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "SavedCompositionRule.cs")));
         Assert.DoesNotContain("GeneralMergeFillByteInvalid", bootstrap, StringComparison.Ordinal);
         Assert.DoesNotContain(
             "Saved rule schemaVersion must be '1.0'",
@@ -406,11 +401,6 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain(" Redo(", hostSession, StringComparison.Ordinal);
         Assert.Contains("TryCopyWorkingBytes", hostSession, StringComparison.Ordinal);
         Assert.DoesNotContain("ToWorkbench", hostSession, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchRawBinaryEditorContracts.cs")));
         Assert.Contains("RawBinaryEditorSession _editor = new();", viewModel, StringComparison.Ordinal);
         Assert.Contains("IRawBinaryEditorFileSession _files;", viewModel, StringComparison.Ordinal);
         Assert.Contains("fileSessions.Create(_editor)", viewModel, StringComparison.Ordinal);

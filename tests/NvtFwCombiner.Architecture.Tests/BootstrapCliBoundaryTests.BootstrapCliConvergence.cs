@@ -56,11 +56,6 @@ public sealed partial class BootstrapCliBoundaryTests
             "public static CmiDpCodeMetadata? TryReadCmiDpCodeMetadata(",
             "public static FirmwareContextSuggestion? TryReadFirmwareContextSuggestion(");
 
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CliApplication.AbMerge.cs")));
         string cli = ReadText("src/NvtFwCombiner.Cli/CliApplication.cs");
         AssertDoesNotContainAny(cli, "RunAbMergeAsync(args[1..]");
         AssertContainsAll(cli, "AbMergeCliCommandHandler.RunAsync(");

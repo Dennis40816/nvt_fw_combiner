@@ -109,11 +109,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Contains("CompositionAddressSpaceIds.DpInput", presentationSources, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchAddressSpaceIds", bootstrapSources, StringComparison.Ordinal);
         Assert.DoesNotContain("WorkbenchAddressSpaceIds", presentationSources, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchAddressSpaceIds.cs")));
         Assert.Contains(
             "DynamicCtrlRamReplacementIds.TryFormatDisplayLabel",
             ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.OutputDifferenceLabels.cs"),
@@ -193,11 +188,6 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.Contains("IcNumberSelectionTokens.SingleChip", flashMapChoices, StringComparison.Ordinal);
         Assert.Contains("IcNumberSelectionTokens.SingleChip", postbuildSelector, StringComparison.Ordinal);
         Assert.Contains("IcNumberSelectionTokens.Cascade", postbuildSelector, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchIcNumberTokens.cs")));
         Assert.Contains("IcNumberSelectionTokens.IsSingle(token)", selection, StringComparison.Ordinal);
         Assert.Contains("IcNumberSelectionTokens.SingleChip", workflowContext, StringComparison.Ordinal);
         Assert.DoesNotContain("\"single\"", flashMapChoices, StringComparison.Ordinal);

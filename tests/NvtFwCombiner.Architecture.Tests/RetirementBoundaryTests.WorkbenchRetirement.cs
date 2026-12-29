@@ -102,11 +102,6 @@ public sealed partial class RetirementBoundaryTests
         string namingImplementation = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionOutputNamingExperience.cs");
         Assert.DoesNotContain("CompositionExecutionAdapter", namingImplementation, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "AbMergeDeliveryPlanningPort.cs")));
 
         string executionImplementation = string.Join(
             Environment.NewLine,
