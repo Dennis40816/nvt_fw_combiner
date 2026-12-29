@@ -264,6 +264,18 @@ class EvaluationTests(unittest.TestCase):
         text = description(risk="R3", roles=["firmware-owner"])
         self.assert_passes(check.evaluate(inputs([copied], text, (review(),))))
 
+    def test_same_runtime_without_fresh_session_mode_does_not_count(self) -> None:
+        self.assert_fails(
+            check.evaluate(
+                inputs(
+                    [CODE],
+                    description(implementationOwner="codex/gpt-6-astra"),
+                    (review(BOT),),
+                )
+            ),
+            "same runtime requires same-runtime-fresh-session",
+        )
+
     def test_same_runtime_fresh_session_can_review_same_model(self) -> None:
         text = description(implementationOwner="codex/gpt-6-astra")
         fresh = review(body=record_body(mode="same-runtime-fresh-session"))
@@ -951,6 +963,11 @@ class GitRunTests(unittest.TestCase):
         routes = self.routes(head, description(), self.reviewed(reviewed))
         inputs = check.collect(check.Git(self.repo), fake_api(routes), check.RunContext(7))
         return check.evaluate(inputs)
+
+    def test_clean_base_merge_returns_its_first_parent(self) -> None:
+        first = self.commit_feature()
+        head = self.merge_update("Update")
+        self.assertEqual(check.Git(self.repo).clean_base_merge_parent(head, self.base), first)
 
     def test_review_carries_across_one_clean_base_merge(self) -> None:
         reviewed = self.commit_feature()
