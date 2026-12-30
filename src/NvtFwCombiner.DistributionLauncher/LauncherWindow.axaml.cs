@@ -70,25 +70,23 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                 EditLocationButton.IsEnabled = _recovery is null;
             },
             static (_, _) => { }); // The failure is traced before anything that can throw.
-        runner.Run(handler, _ => action());
+        runner.Run(handler, async _ =>
+        {
+            try
+            {
+                await action();
+            }
+            catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+            {
+            }
+        });
     }
 
-    private async Task OpenAsync()
+    private Task OpenAsync()
     {
-        try
-        {
-            if (_setup is not null)
-            {
-                await PrepareSetupAsync();
-            }
-            else if (_recovery is not null)
-            {
-                await DiagnoseRecoveryAsync();
-            }
-        }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
-        {
-        }
+        return _setup is not null ? PrepareSetupAsync()
+            : _recovery is not null ? DiagnoseRecoveryAsync()
+            : Task.CompletedTask;
     }
 
     private void CompleteOnClose(object? sender, EventArgs e)
@@ -191,26 +189,20 @@ internal sealed partial class LauncherWindow : Window, IDisposable
 
     private async Task EditLocationAsync()
     {
-        try
-        {
-            IReadOnlyList<IStorageFolder> folders = await StorageProvider.OpenFolderPickerAsync(
-                new FolderPickerOpenOptions
-                {
-                    Title = "Choose install location",
-                    AllowMultiple = false,
-                });
-            if (folders.Count != 1 || folders[0].TryGetLocalPath() is not { } selected)
+        IReadOnlyList<IStorageFolder> folders = await StorageProvider.OpenFolderPickerAsync(
+            new FolderPickerOpenOptions
             {
-                return;
-            }
-            _candidateRoot = GetSelectedManagedRoot(selected);
-            InstallLocationText.Text = _candidateRoot;
-            _installationPlan = null;
-            await PrepareSetupAsync();
-        }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+                Title = "Choose install location",
+                AllowMultiple = false,
+            });
+        if (folders.Count != 1 || folders[0].TryGetLocalPath() is not { } selected)
         {
+            return;
         }
+        _candidateRoot = GetSelectedManagedRoot(selected);
+        InstallLocationText.Text = _candidateRoot;
+        _installationPlan = null;
+        await PrepareSetupAsync();
     }
 
     internal static string GetSelectedManagedRoot(string selected)
@@ -303,9 +295,6 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             {
                 await PrepareSetupAsync();
             }
-        }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
-        {
         }
         finally
         {

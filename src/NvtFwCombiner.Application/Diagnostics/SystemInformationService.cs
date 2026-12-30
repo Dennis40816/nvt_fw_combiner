@@ -181,27 +181,19 @@ public sealed class SystemInformationService : ISystemInformationService
         {
             CanonicalSupportMatrixCatalogState.LastKnownGood =>
             [
-                new ActionableSystemDiagnostic(
+                Catalog(
                     SystemDiagnosticCodes.CapabilityCatalogLastKnownGood,
-                    SystemDiagnosticCategory.CapabilityCatalog,
                     SystemDiagnosticSeverity.Warning,
                     "Capability catalog reload failed; the last-known-good publication remains active.",
-                    "Review the catalog source and reload.")
-                {
-                    NextAction = SystemDiagnosticNextAction.ReviewCatalogAndReload,
-                },
+                    "Review the catalog source and reload."),
             ],
             CanonicalSupportMatrixCatalogState.ColdStartBlocked =>
             [
-                new ActionableSystemDiagnostic(
+                Catalog(
                     SystemDiagnosticCodes.CapabilityCatalogUnavailable,
-                    SystemDiagnosticCategory.CapabilityCatalog,
                     SystemDiagnosticSeverity.Blocking,
                     "The capability catalog is unavailable, so Build is disabled.",
-                    "Correct the catalog source and reload.")
-                {
-                    NextAction = SystemDiagnosticNextAction.ReviewCatalogAndReload,
-                },
+                    "Correct the catalog source and reload."),
             ],
             CanonicalSupportMatrixCatalogState.Loading or
             CanonicalSupportMatrixCatalogState.Current => [],
@@ -209,28 +201,39 @@ public sealed class SystemInformationService : ISystemInformationService
         };
         if (externalState == ExternalProcessorEnvironmentState.LastKnownGood)
         {
-            diagnostics.Add(new(
+            diagnostics.Add(External(
                 SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood,
-                SystemDiagnosticCategory.ExternalProcessorEnvironment,
-                SystemDiagnosticSeverity.Warning,
-                "External tool refresh failed; the last-known-good environment remains active.",
-                "Review external tool manifests and refresh.")
-            {
-                NextAction = SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
-            });
+                "External tool refresh failed; the last-known-good environment remains active."));
         }
         else if (externalState == ExternalProcessorEnvironmentState.Unavailable)
         {
-            diagnostics.Add(new(
+            diagnostics.Add(External(
                 SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable,
+                "The external tool environment is unavailable."));
+        }
+
+        static ActionableSystemDiagnostic Catalog(
+            string code, SystemDiagnosticSeverity severity, string message, string action)
+        {
+            return new(code, SystemDiagnosticCategory.CapabilityCatalog, severity, message, action)
+            {
+                NextAction = SystemDiagnosticNextAction.ReviewCatalogAndReload,
+            };
+        }
+
+        static ActionableSystemDiagnostic External(string code, string message)
+        {
+            return new(
+                code,
                 SystemDiagnosticCategory.ExternalProcessorEnvironment,
                 SystemDiagnosticSeverity.Warning,
-                "The external tool environment is unavailable.",
+                message,
                 "Review external tool manifests and refresh.")
             {
                 NextAction = SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
-            });
+            };
         }
+
         return diagnostics;
     }
 

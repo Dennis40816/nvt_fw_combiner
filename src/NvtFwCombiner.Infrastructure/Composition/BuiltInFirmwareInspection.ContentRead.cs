@@ -24,15 +24,11 @@ internal sealed partial class BuiltInFirmwareInspection
                 .Distinct(StringComparer.Ordinal),
         ];
         var identityPolicy = new FileSystemCompositionArtifactIdentityPolicy();
-        var pathsByCanonicalIdentity = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        var canonicalIdentityOrder = new List<string>();
-        var unavailablePaths = new List<string>();
-        foreach (string logicalPath in logicalPaths)
+        string? ResolveIdentity(string path)
         {
-            string canonicalIdentity;
             try
             {
-                canonicalIdentity = identityPolicy.Resolve(logicalPath).CanonicalIdentity;
+                return identityPolicy.Resolve(path).CanonicalIdentity;
             }
             catch (Exception exception) when (exception is
                 IOException or
@@ -40,23 +36,18 @@ internal sealed partial class BuiltInFirmwareInspection
                 ArgumentException or
                 NotSupportedException)
             {
-                unavailablePaths.Add(logicalPath);
-                continue;
+                return null;
             }
-
-            if (!pathsByCanonicalIdentity.TryGetValue(
-                    canonicalIdentity,
-                    out List<string>? aliases))
-            {
-                aliases = [];
-                pathsByCanonicalIdentity.Add(canonicalIdentity, aliases);
-                canonicalIdentityOrder.Add(canonicalIdentity);
-            }
-
-            aliases.Add(logicalPath);
         }
 
-        int totalReads = canonicalIdentityOrder.Count + unavailablePaths.Count;
+        IGrouping<string?, string>[] identities =
+            [.. logicalPaths.GroupBy(ResolveIdentity, StringComparer.Ordinal)];
+        string[] unavailablePaths =
+            [.. identities.Where(static group => group.Key is null).SelectMany(static group => group)];
+        IGrouping<string?, string>[] available =
+            [.. identities.Where(static group => group.Key is not null)];
+
+        int totalReads = available.Length + unavailablePaths.Length;
         progress?.Report(new(0, totalReads));
         int completedReads = 0;
         foreach (string unavailablePath in unavailablePaths)
@@ -65,11 +56,10 @@ internal sealed partial class BuiltInFirmwareInspection
             progress?.Report(new(++completedReads, totalReads));
         }
 
-        foreach (string canonicalIdentity in canonicalIdentityOrder)
+        foreach (IGrouping<string?, string> aliases in available)
         {
-            List<string> aliases = pathsByCanonicalIdentity[canonicalIdentity];
             FirmwareContentRead content = await ReadFirmwareFileAsync(
-                aliases[0],
+                aliases.First(),
                 aliases.Min(path => CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(path, workflow, inputs)),
                 cancellationToken).ConfigureAwait(false);
             foreach (string logicalPath in aliases)

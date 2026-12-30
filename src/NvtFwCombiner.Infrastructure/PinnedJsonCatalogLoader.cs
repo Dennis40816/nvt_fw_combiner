@@ -19,17 +19,8 @@ internal static class PinnedJsonCatalogLoader
         string emptyMessage)
         where T : class
     {
-        VerifyHash(bytes, expectedSha256, catalogName);
-
-        try
-        {
-            return JsonSerializer.Deserialize<T>(bytes, JsonOptions) ??
-                throw new InvalidDataException(emptyMessage);
-        }
-        catch (JsonException exception)
-        {
-            throw new InvalidDataException($"{catalogName} JSON is invalid.", exception);
-        }
+        return Read<T>(
+            bytes, ComputeCanonicalSha256(bytes), expectedSha256, catalogName, emptyMessage, null);
     }
 
     /// <summary>Loads generated JSON metadata only after the exact source bytes match.</summary>
@@ -42,39 +33,34 @@ internal static class PinnedJsonCatalogLoader
         where T : class
     {
         ArgumentNullException.ThrowIfNull(typeInfo);
-        VerifyExactHash(bytes, expectedSha256, catalogName);
+        return Read(
+            bytes, CanonicalSha256.Compute(bytes), expectedSha256, catalogName, emptyMessage, typeInfo);
+    }
+
+    private static T Read<T>(
+        ReadOnlySpan<byte> bytes,
+        string actualHash,
+        string expectedSha256,
+        string catalogName,
+        string emptyMessage,
+        JsonTypeInfo<T>? typeInfo)
+        where T : class
+    {
+        if (!StringComparer.Ordinal.Equals(actualHash, expectedSha256))
+        {
+            throw new InvalidDataException($"{catalogName} hash mismatch: {actualHash}.");
+        }
+
         try
         {
-            return JsonSerializer.Deserialize(bytes, typeInfo) ??
+            return (typeInfo is null
+                    ? JsonSerializer.Deserialize<T>(bytes, JsonOptions)
+                    : JsonSerializer.Deserialize(bytes, typeInfo)) ??
                 throw new InvalidDataException(emptyMessage);
         }
         catch (JsonException exception)
         {
             throw new InvalidDataException($"{catalogName} JSON is invalid.", exception);
-        }
-    }
-
-    private static void VerifyHash(
-        ReadOnlySpan<byte> bytes,
-        string expectedSha256,
-        string catalogName)
-    {
-        string actualHash = ComputeCanonicalSha256(bytes);
-        if (!StringComparer.Ordinal.Equals(actualHash, expectedSha256))
-        {
-            throw new InvalidDataException($"{catalogName} hash mismatch: {actualHash}.");
-        }
-    }
-
-    private static void VerifyExactHash(
-        ReadOnlySpan<byte> bytes,
-        string expectedSha256,
-        string catalogName)
-    {
-        string actualHash = CanonicalSha256.Compute(bytes);
-        if (!StringComparer.Ordinal.Equals(actualHash, expectedSha256))
-        {
-            throw new InvalidDataException($"{catalogName} hash mismatch: {actualHash}.");
         }
     }
 

@@ -1,21 +1,18 @@
-using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
 
 internal static partial class ReplaceCliCommandHandler
 {
-    private static bool TryParseCtrlRamSlotArguments(
+    private static List<CtrlRamSlotArgument>? ParseCtrlRamSlotArguments(
         ParsedCliOptions options,
-        TextWriter error,
-        [NotNullWhen(true)] out IReadOnlyList<CtrlRamSlotArgument>? arguments)
+        TextWriter error)
     {
         List<string> values = options.GetValues("--ctrlram");
         if (values.Count == 0)
         {
             error.WriteLine("error: at least one --ctrlram <slot-id=path> value is required for real IC DP/CtrlRAM Replace");
-            arguments = null;
-            return false;
+            return null;
         }
 
         var parsed = new List<CtrlRamSlotArgument>(values.Count);
@@ -26,28 +23,25 @@ internal static partial class ReplaceCliCommandHandler
             {
                 error.WriteLine(
                     $"error: real IC DP/CtrlRAM Replace expects --ctrlram <slot-id=path>; example: --ctrlram {CompositionAddressSpaceIds.DynamicCtrlRamReplacementPrefix}vn=C:\\path\\vn.bin");
-                arguments = null;
-                return false;
+                return null;
             }
 
             parsed.Add(new(token, path));
         }
 
-        arguments = parsed;
-        return true;
+        return parsed;
     }
 
-    private static bool TryCreateCtrlRamSlotPaths(
+    private static Dictionary<string, string>? CreateCtrlRamSlotPaths(
         ICtrlRamAuthoring authoring,
         string icId,
         string icNumber,
         string basePath,
         ReadOnlyMemory<byte> acceptedBaseBytes,
         IReadOnlyList<CtrlRamSlotArgument> arguments,
-        TextWriter error,
-        [NotNullWhen(true)] out Dictionary<string, string>? slotPaths)
+        TextWriter error)
     {
-        slotPaths = new Dictionary<string, string>(StringComparer.Ordinal)
+        var slotPaths = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = basePath,
         };
@@ -64,8 +58,7 @@ internal static partial class ReplaceCliCommandHandler
         if (slotsByToken.Count == 0)
         {
             error.WriteLine($"error: no CtrlRAM replacement slots are available for {icId} / {icNumber}");
-            slotPaths = null;
-            return false;
+            return null;
         }
 
         foreach (CtrlRamSlotArgument argument in arguments)
@@ -75,19 +68,17 @@ internal static partial class ReplaceCliCommandHandler
                 error.WriteLine($"error: unknown CtrlRAM slot '{argument.Token}' for {icId} / {icNumber}");
                 IEnumerable<string> ids = slotsByToken.Values.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
                 error.WriteLine($"available slots: {string.Join(", ", ids)}");
-                slotPaths = null;
-                return false;
+                return null;
             }
 
             if (!slotPaths.TryAdd(slotId, Path.GetFullPath(argument.Path)))
             {
                 error.WriteLine($"error: duplicate CtrlRAM slot '{slotId}'");
-                slotPaths = null;
-                return false;
+                return null;
             }
         }
 
-        return true;
+        return slotPaths;
     }
 
     private sealed record CtrlRamSlotArgument(string Token, string Path);
