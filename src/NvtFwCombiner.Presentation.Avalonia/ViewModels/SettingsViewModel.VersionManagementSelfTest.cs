@@ -127,15 +127,23 @@ internal sealed partial class SettingsViewModel
             ?? throw new ArgumentOutOfRangeException(nameof(issue), issue, null);
     }
 
-    private string FormatRegistrySelfTestIssue(UpdateSourceRegistryLoadIssue issue) =>
-        FindSelfTestIssue("Registry", issue);
+    private string FormatRegistrySelfTestIssue(UpdateSourceRegistryLoadIssue issue)
+    {
+        return FindSelfTestIssue("Registry", issue);
+    }
 
-    private string FormatRegistryAuthorityIssue(UpdateSourceRegistryIssue issue) =>
-        FindSelfTestIssue("Authority", issue);
+    private string FormatRegistryAuthorityIssue(UpdateSourceRegistryIssue issue)
+    {
+        return FindSelfTestIssue("Authority", issue);
+    }
 
-    private string FormatCatalogSelfTestIssue(UpdateCatalogLoadIssue issue) =>
-        FindSelfTestIssue("Catalog", issue);
+    private string FormatCatalogSelfTestIssue(UpdateCatalogLoadIssue issue)
+    {
+        return FindSelfTestIssue("Catalog", issue);
+    }
 
-    private string FormatPackageSelfTestIssue(ManagedVersionInstallIssue issue) =>
-        FindSelfTestIssue("Package", issue);
+    private string FormatPackageSelfTestIssue(ManagedVersionInstallIssue issue)
+    {
+        return FindSelfTestIssue("Package", issue);
+    }
 }
