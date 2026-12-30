@@ -255,6 +255,46 @@ public sealed partial class GeneralWorkflowTests
         }
     }
 
+    /// <summary>Removing a source outside the overlap keeps both overlapping sources on the map.</summary>
+    [AvaloniaFact]
+    public async Task GeneralMergeOverlapStaysAfterAnUninvolvedSourceIsRemoved()
+    {
+        using var workspace = TempWorkspace.Create("general-overlap-third-removed");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        GeneralMergeMappingViewModel second = await AddSourceAsync("0x8000", "other.bin");
+        GeneralMergeMappingViewModel third = await AddSourceAsync("0x9000", "kept.bin");
+        Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
+
+        second.TargetStartAddress = "0x7000";
+        await host.SettleAsync();
+        host.Shell.WorkflowSession.RemoveGeneralMappingRow(third);
+        await host.SettleAsync();
+
+        Assert.False(host.Shell.Merge.CanBuildMerge);
+        string[] shown = [.. host.Panel.GetVisualDescendants().OfType<TextBlock>()
+            .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text ?? string.Empty)];
+        Assert.Contains("Source 1 · source.bin", shown);
+        Assert.Contains("Source 2 · other.bin", shown);
+        Assert.DoesNotContain("Source 3 · kept.bin", shown);
+        // Only the two overlapping sources keep a row: the removed one left none, and the overlap stays marked.
+        Assert.Equal(["Source 1 · source.bin", "Source 2 · other.bin"],
+            host.Model.Nodes.Where(static node => node.Length == 4).Select(static node => node.DisplayName));
+        Assert.Contains(host.Model.Nodes, static node => node.HasProblem);
+
+        async Task<GeneralMergeMappingViewModel> AddSourceAsync(string start, string name)
+        {
+            host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+            GeneralMergeMappingViewModel row = host.Shell.Merge.GeneralMergeMappings[^1];
+            row.TargetStartAddress = start;
+            row.Length = "0x4";
+            await host.Shell.WorkflowSession.SetSlotFileAsync(row.MappingId,
+                workspace.Write(name, [0x20, 0x21, 0x22, 0x23]), TestContext.Current.CancellationToken);
+            await host.SettleAsync();
+            return row;
+        }
+    }
+
     /// <summary>Syntax and admission rejection preserve the trunk notice, coverage and empty issue list.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]

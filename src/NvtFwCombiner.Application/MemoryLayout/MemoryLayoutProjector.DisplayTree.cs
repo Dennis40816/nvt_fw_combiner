@@ -74,6 +74,8 @@ public static partial class MemoryLayoutProjector
         }
         if (admission is { HasOverlap: true })
         {
+            // A source removed after the accepted layout is no longer part of the output.
+            _ = roots.RemoveAll(root => root.SourceSlotId is { } slot && admission.OverlapRow(slot) is null);
             foreach (GeneralMappingDraftRow mapping in admission.Draft.Rows)
             {
                 // The accepted layout can predate any of the draft's sources, including those outside the conflict.
