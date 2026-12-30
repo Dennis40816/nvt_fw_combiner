@@ -100,14 +100,72 @@ internal static partial class CompiledOutputNameResolver
         List<OutputNameTokenValue> tokenValues = [OutputNameTokenValue.ForIc(compiledIcId)];
         if (output.RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1)
         {
-            tokenValues.Add(ResolveDpVersion(output, acceptedInspection, inputSummaries, issues, causes));
+            tokenValues.Add(ResolveVersion(CompiledOutputTokenSourceKind.DpcmiVersion));
         }
 
-        tokenValues.Add(ResolveTpVersion(output, acceptedInspection, inputSummaries, issues, causes, ctrlRamVersionEdit));
+        tokenValues.Add(ResolveVersion(CompiledOutputTokenSourceKind.FirmwareConfigTpVersion));
         tokenValues.Add(OutputNameTokenValue.ForDate(runDateLocal ?? startedAtUtc));
         OutputNamingSummary summary = CreateSummary(output, tokenValues, acceptedInspection, inputSummaries, startedAtUtc,
             isExplicitOverride ? requestedFileName : null, admission, markUnverified);
         return new OutputNameResolution(summary.ActualFileName, summary, issues, causes);
+
+        OutputNameTokenValue ResolveVersion(CompiledOutputTokenSourceKind kind)
+        {
+            bool dp = kind == CompiledOutputTokenSourceKind.DpcmiVersion;
+            string tokenId = dp ? "dp-version" : "tp-version";
+            if (!dp && ctrlRamVersionEdit is { } draft)
+            {
+                return new OutputNameTokenValue(
+                    tokenId,
+                    FormattableString.Invariant($"{draft.FirmwareVersion:X2}{draft.FirmwareSubVersion:X2}"),
+                    SourceAddressSpaceId: null,
+                    AcceptedSnapshotSha256: null,
+                    "accepted-ctrlram-version-draft");
+            }
+
+            CompiledOutputTokenRequirement requirement = output.TokenRequirements.Single(candidate =>
+                StringComparer.Ordinal.Equals(candidate.TokenId, tokenId));
+            if (dp && requirement.SourceKind == CompiledOutputTokenSourceKind.Unspecified)
+            {
+                return ResolveMissingToken(
+                    requirement, tokenId, sourceSpaceId: null, sourceSha256: null,
+                    "compiled-unspecified", issues, causes);
+            }
+
+            if (requirement.SourceKind != kind ||
+                requirement.MetadataBindingId is null ||
+                requirement.MetadataSpaceId is null)
+            {
+                throw new InvalidOperationException(
+                    $"Compiled output token '{tokenId}' does not retain its typed metadata source.");
+            }
+
+            string parser = dp ? "canonical-dpcmi" : "canonical-firmware-config-general-parameters";
+            string? space = null;
+            string? hash = null;
+            if (acceptedInspection is { } inspection && inspection.TryGetOutputNamingSource(
+                    requirement.MetadataBindingId, requirement.MetadataSpaceId, inputSummaries,
+                    out space, out hash))
+            {
+                if (dp && DpcmiMetadataProjector.TryProject(
+                        inspection.Snapshot, requirement.MetadataBindingId, out DpcmiMetadataFacts cmi))
+                {
+                    return new OutputNameTokenValue(tokenId, cmi.VersionToken, space, hash, parser);
+                }
+
+                if (!dp && FirmwareConfigGeneralParametersProjector.TryProject(
+                        inspection.Snapshot, requirement.MetadataBindingId,
+                        out FirmwareConfigGeneralParametersFacts config) &&
+                    config.IsTpFirmwareVersionComplementValid)
+                {
+                    string version = FormattableString.Invariant(
+                        $"{config.TpFirmwareVersion:X2}{config.TpFirmwareSubVersion:X2}");
+                    return new OutputNameTokenValue(tokenId, version, space, hash, parser);
+                }
+            }
+
+            return ResolveMissingToken(requirement, tokenId, space, hash, parser, issues, causes);
+        }
     }
 
     private static OutputNamingSummary CreateSummary(
@@ -160,116 +218,8 @@ internal static partial class CompiledOutputNameResolver
                     admission.AuthoringRevision));
     }
 
-    private static OutputNameTokenValue ResolveDpVersion(
-        CompiledOutputNamingRequirement output,
-        AcceptedOutputNamingInspection? acceptedInspection,
-        IReadOnlyList<InputArtifactSummary> inputSummaries,
-        List<CompositionIssue> issues,
-        List<CompositionOutputNameIssueCause> causes)
-    {
-        const string TokenId = "dp-version";
-        if (output.TokenRequirements.Single(static candidate =>
-                StringComparer.Ordinal.Equals(candidate.TokenId, TokenId)).SourceKind ==
-            CompiledOutputTokenSourceKind.Unspecified)
-        {
-            return ResolveMissingToken(
-                output, TokenId, sourceSpaceId: null, sourceSha256: null, "compiled-unspecified", issues, causes);
-        }
-
-        CompiledOutputTokenRequirement requirement =
-            GetTokenRequirement(
-                output,
-                TokenId,
-                CompiledOutputTokenSourceKind.DpcmiVersion);
-        string? sourceSpaceId = null;
-        string? sourceSha256 = null;
-        OutputNameTokenValue? known = acceptedInspection is not null &&
-            acceptedInspection.TryGetOutputNamingSource(
-                requirement.MetadataBindingId!,
-                requirement.MetadataSpaceId!,
-                inputSummaries,
-                out sourceSpaceId,
-                out sourceSha256) &&
-            DpcmiMetadataProjector.TryProject(
-                acceptedInspection.Snapshot,
-                requirement.MetadataBindingId!,
-                out DpcmiMetadataFacts facts)
-            ? new OutputNameTokenValue(
-                TokenId,
-                facts.VersionToken,
-                sourceSpaceId,
-                sourceSha256,
-                "canonical-dpcmi")
-            : null;
-        return known ?? ResolveMissingToken(
-                output,
-                TokenId,
-                sourceSpaceId,
-                sourceSha256,
-                "canonical-dpcmi",
-                issues,
-                causes);
-    }
-
-    private static OutputNameTokenValue ResolveTpVersion(
-        CompiledOutputNamingRequirement output,
-        AcceptedOutputNamingInspection? acceptedInspection,
-        IReadOnlyList<InputArtifactSummary> inputSummaries,
-        List<CompositionIssue> issues,
-        List<CompositionOutputNameIssueCause> causes,
-        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit)
-    {
-        const string TokenId = "tp-version";
-        if (ctrlRamVersionEdit is not null)
-        {
-            return new OutputNameTokenValue(
-                TokenId,
-                FormattableString.Invariant(
-                    $"{ctrlRamVersionEdit.FirmwareVersion:X2}{ctrlRamVersionEdit.FirmwareSubVersion:X2}"),
-                SourceAddressSpaceId: null,
-                AcceptedSnapshotSha256: null,
-                "accepted-ctrlram-version-draft");
-        }
-
-        CompiledOutputTokenRequirement requirement =
-            GetTokenRequirement(
-                output,
-                TokenId,
-                CompiledOutputTokenSourceKind.FirmwareConfigTpVersion);
-        string? sourceSpaceId = null;
-        string? sourceSha256 = null;
-        OutputNameTokenValue? known = acceptedInspection is not null &&
-            acceptedInspection.TryGetOutputNamingSource(
-                requirement.MetadataBindingId!,
-                requirement.MetadataSpaceId!,
-                inputSummaries,
-                out sourceSpaceId,
-                out sourceSha256) &&
-            FirmwareConfigGeneralParametersProjector.TryProject(
-                acceptedInspection.Snapshot,
-                requirement.MetadataBindingId!,
-                out FirmwareConfigGeneralParametersFacts facts) &&
-            facts.IsTpFirmwareVersionComplementValid
-            ? new OutputNameTokenValue(
-                TokenId,
-                FormattableString.Invariant(
-                    $"{facts.TpFirmwareVersion:X2}{facts.TpFirmwareSubVersion:X2}"),
-                sourceSpaceId,
-                sourceSha256,
-                "canonical-firmware-config-general-parameters")
-            : null;
-        return known ?? ResolveMissingToken(
-                output,
-                TokenId,
-                sourceSpaceId,
-                sourceSha256,
-                "canonical-firmware-config-general-parameters",
-                issues,
-                causes);
-    }
-
     private static OutputNameTokenValue ResolveMissingToken(
-        CompiledOutputNamingRequirement output,
+        CompiledOutputTokenRequirement requirement,
         string tokenId,
         string? sourceSpaceId,
         string? sourceSha256,
@@ -277,9 +227,6 @@ internal static partial class CompiledOutputNameResolver
         List<CompositionIssue> issues,
         List<CompositionOutputNameIssueCause> causes)
     {
-        CompiledOutputTokenRequirement requirement =
-            output.TokenRequirements.Single(candidate =>
-                StringComparer.Ordinal.Equals(candidate.TokenId, tokenId));
         bool hasPlaceholder =
             requirement.MissingPolicy == CompiledOutputTokenMissingPolicy.UsePlaceholder;
         string value = hasPlaceholder
@@ -311,19 +258,4 @@ internal static partial class CompiledOutputNameResolver
             MissingValue: value);
     }
 
-    private static CompiledOutputTokenRequirement GetTokenRequirement(
-        CompiledOutputNamingRequirement output,
-        string tokenId,
-        CompiledOutputTokenSourceKind sourceKind)
-    {
-        CompiledOutputTokenRequirement requirement =
-            output.TokenRequirements.Single(candidate =>
-                StringComparer.Ordinal.Equals(candidate.TokenId, tokenId));
-        return requirement.SourceKind != sourceKind ||
-               requirement.MetadataBindingId is null ||
-               requirement.MetadataSpaceId is null
-            ? throw new InvalidOperationException(
-                $"Compiled output token '{tokenId}' does not retain its typed metadata source.")
-            : requirement;
-    }
 }
