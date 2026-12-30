@@ -9,6 +9,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Checks the resource key of each version self-test issue.</summary>
 public sealed class VersionManagementSelfTestResourceKeyTests
 {
+    /// <summary>Group, issue and the expected resource key.</summary>
     public static TheoryData<string, Enum, string> Keys => new()
     {
         { "Registry", UpdateSourceRegistryLoadIssue.None, "SelfTestRegistryNone" },
