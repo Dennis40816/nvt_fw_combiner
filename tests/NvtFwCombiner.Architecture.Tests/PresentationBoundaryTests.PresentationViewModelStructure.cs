@@ -476,8 +476,6 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportHexDiffViewportAdapter.cs");
         string binAdapter = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/BinInspectorViewportAdapter.Range.cs");
-        string binFactory = ReadText(
-            "src/NvtFwCombiner.Application/Metadata/FirmwareBinInspectionSnapshot.cs");
         string rawEditorViewModel = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/HexEditorWorkspaceViewModel.cs");
         string viewport = string.Join(
@@ -495,8 +493,6 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/IssueHexRangeViewModel.cs"), StringComparison.Ordinal);
         Assert.Contains("HexViewportCapabilityProfile.ReportDiff", reportAdapter, StringComparison.Ordinal);
         Assert.Contains("HexViewportCapabilityProfile.BinInspector", binAdapter, StringComparison.Ordinal);
-        Assert.Contains("FirmwareMetadataInspectionFormatter.Format(inspection)", binFactory, StringComparison.Ordinal);
-        Assert.Contains("Matches(identity, artifact)", binFactory, StringComparison.Ordinal);
         Assert.DoesNotContain("HexEditorWorkspaceViewModel", reportViewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("ReportHexDiffViewModel", rawEditorViewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("HexEditorWorkspaceViewModel", reportAdapter, StringComparison.Ordinal);

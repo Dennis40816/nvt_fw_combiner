@@ -21,7 +21,6 @@ public sealed partial class IcMetadataConsumerInspectionTests
         MetadataInspectionSnapshot actual = FirmwareMetadataInspector.Inspect(plan, []);
 
         Assert.Empty(actual.Results);
-        Assert.Empty(FirmwareMetadataInspectionFormatter.Format(actual).Structures);
         Assert.Contains(state, Enum.GetValues<MetadataInspectionState>());
         output.WriteLine($"PINNED {state}: {missingFact}");
     }

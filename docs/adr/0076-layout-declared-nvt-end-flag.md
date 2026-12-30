@@ -227,8 +227,7 @@ refusal instead of a native-count mismatch.
 
 TP inspection reuses the metadata returned by the positive-count assessment;
 notice publication does not locate a second time. Complete metadata notices
-flow through the common formatter, BIN inspection snapshot and authoring
-inspection issue list. Warning notices remain nonblocking, and cannot hide
+flow through the authoring inspection issue list. Warning notices remain nonblocking, and cannot hide
 a different slot's blocking admission issue. Repeated bindings of the same
 artifact and marker still publish one notice.
 
