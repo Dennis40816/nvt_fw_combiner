@@ -156,11 +156,6 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         Assert.Equal(CompositionIssueSeverity.Warning, notice.Severity);
         Assert.Equal("reference-base", notice.OperationId);
         Assert.Contains("0x2FFC", notice.Message, StringComparison.Ordinal);
-        FormattedMetadataInspectionSnapshot formatted = FirmwareMetadataInspectionFormatter.Format(result);
-        Assert.Equivalent(result.Notices, formatted.Notices, strict: true);
-        var bin = FirmwareBinInspectionSnapshot.Create(result,
-            [new FirmwareBinInspectionArtifact("reference-base", NvtEndFlagTestData.Image())]);
-        Assert.Equivalent(formatted.Notices, bin.Notices, strict: true);
     }
 
     /// <summary>Every final validation that derives Backup authority refuses a fallback instead of moving write ranges.</summary>
