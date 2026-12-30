@@ -41,6 +41,8 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal("merge", error.OperationId);
         ExclusiveMergeOverlapDiagnostic payload = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(error.ExclusiveMergeOverlap);
         Assert.Same(error, Assert.Single(result.Report.Operations[0].Issues!));
+        Assert.Equal(OperationRunStatus.Failed, result.Report.Operations[0].Status);
+        Assert.Equal(OperationRunStatus.Skipped, result.Report.Operations[1].Status);
         Assert.Equal("output-image", payload.MessageArguments["targetSpaceId"]);
         Assert.Equal("1", payload.MessageArguments["totalRangeCount"]);
         Assert.Equal(new ByteRange(0, 4), Assert.Single(payload.Ranges).Range);
