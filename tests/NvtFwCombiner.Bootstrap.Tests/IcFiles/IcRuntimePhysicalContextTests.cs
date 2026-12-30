@@ -37,8 +37,7 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
             publication.Axes.WorkflowId == ExperienceIds.StandardMerge);
         IcCatalogSelectionDeclaration declaration = publication.Selections[0];
         CapabilityRouteIdentity identity = RouteIdentity(publication);
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        IcCompilationIdentity original = source.Compilation.ReadRuntimeIdentity(identity, declaration).Require();
+        IcCompilationIdentity original = IcRuntimeSourceTests.ProjectIdentity(fixture.Catalog, identity, declaration);
         IcCompilationIdentity changed = new(original.Receipt, original.BindingId, original.RuleId,
             original.PlanId, original.NamingId, "other-layout", original.MemberId);
 

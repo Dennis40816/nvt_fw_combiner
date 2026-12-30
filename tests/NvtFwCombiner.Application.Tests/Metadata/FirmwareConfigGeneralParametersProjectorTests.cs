@@ -59,13 +59,11 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
         Assert.Equal((ushort)1080, facts.DisplayResolutionY);
         Assert.Equal((byte)10, facts.MaximumOperableFingers);
         Assert.Equal((byte)0x10, facts.ReportIrqType);
-        Assert.Equal(FirmwareConfigReportIrqMode.LevelLow, facts.ReportIrqMode);
         Assert.Equal((byte)3, facts.TpFirmwareSubVersion);
         Assert.Equal((ushort)2880, facts.TpResolutionX);
         Assert.Equal((ushort)1800, facts.TpResolutionY);
         Assert.Equal((byte)3, facts.ObservedIcCount);
-        Assert.True(facts.IsOutermostIcMasterEnableValid);
-        Assert.True(facts.UseOutermostIcAsMaster);
+        Assert.Equal((byte)1, facts.OutermostIcMasterEnable);
         Assert.Equal((byte)1, facts.CascadeEnable);
         Assert.Equal("4.5.6", facts.CommonFirmwareVersion);
         Assert.Equal((ushort)0x1234, facts.Pid);
@@ -83,19 +81,16 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
             snapshot,
             out FirmwareConfigGeneralParametersFacts facts));
         Assert.False(facts.IsTpFirmwareVersionComplementValid);
-        Assert.True(facts.IsOutermostIcMasterEnableValid);
-        Assert.False(facts.UseOutermostIcAsMaster);
+        Assert.Equal((byte)0, facts.OutermostIcMasterEnable);
     }
 
-    /// <summary>All four owner-defined IRQ encodings retain their raw byte and typed meaning.</summary>
+    /// <summary>All four owner-defined IRQ encodings retain their raw byte.</summary>
     [Theory]
-    [InlineData(0x00, FirmwareConfigReportIrqMode.AttentionEdgeFalling)]
-    [InlineData(0x01, FirmwareConfigReportIrqMode.AttentionEdgeRising)]
-    [InlineData(0x10, FirmwareConfigReportIrqMode.LevelLow)]
-    [InlineData(0x11, FirmwareConfigReportIrqMode.LevelHigh)]
-    public void TryProjectMapsKnownIrqBytesWithoutDiscardingRawValue(
-        byte rawValue,
-        FirmwareConfigReportIrqMode expectedMode)
+    [InlineData(0x00)]
+    [InlineData(0x01)]
+    [InlineData(0x10)]
+    [InlineData(0x11)]
+    public void TryProjectRetainsKnownIrqBytes(byte rawValue)
     {
         MetadataInspectionSnapshot snapshot = CreateSnapshot(reportIrqType: rawValue);
 
@@ -103,10 +98,9 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
             snapshot,
             out FirmwareConfigGeneralParametersFacts facts));
         Assert.Equal(rawValue, facts.ReportIrqType);
-        Assert.Equal(expectedMode, facts.ReportIrqMode);
     }
 
-    /// <summary>Unknown IRQ and BC_EN values remain readable while their semantic validity is explicit.</summary>
+    /// <summary>Unknown IRQ and BC_EN values remain readable.</summary>
     [Fact]
     public void TryProjectRetainsUnknownIrqAndInvalidOutermostMasterFlag()
     {
@@ -118,10 +112,7 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
             snapshot,
             out FirmwareConfigGeneralParametersFacts facts));
         Assert.Equal((byte)0xFF, facts.ReportIrqType);
-        Assert.Null(facts.ReportIrqMode);
         Assert.Equal((byte)2, facts.OutermostIcMasterEnable);
-        Assert.False(facts.IsOutermostIcMasterEnableValid);
-        Assert.False(facts.UseOutermostIcAsMaster);
     }
 
     /// <summary>Verifies an absent relation cannot masquerade as invalid firmware bytes.</summary>
@@ -168,7 +159,6 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
 
         Assert.False(FirmwareConfigGeneralParametersProjector.TryProject(absent, out _));
         Assert.False(FirmwareConfigGeneralParametersProjector.TryProject(ambiguous, out _));
-        Assert.False(FirmwareConfigGeneralParametersProjector.TryCreateDiagnostic(absent, out _));
     }
 
     /// <summary>Older decoded structures without the optional display field retain their other facts.</summary>
