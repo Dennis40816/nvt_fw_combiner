@@ -165,7 +165,7 @@ internal sealed partial class CtrlRamAuthoringExperience :
             retained.CompiledComposition.V2Details.InputContract.SpaceBindings.Count == slotPaths.Count &&
             retained.CompiledComposition.V2Details.InputContract.SpaceBindings.All(binding => slotPaths.ContainsKey(InputId(binding.AddressSpaceId))))
         {
-            FirmwareInspectionStatusBatch checkedBatch = Inspect(retained, revision, slotPaths, inputBytes, reference, retainTpSvn: true);
+            FirmwareInspectionStatusBatch checkedBatch = Inspect(retained, revision, slotPaths, inputBytes, reference);
             if (!checkedBatch.Statuses[CompositionAddressSpaceIds.ReferenceBase].BlocksBuild &&
                 checkedBatch.Statuses.Values.Any(static status => status.BlocksBuild))
             {
@@ -218,6 +218,6 @@ internal sealed partial class CtrlRamAuthoringExperience :
             {
                 Issues = [new(AuthoringSessionIssueCodes.StaleInspection, "The catalog changed between Base classification and compilation.")],
             }
-            : Inspect(capability, revision, slotPaths, inputBytes, reference, retainTpSvn: previous is null);
+            : Inspect(capability, revision, slotPaths, inputBytes, reference);
     }
 }
