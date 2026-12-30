@@ -73,10 +73,9 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
     {
         FirmwareSlotViewModel[] currentSlots = [.. slots];
         // A rejected edit keeps the accepted session. Its layout stays only while its ranges are still on the cards'
-        // files; after an overlap the rows are drawn from the rejected draft instead.
+        // files; after an overlap every range is drawn from the rejected draft instead, so nothing can be stale.
         GeneralMappingDraftState? accepted = (authoring?.DraftState as GeneralMergeDraftState)?.Mappings;
-        bool stale = accepted is not null && mappings is not null && accepted.Rows.Any(row =>
-            admission?.OverlapRow(row.MappingId) is null &&
+        bool stale = admission?.HasOverlap != true && accepted is not null && mappings is not null && accepted.Rows.Any(row =>
             !mappings.Any(card => card.MappingId == row.MappingId && card.FilePath == row.SourceReference));
         OutputLayoutDisplayContext context = authoring?.ExactCapability is not null && !stale
             ? UiCompositionRunner.GetMemoryDisplay(authoring, text)
