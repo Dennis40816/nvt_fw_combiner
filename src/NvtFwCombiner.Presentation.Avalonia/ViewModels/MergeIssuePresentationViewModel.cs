@@ -113,6 +113,9 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                 status.ResolutionToken == identity.Publication)],
             generalAdmission: _general?.Identity == identity ? _general : null,
             naming: _naming?.Identity == identity ? _naming : null, memoryLayout: layout,
+            // ADR 0015: only an exact accepted inspection publication carries TP SVN observations.
+            tpSvn: session.InputSlotStatuses.Count > 0 && session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection) is not null
+                ? CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity) : null,
             selectedFileIssues: selectedFiles);
         Publish(snapshot);
     }

@@ -68,7 +68,7 @@ public sealed partial class CtrlRamIssueTests
         Assert.False(list.FindControl<Border>("IssueListCard")!.IsVisible);
         host.Shell.WorkflowSession.SelectedIc = "NT51950";
         await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            workspace.Write("base.bin", CreateUiAbTpImage(0x42, 0, 2, 0, 0, 0x1234)), TestContext.Current.CancellationToken);
+            workspace.Write("base.bin", WithUiTpSvnStamp(CreateUiAbTpImage(0x42, 0, 2, 0, 0, 0x1234))), TestContext.Current.CancellationToken);
         await host.Shell.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf",
             workspace.Write("nf.bin", CreateHexPattern(0x2A10)), TestContext.Current.CancellationToken);
         await host.SettleAsync();
