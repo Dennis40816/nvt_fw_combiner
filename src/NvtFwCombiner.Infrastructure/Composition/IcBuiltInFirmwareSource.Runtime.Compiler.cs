@@ -5,58 +5,12 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareRouteCompilation
 {
-    internal BuiltInFirmwareSourceResult<IcCompilationIdentity> ReadRuntimeIdentity(
-        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
-    {
-        BuiltInFirmwareSourceResult<IcRuleSelection> result = ReadRuntimeSelection(identity, declaration);
-        return result is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused
-            ? new BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused(refused.Refusal)
-            : ProjectRuntimeIdentity(identity, result.Require());
-    }
-
-    private BuiltInFirmwareSourceResult<IcCompilationIdentity> ProjectRuntimeIdentity(
-        CapabilityRouteIdentity identity, IcRuleSelection selected)
-    {
-        BuiltInIcTreeCapture capture = _source.Capture.Capture ??
-            throw new InvalidOperationException("An admitted catalog must retain its capture.");
-        return IcContractProjector.ProjectIdentity(selected, identity.IcId, capture.ReceiptSha256,
-            capture.Identity, capture.FileHashes, capture.UnitHashes) switch
-        {
-            IcFileResult<IcCompilationIdentity>.Success success =>
-                new BuiltInFirmwareSourceResult<IcCompilationIdentity>.Available(success.Value),
-            IcFileResult<IcCompilationIdentity>.Failure failure =>
-                new BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused(new(
-                    BuiltInFirmwareSourceRefusalKind.ProjectionRejected,
-                    failure.Error.Subject ?? "Provenance.Ic", failure.Error)),
-            _ => throw new InvalidOperationException("Unknown IC identity projection."),
-        };
-    }
-
-    // Diagnostic compilation consumes the same request and compiler as the IC bytes suite.
-    internal BuiltInFirmwareSourceResult<IcCompiledRulePlan> CompileRuntimePlan(
-        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, IcRuleCompileRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        BuiltInFirmwareSourceResult<IcRuleSelection> result = ReadRuntimeSelection(identity, declaration);
-        return result is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused
-            ? new BuiltInFirmwareSourceResult<IcCompiledRulePlan>.Refused(refused.Refusal)
-            : IcRuleCompiler.Compile(_source.Catalog.Require(), result.Require(), request) switch
-            {
-                IcFileResult<IcCompiledRulePlan>.Success success =>
-                    new BuiltInFirmwareSourceResult<IcCompiledRulePlan>.Available(success.Value),
-                IcFileResult<IcCompiledRulePlan>.Failure error =>
-                    DynamicFailure<IcCompiledRulePlan>(error.Error),
-                _ => throw new InvalidOperationException("Unknown IC compile result."),
-            };
-    }
-
     internal bool IsRuntimeDynamic(CapabilityRouteIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
@@ -72,18 +26,6 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         return facts.Axes.WorkflowId is ExperienceIds.GeneralMerge or ExperienceIds.CtrlRamReplace ||
             facts.Selections.Length != 1 || row.Profiles.Any(static profile => profile.SourceEnvelopeScope == "profile") ||
             facts.Selections[0].Selection.Contract is { Groups.IsEmpty: false };
-    }
-
-    private BuiltInFirmwareSourceResult<IcRuleSelection> ReadRuntimeSelection(
-        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
-    {
-        ArgumentNullException.ThrowIfNull(declaration);
-        BuiltInFirmwareSourceResult<IcCatalogRouteFacts> route = _source.ReadRuntimeSelections(identity);
-        return route is BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Refused refused
-            ? new BuiltInFirmwareSourceResult<IcRuleSelection>.Refused(refused.Refusal)
-            : route.Require().Selections.FirstOrDefault(item => IcCatalogProjector.SameSelection(item.Declaration, declaration)) is { } selected
-            ? new BuiltInFirmwareSourceResult<IcRuleSelection>.Available(selected.Selection)
-            : _source.Missing<IcRuleSelection>($"Routes[{identity.RouteId}].ExactSelection");
     }
 
     private sealed partial class IcDynamicCompilationAdapter(IcBuiltInFirmwareRouteCompilation source) : ICanonicalDynamicCompilationAdapter

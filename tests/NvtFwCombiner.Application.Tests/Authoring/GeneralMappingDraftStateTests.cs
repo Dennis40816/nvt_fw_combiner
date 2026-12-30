@@ -215,51 +215,6 @@ public sealed class GeneralMappingDraftStateTests
             new GeneralMappingDraftState([null!]));
     }
 
-    /// <summary>Use-full-file-length requires one exact inspected From File Start row.</summary>
-    [Fact]
-    public void MaterializeFullFileLengthFailsClosedAndUpdatesOnlyTheSelectedRow()
-    {
-        GeneralMappingDraftRow sourceSlice = CreateRow(
-            "slice.bin", FileStamp.FromBytes([0x01]),
-            sourceStart: 1,
-            fileRangePreset: GeneralMappingFileRangePreset.SourceSlice,
-            mappingId: "slice");
-        GeneralMappingDraftRow uninspected = CreateRow(
-            "pending.bin",
-            fileRangePreset: GeneralMappingFileRangePreset.FromFileStart,
-            mappingId: "pending");
-        GeneralMappingDraftRow empty = CreateRow(
-            "empty.bin", FileStamp.FromBytes([]),
-            fileRangePreset: GeneralMappingFileRangePreset.FromFileStart,
-            mappingId: "empty");
-        GeneralMappingDraftRow accepted = CreateRow(
-            "accepted.bin", FileStamp.FromBytes([1, 2, 3]),
-            fileRangePreset: GeneralMappingFileRangePreset.FromFileStart,
-            mappingId: "accepted");
-        GeneralMappingDraftRow untouched = CreateRow(
-            "other.bin",
-            mappingId: "other");
-        var draft = new GeneralMappingDraftState(
-            [sourceSlice, uninspected, empty, accepted, untouched]);
-
-        _ = Assert.Throws<ArgumentException>(() => draft.MaterializeFullFileLength("missing"));
-        _ = Assert.Throws<InvalidOperationException>(() =>
-            draft.MaterializeFullFileLength("slice"));
-        _ = Assert.Throws<InvalidOperationException>(() =>
-            draft.MaterializeFullFileLength("pending"));
-        _ = Assert.Throws<InvalidOperationException>(() =>
-            draft.MaterializeFullFileLength("empty"));
-
-        GeneralMappingDraftState materialized =
-            draft.MaterializeFullFileLength("accepted");
-
-        Assert.Equal(3, materialized.Rows.Single(row =>
-            row.MappingId == "accepted").SourceRange.Length);
-        Assert.Same(
-            untouched,
-            materialized.Rows.Single(row => row.MappingId == "other"));
-    }
-
     private static GeneralMappingDraftRow CreateRow(
         string source,
         FileStamp? stamp = null,

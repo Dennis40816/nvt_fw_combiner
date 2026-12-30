@@ -22,18 +22,12 @@ public sealed class IcBuiltInFirmwareMetadataRefusalTests
             "EmbeddedIcTree.Capture", CaptureRefusal: new BuiltInIcTreeRefusal(
                 BuiltInIcTreeRefusalCode.MissingResource, BuiltInIcTreeSource.ReceiptName));
 
-        Assert.Equal(expected, Assert.IsType<BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Refused>(
-            source.ResolveMetadataDefinition(new("family", "1", new string('0', 64), "definition"))).Refusal);
         Assert.Equal(expected, Assert.IsType<BuiltInFirmwareSourceResult<CanonicalCapabilityDisclosure>.Refused>(
             source.CreateCapabilityDisclosure([], [])).Refusal);
         Assert.Equal(expected, Assert.IsType<BuiltInFirmwareSourceResult<IReadOnlyList<MetadataPlanDefinition>>.Refused>(
             source.CreateFullImageMetadataPlans()).Refusal);
         Assert.Equal(expected, Assert.IsType<BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition>.Refused>(
             source.LoadConfigurationFamily()).Refusal);
-        Assert.Equal(expected, Assert.IsType<BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Refused>(
-            source.ReadMetadataDefinition(new("missing", "missing", "missing"))).Refusal);
-        Assert.Equal(expected, Assert.IsType<BuiltInFirmwareSourceResult<FirmwareAbFormatPolicy>.Refused>(
-            source.ReadFormatPolicy(new("missing", "missing", "missing"))).Refusal);
         Assert.Equal(1, resources.ReadCount);
     }
 }

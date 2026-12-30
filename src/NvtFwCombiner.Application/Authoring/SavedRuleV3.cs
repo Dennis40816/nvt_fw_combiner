@@ -140,40 +140,4 @@ public sealed record SavedRuleV3(
         draft = new(Layout.OutputInitializer, new GeneralMappingDraftState(rows));
         return null;
     }
-
-    /// <summary>Replaces file selections and stamps with one slot per source file.</summary>
-    public static SavedRuleValidationIssue? FromDraft(
-        GeneralMergeDraftState draft, string name, string ic,
-        IReadOnlyDictionary<string, string> slotsByFile, out SavedRuleV3? rule)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-        ArgumentNullException.ThrowIfNull(slotsByFile);
-        rule = null;
-        List<GeneralMappingDraftRow> rows = [];
-        Dictionary<string, string> files = new(StringComparer.Ordinal);
-        foreach (GeneralMappingDraftRow row in draft.Mappings.Rows)
-        {
-            string file = row.SourceReference;
-            if (!slotsByFile.TryGetValue(file, out string? slot) || string.IsNullOrWhiteSpace(slot) ||
-                (files.TryGetValue(slot, out string? previous) && previous != file))
-            {
-                return new("saved-rule.slot.invalid", "Assign a distinct slot to each file.", $"$.copies[{rows.Count}].from");
-            }
-
-            files[slot] = file;
-            rows.Add(new GeneralMappingDraftRow(
-                GeneralMergeIds.MappingId(rows.Count + 1), slot, row.SourceRange, row.TargetRange, 1,
-                GeneralAuthoringMappingUseCase.DefaultMappingReason,
-                fileRangePreset: GeneralMappingFileRangePreset.SourceSlice));
-        }
-
-        SavedRuleV3 candidate = new(name, ic, new(draft.OutputInitializer, new GeneralMappingDraftState(rows)), []);
-        SavedRuleValidationIssue? issue = candidate.ValidateLayout();
-        if (issue is null)
-        {
-            rule = candidate;
-        }
-
-        return issue;
-    }
 }

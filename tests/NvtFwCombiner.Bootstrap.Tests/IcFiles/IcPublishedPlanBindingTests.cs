@@ -76,28 +76,25 @@ public sealed partial class IcPublishedPlanBindingTests
     [Fact]
     public void SourceRetainsTheCompletePlanComparisonRefusal()
     {
-        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-        IcPublishedRoute route = catalog.PublishedRoutes.First(static row => row.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge);
-        IcCatalogRouteAxes axes = route.Publication.Axes;
-        CapabilityRouteIdentity identity = new(axes.IcId, axes.WorkflowId,
-            axes.IcCountVariant, axes.MapVariant);
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
-        IcRuleCompileRequest request = new([new IcResolvedInput("source-1", "source", 1)],
-            [new ExplicitMapping("synthetic-mapping", 1, ExplicitMappingOperationKind.CopyRange, "source-1",
-                new ByteRange(0, 1), CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 1),
-                OverlapPolicy.Reject, 1, "Synthetic adapter comparison")], []);
-        IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-            catalog, identity.IcId, route.Publication.Selections[0].BindingId, route.Publication.Selections[0].Facts)).Value;
-        IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
-            IcRuleCompiler.Compile(catalog, selected, request)).Value;
+        CapabilityRouteIdentity identity = new("NT51919", ExperienceIds.StandardMerge,
+            "selector-free", "nt51919-standard-merge-256k");
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, compileStaticPlan: CompileChangedPlan);
+        IcPublishedRoute route = source.Catalog.Require().PublishedRoutes.First(row => row.RouteId == identity.RouteId);
+
+        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused>(
+            source.ReadCompiledRoute(identity)).Refusal;
+
         IcPublishedPlanRefusal expected = Assert.IsType<IcPublishedPlanRefusal>(IcPublishedPlanBinding.Admit(
-            route, route.Publication.Selections[0], compiled.Plan, selected.Facts).Refusal);
+            route, route.Publication.Selections[0], Plan(1)).Refusal);
+        Assert.Equal(expected, Assert.IsType<IcPublishedPlanRefusal>(refusal.PlanBindingRefusal));
 
-        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<IcPublishedPlanBinding>.Refused>(
-            source.CompilePublishedPlanBinding(identity, route.Publication.Selections[0], request)).Refusal;
-
-        IcPublishedPlanRefusal binding = Assert.IsType<IcPublishedPlanRefusal>(refusal.PlanBindingRefusal);
-        Assert.Equal(expected, binding);
+        static IcFileResult<IcCompiledRulePlan> CompileChangedPlan(
+            IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request)
+        {
+            IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
+                IcRuleCompiler.Compile(catalog, selection, request)).Value;
+            return new IcFileResult<IcCompiledRulePlan>.Success(compiled with { Plan = Plan(1) });
+        }
     }
 
     /// <summary>Canonical selector defaults are retained independently of the authored declaration facts.</summary>

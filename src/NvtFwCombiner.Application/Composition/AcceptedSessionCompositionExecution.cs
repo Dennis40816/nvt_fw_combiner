@@ -67,28 +67,6 @@ internal static partial class AcceptedSessionCompositionExecution
         return service.PreviewOrBuildAsync(request, intent.Build, progress, cancellationToken);
     }
 
-    internal static (CompositionRunRequest? Request, CompositionRefusal? Refusal) BindVendorFooter(
-        CompositionRunRequest request, string compilationRoute,
-        VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
-    {
-        if (string.IsNullOrEmpty(compilationRoute))
-        {
-            return (null, new CompositionRefusal([new CompositionIssue("rule.vendor-footer.host-admission-required",
-                "A vendor footer requires an admitted IC composition.")]));
-        }
-
-        if ((request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
-            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute))
-        {
-            return (null, new CompositionRefusal([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
-                "The admitted compilation, capability and naming must identify the same route.")]));
-        }
-
-        (VendorFooterDefinition? footer, CompositionRefusal? refusal) =
-            ResolveVendorFooter(compilationRoute, request.CompiledComposition, intent, compiler);
-        return (footer is null ? null : request.WithVendorFooter(footer), refusal);
-    }
-
     internal static (VendorFooterDefinition? Footer, CompositionRefusal? Refusal) ResolveVendorFooter(
         string routeId, CompiledComposition composition,
         VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
