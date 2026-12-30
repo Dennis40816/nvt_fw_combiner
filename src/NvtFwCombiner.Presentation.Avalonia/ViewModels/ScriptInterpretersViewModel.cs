@@ -30,8 +30,8 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     public ScriptTextResources Text => new(_textProvider().Language);
     public bool HasSettings => _repository is not null;
     public bool CanEdit => !IsBusy && Revision is not null;
-    // Without a receipt (failed read) there is nothing to edit against, so the next visit reads again.
-    public bool HasUnsavedDraft => Revision is not null && (PythonPath, PowerShellPath) != _saved;
+    // Without a receipt (failed read) there is nothing to edit against, so the next load replaces the boxes.
+    private bool HasUnsavedDraft => Revision is not null && (PythonPath, PowerShellPath) != _saved;
     public bool HasError => _failure is not null || Scripts.HasError;
     public bool HasNotice => !HasSettings || HasError || _staleReloaded;
     public string Notice => !HasSettings ? Text.InterpreterSettingsUnavailable
@@ -57,7 +57,22 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     [RelayCommand]
     private Task LoadAsync()
     {
-        return IsBusy ? Task.CompletedTask : OperateAsync(LoadSettingsAsync);
+        return IsBusy ? Task.CompletedTask : OperateAsync(HasUnsavedDraft ? RefreshDraftRevisionAsync : LoadSettingsAsync);
+    }
+
+    // The draft stays in the boxes. The revision is shared with the script list, so it moves on only while the
+    // saved paths are still the ones the draft was typed against; newer saved paths keep Save stale.
+    private async Task RefreshDraftRevisionAsync()
+    {
+        UserScriptInterpreterSettingsResult result = await _repository!.ReadInterpreterSettingsAsync(CancellationToken.None);
+        if (result is not UserScriptInterpreterSettingsResult.Ready ready)
+        {
+            _ = Adopt(result);
+        }
+        else if (Boxes(ready.Settings) == _saved)
+        {
+            Revision = ready.Revision;
+        }
     }
 
     private async Task LoadSettingsAsync()
@@ -96,15 +111,18 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     {
         if (result is UserScriptInterpreterSettingsResult.Ready ready)
         {
-            PythonPath = ready.Settings.PythonPath ?? string.Empty;
-            PowerShellPath = ready.Settings.PowerShellPath ?? string.Empty;
-            _saved = (PythonPath, PowerShellPath);
+            (PythonPath, PowerShellPath) = _saved = Boxes(ready.Settings);
             Revision = ready.Revision;
             return true;
         }
         _refusal = (UserScriptInterpreterSettingsResult.Refused)result;
         _failure = _refusal.Failure;
         return false;
+    }
+
+    private static (string Python, string PowerShell) Boxes(UserScriptInterpreterSettings settings)
+    {
+        return (settings.PythonPath ?? string.Empty, settings.PowerShellPath ?? string.Empty);
     }
 
     private bool IsIdle => !IsBusy;
