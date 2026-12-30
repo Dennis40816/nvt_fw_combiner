@@ -7,6 +7,14 @@
              AutomationProperties.Name="{Binding Text.OutputDeliveryTitle}"
              Background="{DynamicResource NfcModalScrimBrush}" Focusable="True"
              KeyboardNavigation.TabNavigation="Cycle" KeyDown="OutputDeliveryConfirmationModal_OnKeyDown">
+  <UserControl.Resources>
+    <DataTemplate x:Key="SourceCheckRow" x:DataType="vm:OutputConfirmationCheck">
+      <Grid ColumnDefinitions="110,*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="0,2">
+        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="TextBlock#BuildReadinessSummary.warningText">
       <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" />
@@ -128,26 +136,10 @@
                 </ItemsControl>
                 <Border x:Name="SourceChecksPanel" IsVisible="{Binding HasSourceChecks}" Padding="0,6,0,3">
                   <StackPanel Spacing="{DynamicResource NfcSpace2}">
-                    <ItemsControl ItemsSource="{Binding ExpectedInputChecks}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Grid ColumnDefinitions="110,*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="0,2">
-                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <ItemsControl x:Name="OutputEventBufferFormatChecks" ItemsSource="{Binding EventBufferChecks}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <Grid ColumnDefinitions="110,*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" Margin="0,2">
-                              <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
-                            </Grid>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding ExpectedInputChecks}"
+                                  ItemTemplate="{StaticResource SourceCheckRow}" />
+                    <ItemsControl x:Name="OutputEventBufferFormatChecks" ItemsSource="{Binding EventBufferChecks}"
+                                  ItemTemplate="{StaticResource SourceCheckRow}" />
                   </StackPanel>
                 </Border>
                 </StackPanel>

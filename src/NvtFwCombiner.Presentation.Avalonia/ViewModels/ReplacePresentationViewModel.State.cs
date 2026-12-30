@@ -10,23 +10,15 @@ internal sealed partial class ReplacePresentationViewModel
 {
     private const string CtrlRamReplaceMode = ExperienceIds.CtrlRamReplace;
     private readonly AuthoringSessionState _ctrlRamReplaceSession = new(ExperienceIds.CtrlRamReplace);
-    private readonly Dictionary<string, WorkflowRunState> _runStates = new(StringComparer.Ordinal)
-    {
-        [CtrlRamReplaceMode] = new(),
-    };
+    private readonly Dictionary<string, WorkflowRunState> _runStates =
+        WorkflowRunState.ForPage(ShellPage.Replace);
 
     internal IEnumerable<WorkflowRunState> RunStates => _runStates.Values;
     internal WorkflowRunState RunState => GetRunState(SelectedReplaceMode);
 
     internal WorkflowRunState GetRunState(string mode)
     {
-        if (!_runStates.TryGetValue(mode, out WorkflowRunState? state))
-        {
-            state = new WorkflowRunState();
-            _runStates.Add(mode, state);
-        }
-        state.ApplyLanguage(Text);
-        return state;
+        return WorkflowRunState.GetOrCreate(_runStates, mode, Text);
     }
 
     internal CompositionRunContext CaptureRunContext(string mode, bool build = false)

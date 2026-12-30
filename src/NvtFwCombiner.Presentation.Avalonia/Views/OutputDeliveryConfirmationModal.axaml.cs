@@ -135,77 +135,93 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         }
     }
 
+    private OutputDeliveryConfirmationViewModel? Model => DataContext as OutputDeliveryConfirmationViewModel;
+
     private void BundleToggle_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is OutputDeliveryConfirmationViewModel viewModel)
-        {
-            viewModel.SetBundleEnabled(BundleToggle.IsChecked == true);
-        }
+        Model?.SetBundleEnabled(BundleToggle.IsChecked == true);
     }
 
     private void AdditionalToggle_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is OutputDeliveryConfirmationViewModel viewModel)
-        {
-            viewModel.SetAdditionalDeliveryEnabled(AdditionalToggle.IsChecked == true);
-        }
+        Model?.SetAdditionalDeliveryEnabled(AdditionalToggle.IsChecked == true);
     }
 
     private void SourcesDisclosureToggle_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is OutputDeliveryConfirmationViewModel viewModel)
-        {
-            viewModel.SetSourcesExpanded(SourcesDisclosureToggle.IsChecked == true);
-        }
+        Model?.SetSourcesExpanded(SourcesDisclosureToggle.IsChecked == true);
     }
 
     private void FolderNameInput_OnTextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (DataContext is OutputDeliveryConfirmationViewModel viewModel)
-        {
-            viewModel.SetBundleFolderName(FolderNameInput.Text ?? string.Empty);
-        }
+        Model?.SetBundleFolderName(FolderNameInput.Text ?? string.Empty);
     }
 
     private void OutputFileNameInput_OnTextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (DataContext is OutputDeliveryConfirmationViewModel viewModel)
-        {
-            viewModel.SetOutputFileName(OutputFileNameInput.Text ?? string.Empty);
-        }
-    }
-
-    private void EditOutputFileNameButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not OutputDeliveryConfirmationViewModel viewModel)
-        {
-            return;
-        }
-
-        viewModel.BeginOutputFileNameEdit();
-        FocusNameInput(OutputFileNameInput, () => viewModel.IsOutputFileNameEditing);
+        Model?.SetOutputFileName(OutputFileNameInput.Text ?? string.Empty);
     }
 
     private void AdditionalOutputFileNameInput_OnTextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (DataContext is OutputDeliveryConfirmationViewModel viewModel)
-        {
-            viewModel.SetAdditionalOutputFileName(AdditionalOutputFileNameInput.Text ?? string.Empty);
-        }
+        Model?.SetAdditionalOutputFileName(AdditionalOutputFileNameInput.Text ?? string.Empty);
+    }
+
+    private void BeginNameEdit(
+        TextBox input,
+        Action<OutputDeliveryConfirmationViewModel> begin,
+        Func<OutputDeliveryConfirmationViewModel, bool> isEditing)
+    {
+        if (Model is not { } viewModel) { return; }
+        begin(viewModel);
+        FocusNameInput(input, () => isEditing(viewModel));
+    }
+
+    private void EndNameEdit(Button edit, Action<OutputDeliveryConfirmationViewModel> complete)
+    {
+        if (Model is not { } viewModel) { return; }
+        complete(viewModel);
+        FocusEditButton(edit);
+    }
+
+    private void EditOutputFileNameButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        BeginNameEdit(OutputFileNameInput, static model => model.BeginOutputFileNameEdit(),
+            static model => model.IsOutputFileNameEditing);
     }
 
     private void EditAdditionalOutputFileNameButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not OutputDeliveryConfirmationViewModel viewModel) { return; }
-        viewModel.BeginAdditionalOutputFileNameEdit();
-        FocusNameInput(AdditionalOutputFileNameInput, () => viewModel.IsAdditionalOutputFileNameEditing);
+        BeginNameEdit(AdditionalOutputFileNameInput, static model => model.BeginAdditionalOutputFileNameEdit(),
+            static model => model.IsAdditionalOutputFileNameEditing);
+    }
+
+    private void EditBundleDestinationButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        BeginNameEdit(FolderNameInput, static model => model.BeginBundleDestinationEdit(),
+            static model => model.IsBundleDestinationEditing);
+    }
+
+    private void CompleteOutputFileNameEditButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        EndNameEdit(EditOutputFileNameButton, static model => model.CompleteOutputFileNameEdit());
     }
 
     private void CompleteAdditionalOutputFileNameEditButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not OutputDeliveryConfirmationViewModel viewModel) { return; }
-        viewModel.CompleteAdditionalOutputFileNameEdit();
-        FocusEditButton(EditAdditionalOutputFileNameButton);
+        EndNameEdit(
+            EditAdditionalOutputFileNameButton,
+            static model => model.CompleteAdditionalOutputFileNameEdit());
+    }
+
+    private void CompleteBundleDestinationEditButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        EndNameEdit(EditBundleDestinationButton, static model => model.CompleteBundleDestinationEdit());
+    }
+
+    private void OutputFileNameInput_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        CompleteNameEditOnEnter(sender, e, CompleteOutputFileNameEditButton_OnClick);
     }
 
     private void AdditionalOutputFileNameInput_OnKeyDown(object? sender, KeyEventArgs e)
@@ -213,27 +229,9 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         CompleteNameEditOnEnter(sender, e, CompleteAdditionalOutputFileNameEditButton_OnClick);
     }
 
-    private void EditBundleDestinationButton_OnClick(object? sender, RoutedEventArgs e)
+    private void FolderNameInput_OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not OutputDeliveryConfirmationViewModel viewModel)
-        {
-            return;
-        }
-
-        viewModel.BeginBundleDestinationEdit();
-        FocusNameInput(FolderNameInput, () => viewModel.IsBundleDestinationEditing);
-    }
-
-    private void CompleteOutputFileNameEditButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not OutputDeliveryConfirmationViewModel viewModel) { return; }
-        viewModel.CompleteOutputFileNameEdit();
-        FocusEditButton(EditOutputFileNameButton);
-    }
-
-    private void OutputFileNameInput_OnKeyDown(object? sender, KeyEventArgs e)
-    {
-        CompleteNameEditOnEnter(sender, e, CompleteOutputFileNameEditButton_OnClick);
+        CompleteNameEditOnEnter(sender, e, CompleteBundleDestinationEditButton_OnClick);
     }
 
     private void EditFillByteButton_OnClick(object? sender, RoutedEventArgs e)
@@ -265,22 +263,6 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
             FocusEditButton(EditFillByteButton);
             e.Handled = true;
         }
-    }
-
-    private void FolderNameInput_OnKeyDown(object? sender, KeyEventArgs e)
-    {
-        CompleteNameEditOnEnter(sender, e, CompleteBundleDestinationEditButton_OnClick);
-    }
-
-    private void CompleteBundleDestinationEditButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not OutputDeliveryConfirmationViewModel viewModel)
-        {
-            return;
-        }
-
-        viewModel.CompleteBundleDestinationEdit();
-        FocusEditButton(EditBundleDestinationButton);
     }
 
     private static void FocusNameInput(TextBox input, Func<bool> isEditing)

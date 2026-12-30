@@ -28,25 +28,15 @@ internal sealed partial class MergePresentationViewModel
         CompositionSlotIds.MergeLdc, CompositionAddressSpaceIds.LdcInput, isOptional: true);
     internal IReadOnlyList<FirmwareSlotViewModel> StandardMergeSlots => field ??= [MergeDpSlot, MergeTpSlot, MergeLdcSlot];
 
-    private readonly Dictionary<string, WorkflowRunState> _runStates = new(StringComparer.Ordinal)
-    {
-        [NormalMergeMode] = new(),
-        [AbCodeMergeMode] = new(),
-        [GeneralMergeMode] = new(),
-    };
+    private readonly Dictionary<string, WorkflowRunState> _runStates =
+        WorkflowRunState.ForPage(ShellPage.Merge);
 
     internal IEnumerable<WorkflowRunState> RunStates => _runStates.Values;
     internal WorkflowRunState RunState => GetRunState(SelectedMergeMode);
 
     internal WorkflowRunState GetRunState(string mode)
     {
-        if (!_runStates.TryGetValue(mode, out WorkflowRunState? state))
-        {
-            state = new WorkflowRunState();
-            _runStates.Add(mode, state);
-        }
-        state.ApplyLanguage(Text);
-        return state;
+        return WorkflowRunState.GetOrCreate(_runStates, mode, Text);
     }
 
     public CapabilityWorkflowReadiness? SelectedMergeWorkflowReadiness =>
