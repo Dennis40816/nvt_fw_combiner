@@ -97,7 +97,8 @@ internal sealed partial class ScriptSettingsViewModel(
         if (section is not (SettingsSection.Scripts or SettingsSection.Interpreters)) { return; }
         _ = LoadCommand.ExecuteAsync(null);
         // Catalog refusal must not gate the independent interpreter settings read.
-        if (section == SettingsSection.Interpreters) { _ = InterpreterEditor.LoadCommand.ExecuteAsync(null); }
+        // An unsaved draft keeps its receipt, so a later Save still detects newer saved settings.
+        if (section == SettingsSection.Interpreters && !InterpreterEditor.HasUnsavedDraft) { _ = InterpreterEditor.LoadCommand.ExecuteAsync(null); }
     }
 
     public Task<bool> ReloadCatalogAsync()

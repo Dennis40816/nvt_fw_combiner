@@ -13,6 +13,8 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     private UserScriptStoreFailure? _failure;
     private UserScriptInterpreterSettingsResult.Refused? _refusal;
     private bool _staleReloaded;
+    // The paths of the last adopted receipt; boxes that differ from it hold an unsaved draft.
+    private (string Python, string PowerShell) _saved = (string.Empty, string.Empty);
 
     public ScriptInterpretersViewModel(IUserScriptInterpreterSettingsRepository? repository,
         ScriptSettingsViewModel scripts, Func<ShellTextResources> textProvider, Action back)
@@ -28,6 +30,8 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     public ScriptTextResources Text => new(_textProvider().Language);
     public bool HasSettings => _repository is not null;
     public bool CanEdit => !IsBusy && Revision is not null;
+    // Without a receipt (failed read) there is nothing to edit against, so the next visit reads again.
+    public bool HasUnsavedDraft => Revision is not null && (PythonPath, PowerShellPath) != _saved;
     public bool HasError => _failure is not null || Scripts.HasError;
     public bool HasNotice => !HasSettings || HasError || _staleReloaded;
     public string Notice => !HasSettings ? Text.InterpreterSettingsUnavailable
@@ -94,6 +98,7 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
         {
             PythonPath = ready.Settings.PythonPath ?? string.Empty;
             PowerShellPath = ready.Settings.PowerShellPath ?? string.Empty;
+            _saved = (PythonPath, PowerShellPath);
             Revision = ready.Revision;
             return true;
         }
@@ -107,6 +112,7 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void Cancel()
     {
+        (PythonPath, PowerShellPath) = _saved;
         _back();
     }
 

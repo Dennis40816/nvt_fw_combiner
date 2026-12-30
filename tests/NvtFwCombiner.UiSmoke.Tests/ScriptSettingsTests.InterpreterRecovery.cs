@@ -185,6 +185,56 @@ public sealed partial class ScriptSettingsTests
         }
     }
 
+    /// <summary>A typed path survives leaving the section; without an unsaved edit, re-entry reads the saved paths again.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterpreterDraftSurvivesLeavingAndReenteringTheSection(bool dark)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("interpreter-draft");
+        RecordingInterpreterSettings settings = new() { FailRead = true };
+        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, new RecordingCatalog(), dark: dark,
+            interpreterSettings: settings);
+        ScriptInterpretersViewModel editor = host.Shell.Settings.Scripts!.InterpreterEditor;
+        await EnterAsync();
+        Assert.False(editor.CanEdit);
+
+        settings.FailRead = false;
+        await EnterAsync();
+        Assert.Equal(settings.Settings.PythonPath, editor.PythonPath);
+
+        settings.Settings = new(@"C:\example\Python-saved\python.exe");
+        await EnterAsync();
+        Assert.Equal(settings.Settings.PythonPath, editor.PythonPath);
+
+        TextBox python = InterpreterPage(host).FindControl<TextBox>("PythonInterpreter")!;
+        TextBox powerShell = InterpreterPage(host).FindControl<TextBox>("PowerShellInterpreter")!;
+        python.Text = @"C:\example\Python-typed\python.exe";
+        powerShell.Text = @"C:\example\PowerShell-typed\pwsh.exe";
+        await EnterAsync();
+        CaptureRecovery(host, "interpreters-draft-reentry", dark, chinese: false);
+        Assert.Equal(@"C:\example\Python-typed\python.exe", python.Text);
+        Assert.Equal(@"C:\example\PowerShell-typed\pwsh.exe", powerShell.Text);
+        Assert.Empty(settings.Saves);
+
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(new UserScriptInterpreterSettings(python.Text, powerShell.Text), settings.Settings);
+        settings.Settings = new(@"C:\example\Python-latest\python.exe");
+        await EnterAsync();
+        Assert.Equal(settings.Settings.PythonPath, editor.PythonPath);
+        Assert.Equal(string.Empty, editor.PowerShellPath);
+
+        async Task EnterAsync()
+        {
+            host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Preferences);
+            host.Render();
+            host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Interpreters);
+            await editor.LoadCommand.ExecutionTask!;
+            await host.Shell.Settings.Scripts!.LoadCommand.ExecutionTask!;
+            host.Render();
+        }
+    }
+
     /// <summary>Settings refusals keep both drafts, never reload the catalog, and recover on an explicit Save.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
