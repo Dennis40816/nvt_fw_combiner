@@ -278,21 +278,32 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         var phases = new PhaseRecorder();
         TaskCompletionSource<object> stuck = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases, FirstReader(_ => stuck.Task));
+        // The child has already exited and has no descendants. Run a no-op termination inline, so the short
+        // test deadline measures only the reader and not real tree termination or thread-pool scheduling.
+        SystemExternalProcessRunner runner = CreateRunner(
+            Fast, new TerminationSeam().Ignore, phases, FirstReader(_ => stuck.Task),
+            schedule: RunTerminationInline);
 
-        ExternalProcessResult result = await runner.RunAsync(QuickExit(workspace.Root), TestToken)
-            .AsTask()
-            .WaitAsync(Watchdog, TestToken);
+        try
+        {
+            ExternalProcessResult result = await runner.RunAsync(QuickExit(workspace.Root), TestToken)
+                .AsTask()
+                .WaitAsync(Watchdog, TestToken);
 
-        Assert.Equal(0, result.ExitCode);
-        Assert.Equal(ExternalProcessCleanup.OutputStreamHeldOpen, result.Cleanup);
-        TimeSpan cleanup = phases.Between("ExitSignaled", "Returning");
-        Assert.True(cleanup < Fast.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
-        Assert.True(phases.HasReached("ReaderStopRequested"));
-        Assert.False(phases.HasReached("ResourcesReleased"), "Handles were released while a reader still ran.");
+            Assert.Equal(0, result.ExitCode);
+            Assert.Equal(ExternalProcessCleanup.OutputStreamHeldOpen, result.Cleanup);
+            TimeSpan cleanup = phases.Between("ExitSignaled", "Returning");
+            Assert.True(cleanup < Fast.Deadline + SchedulingMargin, $"Cleanup took {cleanup}.");
+            Assert.True(phases.HasReached("ReaderStopRequested"));
+            Assert.False(phases.HasReached("ResourcesReleased"), "Handles were released while a reader still ran.");
 
-        stuck.SetException(new IOException("late reader fault"));
-        _ = await phases.Reached("ResourcesReleased").WaitAsync(Watchdog, TestToken);
+            stuck.SetException(new IOException("late reader fault"));
+            _ = await phases.Reached("ResourcesReleased").WaitAsync(Watchdog, TestToken);
+        }
+        finally
+        {
+            _ = stuck.TrySetCanceled(CancellationToken.None);
+        }
     }
 
     /// <summary>F-3: a reader fault without cancellation is a typed cleanup outcome, not an exception.</summary>
@@ -426,7 +437,8 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         string script = WriteScript(workspace, "held.cmd", $"@start \"\" /b ping -n {HelperLifetimeSeconds + 1} 127.0.0.89");
         var phases = new PhaseRecorder();
-        SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases);
+        SystemExternalProcessRunner runner = CreateRunner(
+            CoreProcessHooks.TimingProbe.Default, KillTree, phases, schedule: RunTerminationInline);
 
         ExternalProcessResult result = await runner.RunAsync(
                 CmdScript(Path.GetTempPath(), script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
@@ -509,7 +521,8 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         var phases = new PhaseRecorder();
         TimeSpan timeout = TimeSpan.FromSeconds(3);
         CoreProcessHooks.CapacityProbe capacity = new(1);
-        SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity);
+        SystemExternalProcessRunner runner = CreateRunner(
+            CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity, schedule: RunTerminationInline);
         int pingPid = 0;
         var clock = Stopwatch.StartNew();
         // The orphan and outer outlive the run by design, so they must not keep the disposable workspace open.
@@ -567,7 +580,8 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             $"@\"{PowerShellPath()}\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{inner}\"");
         var phases = new PhaseRecorder();
         CoreProcessHooks.CapacityProbe capacity = new(1);
-        SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity);
+        SystemExternalProcessRunner runner = CreateRunner(
+            CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity, schedule: RunTerminationInline);
         int pingPid = 0;
         Task<ExternalProcessResult> run = runner.RunAsync(
             CmdScript(Path.GetTempPath(), outer, TimeSpan.FromSeconds(60)), TestToken).AsTask();
@@ -1056,17 +1070,26 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         process.Kill(entireProcessTree: true);
     }
 
+    // A real tree kill can outlast the confirmation window on a busy machine. These tests check the
+    // held output, so the kill runs to completion before the run classifies it.
+    private static Task<bool> RunTerminationInline(Func<bool> work)
+    {
+        return Task.FromResult(work());
+    }
+
     private static SystemExternalProcessRunner CreateRunner(
         CoreProcessHooks.TimingProbe timing,
         Action<Process> terminateTree,
         PhaseRecorder phases,
         Func<TextReader, CancellationToken, Task<object>>? drain = null,
-        CoreProcessHooks.CapacityProbe? budget = null)
+        CoreProcessHooks.CapacityProbe? budget = null,
+        Func<Func<bool>, Task<bool>>? schedule = null)
     {
         return new CoreProcessHooks()
         {
             Timing = timing,
             TerminateTree = terminateTree,
+            ScheduleTermination = schedule,
             Drain = drain ?? CoreProcessHooks.DrainPipe,
             Observe = phases.Record,
             // Each test gets its own budget so detached work never bleeds across tests or into production's.

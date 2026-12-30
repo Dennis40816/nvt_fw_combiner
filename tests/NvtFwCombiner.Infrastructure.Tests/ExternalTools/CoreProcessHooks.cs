@@ -25,6 +25,7 @@ internal sealed class CoreProcessHooks
         CoreType("WindowsContainedProcessStarter").GetMethod("Start", Static)!.CreateDelegate<StartWithFault>();
 
     internal Action<Process>? TerminateTree { get; init; }
+    internal Func<Func<bool>, Task<bool>>? ScheduleTermination { get; init; }
     internal Action<string>? Observe { get; init; }
     internal Func<Process, CancellationToken, Task>? ObserveExit { get; init; }
     internal Func<TextReader, CancellationToken, Task<object>>? Drain { get; init; }
@@ -51,6 +52,7 @@ internal sealed class CoreProcessHooks
         }
 
         Set(nameof(TerminateTree), TerminateTree);
+        Set(nameof(ScheduleTermination), ScheduleTermination);
         Set(nameof(ObserveExit), ObserveExit);
         Set(nameof(DisposeResource), DisposeResource);
         Set(nameof(Capacity), Capacity?.Value);

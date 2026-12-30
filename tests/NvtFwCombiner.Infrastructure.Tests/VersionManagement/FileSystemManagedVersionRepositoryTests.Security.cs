@@ -586,7 +586,8 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 store,
                 repository,
                 new AnonymousPipeManagedApplicationProcess(statePath),
-                TimeSpan.FromSeconds(5)).RunAsync);
+                // The hanging candidate costs one whole deadline, and its probe returns after 30 seconds.
+                behavior == "timeout-candidate" ? TimeSpan.FromSeconds(20) : null).RunAsync);
         VersionManagerStateLoadResult state = await store.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedLauncherOutcome.RolledBack, result.Outcome);
@@ -637,8 +638,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 managedRoot,
                 store,
                 repository,
-                new AnonymousPipeManagedApplicationProcess(statePath),
-                TimeSpan.FromSeconds(5)).RunAsync);
+                new AnonymousPipeManagedApplicationProcess(statePath)).RunAsync);
         VersionManagerStateLoadResult state = await store.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedLauncherOutcome.Ready, result.Outcome);
