@@ -710,8 +710,9 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             // A synchronous blocking callback (the pre-fix regression) must be reported within the small bound,
             // long before the 40 s watchdog, so a regressed runner fails fast rather than hanging the suite.
             var clock = Stopwatch.StartNew();
-            _ = await Assert.ThrowsAnyAsync<Exception>(
+            Xunit.Sdk.TrueException failure = await Assert.ThrowsAsync<Xunit.Sdk.TrueException>(
                 () => CancelWithinAsync(cancellation, TimeSpan.FromSeconds(1)));
+            Assert.Contains("Cancel() did not return within 00:00:01.", failure.Message, StringComparison.Ordinal);
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"The guard took {clock.Elapsed} to report a blocking cancel.");
         }
         finally
