@@ -64,11 +64,16 @@ internal sealed partial class ReplacePresentationViewModel
                 .Select(bank => new CtrlRamFirmwareVersionEditorViewModel(bank.BankId,
                     Text.Get(bank.BankId == "a-bank" ? "AbVersionTpA" : "AbVersionTpB"), bank.Version,
                     bank.BankId == "a-bank" ? ab.AVersion : ab.BVersion, Text, ReplaceBaseSlot.DisplayName))];
-        _ctrlRamFirmwareVersionAcceptedSessionLease = new(
-            Volatile.Read(ref _ctrlRamFirmwareVersionContextGeneration), acceptedSession);
+        LeaseCtrlRamFirmwareVersion(acceptedSession);
         OnPropertyChanged(nameof(StandardVersionEditor));
         NotifyCtrlRamFirmwareVersionState();
         return Task.FromResult(true);
+    }
+
+    private void LeaseCtrlRamFirmwareVersion(ActiveSessionSnapshot session)
+    {
+        _ctrlRamFirmwareVersionAcceptedSessionLease = new(
+            Volatile.Read(ref _ctrlRamFirmwareVersionContextGeneration), session);
     }
 
     /// <summary>Validates the accepted session before staging any version changes.</summary>
