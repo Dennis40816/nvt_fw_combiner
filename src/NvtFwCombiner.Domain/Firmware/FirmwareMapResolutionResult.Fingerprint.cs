@@ -48,7 +48,8 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             AppendField(builder, "map.id", map.MapId);
             AppendField(builder, "map.address-space", map.AddressSpaceId);
             AppendEnum(builder, "map.coverage-policy", map.CoveragePolicy);
-            AppendCommonFirmwareVersionFrom(builder, "map.applicability", map.Applicability.CommonFirmwareVersionFrom);
+            AppendCommonFirmwareVersionFrom(builder, "map.applicability",
+                map.Applicability.CommonFirmwareVersionFrom);
             AppendStringList(builder, "map.evidence", map.EvidenceRefs);
             AppendField(builder, "selection.member", resolvedMap.MemberId);
             AppendField(builder, "selection.mode", resolvedMap.ModeId);
@@ -81,64 +82,49 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             IReadOnlyList<FirmwareResolvedMetadataStructure> structures,
             bool includeDefinitionIdentity)
         {
-            AppendInteger(builder, "metadata-structure.count", structures.Count);
-            for (int index = 0; index < structures.Count; index++)
+            AppendList(builder, "metadata-structure", structures, (writer, prefix, structure) =>
             {
-                FirmwareResolvedMetadataStructure structure = structures[index];
                 FirmwareMetadataLocatorOutcome locator = structure.LocatorOutcome;
                 FirmwareDecodedMetadataStructure decoded = structure.DecodedStructure;
-                string prefix = FormattableString.Invariant($"metadata-structure.{index}");
-                AppendField(builder, $"{prefix}.map-id", structure.MapId);
-                AppendArtifactIdentity(builder, $"{prefix}.artifact", structure.ArtifactIdentity);
-                AppendEnum(builder, $"{prefix}.locator.kind", locator.LocatorKind);
-                AppendAddressedRange(builder, $"{prefix}.locator.range", locator.ResolvedRange);
-                AppendNullableInteger(builder, $"{prefix}.locator.marker-match-count", locator.MarkerMatchCount);
-                AppendNullableInteger(builder, $"{prefix}.locator.selected-marker-start", locator.SelectedMarkerStart);
+                AppendField(writer, $"{prefix}.map-id", structure.MapId);
+                AppendArtifactIdentity(writer, $"{prefix}.artifact", structure.ArtifactIdentity);
+                AppendEnum(writer, $"{prefix}.locator.kind", locator.LocatorKind);
+                AppendAddressedRange(writer, $"{prefix}.locator.range", locator.ResolvedRange);
+                AppendNullableInteger(writer, $"{prefix}.locator.marker-match-count",
+                    locator.MarkerMatchCount);
+                AppendNullableInteger(writer, $"{prefix}.locator.selected-marker-start",
+                    locator.SelectedMarkerStart);
                 if (locator.UsesNvtEndFlagFallback)
                 {
-                    AppendField(builder, $"{prefix}.locator.nvt-end-flag-fallback", "true");
+                    AppendField(writer, $"{prefix}.locator.nvt-end-flag-fallback", "true");
                 }
                 if (includeDefinitionIdentity)
                 {
-                    AppendField(
-                        builder,
-                        $"{prefix}.definition.binding-id",
+                    AppendField(writer, $"{prefix}.definition.binding-id",
                         structure.StructureDefinition.StructureId);
-                    AppendField(
-                        builder,
-                        $"{prefix}.definition.logical-id",
+                    AppendField(writer, $"{prefix}.definition.logical-id",
                         structure.StructureDefinition.Definition.DefinitionId);
-                    AppendEnum(
-                        builder,
-                        $"{prefix}.definition.kind",
+                    AppendEnum(writer, $"{prefix}.definition.kind",
                         structure.StructureDefinition.Definition.StructureKind);
-                    AppendInteger(builder, $"{prefix}.field.count", structure.Fields.Count);
-                    for (int fieldIndex = 0; fieldIndex < structure.Fields.Count; fieldIndex++)
-                    {
-                        FirmwareResolvedMetadataField field = structure.Fields[fieldIndex];
-                        string fieldPrefix =
-                            FormattableString.Invariant($"{prefix}.field.{fieldIndex}");
-                        AppendField(builder, $"{fieldPrefix}.id", field.Field.FieldId);
-                        AppendEnum(
-                            builder,
-                            $"{fieldPrefix}.applicability",
-                            field.Applicability);
-                    }
+                    AppendList(writer, $"{prefix}.field", structure.Fields,
+                        static (target, key, field) =>
+                        {
+                            AppendField(target, $"{key}.id", field.Field.FieldId);
+                            AppendEnum(target, $"{key}.applicability", field.Applicability);
+                        });
                 }
 
-                AppendField(builder, $"{prefix}.decoded.artifact-id", decoded.ArtifactBindingId);
-                AppendField(builder, $"{prefix}.decoded.structure-id", decoded.MetadataStructureId);
-                FirmwareDecodedMetadataFact[] facts = [.. decoded.Facts.OrderBy(static fact => fact.FieldId, StringComparer.Ordinal)];
-                AppendInteger(builder, $"{prefix}.decoded.fact.count", facts.Length);
-                for (int factIndex = 0; factIndex < facts.Length; factIndex++)
+                AppendField(writer, $"{prefix}.decoded.artifact-id", decoded.ArtifactBindingId);
+                AppendField(writer, $"{prefix}.decoded.structure-id", decoded.MetadataStructureId);
+                FirmwareDecodedMetadataFact[] facts =
+                    [.. decoded.Facts.OrderBy(static fact => fact.FieldId, StringComparer.Ordinal)];
+                AppendList(writer, $"{prefix}.decoded.fact", facts, static (target, key, fact) =>
                 {
-                    FirmwareDecodedMetadataFact fact = facts[factIndex];
-                    string factPrefix = FormattableString.Invariant($"{prefix}.decoded.fact.{factIndex}");
-                    AppendField(builder, $"{factPrefix}.artifact-id", fact.ArtifactBindingId);
-                    AppendField(builder, $"{factPrefix}.structure-id", fact.MetadataStructureId);
-                    AppendField(builder, $"{factPrefix}.field-id", fact.FieldId);
-                    AppendMetadataValue(builder, $"{factPrefix}.value", fact.Value);
-                }
+                    AppendField(target, $"{key}.artifact-id", fact.ArtifactBindingId);
+                    AppendField(target, $"{key}.structure-id", fact.MetadataStructureId);
+                    AppendField(target, $"{key}.field-id", fact.FieldId);
+                    AppendMetadataValue(target, $"{key}.value", fact.Value);
+                });
 
                 if (decoded.Relations.Count > 0)
                 {
@@ -148,41 +134,36 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                             static relation => relation.RelationId,
                             StringComparer.Ordinal),
                     ];
-                    AppendInteger(builder, $"{prefix}.decoded.relation.count", relations.Length);
-                    for (int relationIndex = 0; relationIndex < relations.Length; relationIndex++)
-                    {
-                        FirmwareDecodedMetadataRelation relation = relations[relationIndex];
-                        string relationPrefix =
-                            FormattableString.Invariant($"{prefix}.decoded.relation.{relationIndex}");
-                        AppendField(builder, $"{relationPrefix}.id", relation.RelationId);
-                        AppendEnum(builder, $"{relationPrefix}.kind", relation.Kind);
-                        AppendField(builder, $"{relationPrefix}.source-field-id", relation.SourceFieldId);
-                        AppendField(builder, $"{relationPrefix}.related-field-id", relation.RelatedFieldId);
-                        AppendInteger(builder, $"{relationPrefix}.satisfied", relation.IsSatisfied ? 1 : 0);
-                    }
+                    AppendList(writer, $"{prefix}.decoded.relation", relations,
+                        static (target, key, relation) =>
+                        {
+                            AppendField(target, $"{key}.id", relation.RelationId);
+                            AppendEnum(target, $"{key}.kind", relation.Kind);
+                            AppendField(target, $"{key}.source-field-id", relation.SourceFieldId);
+                            AppendField(target, $"{key}.related-field-id", relation.RelatedFieldId);
+                            AppendInteger(target, $"{key}.satisfied", relation.IsSatisfied ? 1 : 0);
+                        });
                 }
-            }
+            });
         }
 
         private static void AppendPredicateOutcomes(
-            StringBuilder builder,
+            StringBuilder output,
             IReadOnlyList<FirmwareMetadataPredicateOutcome> outcomes)
         {
             FirmwareMetadataPredicateOutcome[] ordered = [.. outcomes];
-            Array.Sort(ordered, static (left, right) => ComparePredicates(left.Predicate, right.Predicate));
-            AppendInteger(builder, "predicate.count", ordered.Length);
-            for (int index = 0; index < ordered.Length; index++)
+            Array.Sort(ordered,
+                static (left, right) => ComparePredicates(left.Predicate, right.Predicate));
+            AppendList(output, "predicate", ordered, static (builder, prefix, outcome) =>
             {
-                FirmwareMetadataPredicateOutcome outcome = ordered[index];
                 FirmwareMetadataPredicate predicate = outcome.Predicate;
-                string prefix = FormattableString.Invariant($"predicate.{index}");
                 AppendField(builder, $"{prefix}.structure-id", predicate.MetadataStructureId);
                 AppendField(builder, $"{prefix}.field-id", predicate.FieldId);
                 AppendEnum(builder, $"{prefix}.comparison", predicate.Comparison);
                 AppendMetadataValueList(builder, $"{prefix}.expected", predicate.ExpectedValues);
                 AppendEnum(builder, $"{prefix}.result", outcome.Result);
                 AppendNullableMetadataValue(builder, $"{prefix}.actual", outcome.ActualValue);
-            }
+            });
         }
 
         private static void AppendArtifactIdentity(
