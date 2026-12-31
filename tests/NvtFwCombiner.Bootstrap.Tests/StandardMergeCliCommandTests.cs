@@ -798,6 +798,38 @@ public sealed class StandardMergeCliCommandTests
         Assert.Contains("tp-overlay", result.Error, StringComparison.Ordinal);
     }
 
+    /// <summary>An empty DP or TP BIN ends the CLI build with a failure that names the input, and writes nothing.</summary>
+    [Theory]
+    [InlineData("dp")]
+    [InlineData("tp")]
+    public async Task StandardMergeBuildRejectsAnEmptyInput(string emptySlot)
+    {
+        using var workspace = TempWorkspace.Create();
+        byte[] tp = new byte[0x37000];
+        StampValidDpPerspectiveTp(tp);
+        string dpPath = workspace.Write("dp.bin", emptySlot == "dp" ? [] : new byte[0x40000]);
+        string tpPath = workspace.Write("tp.bin", emptySlot == "tp" ? [] : tp);
+        string outputPath = workspace.PathFor("result.bin");
+
+        CliRunResult result = await RunCliAsync([
+            "standard-merge",
+            "build",
+            "--profile",
+            "51950",
+            "--dp",
+            dpPath,
+            "--tp",
+            tpPath,
+            "--output",
+            outputPath,
+        ]);
+
+        Assert.True(result.ExitCode != 0, result.Output);
+        Assert.Contains(emptySlot, result.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Exception", result.Error, StringComparison.Ordinal);
+        Assert.False(File.Exists(outputPath));
+    }
+
     /// <summary>A DP that ends before the selected NT51951 LDC data is refused in one sentence and no BIN is written.</summary>
     [Theory]
     [InlineData(0x40000, 1)]
