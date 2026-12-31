@@ -103,7 +103,7 @@ internal sealed partial class SettingsViewModel
         {
             return;
         }
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         if (await RecheckPendingActivationWithDeadlineAsync() != PendingActivationRecoveryStatus.ConfirmedKept ||
             !CanRetryPendingActivation || !_windowMayPublish() || closeQuestions != CloseQuestionCount)
         {
@@ -307,7 +307,7 @@ internal sealed partial class SettingsViewModel
     {
         if (_versionManagement is null || (initialize && IsVersionBusy)) { return; }
 
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         IsVersionBusy = true;
         if (!initialize) { IsSourceChecking = true; }
         try
@@ -534,7 +534,7 @@ internal sealed partial class SettingsViewModel
         {
             return;
         }
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         IsVersionBusy = true;
         IsSourceChecking = true;
         try
@@ -569,7 +569,7 @@ internal sealed partial class SettingsViewModel
         {
             return;
         }
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         IsVersionBusy = true;
         try
         {
@@ -639,7 +639,7 @@ internal sealed partial class SettingsViewModel
         VersionConfirmationAction action = _pendingConfirmation;
         long handoffFailureGeneration = _handoffFailureGeneration;
         CancelVersionConfirmation();
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         IsVersionBusy = true;
         try
         {

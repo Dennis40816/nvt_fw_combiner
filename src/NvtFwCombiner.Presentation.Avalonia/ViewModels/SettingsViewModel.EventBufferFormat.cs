@@ -253,7 +253,7 @@ internal sealed partial class SettingsViewModel
     {
         if (_eventBufferFormatConfigurationSessionFactory is null) { return; }
 
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         if (reapply) { IsEventBufferFormatBusy = true; }
         IsEventBufferFormatLoading = true;
         try
@@ -320,7 +320,7 @@ internal sealed partial class SettingsViewModel
     {
         if (!CanSaveEventBufferFormat || _eventBufferFormatConfigurationSession is null) { return; }
 
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         IsEventBufferFormatBusy = true;
         try
         {

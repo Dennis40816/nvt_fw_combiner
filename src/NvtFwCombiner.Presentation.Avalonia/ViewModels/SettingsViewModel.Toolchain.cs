@@ -76,7 +76,7 @@ internal sealed partial class SettingsViewModel
 
     private async Task RunToolchainAsync(Func<long, Task> work, string failureKey, bool loading = false)
     {
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         long operation = ++ToolchainOperationGeneration;
         IsToolchainBusy = true;
         try

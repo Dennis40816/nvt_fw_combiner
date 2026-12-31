@@ -20,7 +20,7 @@ internal sealed partial class SettingsViewModel
             return;
         }
 
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         IsVersionBusy = true;
         IsVersionSelfTestRunning = true;
         IsSourceChecking = true;
