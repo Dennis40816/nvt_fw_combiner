@@ -100,6 +100,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 FirmwareSlotSelection.Clear(slot);
             }
 
+            _replace.ForgetCtrlRamBankSelection();
             _replace.ClearCtrlRamInspectionDisplay();
             if (clearsActivePage)
             {
