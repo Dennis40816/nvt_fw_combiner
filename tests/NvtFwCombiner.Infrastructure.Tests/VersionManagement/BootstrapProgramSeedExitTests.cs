@@ -2,6 +2,7 @@ using System.Diagnostics;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Activation;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -130,7 +131,7 @@ public sealed class BootstrapProgramSeedExitTests
             "Root Bootstrap process did not start.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
             TestContext.Current.CancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        timeout.CancelAfter(ManagedLauncherEntryCoordinator.StartupHangGuard);
         try
         {
             await process.WaitForExitAsync(timeout.Token);

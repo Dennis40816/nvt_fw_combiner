@@ -5,6 +5,7 @@ using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -208,7 +209,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                     managedRoot,
                     installed.Admission!.Version,
                     acquired.Lease,
-                    TimeSpan.FromSeconds(5),
+                    ManagedLauncherEntryCoordinator.StartupHangGuard,
                     token));
 
             Assert.Equal(ManagedProcessStartOutcome.Ready, started.Outcome);
