@@ -21,10 +21,12 @@ public sealed partial class CompositionOutputNameResolverTests
         AcceptedOutputNamingInspection inspection = new(capability.Identity.RouteId, composition.CompilationFingerprint,
             fixture.Plan, fixture.Snapshot);
         OutputNamingAdmissionIdentity admission = OutputNamingAdmissionIdentity.Capture(capability, fixture.Snapshot.AuthoringRevision);
-        CompositionRunRequest original = new("footer-naming", composition, [CreateInputBinding()],
+        CompositionRunRequest enabled = new("footer-naming", composition, [CreateInputBinding()],
             CompiledOutputNamingRequirement.NormalFlashCodeV1Template, outputNamingInspection: inspection,
-            outputNamingAdmission: admission, resolvedCapability: capability);
-        CompositionRunRequest enabled = original.WithVendorFooter(new VendorFooterDefinition(0, "checksum32", "INX"));
+            outputNamingAdmission: admission, resolvedCapability: capability)
+        {
+            VendorFooter = new VendorFooterDefinition(0, "checksum32", "INX"),
+        };
         DateTimeOffset started = new(2026, 7, 28, 23, 59, 59, TimeSpan.FromHours(8));
         FakeArtifactReader reader = new(new Dictionary<string, byte[]> { ["input-artifact"] = fixture.Bytes });
         CompositionRunService service = new(reader, new FakeClock([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],

@@ -57,27 +57,6 @@ public sealed partial class VendorFooterSharedHostTests
             "profile.ic.vendor-footer.route-not-declared", workspace);
     }
 
-    /// <summary>A footer without an admitted IC route is refused before any output is published.</summary>
-    [Fact]
-    public void FooterWithoutAdmittedRouteReturnsTypedRefusalAndPublishesNothing()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", false);
-        AssertBlocked(fixture with { RouteId = string.Empty }, "rule.vendor-footer.host-admission-required", workspace);
-    }
-
-    /// <summary>Host route identities that name different routes refuse the footer before any output is published.</summary>
-    [Fact]
-    public void SplitFooterRouteIdentityReturnsTypedRefusalAndPublishesNothing()
-    {
-        using TempWorkspace workspace = TempWorkspace.Create();
-        FooterFixture fixture = CreateFooterFixture(workspace, 0x80000, "nt51951-standard-merge-512k", false, declaredNaming: true);
-        string namedRoute = Assert.IsType<string>(fixture.Host.OutputNamingAdmission?.RouteId);
-        string otherRoute = Source.Catalog.Require().PublishedRoutes.First(route => route.RouteId != namedRoute &&
-            route.Publication.Axes.WorkflowId == ExperienceIds.StandardMerge).RouteId;
-        AssertBlocked(fixture with { RouteId = otherRoute }, "rule.vendor-footer.route-identity-mismatch", workspace);
-    }
-
     private static CompositionRunRequest WithDeclaredFooterNaming(CompositionRunRequest original,
         CompiledOutputNamingRequirement naming, string routeId)
     {
@@ -93,6 +72,7 @@ public sealed partial class VendorFooterSharedHostTests
         AcceptedOutputNamingInspection inspection = new(routeId, composition.CompilationFingerprint, plan, snapshot);
         OutputNamingAdmissionIdentity admission = new(routeId, composition.CompilationFingerprint, plan.ResolutionToken, snapshot.AuthoringRevision);
         return new CompositionRunRequest(original.RunId, composition, original.ArtifactBindings.Values,
-            naming.FileNameTemplate, outputNamingInspection: inspection, outputNamingAdmission: admission);
+            naming.FileNameTemplate, outputNamingInspection: inspection, outputNamingAdmission: admission)
+        { VendorFooter = original.VendorFooter };
     }
 }

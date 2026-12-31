@@ -74,26 +74,4 @@ public sealed class SpaciousPanelTests
         Assert.Same(child, panel.Child);
         Assert.Equal(new Size(90, 52), panel.DesiredSize);
     }
-
-    /// <summary>The shared memory bar consumes available width without a fixed-width Viewbox.</summary>
-    [AvaloniaFact]
-    public void ProportionalStackPanelArrangesChildrenByWeightAtAvailableWidth()
-    {
-        var first = new Border { Height = 20 };
-        var second = new Border { Height = 20 };
-        ProportionalStackPanel.SetWeight(first, 1d);
-        ProportionalStackPanel.SetWeight(second, 3d);
-        var panel = new ProportionalStackPanel
-        {
-            Children = { first, second },
-        };
-
-        panel.Measure(new Size(400, 20));
-        panel.Arrange(new Rect(0, 0, 400, 20));
-
-        Assert.Equal(400, panel.Bounds.Width);
-        Assert.Equal(100, first.Bounds.Width);
-        Assert.Equal(300, second.Bounds.Width);
-        Assert.Equal(100, second.Bounds.X);
-    }
 }

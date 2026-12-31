@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
-using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -11,13 +10,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareSource
 {
-    public BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> ResolveMetadataDefinition(
-        FirmwareMetadataStructureDefinitionReferenceDocument reference)
-    {
-        ArgumentNullException.ThrowIfNull(reference);
-        return WithCatalog(() => Publication.ResolveOwnedMetadataDefinition(reference));
-    }
-
     public BuiltInFirmwareSourceResult<CanonicalCapabilityDisclosure> CreateCapabilityDisclosure(
         IReadOnlyList<CanonicalCapabilityDefinition> definitions,
         IReadOnlyList<CanonicalDynamicCapabilityDefinition> dynamicDefinitions)
@@ -35,23 +27,6 @@ internal sealed partial class IcBuiltInFirmwareSource
     public BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition> LoadConfigurationFamily()
     {
         return WithCatalog(() => Publication.LoadOwnedConfigurationFamily());
-    }
-
-    // These independent read-only values are diagnostic products. They grant
-    // no provider ownership, complete layout, integrity or route admission.
-    /// <summary>Projects one diagnostic metadata definition from the declared field.</summary>
-    internal BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> ReadMetadataDefinition(
-        BuiltInIcMetadataFieldRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        return WithCatalog(() => Publication.ReadMetadataDefinition(request));
-    }
-
-    /// <summary>Projects one diagnostic format policy from the declared field.</summary>
-    internal BuiltInFirmwareSourceResult<FirmwareAbFormatPolicy> ReadFormatPolicy(BuiltInIcMetadataFieldRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        return WithCatalog(() => Publication.ReadFormatPolicy(request));
     }
 
     private BuiltInFirmwareSourceResult<T> RefuseMetadata<T>(string fact,

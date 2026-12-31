@@ -9,7 +9,6 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.Composition;
@@ -200,12 +199,6 @@ public sealed partial class CtrlRamBlockingLocationTests
         public BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ReadCtrlRamBaseNvtEndFlag(string icId)
         {
             return _source.ReadCtrlRamBaseNvtEndFlag(icId);
-        }
-
-        public BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> ResolveMetadataDefinition(
-            FirmwareMetadataStructureDefinitionReferenceDocument reference)
-        {
-            return _source.ResolveMetadataDefinition(reference);
         }
 
         public BuiltInFirmwareSourceResult<CanonicalCapabilityDisclosure> CreateCapabilityDisclosure(
