@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Nvt.Core.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -9,14 +8,8 @@ internal static class ManagedSetupTransactionCodec
 {
     internal const int MaximumDocumentBytes = 64 * 1024;
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        MaxDepth = 16,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        WriteIndented = true,
-    };
-    private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
+    private static readonly VersionManagementJsonContext JsonContext =
+        VersionManagementJsonContext.Create(16, writeIndented: true);
 
     internal static ManagedSetupTransactionDocument? Parse(ReadOnlyMemory<byte> bytes)
     {
