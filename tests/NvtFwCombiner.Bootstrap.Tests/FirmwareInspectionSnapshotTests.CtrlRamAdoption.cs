@@ -5,12 +5,50 @@ using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class FirmwareInspectionSnapshotTests
 {
+    /// <summary>A footer-bearing CtrlRAM Base classifies and resolves DP metadata from its payload, not the whole file.</summary>
+    [Fact]
+    public async Task FooterCtrlRamBaseReadsDpFactsFromThePayload()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] payload = Nt51925MapClassificationTests.CreateReference(2, 0x40000, fullFlash: true);
+        byte[] reference = [.. payload, .. VendorFooterBuilder.Build(payload, 4, "sha256", new DateTime(2026, 12, 15)).Bytes];
+        string path = workspace.Write("base.bin", reference);
+        var capacities = new List<long?>();
+        ICanonicalCapabilityQuery queryCatalog = BootstrapTestHost.Canonical.Catalog;
+        BuiltInFirmwareInspection firmwareInspection = CreateInspection(
+            new InterceptingMetadataPlanQuery(queryCatalog, (icId, _, _, outputCapacity) =>
+            {
+                capacities.Add(outputCapacity);
+                return queryCatalog.ResolveFullImageMetadataPlan(icId, outputCapacity!.Value);
+            }),
+            new DelegatingContentInspector(static (file, _, _) =>
+            {
+                byte[] bytes = File.ReadAllBytes(file);
+                return ValueTask.FromResult(new SelectedFileContentInspection(
+                    FileStamp.FromBytes(bytes), Path.GetFileName(file), acceptedBytes: bytes));
+            }));
+
+        FirmwareInspectionBatchResult batch = await firmwareInspection.InspectFirmwareBatchAsync(
+            "NT51925", FirmwareInspectionWorkflow.CtrlRamReplace,
+            [new FirmwareInspectionSnapshotInput("base", path,
+                CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+            TestContext.Current.CancellationToken);
+
+        FirmwareInspectionSnapshot inspection = batch.InspectionsById["base"];
+        Assert.True(inspection.ArtifactClassification?.IsDpMetadataApplicable);
+        Assert.Equal(BaseFirmwareArtifactKind.FlashCode, inspection.BaseFirmwareArtifactKind);
+        Assert.Equal([payload.LongLength], capacities);
+        Assert.Equal(FileStamp.FromBytes(reference), inspection.FileStamp);
+    }
+
     /// <summary>A reportful CtrlRAM reference resolves one bounded read-only DPCMI display plan.</summary>
     [Fact]
     public async Task Nt51926ReportfulCtrlRamReferenceUsesOneBoundedDpcmiQuery()
