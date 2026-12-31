@@ -86,12 +86,20 @@ public static class ProtectedPathGuard
             RejectExistingReparsePoints(protectedFullPath);
 
             if (string.Equals(candidateFullPath, protectedFullPath, PathComparison) ||
-                ExistingFilesShareIdentity(candidateFullPath, protectedFullPath))
+                // A missing path, such as an input on a lost share, cannot be the destination.
+                (File.Exists(candidateFullPath) && File.Exists(protectedFullPath) &&
+                 LocalFileIdentity.RefersToSameFile(candidateFullPath, protectedFullPath)))
             {
                 throw new ArgumentException(
                     $"{candidateDescription} must not overwrite {protectedPath.Description}.",
                     parameterName);
             }
+        }
+
+        // Metadata can be read even when a locked destination would prevent replacement.
+        if (File.Exists(candidateFullPath))
+        {
+            using FileStream candidate = new(candidateFullPath, FileMode.Open, FileAccess.Read, FileShare.None);
         }
     }
 
@@ -101,49 +109,6 @@ public static class ProtectedPathGuard
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         return Path.GetFullPath(Path.Combine(directory, fileName));
-    }
-
-    private static bool ExistingFilesShareIdentity(
-        string candidateFullPath,
-        string protectedFullPath)
-    {
-        if (!File.Exists(candidateFullPath) || !File.Exists(protectedFullPath))
-        {
-            return false;
-        }
-
-        try
-        {
-            using FileStream candidate = new(
-                candidateFullPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.None);
-            try
-            {
-                using FileStream protectedFile = new(
-                    protectedFullPath,
-                    FileMode.Open,
-                    FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete);
-                return false;
-            }
-            catch (IOException)
-            {
-                return true;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return true;
-            }
-        }
-        catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException)
-        {
-            throw new IOException(
-                $"Could not verify path identity for '{candidateFullPath}'.",
-                exception);
-        }
     }
 
     private static void RejectExistingReparsePoints(string fullPath)
