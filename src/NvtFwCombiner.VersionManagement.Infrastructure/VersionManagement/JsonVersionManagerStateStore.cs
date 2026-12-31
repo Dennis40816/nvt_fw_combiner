@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Nvt.Core.Persistence;
 using NvtFwCombiner.Contracts.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
@@ -22,14 +21,8 @@ public sealed class JsonVersionManagerStateStore :
     private const int LegacySchemaVersion = 1;
     private const int RegistrySchemaVersion = 2;
     private const int MaximumStateBytes = 1024 * 1024;
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        MaxDepth = 32,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        WriteIndented = true,
-    };
-    private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
+    private static readonly VersionManagementJsonContext JsonContext =
+        VersionManagementJsonContext.Create(32, writeIndented: true);
     private static readonly JournalNames<VersionActivationPhase> Phases = new(
         "Unknown activation transaction phase.",
         ("requested", VersionActivationPhase.Requested),
@@ -45,7 +38,9 @@ public sealed class JsonVersionManagerStateStore :
 
     /// <summary>Creates a state store at an explicit executable-owned location.</summary>
     /// <param name="path">Exact state-file path.</param>
-    /// <param name="allowUnboundSeedTemplate">Whether this store is exclusively writing a packaged unbound seed template.</param>
+    /// <param name="allowUnboundSeedTemplate">
+    /// Whether this store is exclusively writing a packaged unbound seed template.
+    /// </param>
     public JsonVersionManagerStateStore(string path, bool allowUnboundSeedTemplate = false)
     {
         _file = new(path, MaximumStateBytes);
@@ -57,7 +52,8 @@ public sealed class JsonVersionManagerStateStore :
     /// <returns>The full default state path.</returns>
     public static string GetDefaultPath()
     {
-        if (AppContext.TryGetSwitch(CurrentUserLocalStateForbiddenSwitch, out bool forbidden) && forbidden)
+        if (AppContext.TryGetSwitch(CurrentUserLocalStateForbiddenSwitch, out bool forbidden) &&
+            forbidden)
         {
             throw new InvalidOperationException(
                 "This process forbids the current user's version-manager state path; " +
@@ -87,7 +83,8 @@ public sealed class JsonVersionManagerStateStore :
     }
 
     /// <inheritdoc />
-    public async ValueTask<VersionManagerStateLoadResult> LoadAsync(CancellationToken cancellationToken)
+    public async ValueTask<VersionManagerStateLoadResult> LoadAsync(
+        CancellationToken cancellationToken)
     {
         if (!File.Exists(StatePathIdentity))
         {
@@ -103,12 +100,13 @@ public sealed class JsonVersionManagerStateStore :
             using JsonDocument stateJson = LocalJsonDocument.DeserializeStrict(
                 bytes, MaximumStateBytes, 32, useOwnedSnapshot: true);
             VersionManagerStateDocument? document = JsonSerializer.Deserialize(
-                stateJson.RootElement,
-                JsonContext.VersionManagerStateDocument);
+                stateJson.RootElement, JsonContext.VersionManagerStateDocument);
             if (document is null ||
                 document.SchemaVersion is not (LegacySchemaVersion or RegistrySchemaVersion) ||
-                (document.SchemaVersion == LegacySchemaVersion && document.SourceRegistryState is not null) ||
-                (document.SchemaVersion == RegistrySchemaVersion && document.SourceRegistryState is null))
+                (document.SchemaVersion == LegacySchemaVersion &&
+                    document.SourceRegistryState is not null) ||
+                (document.SchemaVersion == RegistrySchemaVersion &&
+                    document.SourceRegistryState is null))
             {
                 return Failure(VersionManagerStateLoadIssue.Invalid);
             }
@@ -122,7 +120,8 @@ public sealed class JsonVersionManagerStateStore :
         {
             throw;
         }
-        catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
+        catch (Exception exception) when (exception is
+            JsonException or ArgumentException or InvalidOperationException)
         {
             return Failure(VersionManagerStateLoadIssue.Invalid);
         }
@@ -134,8 +133,7 @@ public sealed class JsonVersionManagerStateStore :
 
     /// <inheritdoc />
     public async ValueTask SaveAsync(
-        VersionManagerState state,
-        CancellationToken cancellationToken)
+        VersionManagerState state, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(state);
         if (state.ManagedRootIdentity is null && !_allowUnboundSeedTemplate)
@@ -145,8 +143,7 @@ public sealed class JsonVersionManagerStateStore :
         }
         VersionManagerStateDocument document = Project(state);
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(
-            document,
-            JsonContext.VersionManagerStateDocument);
+            document, JsonContext.VersionManagerStateDocument);
         await _file.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
     }
 
@@ -163,11 +160,13 @@ public sealed class JsonVersionManagerStateStore :
             {
                 return null;
             }
-            installed.Add(new(version, admission.AdmissionIdentity, admission.ReleaseManifestSha256!));
+            installed.Add(new(
+                version, admission.AdmissionIdentity, admission.ReleaseManifestSha256!));
         }
 
         if (!TryParseOptional(document.ActiveVersion, out ManagedAppVersion? active) ||
-            !TryParseOptional(document.LastKnownGoodVersion, out ManagedAppVersion? lastKnownGood) ||
+            !TryParseOptional(document.LastKnownGoodVersion,
+                out ManagedAppVersion? lastKnownGood) ||
             !TryParseOptional(document.FailedActivationVersion, out ManagedAppVersion? failed))
         {
             return null;
@@ -176,20 +175,20 @@ public sealed class JsonVersionManagerStateStore :
         PendingVersionActivation? pending = null;
         if (document.PendingActivation is { } pendingDocument)
         {
-            if (!ManagedAppVersion.TryParse(pendingDocument.CandidateVersion, out ManagedAppVersion candidate) ||
+            if (!ManagedAppVersion.TryParse(pendingDocument.CandidateVersion,
+                    out ManagedAppVersion candidate) ||
                 string.IsNullOrWhiteSpace(pendingDocument.CandidateAdmissionIdentity) ||
-                !TryParseOptional(pendingDocument.PreviousActiveVersion, out ManagedAppVersion? previousActive) ||
-                !TryParseOptional(pendingDocument.PreviousLastKnownGoodVersion, out ManagedAppVersion? previousLastKnownGood) ||
+                !TryParseOptional(pendingDocument.PreviousActiveVersion,
+                    out ManagedAppVersion? previousActive) ||
+                !TryParseOptional(pendingDocument.PreviousLastKnownGoodVersion,
+                    out ManagedAppVersion? previousLastKnownGood) ||
                 Phases.Parse(pendingDocument.Phase ?? "requested") is not { } phase)
             {
                 return null;
             }
             pending = new(
-                candidate,
-                pendingDocument.CandidateAdmissionIdentity,
-                previousActive,
-                previousLastKnownGood,
-                phase);
+                candidate, pendingDocument.CandidateAdmissionIdentity,
+                previousActive, previousLastKnownGood, phase);
         }
 
         PendingManagedVersionMutation? pendingMutation = null;
@@ -197,18 +196,16 @@ public sealed class JsonVersionManagerStateStore :
         {
             if (MutationKinds.Parse(mutationDocument.Kind) is not { } kind ||
                 mutationDocument.Admission is not { } admissionDocument ||
-                !ManagedAppVersion.TryParse(admissionDocument.Version, out ManagedAppVersion mutationVersion) ||
+                !ManagedAppVersion.TryParse(admissionDocument.Version,
+                    out ManagedAppVersion mutationVersion) ||
                 string.IsNullOrWhiteSpace(admissionDocument.AdmissionIdentity) ||
                 !ContractValidation.IsLowerHex(admissionDocument.ReleaseManifestSha256, 64))
             {
                 return null;
             }
-            pendingMutation = new(
-                kind,
-                new(
-                    mutationVersion,
-                    admissionDocument.AdmissionIdentity,
-                    admissionDocument.ReleaseManifestSha256!));
+            pendingMutation = new(kind, new(
+                mutationVersion, admissionDocument.AdmissionIdentity,
+                admissionDocument.ReleaseManifestSha256!));
         }
 
         VersionSourceRegistryState? sourceRegistryState = null;
@@ -228,22 +225,13 @@ public sealed class JsonVersionManagerStateStore :
         }
 
         var state = VersionManagerState.Create(
-            document.UpdateSource,
-            active,
-            lastKnownGood,
-            installed,
-            pending,
-            failed,
-            document.RetentionReviewDue,
-            pendingMutation,
-            document.ManagedRootIdentity,
-            sourceRegistryState);
+            document.UpdateSource, active, lastKnownGood, installed, pending, failed,
+            document.RetentionReviewDue, pendingMutation,
+            document.ManagedRootIdentity, sourceRegistryState);
         return document.ManagedRootIdentity is null || string.Equals(
-            document.ManagedRootIdentity,
-            state.ManagedRootIdentity,
-            StringComparison.Ordinal)
-                ? state
-                : null;
+            document.ManagedRootIdentity, state.ManagedRootIdentity, StringComparison.Ordinal)
+            ? state
+            : null;
     }
 
     private static VersionManagerStateDocument Project(VersionManagerState state)
@@ -265,9 +253,10 @@ public sealed class JsonVersionManagerStateStore :
                         mutation.Admission.AdmissionIdentity,
                         mutation.Admission.ReleaseManifestSha256))
                 : null;
-        VersionSourceRegistryStateDocument? sourceRegistryState = state.SourceRegistryState is { } registry
-            ? new(registry.AcceptedRevision, registry.AcceptedDigest, registry.IsManualPin)
-            : null;
+        VersionSourceRegistryStateDocument? sourceRegistryState =
+            state.SourceRegistryState is { } registry
+                ? new(registry.AcceptedRevision, registry.AcceptedDigest, registry.IsManualPin)
+                : null;
         return new(
             sourceRegistryState is null ? LegacySchemaVersion : RegistrySchemaVersion,
             state.UpdateSource,
@@ -277,12 +266,8 @@ public sealed class JsonVersionManagerStateStore :
                 admission.Version.ToString(),
                 admission.AdmissionIdentity,
                 admission.ReleaseManifestSha256))],
-            pending,
-            state.FailedActivationVersion?.ToString(),
-            state.RetentionReviewDue,
-            pendingMutation,
-            state.ManagedRootIdentity,
-            sourceRegistryState);
+            pending, state.FailedActivationVersion?.ToString(), state.RetentionReviewDue,
+            pendingMutation, state.ManagedRootIdentity, sourceRegistryState);
     }
 
     private static bool TryParseOptional(string? value, out ManagedAppVersion? version)
