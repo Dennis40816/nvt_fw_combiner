@@ -42,6 +42,32 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.False(viewModel.Replace.IsAbCtrlRamReference);
     }
 
+    /// <summary>Clear and continue from CtrlRAM Replace to an AB Merge page arrives on that page.</summary>
+    [global::Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task ClearingAbCtrlRamInputsReachesTheAbMergePage()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using TempWorkspace workspace = TempWorkspace.Create("ab-ctrlram-leave");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        MainWindowViewModel viewModel = host.Shell;
+        viewModel.WorkflowSession.SelectedIc = "NT51929";
+        viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
+        await host.SettleAsync();
+        OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
+        await host.SettleAsync();
+        await viewModel.WorkflowSession.SetSlotFileAsync(
+            CompositionSlotIds.ReplaceBase, AbCtrlRamReferencePath, cancellationToken);
+        await host.SettleAsync();
+
+        viewModel.ShowMergeCommand.Execute(null);
+        Assert.True(viewModel.Navigation.IsNavigationClearConfirmationOpen);
+        viewModel.Navigation.ConfirmNavigationAndClearCommand.Execute(null);
+        await host.SettleAsync();
+
+        Assert.Equal(ShellPage.Merge, viewModel.SelectedPage);
+        Assert.Null(viewModel.Replace.CurrentCtrlRamDraft);
+    }
+
     /// <summary>
     /// Cancel during readiness closes the confirmation permanently and executes neither delivery kind.
     /// </summary>
