@@ -313,6 +313,25 @@ public sealed partial class ScriptSettingsTests
         Assert.True(editor.CanEdit);
     }
 
+    /// <summary>A revision moved by another script change keeps the draft and saves it, because the saved paths did not change.</summary>
+    [AvaloniaFact]
+    public async Task StaleInterpreterRevisionWithUnchangedPathsSavesTheDraft()
+    {
+        ScriptSettingsViewModel scripts = Model(new RecordingCatalog());
+        RecordingInterpreterSettings settings = new();
+        bool returned = false;
+        ScriptInterpretersViewModel editor = new(settings, scripts,
+            () => ShellTextResources.For(ShellLanguage.English), () => returned = true);
+        await editor.LoadCommand.ExecuteAsync(null);
+        editor.PythonPath = "typed-python";
+        editor.PowerShellPath = "typed-pwsh";
+        settings.Revision++;
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(new UserScriptInterpreterSettings("typed-python", "typed-pwsh"), settings.Settings);
+        Assert.Equal(2, settings.Saves.Count);
+        Assert.True(returned);
+    }
+
     /// <summary>A delayed settings write retains its draft and blocks duplicate Save and Cancel until reload completes.</summary>
     [AvaloniaFact]
     public async Task InterpreterSaveWaitsForReceiptAndCatalogBeforeReturning()

@@ -92,19 +92,32 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
 
     private async Task SaveSettingsAsync()
     {
-        UserScriptInterpreterSettingsEdit edit = new(new(
-            string.IsNullOrWhiteSpace(PythonPath) ? null : PythonPath,
-            string.IsNullOrWhiteSpace(PowerShellPath) ? null : PowerShellPath), Revision!.Value);
-        UserScriptInterpreterSettingsResult result = await _repository!.SaveInterpreterSettingsAsync(edit, CancellationToken.None);
+        UserScriptInterpreterSettingsResult result = await SaveDraftAsync();
         if (result is UserScriptInterpreterSettingsResult.Refused { Failure: UserScriptStoreFailure.StaleRevision })
         {
-            await LoadSettingsAsync();
-            _staleReloaded = Revision is not null;
-            return;
+            // A script import moves the shared revision too; the draft is lost only when the saved paths changed.
+            UserScriptInterpreterSettingsResult latest = await _repository!.ReadInterpreterSettingsAsync(CancellationToken.None);
+            if (latest is not UserScriptInterpreterSettingsResult.Ready ready || Boxes(ready.Settings) != _saved)
+            {
+                Revision = null;
+                _ = Adopt(latest);
+                _staleReloaded = Revision is not null;
+                return;
+            }
+            Revision = ready.Revision;
+            result = await SaveDraftAsync();
         }
 
         if (!Adopt(result)) { return; }
         if (await Scripts.RefreshCatalogAsync()) { _back(); }
+    }
+
+    private ValueTask<UserScriptInterpreterSettingsResult> SaveDraftAsync()
+    {
+        UserScriptInterpreterSettingsEdit edit = new(new(
+            string.IsNullOrWhiteSpace(PythonPath) ? null : PythonPath,
+            string.IsNullOrWhiteSpace(PowerShellPath) ? null : PowerShellPath), Revision!.Value);
+        return _repository!.SaveInterpreterSettingsAsync(edit, CancellationToken.None);
     }
 
     private bool Adopt(UserScriptInterpreterSettingsResult result)
