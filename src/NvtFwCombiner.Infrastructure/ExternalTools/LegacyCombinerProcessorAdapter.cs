@@ -119,7 +119,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
     internal static string DescribeProcessFailure(string? commandId, ExternalProcessResult result)
     {
         return commandId is null
-            ? $"External processor exited with code {result.ExitCode}."
+            ? $"External processor exited with code {result.ExitCode}. {FormatProcessOutput(result)}"
             : $"External processor command '{commandId}' exited with code {result.ExitCode}. {FormatProcessOutput(result)}";
     }
 
