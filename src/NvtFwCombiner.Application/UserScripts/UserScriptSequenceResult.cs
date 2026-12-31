@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace NvtFwCombiner.Application.UserScripts;
 
@@ -70,6 +71,7 @@ public sealed class UserScriptSequenceAudit
         Warnings = Array.AsReadOnly(outcome?.Warnings.ToArray() ?? []);
         Notes = Array.AsReadOnly(outcome?.Notes.ToArray() ?? []);
         FailureReason = outcome?.FailureReason;
+        Detail = outcome?.Detail;
         HostOutcomeKind = outcome?.Kind;
         StandardErrorTail = execution?.StandardErrorTail;
     }
@@ -118,6 +120,9 @@ public sealed class UserScriptSequenceAudit
     public IReadOnlyList<string> Notes { get; }
     /// <summary>Typed staged-host failure.</summary>
     public UserScriptFailureReason? FailureReason { get; }
+    /// <summary>The host's explanation for a failed invocation, when available.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Detail { get; }
     /// <summary>Host disposition, including a refusal of the invocation request.</summary>
     public UserScriptOutcomeKind? HostOutcomeKind { get; }
     /// <summary>Bounded stderr evidence.</summary>
