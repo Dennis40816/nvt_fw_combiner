@@ -13,7 +13,7 @@ public sealed partial class CompositionRunServiceTests
     [Fact]
     public async Task PreviewUsesOneCapturedLocalTimeForFooter()
     {
-        CompositionRunRequest request = CreateRequest();
+        CompositionRunRequest request = CreateRequest(footer: new VendorFooterDefinition(0, "checksum32", "INX"));
         CompositionPlan original = request.CompiledComposition.Plan;
         DateTimeOffset started = new(2026, 12, 6, 23, 59, 59, TimeSpan.FromHours(8));
         FakeArtifactReader reader = new(new Dictionary<string, byte[]>
@@ -21,7 +21,6 @@ public sealed partial class CompositionRunServiceTests
             ["dp-artifact"] = [1, 2, 3, 4],
             ["tp-artifact"] = [9, 8, 7, 6],
         });
-        request = request.WithVendorFooter(new VendorFooterDefinition(0, "checksum32", "INX"));
         FakeClock clock = new([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],
             TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
         CompositionRunResult result = Assert.IsType<CompositionRunResult>(await new CompositionRunService(reader, clock)

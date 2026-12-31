@@ -147,8 +147,9 @@ public sealed partial class VendorFooterSharedHostTests
 
     private static (CompositionRunRequest? Request, CompositionRefusal? Refusal) TryBind(FooterFixture fixture)
     {
-        return AcceptedSessionCompositionExecution.BindVendorFooter(fixture.Host, fixture.RouteId, fixture.Intent,
-            Source.Compilation.CreateAdapter());
+        (VendorFooterDefinition? footer, CompositionRefusal? refusal) = AcceptedSessionCompositionExecution.ResolveVendorFooter(
+            fixture.RouteId, fixture.Host.CompiledComposition, fixture.Intent, Source.Compilation.CreateAdapter());
+        return (footer is null ? null : fixture.CreateHost(footer), refusal);
     }
 
     private static async ValueTask<CompositionRunResult> BuildAsync(FooterFixture fixture, TempWorkspace workspace,
@@ -196,14 +197,17 @@ public sealed partial class VendorFooterSharedHostTests
         CompiledComposition composition = CompiledCompositionTestFactory.Create(baseline.Plan,
             new TestCompiledCompositionIdentity("synthetic-footer", "1.0.0", icId, ExperienceIds.StandardMerge,
                 ExperienceIds.StandardMerge, CompositionKind.Merge), "synthetic-footer.bin", mapId: mapId, nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
-        CompositionRunRequest host = new("synthetic-footer", composition,
-            compilation.Inputs.Select(input => new InputArtifactBinding(input.BindingId, input.BindingId, paths[input.BindingId],
-                input.BindingId + ".bin", CompiledInputArtifactClass.Auxiliary, acceptedContentStamp: FileStamp.FromBytes(bytes[input.BindingId]))), "synthetic-footer.bin");
-        if (declaredNaming)
+        CompositionRunRequest CreateHost(VendorFooterDefinition? footer)
         {
-            host = WithDeclaredFooterNaming(host, Require(IcContractProjector.ProjectNaming(selection, baseline, icId)), route.RouteId);
+            CompositionRunRequest host = new("synthetic-footer", composition,
+                compilation.Inputs.Select(input => new InputArtifactBinding(input.BindingId, input.BindingId, paths[input.BindingId],
+                    input.BindingId + ".bin", CompiledInputArtifactClass.Auxiliary, acceptedContentStamp: FileStamp.FromBytes(bytes[input.BindingId]))), "synthetic-footer.bin")
+            { VendorFooter = footer };
+            return declaredNaming
+                ? WithDeclaredFooterNaming(host, Require(IcContractProjector.ProjectNaming(selection, baseline, icId)), route.RouteId)
+                : host;
         }
-        return new FooterFixture(host, route.RouteId, bytes,
+        return new FooterFixture(CreateHost, route.RouteId, bytes,
             paths.ToDictionary(static pair => pair.Value, pair => bytes[pair.Key]),
             new VendorFooterIntent("inx", "inx-footer", "checksum32"),
             new DateTimeOffset(2026, 12, 6, 23, 59, 59, TimeSpan.FromHours(8)));
@@ -218,6 +222,9 @@ public sealed partial class VendorFooterSharedHostTests
         return Assert.IsType<IcFileResult<T>.Success>(result).Value;
     }
 
-    private sealed record FooterFixture(CompositionRunRequest Host, string RouteId,
-        Dictionary<string, byte[]> Bytes, Dictionary<string, byte[]> Artifacts, VendorFooterIntent Intent, DateTimeOffset Started);
+    private sealed record FooterFixture(Func<VendorFooterDefinition?, CompositionRunRequest> CreateHost, string RouteId,
+        Dictionary<string, byte[]> Bytes, Dictionary<string, byte[]> Artifacts, VendorFooterIntent Intent, DateTimeOffset Started)
+    {
+        internal CompositionRunRequest Host => CreateHost(null);
+    }
 }

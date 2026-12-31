@@ -23,7 +23,7 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
         long start = inspection.Resolution?.Resolved?.LocatorOutcome.ResolvedRange.Range.Start ??
             throw new InvalidOperationException("The synthetic observation must resolve.");
 
-        Assert.NotNull(FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(plan, image, start));
+        Assert.NotNull(FirmwareConfigGeneralParametersProjector.ReadFacts(plan, image, start, out _, out _));
         CanonicalGeneralParametersObservation observation = Assert.IsType<CanonicalGeneralParametersObservation>(
             FirmwareConfigGeneralParametersProjector.ReadObservation(plan, image, start));
         Assert.Equal((byte?)expectedValue, observation.EventBuffer?.Value);

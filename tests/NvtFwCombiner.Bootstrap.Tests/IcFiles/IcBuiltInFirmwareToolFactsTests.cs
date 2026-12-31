@@ -5,7 +5,7 @@ using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
-/// <summary>Exercises the real IC selector and range owner through the source's diagnostic projection.</summary>
+/// <summary>Exercises the real IC selector with the declared tool bindings.</summary>
 public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixture fixture)
     : IClassFixture<IcBuiltInFirmwareToolsFixture>
 {
@@ -19,14 +19,14 @@ public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixtur
     [InlineData("2.0.1", false)]
     public void VersionIntervalEdgesUseDeclaredWhen(string version, bool accepted)
     {
-        BuiltInFirmwareToolRequest original = SingleRequest();
-        BuiltInFirmwareToolRequest request = original with
+        (string IcId, string BindingId, ImmutableDictionary<string, IcFactValue> Facts) original = SingleRequest();
+        (string IcId, string BindingId, ImmutableDictionary<string, IcFactValue> Facts) request = original with
         {
             Facts = original.Facts.SetItem("fields.common-fw-version", IcFactValue.String(version)),
         };
-        BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts> result = fixture.Ic.ReadToolFacts(request);
+        IcFileResult<IcRuleSelection> result = Select(request);
 
-        Assert.Equal(accepted, result is BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Available);
+        Assert.Equal(accepted, result is IcFileResult<IcRuleSelection>.Success);
         if (!accepted)
         {
             AssertSelectionRefused(result);
@@ -41,14 +41,14 @@ public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixtur
     [InlineData("255.255.255", true)]
     public void NewerVersionIntervalUsesItsOwnDeclaredBinding(string version, bool accepted)
     {
-        BuiltInFirmwareToolRequest original = SingleRequest();
-        BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts> result = fixture.Ic.ReadToolFacts(original with
+        (string IcId, string BindingId, ImmutableDictionary<string, IcFactValue> Facts) original = SingleRequest();
+        IcFileResult<IcRuleSelection> result = Select(original with
         {
             BindingId = "nt51925-ctrlram-replace-fw200-runtime-single@nt51925-ctrlram-fw200-single-tp-work-192k",
             Facts = original.Facts.SetItem("fields.common-fw-version", IcFactValue.String(version)),
         });
 
-        Assert.Equal(accepted, result is BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Available);
+        Assert.Equal(accepted, result is IcFileResult<IcRuleSelection>.Success);
         if (!accepted)
         {
             AssertSelectionRefused(result);
@@ -62,8 +62,8 @@ public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixtur
     [InlineData(3)]
     public void ContradictoryBranchCountIsRefused(long count)
     {
-        BuiltInFirmwareToolRequest original = SingleRequest();
-        BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts> result = fixture.Ic.ReadToolFacts(original with
+        (string IcId, string BindingId, ImmutableDictionary<string, IcFactValue> Facts) original = SingleRequest();
+        IcFileResult<IcRuleSelection> result = Select(original with
         {
             Facts = original.Facts.SetItem("ic-count", IcFactValue.Integer(count)),
         });
@@ -75,9 +75,9 @@ public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixtur
     [Fact]
     public void MissingVersionFactIsRefused()
     {
-        BuiltInFirmwareToolRequest original = SingleRequest();
+        (string IcId, string BindingId, ImmutableDictionary<string, IcFactValue> Facts) original = SingleRequest();
 
-        AssertSelectionRefused(fixture.Ic.ReadToolFacts(original with
+        AssertSelectionRefused(Select(original with
         {
             Facts = original.Facts.Remove("fields.common-fw-version"),
         }));
@@ -87,12 +87,12 @@ public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixtur
     [Fact]
     public void UnknownBindingIsRefused()
     {
-        AssertSelectionRefused(fixture.Ic.ReadToolFacts(SingleRequest() with { BindingId = "unknown" }));
+        AssertSelectionRefused(Select(SingleRequest() with { BindingId = "unknown" }));
     }
 
-    private static BuiltInFirmwareToolRequest SingleRequest()
+    private static (string IcId, string BindingId, ImmutableDictionary<string, IcFactValue> Facts) SingleRequest()
     {
-        return new BuiltInFirmwareToolRequest("NT51925",
+        return ("NT51925",
             "nt51925-ctrlram-replace-fw141-runtime-single@nt51925-ctrlram-fw141-single-tp-work-192k",
             ImmutableDictionary<string, IcFactValue>.Empty
                 .Add("reference-base", IcFactValue.String("present"))
@@ -102,14 +102,15 @@ public sealed class IcBuiltInFirmwareToolFactsTests(IcBuiltInFirmwareToolsFixtur
                 .Add("fields.common-fw-version", IcFactValue.String("1.0.0")));
     }
 
-    private static void AssertSelectionRefused(BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts> result)
+    private IcFileResult<IcRuleSelection> Select(
+        (string IcId, string BindingId, ImmutableDictionary<string, IcFactValue> Facts) request)
     {
-        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused>(result).Refusal;
-        Assert.Equal(BuiltInFirmwareSourceRefusalKind.SelectionRejected, refusal.Kind);
-        Assert.NotNull(refusal.IcError);
-        Assert.Null(refusal.CaptureRefusal);
-        Assert.Empty(refusal.CompilationIssues);
-        _ = Assert.Throws<InvalidDataException>(result.Require);
+        return IcRuleSelector.Select(fixture.Catalog, request.IcId, request.BindingId, request.Facts);
+    }
+
+    private static void AssertSelectionRefused(IcFileResult<IcRuleSelection> result)
+    {
+        _ = Assert.IsType<IcFileResult<IcRuleSelection>.Failure>(result);
     }
 
 }

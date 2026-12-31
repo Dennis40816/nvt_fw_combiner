@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
-using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.IcFiles;
 
@@ -45,29 +44,6 @@ internal sealed partial class IcBuiltInFirmwarePublication
     private string MetadataReceiptHash()
     {
         return _capture.ReceiptSha256;
-    }
-
-    /// <summary>Resolves the exact declared metadata provider definition.</summary>
-    internal BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> ResolveOwnedMetadataDefinition(
-        FirmwareMetadataStructureDefinitionReferenceDocument reference)
-    {
-        BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>> projected = ReadMetadataFamilies();
-        if (projected is BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Refused(refused.Refusal);
-        }
-        FirmwareMetadataStructureDefinition[] matches = [.. projected.Require()
-            .Where(item => item.Declaration.MetadataProvider && item.Family.FamilyId == reference.FamilyId &&
-                item.Family.FamilyVersion == reference.FamilyVersion && item.Family.FamilyContentHash == reference.FamilyContentHash)
-            .SelectMany(static item => item.Family.MetadataSets).SelectMany(static set => set.Structures)
-            .Where(structure => structure.Definition.DefinitionId == reference.StructureId)
-            .Select(static structure => structure.Definition)];
-        return matches.Length > 0 && matches.All(candidate => ReferenceEquals(candidate, matches[0]))
-            ? new BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Available(matches[0])
-            : RefuseMetadata<FirmwareMetadataStructureDefinition>("Metadata.ExactProviderDefinition",
-                [new BuiltInFirmwareMetadataItemRefusal(
-                    $"{reference.FamilyId}@{reference.FamilyVersion}/{reference.FamilyContentHash}/{reference.StructureId}",
-                    ["Metadata.ProviderDefinitionOwnership"])]);
     }
 
     /// <summary>Reads the uniquely declared configuration provider.</summary>
@@ -121,68 +97,6 @@ internal sealed partial class IcBuiltInFirmwarePublication
             [.. plans.OrderBy(static plan => plan.FullImageContext!.Family.FamilyId, StringComparer.Ordinal)
                 .ThenBy(static plan => plan.FullImageContext!.View.ViewId, StringComparer.Ordinal)
                 .ThenBy(static plan => plan.FullImageContext!.MemberId, StringComparer.Ordinal)]);
-    }
-
-    /// <summary>Projects one diagnostic metadata definition from the declared field.</summary>
-    internal BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> ReadMetadataDefinition(
-        BuiltInIcMetadataFieldRequest request)
-    {
-        BuiltInFirmwareSourceResult<IcMetadataProjection> projected = ReadMetadataField(request);
-        if (projected is BuiltInFirmwareSourceResult<IcMetadataProjection>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Refused(refused.Refusal);
-        }
-
-        FirmwareMetadataStructureDefinition[] definitions = [.. projected.Require().Structures
-            .Select(static structure => structure.Definition).Distinct()];
-        return definitions.Length == 1
-            ? new BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Available(definitions[0])
-            : Missing<FirmwareMetadataStructureDefinition>($"Metadata.Field[{request.FieldId}].SingleDefinition");
-    }
-
-    /// <summary>Projects one diagnostic format policy from the declared field.</summary>
-    internal BuiltInFirmwareSourceResult<FirmwareAbFormatPolicy> ReadFormatPolicy(BuiltInIcMetadataFieldRequest request)
-    {
-        BuiltInFirmwareSourceResult<IcMetadataProjection> projected = ReadMetadataField(request);
-        if (projected is BuiltInFirmwareSourceResult<IcMetadataProjection>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<FirmwareAbFormatPolicy>.Refused(refused.Refusal);
-        }
-
-        ImmutableArray<FirmwareAbFormatPolicy> policies = projected.Require().FormatPolicies;
-        return policies.Length == 1
-            ? new BuiltInFirmwareSourceResult<FirmwareAbFormatPolicy>.Available(policies[0])
-            : Missing<FirmwareAbFormatPolicy>($"Metadata.Field[{request.FieldId}].SingleFormatPolicy");
-    }
-
-    private BuiltInFirmwareSourceResult<IcMetadataProjection> ReadMetadataField(BuiltInIcMetadataFieldRequest request)
-    {
-        if (!_catalog.Ics.TryGetValue(request.SourcePath, out IcFacts? ic))
-        {
-            return Missing<IcMetadataProjection>($"Metadata.Source[{request.SourcePath}]");
-        }
-        if (!ic.Layouts.TryGetValue(request.LayoutId, out IcLayout? layout))
-        {
-            return Missing<IcMetadataProjection>($"Metadata.Layout[{request.LayoutId}]");
-        }
-
-        IcLocatedField? field = layout.Fields.FirstOrDefault(field => field.Id == request.FieldId);
-        if (field is null || (layout.MetadataMembership is { } membership && !membership.Contains(field.Id, StringComparer.Ordinal)))
-        {
-            return Missing<IcMetadataProjection>($"Metadata.Field[{request.FieldId}].Membership");
-        }
-
-        IcFileResult<IcMetadataProjection> result = IcMetadataProjector.ProjectField(layout, field);
-        return result switch
-        {
-            IcFileResult<IcMetadataProjection>.Success success =>
-                new BuiltInFirmwareSourceResult<IcMetadataProjection>.Available(success.Value),
-            IcFileResult<IcMetadataProjection>.Failure failure =>
-                new BuiltInFirmwareSourceResult<IcMetadataProjection>.Refused(new(
-                    BuiltInFirmwareSourceRefusalKind.ProjectionRejected,
-                    $"Metadata.Field[{request.FieldId}].{failure.Error.Subject}", failure.Error)),
-            _ => throw new InvalidOperationException("Unknown IC metadata projection result."),
-        };
     }
 
     /// <summary>Creates a missing metadata refusal with its item diagnostics.</summary>

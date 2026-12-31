@@ -71,8 +71,7 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         FirmwareMapResolutionInputs inputs = entry.CreateSourceInputs(image);
         FirmwareMetadataStructureResolution resolution = entry.ResolveStructure(inputs);
         Assert.True(resolution.Resolved is not null, $"{icId}: {resolution.Failure}");
-        Assert.Equal(value, FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(
-            plan, image, start)?.EventBufferFormatVersion);
+        Assert.Equal(value, FirmwareConfigGeneralParametersProjector.ReadFacts(plan, image, start, out _, out _)?.EventBufferFormatVersion);
 
         FirmwareNvtEndFlagResolution flag = capability.CompiledComposition.V2Details.Provenance.PhysicalContext.NvtEndFlagResolution;
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, flag, out FirmwareConfigMetadata expected, out int count));
@@ -123,15 +122,14 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
             ResolvedMetadataPlan plan = Assert.IsType<ResolvedMetadataPlan>(BootstrapTestHost.Canonical.Catalog
                 .ResolveFullImageMetadataPlan("NT51950", bankBytes.Length).MetadataPlan);
             long start = bank.FirmwareConfig.FirmwareConfigBackupStart;
-            Assert.Null(FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(plan, bankBytes, start + 1));
-            Assert.Null(FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(plan, bankBytes.AsMemory(0, bankBytes.Length - 1), start));
+            Assert.Null(FirmwareConfigGeneralParametersProjector.ReadFacts(plan, bankBytes, start + 1, out _, out _));
+            Assert.Null(FirmwareConfigGeneralParametersProjector.ReadFacts(plan, bankBytes.AsMemory(0, bankBytes.Length - 1), start, out _, out _));
             // A marker outside the layout-declared end flag is neither counted nor rejected (ADR 0076) ...
             WriteMarker(bankBytes, 0xB000);
-            Assert.Equal(bank.EventBufferFormatVersion, FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(
-                plan, bankBytes, start)?.EventBufferFormatVersion);
+            Assert.Equal(bank.EventBufferFormatVersion, FirmwareConfigGeneralParametersProjector.ReadFacts(plan, bankBytes, start, out _, out _)?.EventBufferFormatVersion);
             // ... and it cannot replace a missing end flag.
             bankBytes.AsSpan(checked((int)start + 0xFFC), 4).Clear();
-            Assert.Null(FirmwareConfigGeneralParametersProjector.ReadGeneralParameters(plan, bankBytes, start));
+            Assert.Null(FirmwareConfigGeneralParametersProjector.ReadFacts(plan, bankBytes, start, out _, out _));
         }
     }
 
