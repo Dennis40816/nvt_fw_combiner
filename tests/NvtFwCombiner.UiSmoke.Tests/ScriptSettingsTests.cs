@@ -50,6 +50,10 @@ public sealed partial class ScriptSettingsTests
             Assert.Equal(before, vm.Rows.Select(item => item.Entry));
             Assert.Equal(vm.Text.Failure(UserScriptStoreFailure.InvalidTimeout, row.Name, draft), vm.Notice);
             Assert.Equal(0, vm.Revision);
+
+            // Escape restores the saved text, so the refusal of the dropped draft goes with it.
+            row.TimeoutText = row.SavedTimeout;
+            Assert.False(vm.HasError);
         }
     }
 
