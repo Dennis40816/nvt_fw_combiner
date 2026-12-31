@@ -6,25 +6,27 @@ namespace NvtFwCombiner.Application.Tests.ExternalTools;
 /// <summary>Tests the canonical full-record invariants of masked DiffDLM policy.</summary>
 public sealed class LegacyCombinerDiffDlmPolicyTests
 {
-    /// <summary>Every count resolves one complete source prefix and one aligned Backup envelope.</summary>
-    [Fact]
-    public void ResolvesFullStrideRecordsAndBackupForEverySupportedCount()
+    /// <summary>Each aligned Backup has exact write authority that excludes active records.</summary>
+    [Theory]
+    [InlineData(2, 0x2F000, 0x2F000)]
+    [InlineData(3, 0x30000, 0x2F900)]
+    [InlineData(4, 0x31000, 0x30D00)]
+    [InlineData(5, 0x33000, 0x32100)]
+    [InlineData(6, 0x34000, 0x33500)]
+    [InlineData(7, 0x35000, 0x34900)]
+    [InlineData(8, 0x36000, 0x35D00)]
+    public void ResolvesFullStrideRecordsAndBackupForEverySupportedCount(
+        int icCount, long expectedBackupStart, long expectedAuthorityStart)
     {
         LegacyCombinerDiffDlmPolicy policy = CreatePolicy();
 
-        for (int icCount = 2; icCount <= 8; icCount++)
-        {
-            Assert.Equal(icCount - 1, policy.GetActiveRecordCount(icCount));
-            Assert.Equal((icCount - 1) * 0x1400, policy.GetRequiredSourceLength(icCount));
-            Assert.Equal(
-                AlignUp(0x2D100 + ((icCount - 1) * 0x1400), 0x1000),
-                policy.GetExpectedFirmwareConfigBackupStart(icCount));
-            Assert.True(
-                policy.GetResolvedFirmwareConfigBackupAuthority(icCount).Contains(
-                    new ByteRange(
-                        policy.GetExpectedFirmwareConfigBackupStart(icCount),
-                        policy.FirmwareConfigBackupLength)));
-        }
+        Assert.Equal(icCount - 1, policy.GetActiveRecordCount(icCount));
+        Assert.Equal((icCount - 1) * 0x1400, policy.GetRequiredSourceLength(icCount));
+        Assert.Equal(expectedBackupStart, policy.GetExpectedFirmwareConfigBackupStart(icCount));
+        Assert.Equal(0x1000, policy.FirmwareConfigBackupLength);
+        Assert.Equal(
+            ByteRange.FromStartEndExclusive(expectedAuthorityStart, 0x37000),
+            policy.GetResolvedFirmwareConfigBackupAuthority(icCount));
     }
 
     /// <summary>The active target range includes every complete record.</summary>
@@ -127,10 +129,5 @@ public sealed class LegacyCombinerDiffDlmPolicyTests
             firmwareConfigBackupAuthority ?? new ByteRange(0x2F000, 0x8000),
             ["owner-contract"],
             fixedFirmwareConfigBackupStart);
-    }
-
-    private static long AlignUp(long value, int alignment)
-    {
-        return checked((value + alignment - 1) / alignment * alignment);
     }
 }

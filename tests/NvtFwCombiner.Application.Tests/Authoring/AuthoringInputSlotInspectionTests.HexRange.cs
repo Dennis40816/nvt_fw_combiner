@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests.Authoring;
@@ -25,23 +26,28 @@ public sealed partial class AuthoringInputSlotInspectionTests
             slot.AuthoringRevision, slot.ResolutionToken, CompositionIssueStage.Authoring);
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity,
             new(identity, new CapabilityActionAvailability([])), [slot]);
+        ByteRange requiredRange = new(0, 4);
         if (length < 4)
         {
             Assert.True(slot.BlocksBuild);
             Assert.Null(slot.Inspection!.IssueOperationId);
             Assert.Null(slot.AcceptedBytes);
-            Assert.Equal(new ByteRange(0, 4), slot.Inspection!.DiagnosticEvidence!.SourceRange);
+            Assert.Equal(requiredRange, slot.Inspection!.DiagnosticEvidence!.SourceRange);
             Assert.Equal(workflow == ExperienceIds.StandardMerge ? CompositionIssueCodes.InputSourceViewIncomplete :
                 CompositionIssueCodes.InputAddressSpaceLengthMismatch, slot.Inspection.IssueCode);
-            Assert.All(slot.InspectionFindings, finding => Assert.Equal(new ByteRange(0, 4), finding.Identity.SourceRange));
-            Assert.All(snapshot.Occurrences.SelectMany(occurrence => occurrence.Locations), location =>
-                Assert.Equal(new ByteRange(0, 4), location.SourceRange));
+
+            CompiledInputArtifactInspectionFinding finding = Assert.Single(slot.InspectionFindings);
+            Assert.Equal(SourceSlot, finding.Identity.SlotId);
+            Assert.Equal(requiredRange, finding.Identity.SourceRange);
+            Assert.Equal<CompositionIssueLocation>(
+                [new(SourceSpace, SourceSlot, sourceRange: requiredRange)],
+                Assert.Single(snapshot.Occurrences).Locations);
         }
         else
         {
-            Assert.DoesNotContain(slot.InspectionFindings, finding => finding.Identity.SourceRange == new ByteRange(0, 4));
+            Assert.DoesNotContain(slot.InspectionFindings, finding => finding.Identity.SourceRange == requiredRange);
             Assert.DoesNotContain(snapshot.Occurrences.SelectMany(occurrence => occurrence.Locations),
-                location => location.SourceRange == new ByteRange(0, 4));
+                location => location.SourceRange == requiredRange);
         }
     }
 }
