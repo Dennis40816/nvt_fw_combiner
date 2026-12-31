@@ -20,10 +20,14 @@ internal sealed partial class ReplacePresentationViewModel
     public bool IsCtrlRamFirmwareVersionModalOpen => _ctrlRamFirmwareVersionAcceptedSessionLease.HasValue;
     public bool IsCtrlRamFirmwareVersionEditSelected => StandardVersionEditor?.IsEditSelected == true;
     public bool IsCtrlRamFirmwareVersionPreserveSelected => !IsCtrlRamFirmwareVersionEditSelected;
-    public bool CanEditCtrlRamFirmwareVersion => IsCtrlRamFirmwareVersionModalOpen && StandardVersionEditor?.CanEdit == true;
+    public bool CanEditCtrlRamFirmwareVersion => IsCtrlRamFirmwareVersionOnScreen && StandardVersionEditor?.CanEdit == true;
+
+    // The delivery dialog keeps showing the version fields after its successor has released the lease.
+    private bool IsCtrlRamFirmwareVersionOnScreen => IsCtrlRamFirmwareVersionModalOpen ||
+        (_stateBindings.OutputDelivery.IsOpen && ReferenceEquals(_stateBindings.OutputDelivery.CtrlRamOptions, this));
 
     public string CtrlRamFirmwareVersionCurrentValue =>
-        IsCtrlRamFirmwareVersionModalOpen && StandardVersionEditor is { } editor ? editor.CurrentValue : "-- / --";
+        IsCtrlRamFirmwareVersionOnScreen && StandardVersionEditor is { } editor ? editor.CurrentValue : "-- / --";
 
     public string CtrlRamFirmwareVersionMetadataDetail => CanEditCtrlRamFirmwareVersion
         ? Text.CtrlRamFirmwareVersionSourceDetail : StandardVersionEditor?.Detail ?? string.Empty;

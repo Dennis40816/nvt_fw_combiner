@@ -457,8 +457,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 managedRoot,
                 new JsonVersionManagerStateStore(statePath),
                 new FileSystemManagedVersionRepository(),
-                new AnonymousPipeManagedApplicationProcess(statePath),
-                TimeSpan.FromSeconds(5));
+                new AnonymousPipeManagedApplicationProcess(statePath));
             return await RunWithProbeBehaviorAsync("ready", statePath, coordinator.RunAsync);
         }
     }

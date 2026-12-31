@@ -25,12 +25,43 @@ internal sealed class CoreProcessHooks
         CoreType("WindowsContainedProcessStarter").GetMethod("Start", Static)!.CreateDelegate<StartWithFault>();
 
     internal Action<Process>? TerminateTree { get; init; }
+    internal Func<Func<bool>, Task<bool>>? ScheduleTermination { get; init; }
     internal Action<string>? Observe { get; init; }
     internal Func<Process, CancellationToken, Task>? ObserveExit { get; init; }
     internal Func<TextReader, CancellationToken, Task<object>>? Drain { get; init; }
     internal Action<IDisposable>? DisposeResource { get; init; }
     internal CapacityProbe? Capacity { get; init; }
     internal TimingProbe? Timing { get; init; }
+
+    // Output tests need the real kill to finish even when scheduling it would outlast the confirmation window.
+    internal static Task<bool> RunTerminationInline(Func<bool> work)
+    {
+        return Task.FromResult(work());
+    }
+
+    // Descendants inherit the working directory and can outlive the disposable script workspace.
+    internal static ExternalProcessStartInfo CmdScript(string script, TimeSpan timeout)
+    {
+        return new ExternalProcessStartInfo(
+            Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            Path.GetTempPath(),
+            ["/d", "/q", "/c", script],
+            timeout);
+    }
+
+    internal static ExternalProcessStartInfo PowerShellScript(string script, TimeSpan timeout)
+    {
+        return new ExternalProcessStartInfo(
+            PowerShellPath(),
+            Path.GetTempPath(),
+            ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script],
+            timeout);
+    }
+
+    internal static string PowerShellPath()
+    {
+        return Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+    }
 
     private static Type CoreType(string name)
     {
@@ -51,6 +82,7 @@ internal sealed class CoreProcessHooks
         }
 
         Set(nameof(TerminateTree), TerminateTree);
+        Set(nameof(ScheduleTermination), ScheduleTermination);
         Set(nameof(ObserveExit), ObserveExit);
         Set(nameof(DisposeResource), DisposeResource);
         Set(nameof(Capacity), Capacity?.Value);

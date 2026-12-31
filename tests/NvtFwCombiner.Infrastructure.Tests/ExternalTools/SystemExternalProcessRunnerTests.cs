@@ -82,7 +82,7 @@ public sealed class SystemExternalProcessRunnerTests
         string scriptPath = CreateChildProcessScript(workspace.Root, pipeName);
         var runner = new SystemExternalProcessRunner();
         using var cancellation = new CancellationTokenSource();
-        ExternalProcessStartInfo startInfo = CreateStartInfo(workspace.Root, scriptPath, TimeSpan.FromSeconds(30));
+        ExternalProcessStartInfo startInfo = CoreProcessHooks.PowerShellScript(scriptPath, TimeSpan.FromSeconds(30));
 
         Task<ExternalProcessResult>? run = null;
         TestProcessIdentity? parentProcess = null;
@@ -136,7 +136,7 @@ public sealed class SystemExternalProcessRunnerTests
         string scriptPath = CreateChildProcessScript(workspace.Root, pipeName);
         var runner = new SystemExternalProcessRunner();
         using var cancellation = new CancellationTokenSource();
-        ExternalProcessStartInfo startInfo = CreateStartInfo(workspace.Root, scriptPath, TimeSpan.FromSeconds(10));
+        ExternalProcessStartInfo startInfo = CoreProcessHooks.PowerShellScript(scriptPath, TimeSpan.FromSeconds(10));
         Task<ExternalProcessResult>? run = null;
         TestProcessIdentity? parentProcess = null;
         TestProcessIdentity? childProcess = null;
@@ -191,7 +191,7 @@ public sealed class SystemExternalProcessRunnerTests
             "[Console]::Out.Write(('A' * 131072) + 'OUT-END')" + Environment.NewLine +
             "[Console]::Error.Write(('B' * 131072) + 'ERR-END')" + Environment.NewLine);
         var runner = new SystemExternalProcessRunner();
-        ExternalProcessStartInfo startInfo = CreateStartInfo(workspace.Root, scriptPath, TimeSpan.FromSeconds(10));
+        ExternalProcessStartInfo startInfo = CoreProcessHooks.PowerShellScript(scriptPath, TimeSpan.FromSeconds(10));
 
         ExternalProcessResult result = await runner.RunAsync(
             startInfo,
@@ -226,15 +226,14 @@ public sealed class SystemExternalProcessRunnerTests
         File.WriteAllText(standardErrorPath, new string('E', 131072) + "ERR-PARTIAL-END");
         File.WriteAllText(
             scriptPath,
-            "@type stdout-partial.txt" + Environment.NewLine +
-            "@type stderr-partial.txt 1>&2" + Environment.NewLine +
+            "@type \"%~dp0stdout-partial.txt\"" + Environment.NewLine +
+            "@type \"%~dp0stderr-partial.txt\" 1>&2" + Environment.NewLine +
             "@ping -n 31 127.0.0.1 >nul" + Environment.NewLine);
-        var runner = new SystemExternalProcessRunner();
-        var startInfo = new ExternalProcessStartInfo(
-            Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-            workspace.Root,
-            ["/d", "/q", "/c", scriptPath],
-            TimeSpan.FromSeconds(2));
+        SystemExternalProcessRunner runner = new CoreProcessHooks()
+        {
+            ScheduleTermination = CoreProcessHooks.RunTerminationInline,
+        }.Create();
+        ExternalProcessStartInfo startInfo = CoreProcessHooks.CmdScript(scriptPath, TimeSpan.FromSeconds(2));
 
         ExternalProcessResult result = await runner.RunAsync(
             startInfo,
@@ -246,15 +245,6 @@ public sealed class SystemExternalProcessRunnerTests
         Assert.Equal(CoreProcessHooks.MaximumCapturedCharacters, result.StandardError.Length);
         Assert.EndsWith("OUT-PARTIAL-END", result.StandardOutput, StringComparison.Ordinal);
         Assert.EndsWith("ERR-PARTIAL-END", result.StandardError, StringComparison.Ordinal);
-    }
-
-    private static ExternalProcessStartInfo CreateStartInfo(string root, string scriptPath, TimeSpan timeout)
-    {
-        return new ExternalProcessStartInfo(
-            Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
-            root,
-            ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptPath],
-            timeout);
     }
 
     private static NamedPipeServerStream CreateReadinessPipe(string pipeName)
@@ -397,8 +387,7 @@ public sealed class SystemExternalProcessRunnerTests
             process.Kill(entireProcessTree: true);
         }
 
-        // Windows releases a process's current directory, here the test workspace, only when it signals the process
-        // object. The exit code can be readable before that, so wait before the workspace is deleted.
+        // Windows can expose the exit code before it signals the process handle and releases the directory.
         _ = process.WaitForExit(TimeSpan.FromSeconds(10));
     }
 

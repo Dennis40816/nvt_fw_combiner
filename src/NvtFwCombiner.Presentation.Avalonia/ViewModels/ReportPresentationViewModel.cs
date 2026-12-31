@@ -16,56 +16,16 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
 {
     internal WindowPublicationLease? WindowPublication { get; set; }
     internal CapturePersistenceScope Persistence { get; set; } = new(false);
-    private readonly Lock _saveOperationLock = new();
-    private int _saveOperationsInFlight;
-    private TaskCompletionSource _saveOperationsIdle = CompletedSaveIdleSignal();
+    private readonly PendingOperations _saves = new();
 
     internal Task WhenSavesIdleAsync()
     {
-        lock (_saveOperationLock)
-        {
-            return _saveOperationsIdle.Task;
-        }
+        return _saves.WhenIdleAsync();
     }
 
     internal IDisposable BeginSaveOperation()
     {
-        lock (_saveOperationLock)
-        {
-            if (_saveOperationsInFlight++ == 0)
-            {
-                _saveOperationsIdle = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            }
-        }
-        return new SaveOperationRegistration(this);
-    }
-
-    private static TaskCompletionSource CompletedSaveIdleSignal()
-    {
-        var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        idle.SetResult();
-        return idle;
-    }
-
-    private sealed class SaveOperationRegistration(ReportPresentationViewModel owner) : IDisposable
-    {
-        private ReportPresentationViewModel? _owner = owner;
-
-        public void Dispose()
-        {
-            ReportPresentationViewModel? owner = Interlocked.Exchange(ref _owner, null);
-            if (owner is null)
-            {
-                return;
-            }
-            lock (owner._saveOperationLock)
-            {
-                if (--owner._saveOperationsInFlight == 0)
-                {
-                    _ = owner._saveOperationsIdle.TrySetResult();
-                }
-            }
-        }
+        return _saves.Begin();
     }
 
     internal async Task NotifyReportSavedWhenAllowedAsync(string destinationName, bool bestEffortProviderWrite = false)

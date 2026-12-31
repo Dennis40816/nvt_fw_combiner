@@ -69,8 +69,13 @@ public sealed partial class OutputConfirmationTests
         OutputDeliveryConfirmationModal modal = Assert.Single(host.Window.GetVisualDescendants()
             .OfType<OutputDeliveryConfirmationModal>(), control => control.IsEffectivelyVisible);
         OutputDeliveryConfirmationViewModel delivery = Assert.IsType<OutputDeliveryConfirmationViewModel>(modal.DataContext);
-        host.Shell.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
         CtrlRamFirmwareVersionEditorViewModel editor = host.Shell.Replace.StandardVersionEditor!;
+        // The first Continue keeps the version. Edit is chosen only after that Save As is cancelled.
+        Assert.True(await delivery.PrepareModeSpecificAsync());
+        await OutputDeliveryConfirmationModal.ConfirmPreparedLooseWithPickersAsync(delivery,
+            static () => Task.FromResult<string?>(null), static () => Task.FromResult<string?>(null));
+        host.Shell.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
+        Assert.True(host.Shell.Replace.IsCtrlRamFirmwareVersionEditSelected);
 
         foreach (byte version in new byte[] { 0x11, 0x22 })
         {

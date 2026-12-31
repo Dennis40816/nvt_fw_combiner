@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.Platform.Storage;
 using System.Reflection;
 using System.Text;
+using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -217,16 +218,9 @@ public sealed partial class WindowLifetimeTests
     [AvaloniaFact]
     public async Task SettingsIdleWaitIncludesInitialEventBufferFactory()
     {
-        var held = new TaskCompletionSource<Application.Configuration.IEventBufferFormatConfigurationSession>(
+        var held = new TaskCompletionSource<IEventBufferFormatConfigurationSession>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        PresentationHostServices original = PresentationTestHost.CreateServices("0.10.5");
-        var services = new PresentationHostServices(
-            original.Composition, original.FileReveal, original.SupportMatrix,
-            original.SystemInformation, original.SystemDiagnosticsExporter,
-            original.RawBinaryEditorFileSessions, original.CanonicalCatalogLoader,
-            original.ExternalEnvironmentLoader, original.LocalFiles, original.LocalStateDirectory,
-            versionManagement: null, managedApplicationStartup: null, stableLauncherHandoff: null,
-            eventBufferFormatConfigurationSessionFactory: _ => held.Task);
+        PresentationHostServices services = CreateServicesWithFormatLoad(held.Task);
         MainWindowViewModel shell = ShellViewModelFactory.Create(services, ShellLanguage.English);
         shell.OpenSettingsCommand.Execute(null);
         shell.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
@@ -274,16 +268,9 @@ public sealed partial class WindowLifetimeTests
     [AvaloniaFact]
     public async Task CloseWaitsForInitialEventBufferFactory()
     {
-        var held = new TaskCompletionSource<Application.Configuration.IEventBufferFormatConfigurationSession>(
+        var held = new TaskCompletionSource<IEventBufferFormatConfigurationSession>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        PresentationHostServices original = PresentationTestHost.CreateServices("0.10.5");
-        var services = new PresentationHostServices(
-            original.Composition, original.FileReveal, original.SupportMatrix,
-            original.SystemInformation, original.SystemDiagnosticsExporter,
-            original.RawBinaryEditorFileSessions, original.CanonicalCatalogLoader,
-            original.ExternalEnvironmentLoader, original.LocalFiles, original.LocalStateDirectory,
-            versionManagement: null, managedApplicationStartup: null, stableLauncherHandoff: null,
-            eventBufferFormatConfigurationSessionFactory: _ => held.Task);
+        PresentationHostServices services = CreateServicesWithFormatLoad(held.Task);
         using var window = new MainWindow(
             UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default);
         window.Show();
@@ -312,6 +299,69 @@ public sealed partial class WindowLifetimeTests
         Assert.False(closed.Task.IsCompleted);
         held.SetException(new InvalidOperationException("synthetic factory fault"));
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal(WindowClosePhase.Closed, window.ClosePhase);
+    }
+
+    private static PresentationHostServices CreateServicesWithFormatLoad(
+        Task<IEventBufferFormatConfigurationSession> load)
+    {
+        PresentationHostServices original = PresentationTestHost.CreateServices("0.10.5");
+        return new PresentationHostServices(
+            original.Composition, original.FileReveal, original.SupportMatrix,
+            original.SystemInformation, original.SystemDiagnosticsExporter,
+            original.RawBinaryEditorFileSessions, original.CanonicalCatalogLoader,
+            original.ExternalEnvironmentLoader, original.LocalFiles, original.LocalStateDirectory,
+            versionManagement: null, managedApplicationStartup: null, stableLauncherHandoff: null,
+            eventBufferFormatConfigurationSessionFactory: _ => load);
+    }
+
+    /// <summary>Close waits for both owners before sealing state and closing the window.</summary>
+    [AvaloniaFact]
+    public async Task CloseDrainsSettingsAndReportSaveBeforeSealing()
+    {
+        var held = new TaskCompletionSource<IEventBufferFormatConfigurationSession>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            CreateServicesWithFormatLoad(held.Task), ShellPreferenceSnapshot.Default);
+        window.Show();
+        await ReportControlTestHost.AwaitHistoryReadyAsync(window);
+        await window.StartupWork;
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        shell.OpenSettingsCommand.Execute(null);
+        shell.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        Task settingsIdle = shell.Settings.WhenOperationsIdleAsync();
+        Assert.False(settingsIdle.IsCompleted);
+
+        List<WindowClosePhase> phases = [];
+        TaskCompletionSource neverExpires = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.CloseDeadlineFactory = _ =>
+        {
+            phases.Add(window.ClosePhase);
+            return neverExpires.Task;
+        };
+        window.Closing += (_, args) =>
+        {
+            if (!args.Cancel) { phases.Add(window.ClosePhase); }
+        };
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => closed.SetResult();
+
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using (shell.Reports.BeginSaveOperation())
+        {
+            window.Close();
+            Assert.Equal(WindowClosePhase.Draining, window.ClosePhase);
+            held.SetException(new InvalidOperationException("synthetic factory fault"));
+            await settingsIdle.WaitAsync(TimeSpan.FromSeconds(10), token);
+            Assert.False(shell.Reports.WhenSavesIdleAsync().IsCompleted);
+            Assert.Equal(WindowClosePhase.Draining, window.ClosePhase);
+            Assert.True(shell.Reports.WindowPublication!.CanPublish);
+        }
+
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+        Assert.Equal(
+            [WindowClosePhase.Draining, WindowClosePhase.Sealing, WindowClosePhase.Closing],
+            phases);
         Assert.Equal(WindowClosePhase.Closed, window.ClosePhase);
     }
 
