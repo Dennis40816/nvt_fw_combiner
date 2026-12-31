@@ -23,6 +23,51 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(20);
 
+    /// <summary>Leaving CtrlRAM Replace with cleared inputs also forgets the AB bank selection of the old Base.</summary>
+    [Fact]
+    public async Task ClearingReplaceInputsForNavigationForgetsTheAbBankSelection()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        Harness harness = CreateHarness();
+        MainWindowViewModel viewModel = harness.ViewModel;
+        ConfigureAbCtrlRamPage(viewModel);
+        await viewModel.WorkflowSession.SetSlotFileAsync(
+            CompositionSlotIds.ReplaceBase, AbCtrlRamReferencePath, cancellationToken);
+        await viewModel.Replace.SelectCtrlRamBanksCommand.ExecuteAsync(AbCtrlRamBankSelection.B);
+        Assert.True(viewModel.Replace.IsCtrlRamBankBSelected);
+
+        viewModel.WorkflowSession.ClearSelectedInputs(ShellPage.Replace);
+
+        Assert.Null(viewModel.Replace.CurrentCtrlRamDraft);
+        Assert.False(viewModel.Replace.IsAbCtrlRamReference);
+    }
+
+    /// <summary>Clear and continue from CtrlRAM Replace to an AB Merge page arrives on that page.</summary>
+    [global::Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task ClearingAbCtrlRamInputsReachesTheAbMergePage()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using TempWorkspace workspace = TempWorkspace.Create("ab-ctrlram-leave");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        MainWindowViewModel viewModel = host.Shell;
+        viewModel.WorkflowSession.SelectedIc = "NT51929";
+        viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
+        await host.SettleAsync();
+        OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
+        await host.SettleAsync();
+        await viewModel.WorkflowSession.SetSlotFileAsync(
+            CompositionSlotIds.ReplaceBase, AbCtrlRamReferencePath, cancellationToken);
+        await host.SettleAsync();
+
+        viewModel.ShowMergeCommand.Execute(null);
+        Assert.True(viewModel.Navigation.IsNavigationClearConfirmationOpen);
+        viewModel.Navigation.ConfirmNavigationAndClearCommand.Execute(null);
+        await host.SettleAsync();
+
+        Assert.Equal(ShellPage.Merge, viewModel.SelectedPage);
+        Assert.Null(viewModel.Replace.CurrentCtrlRamDraft);
+    }
+
     /// <summary>
     /// Cancel during readiness closes the confirmation permanently and executes neither delivery kind.
     /// </summary>

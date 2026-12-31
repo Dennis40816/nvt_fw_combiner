@@ -98,11 +98,17 @@ internal sealed partial class ReplacePresentationViewModel
         ApplyPendingMemoryDisplay(null, GetReplaceMemorySlots());
     }
 
-    /// <summary>Returns dynamic CtrlRAM inputs to discovery state after their Base identity is cleared.</summary>
-    internal void ClearCtrlRamBaseSelectionState(bool preserveSelectedInputs = false)
+    // Leaving the page forgets the bank selection without rebuilding discovery for the page being opened.
+    internal void ForgetCtrlRamBankSelection()
     {
         CurrentCtrlRamDraft = null;
         NotifyCtrlRamBankState();
+    }
+
+    /// <summary>Returns dynamic CtrlRAM inputs to discovery state after their Base identity is cleared.</summary>
+    internal void ClearCtrlRamBaseSelectionState(bool preserveSelectedInputs = false)
+    {
+        ForgetCtrlRamBankSelection();
         PrepareClearCtrlRamInspectionDisplay();
         RefreshReplaceModeState(preserveSlotFiles: preserveSelectedInputs,
             ctrlRamInputSlots: preserveSelectedInputs
