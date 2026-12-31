@@ -15,11 +15,9 @@ public sealed partial class CompiledComposition
         CompiledComposition composition)
     {
         V2CompiledCompositionDetails details = composition.V2Details;
-        AppendField(builder, "authority.kind", details.Provenance.IcIdentity is null ? "profile-bundle-v2" : "embedded-ic-tree-v1");
-        AppendField(
-            builder,
-            "authority.model-version",
-            V2CompilerModelVersion);
+        AppendField(builder, "authority.kind",
+            details.Provenance.IcIdentity is null ? "profile-bundle-v2" : "embedded-ic-tree-v1");
+        AppendField(builder, "authority.model-version", V2CompilerModelVersion);
         AppendField(builder, "profile.id", details.ProfileId);
         AppendField(builder, "profile.version", details.ProfileVersion);
         AppendField(builder, "profile.ic", details.Provenance.Context.MemberId);
@@ -78,7 +76,8 @@ public sealed partial class CompiledComposition
         if (includeDefinitionProvenance)
         {
             AppendEnum(builder, "promotion.stage", provenance.Promotion.Stage);
-            AppendList(builder, "promotion.blocker", provenance.Promotion.Blockers, AppendPromotionBlocker);
+            AppendList(builder, "promotion.blocker", provenance.Promotion.Blockers,
+                AppendPromotionBlocker);
 
             AppendStringList(builder, "profile.evidence", provenance.ProfileEvidenceRefs);
         }
@@ -99,15 +98,13 @@ public sealed partial class CompiledComposition
         {
             AppendField(builder, "output.rule-id", output.RuleId);
             AppendEnum(builder, "output.artifact-type", output.OutputArtifactType);
-            AppendList(builder, "output.token-requirement", output.TokenRequirements, AppendOutputTokenRequirement);
+            AppendList(builder, "output.token-requirement",
+                output.TokenRequirements, AppendOutputTokenRequirement);
         }
         if (details.AdditionalDeliveries.Count > 0)
         {
-            AppendList(
-                builder,
-                "output.additional-delivery",
-                details.AdditionalDeliveries,
-                AppendAdditionalDelivery);
+            AppendList(builder, "output.additional-delivery",
+                details.AdditionalDeliveries, AppendAdditionalDelivery);
         }
         AppendPlan(builder, composition.Plan);
 
@@ -148,8 +145,10 @@ public sealed partial class CompiledComposition
     {
         AppendField(builder, $"{prefix}.id", requirement.TokenId);
         AppendEnum(builder, $"{prefix}.source", requirement.SourceKind);
-        AppendField(builder, $"{prefix}.metadata-binding", requirement.MetadataBindingId ?? string.Empty);
-        AppendField(builder, $"{prefix}.metadata-space", requirement.MetadataSpaceId ?? string.Empty);
+        AppendField(builder, $"{prefix}.metadata-binding",
+            requirement.MetadataBindingId ?? string.Empty);
+        AppendField(builder, $"{prefix}.metadata-space",
+            requirement.MetadataSpaceId ?? string.Empty);
         AppendEnum(builder, $"{prefix}.missing", requirement.MissingPolicy);
         AppendField(builder, $"{prefix}.placeholder", requirement.Placeholder ?? string.Empty);
     }
@@ -165,7 +164,8 @@ public sealed partial class CompiledComposition
         AppendField(builder, "plan.output-space", plan.OutputSpaceId);
         AppendList(builder, "plan.initializer", plan.Initializations, AppendInitialization);
 
-        AddressSpace[] addressSpaces = [.. plan.AddressSpaces.OrderBy(item => item.AddressSpaceId, StringComparer.Ordinal)];
+        AddressSpace[] addressSpaces =
+            [.. plan.AddressSpaces.OrderBy(item => item.AddressSpaceId, StringComparer.Ordinal)];
         AppendList(builder, "plan.address-space", addressSpaces, AppendAddressSpace);
     }
 
@@ -176,7 +176,8 @@ public sealed partial class CompiledComposition
     {
         AppendEnum(builder, $"{prefix}.kind", initialization.Kind);
         AppendField(builder, $"{prefix}.target-space", initialization.TargetSpaceId);
-        AppendField(builder, $"{prefix}.reference-space", initialization.ReferenceSpaceId ?? string.Empty);
+        AppendField(builder, $"{prefix}.reference-space",
+            initialization.ReferenceSpaceId ?? string.Empty);
         AppendInteger(builder, $"{prefix}.capacity", initialization.Capacity);
         AppendInteger(builder, $"{prefix}.fill-byte", initialization.FillByte);
     }
@@ -189,16 +190,17 @@ public sealed partial class CompiledComposition
         AppendField(builder, $"{prefix}.id", addressSpace.AddressSpaceId);
         AppendInteger(builder, $"{prefix}.length", addressSpace.Length);
         AppendEnum(builder, $"{prefix}.mutability", addressSpace.Mutability);
-        AppendField(
-            builder,
-            $"{prefix}.input-padding-byte",
+        AppendField(builder, $"{prefix}.input-padding-byte",
             addressSpace.InputPaddingByte?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
         AppendEnum(builder, $"{prefix}.input-oversize-policy", addressSpace.InputOversizePolicy);
-        AppendIntegerList(builder, $"{prefix}.allowed-input-length", addressSpace.AllowedInputLengths);
-        AppendIntegerList(builder, $"{prefix}.expected-input-length", addressSpace.ExpectedInputLengths);
+        AppendIntegerList(builder, $"{prefix}.allowed-input-length",
+            addressSpace.AllowedInputLengths);
+        AppendIntegerList(builder, $"{prefix}.expected-input-length",
+            addressSpace.ExpectedInputLengths);
         if (addressSpace.UnexpectedInputLengthIssueCode is { } unexpectedInputLengthIssueCode)
         {
-            AppendField(builder, $"{prefix}.unexpected-input-length-issue-code", unexpectedInputLengthIssueCode);
+            AppendField(builder, $"{prefix}.unexpected-input-length-issue-code",
+                unexpectedInputLengthIssueCode);
         }
     }
 
@@ -210,8 +212,10 @@ public sealed partial class CompiledComposition
         AppendOperationExecutionSemantics(builder, operation, prefix);
         AppendField(builder, $"{prefix}.reason", operation.Reason);
         AppendField(builder, $"{prefix}.provenance.kind", operation.Provenance.Kind);
-        AppendField(builder, $"{prefix}.provenance.source-id", operation.Provenance.SourceId ?? string.Empty);
-        AppendField(builder, $"{prefix}.provenance.source-version", operation.Provenance.SourceVersion ?? string.Empty);
+        AppendField(builder, $"{prefix}.provenance.source-id",
+            operation.Provenance.SourceId ?? string.Empty);
+        AppendField(builder, $"{prefix}.provenance.source-version",
+            operation.Provenance.SourceVersion ?? string.Empty);
         AppendProcessor(builder, prefix, operation.ExternalProcessorInvocation);
     }
 
@@ -231,11 +235,10 @@ public sealed partial class CompiledComposition
         AppendField(builder, $"{prefix}.target-space", operation.TargetSpaceId);
         AppendRange(builder, $"{prefix}.target-range", operation.TargetRange);
         AppendEnum(builder, $"{prefix}.overlap-policy", operation.OverlapPolicy);
-        AppendField(
-            builder,
-            $"{prefix}.fill-byte",
+        AppendField(builder, $"{prefix}.fill-byte",
             operation.FillByte?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
-        AppendField(builder, $"{prefix}.patch-bytes", Convert.ToHexString(operation.PatchBytes.Span).ToLowerInvariant());
+        AppendField(builder, $"{prefix}.patch-bytes",
+            Convert.ToHexString(operation.PatchBytes.Span).ToLowerInvariant());
         AppendScalarTransform(builder, prefix, operation.ScalarTransform);
         AppendExclusiveMerge(builder, prefix, operation);
         if (operation.VendorFooterMethod is { } footer)
@@ -258,7 +261,8 @@ public sealed partial class CompiledComposition
         string prefix = $"{operationPrefix}.scalar-transform";
         AppendEnum(builder, $"{prefix}.width", transform.Width);
         AppendEnum(builder, $"{prefix}.byte-order", transform.ByteOrder);
-        AppendField(builder, $"{prefix}.addend", transform.Addend.ToString(CultureInfo.InvariantCulture));
+        AppendField(builder, $"{prefix}.addend",
+            transform.Addend.ToString(CultureInfo.InvariantCulture));
         if (transform.AddendSource.Kind == ScalarTransformAddendSourceKind.RegionInstanceDelta)
         {
             AppendEnum(builder, $"{prefix}.addend-source-kind", transform.AddendSource.Kind);
@@ -272,9 +276,7 @@ public sealed partial class CompiledComposition
                 transform.AddendSource.TargetRegionInstanceId!);
         }
 
-        AppendField(
-            builder,
-            $"{prefix}.expected-before",
+        AppendField(builder, $"{prefix}.expected-before",
             transform.ExpectedBefore?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
         AppendEnum(builder, $"{prefix}.overflow-policy", transform.OverflowPolicy);
     }
@@ -295,20 +297,18 @@ public sealed partial class CompiledComposition
         AppendList(builder, fieldPrefix, values, AppendInteger);
     }
 
-    private static void AppendRequiredRange(StringBuilder builder, string fieldName, ByteRange range)
+    private static void AppendRequiredRange(
+        StringBuilder builder, string fieldName, ByteRange range)
     {
         AppendRange(builder, fieldName, range);
     }
 
     private static void AppendValidationRequirements(
-        StringBuilder builder,
+        StringBuilder output,
         IReadOnlyList<CompiledValidationRequirement> requirements)
     {
-        AppendInteger(builder, "validation.count", requirements.Count);
-        for (int index = 0; index < requirements.Count; index++)
+        AppendList(output, "validation", requirements, static (builder, prefix, requirement) =>
         {
-            CompiledValidationRequirement requirement = requirements[index];
-            string prefix = FormattableString.Invariant($"validation.{index}");
             AppendField(builder, $"{prefix}.rule-id", requirement.RuleId);
             AppendEnum(builder, $"{prefix}.stage", requirement.Stage);
             AppendEnum(builder, $"{prefix}.severity", requirement.Severity);
@@ -333,12 +333,14 @@ public sealed partial class CompiledComposition
                     AppendField(builder, $"{prefix}.bank", bank.Bank.BankId);
                     AppendRange(builder, $"{prefix}.bank-output", bank.Bank.OutputRange);
                     AppendField(builder, $"{prefix}.local-rule", bank.Local.RuleId);
-                    AppendField(builder, $"{prefix}.parent", bank.Bank.LocalComposition.CompilationFingerprint);
+                    AppendField(builder, $"{prefix}.parent",
+                        bank.Bank.LocalComposition.CompilationFingerprint);
                     break;
                 case CompiledMetadataValueValidation metadata:
                     AppendFieldReference(builder, $"{prefix}.field", metadata.Field);
                     AppendEnum(builder, $"{prefix}.comparison", metadata.Comparison);
-                    AppendValidationLiterals(builder, $"{prefix}.expected", metadata.ExpectedValues);
+                    AppendValidationLiterals(builder, $"{prefix}.expected",
+                        metadata.ExpectedValues);
                     break;
                 case CompiledPidSanityValidation pid:
                     AppendFieldReference(builder, $"{prefix}.field", pid.Field);
@@ -349,15 +351,8 @@ public sealed partial class CompiledComposition
                     break;
                 case CompiledRejectMetadataBytePatternValidation rejected:
                     AppendFieldReference(builder, $"{prefix}.field", rejected.Field);
-                    AppendInteger(builder, $"{prefix}.rejected-pattern.count", rejected.RejectedPatterns.Count);
-                    for (int patternIndex = 0; patternIndex < rejected.RejectedPatterns.Count; patternIndex++)
-                    {
-                        AppendEnum(
-                            builder,
-                            FormattableString.Invariant($"{prefix}.rejected-pattern.{patternIndex}"),
-                            rejected.RejectedPatterns[patternIndex]);
-                    }
-
+                    AppendList(builder, $"{prefix}.rejected-pattern", rejected.RejectedPatterns,
+                        AppendEnum);
                     break;
                 case CompiledViewByteAssertionValidation assertion:
                     AppendField(builder, $"{prefix}.view-id", assertion.ViewId);
@@ -365,13 +360,18 @@ public sealed partial class CompiledComposition
                     AppendField(builder, $"{prefix}.mask", assertion.Mask?.Hex ?? string.Empty);
                     break;
                 case CompiledFirmwareConfigBackupVersionValidation firmwareConfig:
-                    AppendField(builder, $"{prefix}.invalid-issue-code", firmwareConfig.InvalidIssueCode);
-                    AppendInteger(builder, $"{prefix}.firmware-version", firmwareConfig.FirmwareVersion);
-                    AppendInteger(builder, $"{prefix}.firmware-sub-version", firmwareConfig.FirmwareSubVersion);
+                    AppendField(builder, $"{prefix}.invalid-issue-code",
+                        firmwareConfig.InvalidIssueCode);
+                    AppendInteger(builder, $"{prefix}.firmware-version",
+                        firmwareConfig.FirmwareVersion);
+                    AppendInteger(builder, $"{prefix}.firmware-sub-version",
+                        firmwareConfig.FirmwareSubVersion);
                     break;
                 case CompiledFirmwareConfigBackupPlacementAuthorityValidation authority:
-                    AppendField(builder, $"{prefix}.inactive-mutation-issue-code", authority.InactiveMutationIssueCode);
-                    AppendField(builder, $"{prefix}.reference-space-id", authority.ReferenceAddressSpaceId);
+                    AppendField(builder, $"{prefix}.inactive-mutation-issue-code",
+                        authority.InactiveMutationIssueCode);
+                    AppendField(builder, $"{prefix}.reference-space-id",
+                        authority.ReferenceAddressSpaceId);
                     AppendRange(builder, $"{prefix}.authority-range", authority.AuthorityRange);
                     AppendInteger(builder, $"{prefix}.backup-length", authority.BackupLength);
                     break;
@@ -390,18 +390,16 @@ public sealed partial class CompiledComposition
 
                     break;
                 default:
-                    throw new InvalidOperationException("Unknown compiled validation requirement kind.");
+                    throw new InvalidOperationException(
+                        "Unknown compiled validation requirement kind.");
             }
-        }
+        });
     }
 
-    private static void AppendInputContract(StringBuilder builder, CompiledInputContract contract)
+    private static void AppendInputContract(StringBuilder output, CompiledInputContract contract)
     {
-        AppendInteger(builder, "input.slot.count", contract.Slots.Count);
-        for (int index = 0; index < contract.Slots.Count; index++)
+        AppendList(output, "input.slot", contract.Slots, static (builder, prefix, slot) =>
         {
-            CompiledInputSlotRequirement slot = contract.Slots[index];
-            string prefix = FormattableString.Invariant($"input.slot.{index}");
             AppendField(builder, $"{prefix}.id", slot.SlotId);
             AppendField(builder, $"{prefix}.role", slot.Role);
             AppendEnum(builder, $"{prefix}.artifact-class", slot.ArtifactClass);
@@ -410,46 +408,43 @@ public sealed partial class CompiledComposition
             AppendStringList(builder, $"{prefix}.extension", slot.AcceptedExtensions);
             AppendInputLengthRequirement(builder, $"{prefix}.length", slot.LengthRequirement);
             AppendInputNormalization(builder, $"{prefix}.normalization", slot.Normalization);
-        }
+        });
 
-        AppendInteger(builder, "input.binding.count", contract.SpaceBindings.Count);
-        for (int index = 0; index < contract.SpaceBindings.Count; index++)
-        {
-            CompiledInputSpaceBinding binding = contract.SpaceBindings[index];
-            string prefix = FormattableString.Invariant($"input.binding.{index}");
-            AppendField(builder, $"{prefix}.address-space", binding.AddressSpaceId);
-            AppendField(builder, $"{prefix}.slot", binding.SlotId);
-            AppendEnum(builder, $"{prefix}.instance-policy", binding.InstancePolicy);
-        }
+        AppendList(output, "input.binding", contract.SpaceBindings,
+            static (builder, prefix, binding) =>
+            {
+                AppendField(builder, $"{prefix}.address-space", binding.AddressSpaceId);
+                AppendField(builder, $"{prefix}.slot", binding.SlotId);
+                AppendEnum(builder, $"{prefix}.instance-policy", binding.InstancePolicy);
+            });
 
         if (contract.SelectionGroups.Count == 0)
         {
             return;
         }
 
-        AppendInteger(builder, "input.selection-group.count", contract.SelectionGroups.Count);
-        for (int index = 0; index < contract.SelectionGroups.Count; index++)
-        {
-            CompiledInputSelectionGroup group = contract.SelectionGroups[index];
-            string prefix = FormattableString.Invariant($"input.selection-group.{index}");
-            AppendField(builder, $"{prefix}.id", group.GroupId);
-            AppendStringList(builder, $"{prefix}.member", group.MemberSlotIds);
-            AppendStringList(builder, $"{prefix}.applicable", group.ApplicableMemberSlotIds);
-            AppendStringList(builder, $"{prefix}.selected", group.SelectedSlotIds);
-            AppendInteger(builder, $"{prefix}.minimum-selected", group.MinimumSelected);
-            AppendInteger(builder, $"{prefix}.maximum-selected", group.MaximumSelected);
-            AppendInteger(builder, $"{prefix}.not-applicable-reason.count", group.NotApplicableReasons.Count);
-            int reasonIndex = 0;
-            foreach ((string slotId, string reason) in group.NotApplicableReasons.OrderBy(
-                         static pair => pair.Key,
-                         StringComparer.Ordinal))
+        AppendList(output, "input.selection-group", contract.SelectionGroups,
+            static (builder, prefix, group) =>
             {
-                string reasonPrefix = FormattableString.Invariant(
-                    $"{prefix}.not-applicable-reason.{reasonIndex++}");
-                AppendField(builder, $"{reasonPrefix}.slot", slotId);
-                AppendField(builder, $"{reasonPrefix}.message", reason);
-            }
-        }
+                AppendField(builder, $"{prefix}.id", group.GroupId);
+                AppendStringList(builder, $"{prefix}.member", group.MemberSlotIds);
+                AppendStringList(builder, $"{prefix}.applicable", group.ApplicableMemberSlotIds);
+                AppendStringList(builder, $"{prefix}.selected", group.SelectedSlotIds);
+                AppendInteger(builder, $"{prefix}.minimum-selected", group.MinimumSelected);
+                AppendInteger(builder, $"{prefix}.maximum-selected", group.MaximumSelected);
+                AppendInteger(builder, $"{prefix}.not-applicable-reason.count",
+                    group.NotApplicableReasons.Count);
+                int reasonIndex = 0;
+                foreach ((string slotId, string reason) in group.NotApplicableReasons.OrderBy(
+                             static pair => pair.Key,
+                             StringComparer.Ordinal))
+                {
+                    string reasonPrefix = FormattableString.Invariant(
+                        $"{prefix}.not-applicable-reason.{reasonIndex++}");
+                    AppendField(builder, $"{reasonPrefix}.slot", slotId);
+                    AppendField(builder, $"{reasonPrefix}.message", reason);
+                }
+            });
     }
 
     private static void AppendInputLengthRequirement(
@@ -555,33 +550,33 @@ public sealed partial class CompiledComposition
     }
 
     private static void AppendValidationLiterals(
-        StringBuilder builder,
+        StringBuilder output,
         string prefix,
         IReadOnlyList<CompiledValidationScalarLiteral> values)
     {
-        AppendInteger(builder, $"{prefix}.count", values.Count);
-        for (int index = 0; index < values.Count; index++)
+        AppendList(output, prefix, values, static (builder, valuePrefix, value) =>
         {
-            CompiledValidationScalarLiteral value = values[index];
-            string valuePrefix = FormattableString.Invariant($"{prefix}.{index}");
             AppendInteger(builder, $"{valuePrefix}.kind", value switch
             {
                 CompiledValidationIntegerLiteral => 0,
                 CompiledValidationTextLiteral => 1,
-                _ => throw new InvalidOperationException("Unknown compiled validation literal kind."),
+                _ => throw new InvalidOperationException(
+                    "Unknown compiled validation literal kind."),
             });
             switch (value)
             {
                 case CompiledValidationIntegerLiteral integer:
-                    AppendField(builder, $"{valuePrefix}.integer", integer.Value.ToString(CultureInfo.InvariantCulture));
+                    AppendField(builder, $"{valuePrefix}.integer",
+                        integer.Value.ToString(CultureInfo.InvariantCulture));
                     break;
                 case CompiledValidationTextLiteral text:
                     AppendField(builder, $"{valuePrefix}.text", text.Value);
                     break;
                 default:
-                    throw new InvalidOperationException("Unknown compiled validation literal kind.");
+                    throw new InvalidOperationException(
+                        "Unknown compiled validation literal kind.");
             }
-        }
+        });
     }
 
     private static void AppendRange(StringBuilder builder, string fieldName, ByteRange? range)
