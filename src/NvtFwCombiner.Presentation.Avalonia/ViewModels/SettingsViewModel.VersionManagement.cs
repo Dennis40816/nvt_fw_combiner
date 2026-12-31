@@ -44,9 +44,6 @@ internal sealed partial class SettingsViewModel
     [ObservableProperty]
     public partial string PendingRecoveryMessage { get; private set; } = string.Empty;
 
-    [ObservableProperty]
-    public partial string RetryPendingActivationLabel { get; private set; } = ShellTextResources.Neutral.Get("RetryLabel");
-
     internal void SetWindowPublication(Func<bool> mayPublish)
     {
         _windowMayPublish = mayPublish ?? throw new ArgumentNullException(nameof(mayPublish));
@@ -137,13 +134,37 @@ internal sealed partial class SettingsViewModel
     public ObservableCollection<SettingsVersionRowViewModel> VersionRows { get; } = [];
 
     [ObservableProperty]
-    public partial string VersionNavigationLabel { get; private set; } = ShellTextResources.Neutral.Get("VersionLabel");
+    [NotifyPropertyChangedFor(
+        nameof(VersionNavigationLabel), nameof(CurrentVersionHeading), nameof(UpdateSourceHeading),
+        nameof(EditSourceLabel), nameof(BrowseSourceLabel), nameof(CheckNowLabel),
+        nameof(RunVersionSelfTestLabel), nameof(ConfirmLabel), nameof(CancelLabel),
+        nameof(AvailableVersionsHeading), nameof(VersionColumnLabel),
+        nameof(StatusColumnLabel), nameof(PublishedColumnLabel), nameof(ActionColumnLabel),
+        nameof(KeepAllVersionsLabel), nameof(RetryPendingActivationLabel),
+        nameof(ViewReleaseNotesLabel), nameof(InstallUpdateLabel))]
+    private partial ShellTextResources VersionText { get; set; } = ShellTextResources.Neutral;
+
+    public string VersionNavigationLabel => VersionText.Get("VersionLabel");
+    public string CurrentVersionHeading => VersionText.Get(nameof(CurrentVersionHeading));
+    public string UpdateSourceHeading => VersionText.Get(nameof(UpdateSourceHeading));
+    public string EditSourceLabel => VersionText.Get(nameof(EditSourceLabel));
+    public string BrowseSourceLabel => VersionText.BrowseLabel;
+    public string CheckNowLabel => VersionText.Get(nameof(CheckNowLabel));
+    public string RunVersionSelfTestLabel => VersionText.Get(nameof(RunVersionSelfTestLabel));
+    public string ConfirmLabel => VersionText.Get(nameof(ConfirmLabel));
+    public string CancelLabel => VersionText.Get(nameof(CancelLabel));
+    public string AvailableVersionsHeading => VersionText.Get(nameof(AvailableVersionsHeading));
+    public string VersionColumnLabel => VersionNavigationLabel;
+    public string StatusColumnLabel => VersionText.StatusLabel;
+    public string PublishedColumnLabel => VersionText.Get(nameof(PublishedColumnLabel));
+    public string ActionColumnLabel => VersionText.Get(nameof(ActionColumnLabel));
+    public string KeepAllVersionsLabel => VersionText.Get(nameof(KeepAllVersionsLabel));
+    public string RetryPendingActivationLabel => VersionText.RetryLabel;
+    public string ViewReleaseNotesLabel => VersionText.Get(nameof(ViewReleaseNotesLabel));
+    public string InstallUpdateLabel => VersionText.Get(nameof(InstallUpdateLabel));
 
     [ObservableProperty]
     public partial string VersionPageSubtitle { get; private set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string CurrentVersionHeading { get; private set; } = ShellTextResources.Neutral.Get("CurrentVersionHeading");
 
     [ObservableProperty]
     public partial string CurrentVersionLabel { get; private set; } = string.Empty;
@@ -162,9 +183,6 @@ internal sealed partial class SettingsViewModel
 
     [ObservableProperty]
     public partial string CurrentIntegrityLabel { get; private set; } = ShellTextResources.Neutral.Get("VerifiedLabel");
-
-    [ObservableProperty]
-    public partial string UpdateSourceHeading { get; private set; } = ShellTextResources.Neutral.Get("UpdateSourceHeading");
 
     [ObservableProperty]
     public partial string UpdateSourcePath { get; private set; } = string.Empty;
@@ -201,39 +219,6 @@ internal sealed partial class SettingsViewModel
     public bool IsSourceDisconnected => !IsSourceConnected;
 
     [ObservableProperty]
-    public partial string EditSourceLabel { get; private set; } = ShellTextResources.Neutral.Get("EditSourceLabel");
-
-    [ObservableProperty]
-    public partial string BrowseSourceLabel { get; private set; } = ShellTextResources.Neutral.Get("BrowseLabel");
-
-    [ObservableProperty]
-    public partial string CheckNowLabel { get; private set; } = ShellTextResources.Neutral.Get("CheckNowLabel");
-
-    [ObservableProperty]
-    public partial string RunVersionSelfTestLabel { get; private set; } = ShellTextResources.Neutral.Get("RunVersionSelfTestLabel");
-
-    [ObservableProperty]
-    public partial string ConfirmLabel { get; private set; } = ShellTextResources.Neutral.Get("ConfirmLabel");
-
-    [ObservableProperty]
-    public partial string CancelLabel { get; private set; } = ShellTextResources.Neutral.Get("CancelLabel");
-
-    [ObservableProperty]
-    public partial string AvailableVersionsHeading { get; private set; } = ShellTextResources.Neutral.Get("AvailableVersionsHeading");
-
-    [ObservableProperty]
-    public partial string VersionColumnLabel { get; private set; } = ShellTextResources.Neutral.Get("VersionLabel");
-
-    [ObservableProperty]
-    public partial string StatusColumnLabel { get; private set; } = ShellTextResources.Neutral.Get("StatusLabel");
-
-    [ObservableProperty]
-    public partial string PublishedColumnLabel { get; private set; } = ShellTextResources.Neutral.Get("PublishedColumnLabel");
-
-    [ObservableProperty]
-    public partial string ActionColumnLabel { get; private set; } = ShellTextResources.Neutral.Get("ActionColumnLabel");
-
-    [ObservableProperty]
     public partial string InventorySummary { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -267,12 +252,6 @@ internal sealed partial class SettingsViewModel
     public partial bool IsVerifiedReleaseNotesVisible { get; private set; }
 
     [ObservableProperty]
-    public partial string ViewReleaseNotesLabel { get; private set; } = ShellTextResources.Neutral.Get("ViewReleaseNotesLabel");
-
-    [ObservableProperty]
-    public partial string InstallUpdateLabel { get; private set; } = ShellTextResources.Neutral.Get("InstallUpdateLabel");
-
-    [ObservableProperty]
     public partial string OfflineVersionHint { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -288,9 +267,6 @@ internal sealed partial class SettingsViewModel
 
     [ObservableProperty]
     public partial string RetentionReviewMessage { get; private set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string KeepAllVersionsLabel { get; private set; } = ShellTextResources.Neutral.Get("KeepAllVersionsLabel");
 
     internal Task RefreshVersionAsync(bool isAutomatic)
     {
@@ -476,25 +452,8 @@ internal sealed partial class SettingsViewModel
     private void RefreshVersionLabels()
     {
         ShellTextResources text = _textProvider();
-        VersionNavigationLabel = text.Get("VersionLabel");
+        VersionText = text;
         VersionPageSubtitle = text.Get("VersionPageSubtitle");
-        CurrentVersionHeading = text.Get("CurrentVersionHeading");
-        UpdateSourceHeading = text.Get("UpdateSourceHeading");
-        EditSourceLabel = text.Get("EditSourceLabel");
-        BrowseSourceLabel = text.Get("BrowseLabel");
-        CheckNowLabel = text.Get("CheckNowLabel");
-        RunVersionSelfTestLabel = text.Get("RunVersionSelfTestLabel");
-        ConfirmLabel = text.Get("ConfirmLabel");
-        CancelLabel = text.Get("CancelLabel");
-        AvailableVersionsHeading = text.Get("AvailableVersionsHeading");
-        VersionColumnLabel = VersionNavigationLabel;
-        StatusColumnLabel = text.Get("StatusLabel");
-        PublishedColumnLabel = text.Get("PublishedColumnLabel");
-        ActionColumnLabel = text.Get("ActionColumnLabel");
-        KeepAllVersionsLabel = text.Get("KeepAllVersionsLabel");
-        RetryPendingActivationLabel = text.Get("RetryLabel");
-        ViewReleaseNotesLabel = text.Get("ViewReleaseNotesLabel");
-        InstallUpdateLabel = text.Get("InstallUpdateLabel");
         OfflineVersionHint = text.Get("OfflineVersionHint");
         if (_versionSnapshot is { } snapshot)
         {
