@@ -600,6 +600,44 @@ public sealed class VersionPageTests
         Assert.Equal(3, experience.Checks);
     }
 
+    /// <summary>Every fixed Version binding gets its translated text and a change notice.</summary>
+    [Fact]
+    public void LanguageChangeUpdatesAllVersionPageLabels()
+    {
+        MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
+        shell.OpenDiscoveredVersion();
+        SettingsViewModel page = shell.Settings;
+        List<string?> changed = [];
+        page.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        shell.SelectedLanguage = "Traditional Chinese";
+
+        Check(nameof(page.VersionNavigationLabel), "版本", page.VersionNavigationLabel);
+        Check(nameof(page.CurrentVersionHeading), "目前版本", page.CurrentVersionHeading);
+        Check(nameof(page.UpdateSourceHeading), "更新來源", page.UpdateSourceHeading);
+        Check(nameof(page.EditSourceLabel), "編輯", page.EditSourceLabel);
+        Check(nameof(page.BrowseSourceLabel), "瀏覽", page.BrowseSourceLabel);
+        Check(nameof(page.CheckNowLabel), "立即檢查", page.CheckNowLabel);
+        Check(nameof(page.RunVersionSelfTestLabel), "執行自我測試", page.RunVersionSelfTestLabel);
+        Check(nameof(page.ConfirmLabel), "確認", page.ConfirmLabel);
+        Check(nameof(page.CancelLabel), "取消", page.CancelLabel);
+        Check(nameof(page.AvailableVersionsHeading), "可用版本", page.AvailableVersionsHeading);
+        Check(nameof(page.VersionColumnLabel), "版本", page.VersionColumnLabel);
+        Check(nameof(page.StatusColumnLabel), "狀態", page.StatusColumnLabel);
+        Check(nameof(page.PublishedColumnLabel), "發布日期", page.PublishedColumnLabel);
+        Check(nameof(page.ActionColumnLabel), "動作", page.ActionColumnLabel);
+        Check(nameof(page.KeepAllVersionsLabel), "全部保留", page.KeepAllVersionsLabel);
+        Check(nameof(page.RetryPendingActivationLabel), "重試", page.RetryPendingActivationLabel);
+        Check(nameof(page.ViewReleaseNotesLabel), "檢視版本說明", page.ViewReleaseNotesLabel);
+        Check(nameof(page.InstallUpdateLabel), "安裝更新", page.InstallUpdateLabel);
+
+        void Check(string property, string expected, string actual)
+        {
+            Assert.Contains(property, changed);
+            Assert.Equal(expected, actual);
+        }
+    }
+
     /// <summary>Only fresh discovery can ask again after the user dismisses an update.</summary>
     [Fact]
     public async Task LanguageChangeKeepsUpdateDismissedUntilCheckNowFindsANewerVersion()

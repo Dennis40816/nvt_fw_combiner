@@ -70,9 +70,9 @@ internal sealed partial class ReplacePresentationViewModel
             AdditionalDelivery: null,
             () => IsAcceptedReplaceSessionCurrent(context),
             CtrlRamOptions: IsCtrlRamReplaceModeSelected ? this : null,
-            PrepareModeSpecificAsync: IsCtrlRamReplaceModeSelected && preparedSession is null
-                ? PrepareCtrlRamBuildSettingsAsync
-                : null,
+            PrepareModeSpecificAsync: !IsCtrlRamReplaceModeSelected ? null
+                : preparedSession is null ? PrepareCtrlRamBuildSettingsAsync
+                : () => PrepareCtrlRamBuildSettingsAgainAsync(preparedSession),
             Cancel: IsCtrlRamReplaceModeSelected ? CloseCtrlRamFirmwareVersionModal : null,
             destination => RunReplaceAsync(destination, edit, preparedSession)),
             preserveDeliveryState: preparedSession is not null, preparedSuccessor: preparedSession is not null);
@@ -102,6 +102,13 @@ internal sealed partial class ReplacePresentationViewModel
         (bool succeeded, CtrlRamAuthoringDraftState? edit) =
             await TryCreateCtrlRamFirmwareVersionEditAsync();
         return succeeded && await RequestCtrlRamBuildOutputDeliveryAsync(edit);
+    }
+
+    // A cancelled file picker leaves the dialog and its version fields open, so the next Continue reads them again.
+    private Task<bool> PrepareCtrlRamBuildSettingsAgainAsync(ActiveSessionSnapshot preparedSession)
+    {
+        LeaseCtrlRamFirmwareVersion(preparedSession);
+        return PrepareCtrlRamBuildSettingsAsync();
     }
 
     private bool IsAcceptedReplaceSessionCurrent(CompositionRunContext context)

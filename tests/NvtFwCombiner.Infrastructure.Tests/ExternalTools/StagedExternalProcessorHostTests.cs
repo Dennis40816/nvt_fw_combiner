@@ -186,6 +186,24 @@ public sealed class StagedExternalProcessorHostTests
         Assert.False(Directory.Exists(Path.Combine(workspace.Root, "staging", request.RunId)));
     }
 
+    /// <summary>Manifest failures report stderr first and fall back to stdout when stderr is empty.</summary>
+    [Theory]
+    [InlineData("Reading banks", "Invalid bank size", "stderr: Invalid bank size")]
+    [InlineData("Invalid bank offset", "", "stdout: Invalid bank offset")]
+    public async Task ManifestFailureReportsProcessorOutput(string stdout, string stderr, string expectedOutput)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-staged-host");
+        FakeProcessRunner runner = new(_ => new ExternalProcessResult(2, false, stdout, stderr));
+        StagedExternalProcessorHost host = CreateHost(workspace, runner, "input-output-file");
+
+        ExternalProcessorResult result = await host.TransformAsync(CreateRequest(false, []), TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        CompositionIssue issue = Assert.Single(result.Issues);
+        Assert.Equal("external-tool.process.failed", issue.Code);
+        Assert.Equal($"External processor exited with code 2. {expectedOutput}", issue.Message);
+    }
+
     /// <summary>A manifest run id starting with two dots is rejected before the host creates staging.</summary>
     [Fact]
     public async Task ManifestRunIdStartingWithTwoDotsFailsWithStagingPathEscape()
