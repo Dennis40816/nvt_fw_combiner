@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Nvt.Core.Persistence;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Contracts;
@@ -12,14 +11,8 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
 {
     private const int MaximumStateBytes = 64 * 1024;
     private const string PathSuffix = ".launcher-bootstrap.v1.json";
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        MaxDepth = 16,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        WriteIndented = true,
-    };
-    private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
+    private static readonly VersionManagementJsonContext JsonContext =
+        VersionManagementJsonContext.Create(16, writeIndented: true);
     private static readonly JournalNames<LauncherActivationPhase> Phases = new(
         "Unknown launcher activation phase.",
         ("requested", LauncherActivationPhase.Requested),
@@ -59,8 +52,7 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
                 return Failure(LauncherBootstrapStateLoadIssue.Invalid);
             }
             LauncherBootstrapStateDocument? document = JsonSerializer.Deserialize(
-                json.RootElement,
-                JsonContext.LauncherBootstrapStateDocument);
+                json.RootElement, JsonContext.LauncherBootstrapStateDocument);
             LauncherBootstrapState? state = document is null ? null : Project(document);
             return state is null
                 ? Failure(LauncherBootstrapStateLoadIssue.Invalid)
@@ -70,7 +62,8 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
         {
             throw;
         }
-        catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
+        catch (Exception exception) when (exception is
+            JsonException or ArgumentException or InvalidOperationException)
         {
             return Failure(LauncherBootstrapStateLoadIssue.Invalid);
         }
@@ -81,16 +74,15 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
     }
 
     public async ValueTask<LauncherBootstrapStateSaveResult> TrySaveAsync(
-        LauncherBootstrapState state,
-        CancellationToken cancellationToken)
+        LauncherBootstrapState state, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(state);
         try
         {
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(
-                Project(state),
-                JsonContext.LauncherBootstrapStateDocument);
-            return new((await _file.TryWriteAsync(bytes, cancellationToken).ConfigureAwait(false)).Issue);
+                Project(state), JsonContext.LauncherBootstrapStateDocument);
+            return new((await _file.TryWriteAsync(bytes, cancellationToken)
+                .ConfigureAwait(false)).Issue);
         }
         catch (InvalidOperationException)
         {
@@ -100,7 +92,8 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
 
     private static LauncherBootstrapState? Project(LauncherBootstrapStateDocument document)
     {
-        if (document.SchemaVersion != 1 || string.IsNullOrWhiteSpace(document.ManagedRootIdentity) ||
+        if (document.SchemaVersion != 1 ||
+            string.IsNullOrWhiteSpace(document.ManagedRootIdentity) ||
             !TryProject(document.Active, out ManagedLauncherIdentity? active) ||
             !TryProject(document.LastKnownGood, out ManagedLauncherIdentity? lastKnownGood) ||
             !TryProject(document.Failed, out ManagedLauncherIdentity? failed))
@@ -112,20 +105,19 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
         {
             if (!TryProject(pendingDocument.Candidate, out ManagedLauncherIdentity? candidate) ||
                 candidate is null ||
-                !TryProject(pendingDocument.PreviousActive, out ManagedLauncherIdentity? previousActive) ||
-                !TryProject(pendingDocument.PreviousLastKnownGood, out ManagedLauncherIdentity? previousLastKnownGood) ||
+                !TryProject(pendingDocument.PreviousActive,
+                    out ManagedLauncherIdentity? previousActive) ||
+                !TryProject(pendingDocument.PreviousLastKnownGood,
+                    out ManagedLauncherIdentity? previousLastKnownGood) ||
                 Phases.Parse(pendingDocument.Phase) is not { } phase)
             {
                 return null;
             }
-            pending = PendingLauncherActivation.Create(candidate, previousActive, previousLastKnownGood, phase);
+            pending = PendingLauncherActivation.Create(
+                candidate, previousActive, previousLastKnownGood, phase);
         }
         return LauncherBootstrapState.Create(
-            document.ManagedRootIdentity,
-            active,
-            lastKnownGood,
-            pending,
-            failed);
+            document.ManagedRootIdentity, active, lastKnownGood, pending, failed);
     }
 
     private static LauncherBootstrapStateDocument Project(LauncherBootstrapState state)
@@ -138,8 +130,7 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
                 Phases.Format(value.Phase))
             : null;
         return new(
-            1,
-            state.ManagedRootIdentity,
+            1, state.ManagedRootIdentity,
             state.Active is null ? null : Project(state.Active),
             state.LastKnownGood is null ? null : Project(state.LastKnownGood),
             pending,
@@ -149,14 +140,10 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
     private static LauncherIdentityDocument Project(ManagedLauncherIdentity identity)
     {
         return new(
-            identity.OwnerAppVersion.ToString(),
-            identity.OwnerAdmissionIdentity,
+            identity.OwnerAppVersion.ToString(), identity.OwnerAdmissionIdentity,
             identity.OwnerReleaseManifestSha256,
-            identity.LauncherVersion.ToString(),
-            identity.ProtocolVersion,
-            identity.ExecutableRelativePath,
-            identity.Size,
-            identity.Sha256);
+            identity.LauncherVersion.ToString(), identity.ProtocolVersion,
+            identity.ExecutableRelativePath, identity.Size, identity.Sha256);
     }
 
     private static bool TryProject(
@@ -183,7 +170,8 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
                 document.Sha256 ?? string.Empty);
             return true;
         }
-        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        catch (Exception exception) when (exception is
+            ArgumentException or InvalidOperationException)
         {
             identity = null;
             return false;

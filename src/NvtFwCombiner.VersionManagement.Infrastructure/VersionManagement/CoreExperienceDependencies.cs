@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Nvt.Core.Persistence;
 using R = Nvt.Core.Launcher.Repository;
 using Recovery = Nvt.Core.Launcher.Recovery;
@@ -73,12 +72,8 @@ internal static partial class CoreExperienceDependencies
     internal sealed class AdmissionCodec : R.IManagedVersionAdmissionCodec
     {
         // Reuse NFC's wire document and generated metadata; generic identity checks remain in Core.
-        private static readonly VersionManagementJsonContext JsonContext = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
-        {
-            PropertyNameCaseInsensitive = false,
-            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-            WriteIndented = true,
-        });
+        private static readonly VersionManagementJsonContext JsonContext =
+            VersionManagementJsonContext.Create(0, writeIndented: true);
 
         public ReadOnlyMemory<byte> Encode(C.ManagedVersionAdmission admission)
         {
@@ -164,12 +159,8 @@ internal static partial class CoreExperienceDependencies
 
     internal sealed class SetupDescriptorReader : Recovery.IManagedSetupPayloadDescriptorReader
     {
-        private static readonly VersionManagementJsonContext JsonContext = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
-        {
-            MaxDepth = 12,
-            PropertyNameCaseInsensitive = false,
-            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        });
+        private static readonly VersionManagementJsonContext JsonContext =
+            VersionManagementJsonContext.Create(12, writeIndented: false);
 
         public Recovery.ManagedSetupPayloadDescriptor? ReadValidated(ReadOnlyMemory<byte> exactBytes)
         {

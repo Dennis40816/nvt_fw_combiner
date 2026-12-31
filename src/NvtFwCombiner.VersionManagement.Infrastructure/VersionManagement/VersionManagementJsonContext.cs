@@ -18,10 +18,16 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 [JsonSerializable(typeof(ManagedSetupPayloadAdmissionDescriptorDocument))]
 internal sealed partial class VersionManagementJsonContext : JsonSerializerContext
 {
-    internal static readonly VersionManagementJsonContext Read = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    internal static readonly VersionManagementJsonContext Read = Create(16, writeIndented: false);
+
+    internal static VersionManagementJsonContext Create(int maxDepth, bool writeIndented)
     {
-        MaxDepth = 16,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    });
+        return new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            MaxDepth = maxDepth,
+            PropertyNameCaseInsensitive = false,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+            WriteIndented = writeIndented,
+        });
+    }
 }
