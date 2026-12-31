@@ -12,9 +12,6 @@ namespace NvtFwCombiner.Application.Authoring;
 /// </summary>
 public sealed class AuthoringInputSlotStatus
 {
-    private readonly CapabilityRouteIdentity _identity;
-    private readonly CompiledInputArtifactInspectionAdvisory[] _inspectionAdvisories;
-
     internal AuthoringInputSlotStatus(
         CapabilityRouteIdentity identity,
         ResolutionToken resolutionToken,
@@ -45,7 +42,7 @@ public sealed class AuthoringInputSlotStatus
                 "Selected-artifact inspection health requires one exact compilation fingerprint.",
                 nameof(compilationFingerprint));
         }
-        _identity = identity;
+        WorkflowId = identity.WorkflowId;
         PublicationIdentity = new(identity.RouteId, capabilityFingerprint, compilationFingerprint,
             resolutionToken, authoringRevision);
         SelectionReadiness = selectionReadiness;
@@ -72,13 +69,6 @@ public sealed class AuthoringInputSlotStatus
         }
         ConfigurationBlocker = configurationBlocker;
         Observation = observation ?? CompiledInputArtifactObservationResult.Empty;
-        _inspectionAdvisories =
-        [
-            .. Observation.Advisories.OrderBy(
-                static advisory => advisory.IssueCode,
-                StringComparer.Ordinal),
-        ];
-        InspectionAdvisories = Array.AsReadOnly(_inspectionAdvisories);
         if (preContentIssue is { } issue &&
             (string.IsNullOrWhiteSpace(issue.IssueCode) ||
                 issue.NextAction == CompiledInputArtifactInspectionNextAction.None ||
@@ -92,7 +82,8 @@ public sealed class AuthoringInputSlotStatus
                 "A typed pre-content terminal error requires Error health, one selected path, and no accepted content.",
                 nameof(preContentIssue));
         }
-        if (_inspectionAdvisories.Length > 0 &&
+        CompiledInputArtifactInspectionAdvisory? primaryAdvisory = InspectionAdvisories.Count == 0 ? null : InspectionAdvisories[0];
+        if (primaryAdvisory is not null &&
             (inspectionLifecycle != AuthoringSlotLifecycle.Warning ||
                 inspection is null ||
                 inspection.BlocksBuild))
@@ -101,7 +92,7 @@ public sealed class AuthoringInputSlotStatus
                 "Non-blocking inspection advisories require terminal Warning health.",
                 nameof(observation));
         }
-        InspectionIssueCode = _inspectionAdvisories.FirstOrDefault()?.IssueCode ??
+        InspectionIssueCode = primaryAdvisory?.IssueCode ??
             inspection?.IssueCode ?? preContentIssue?.IssueCode ??
             (inspectionLifecycle == AuthoringSlotLifecycle.Error && fileStamp is null
                 ? InputArtifactInspectionIssueCodes.SourceUnreadable
@@ -109,7 +100,7 @@ public sealed class AuthoringInputSlotStatus
         InspectionNextAction = preContentIssue?.NextAction ??
             (inspectionLifecycle == AuthoringSlotLifecycle.Error && inspection is null
                 ? CompiledInputArtifactInspectionNextAction.SelectReadableInput
-                : _inspectionAdvisories.FirstOrDefault()?.NextAction ??
+                : primaryAdvisory?.NextAction ??
                     inspection?.NextAction ?? CompiledInputArtifactInspectionNextAction.None);
         InspectionFindings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. CreateInspectionFindings(), .. preCompilationFindings ?? []]);
         TpSvnObservations = Array.AsReadOnly<AuthoringTpSvnObservation>([.. tpSvnObservations ?? []]);
@@ -143,51 +134,26 @@ public sealed class AuthoringInputSlotStatus
         AuthoringRevision authoringRevision)
     {
         ArgumentNullException.ThrowIfNull(capability);
-        return InspectionLifecycle is { } lifecycle && CompilationFingerprint is not null && SelectedPathHint is not null
-            ? new AuthoringInputSlotStatus(
-                capability.Identity,
-                capability.ResolutionToken,
-                authoringRevision,
-                capability.CapabilityFingerprint,
-                capability.CompiledComposition.CompilationFingerprint,
-                SelectionReadiness,
-                AddressSpaceId,
-                lifecycle,
-                FileStamp,
-                Inspection,
-                SelectedPathHint,
-                Observation,
-                acceptedBytes: null,
-                PreContentIssue,
-                tpSvnObservations: TpSvnObservations)
-            {
-                AcceptedByteArray = AcceptedByteArray,
-            }
-            : throw new InvalidOperationException(
+        if (InspectionLifecycle is null || CompilationFingerprint is null || SelectedPathHint is null)
+        {
+            throw new InvalidOperationException(
                 "Only one terminal exact inspection may be rebound for session adoption.");
+        }
+
+        // The completed inspection and its read-only collections belong to both revisions.
+        AuthoringInputSlotStatus adopted = (AuthoringInputSlotStatus)MemberwiseClone();
+        adopted.PublicationIdentity = CapabilityPublicationIdentity.From(capability, authoringRevision);
+        return adopted;
     }
 
     internal AuthoringInputSlotStatus WithTpSvnObservations(
         IEnumerable<AuthoringTpSvnObservation> observations)
     {
         ArgumentNullException.ThrowIfNull(observations);
-        return new AuthoringInputSlotStatus(
-            _identity, ResolutionToken, AuthoringRevision,
-            CapabilityFingerprint, CompilationFingerprint, SelectionReadiness, AddressSpaceId,
-            InspectionLifecycle, FileStamp, Inspection, SelectedPathHint, Observation,
-            acceptedBytes: null, preContentIssue: PreContentIssue, capturedSource: CapturedSource,
-            configurationBlocker: ConfigurationBlocker, tpSvnObservations: observations,
-            preCompilationFindings: InspectionFindings.Skip(CreateInspectionFindings().Length))
-        {
-            AcceptedByteArray = this.AcceptedByteArray,
-        };
+        AuthoringInputSlotStatus retained = (AuthoringInputSlotStatus)MemberwiseClone();
+        retained.TpSvnObservations = Array.AsReadOnly<AuthoringTpSvnObservation>([.. observations]);
+        return retained;
     }
-
-    private (string, CompiledInputArtifactInspectionNextAction)? PreContentIssue =>
-        InspectionLifecycle == AuthoringSlotLifecycle.Error && Inspection is null &&
-        FileStamp is null && AcceptedByteArray is null
-            ? (InspectionIssueCode ?? InputArtifactInspectionIssueCodes.SourceUnreadable, InspectionNextAction)
-            : null;
 
     /// <summary>Stable-read source retained for reinspection, not firmware admission or executable accepted bytes.</summary>
     internal SelectedFileContentInspection? CapturedSource { get; }
@@ -196,12 +162,12 @@ public sealed class AuthoringInputSlotStatus
     public CapabilityActionBlocker? ConfigurationBlocker { get; }
 
     /// <summary>Canonical workflow owning this slot.</summary>
-    public string WorkflowId => _identity.WorkflowId;
+    public string WorkflowId { get; }
 
     /// <summary>Exact selected route identity.</summary>
     public string RouteId => PublicationIdentity.RouteId;
 
-    internal CapabilityPublicationIdentity PublicationIdentity { get; }
+    internal CapabilityPublicationIdentity PublicationIdentity { get; private set; }
 
     /// <summary>Catalog publication that owns this projection.</summary>
     public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
@@ -256,7 +222,7 @@ public sealed class AuthoringInputSlotStatus
         ? (ReadOnlyMemory<byte>?)null
         : new ReadOnlyMemory<byte>(AcceptedByteArray);
 
-    internal byte[]? AcceptedByteArray { get; private init; }
+    internal byte[]? AcceptedByteArray { get; }
 
     /// <summary>Compiler-owned terminal diagnostic, or null while absent/checking.</summary>
     public CompiledInputArtifactInspectionResult? Inspection { get; }
@@ -268,10 +234,10 @@ public sealed class AuthoringInputSlotStatus
     /// Read-only TP SVN observations from this exact capture; never slot health or Build admission.
     /// A readable Standard extension-error capture retains its display observation without accepting a file stamp or bytes.
     /// </summary>
-    public IReadOnlyList<AuthoringTpSvnObservation> TpSvnObservations { get; }
+    public IReadOnlyList<AuthoringTpSvnObservation> TpSvnObservations { get; private set; }
 
     /// <summary>Stable non-blocking advisories attached to otherwise accepted input bytes.</summary>
-    public IReadOnlyList<CompiledInputArtifactInspectionAdvisory> InspectionAdvisories { get; }
+    public IReadOnlyList<CompiledInputArtifactInspectionAdvisory> InspectionAdvisories => Observation.Advisories;
 
     /// <summary>Complete evaluated findings followed by the existing observation advisories.</summary>
     public IReadOnlyList<CompiledInputArtifactInspectionFinding> InspectionFindings { get; }

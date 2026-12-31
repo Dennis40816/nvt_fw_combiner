@@ -206,6 +206,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         Assert.Equal(
             InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown,
             Assert.Single(result.InspectionAdvisories).IssueCode);
+        Assert.Same(result.Observation.Advisories, result.InspectionAdvisories);
         Assert.False(Assert.Single(result.Observation.Versions).IsKnown);
         Assert.Equal(
             CompiledInputArtifactInspectionSeverity.Valid,

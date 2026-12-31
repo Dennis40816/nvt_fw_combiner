@@ -74,7 +74,7 @@ public sealed class CompiledInputArtifactObservationResult
     {
         Backup = backup;
         Versions = Array.AsReadOnly([.. versions]);
-        Advisories = Array.AsReadOnly([.. advisories]);
+        Advisories = Array.AsReadOnly([.. advisories.OrderBy(static advisory => advisory.IssueCode, StringComparer.Ordinal)]);
         ReferenceBanks = Array.AsReadOnly([.. referenceBanks ?? []]);
     }
 
