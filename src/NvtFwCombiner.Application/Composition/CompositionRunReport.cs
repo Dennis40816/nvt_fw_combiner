@@ -187,7 +187,8 @@ public sealed class CompositionRunReport(
                 OperationRunStatus status = operationsExecution.Status == CompositionExecutionStatus.Succeeded ||
                     operationsExecution.CompletedOperationIds.Contains(operation.OperationId, StringComparer.Ordinal)
                     ? OperationRunStatus.Succeeded
-                    : executedCommands.Count > 0
+                    : executedCommands.Count > 0 || operationsExecution.Issues.Any(issue =>
+                        issue.Severity == CompositionIssueSeverity.Error && issue.OperationId == operation.OperationId)
                         ? OperationRunStatus.Failed
                         : OperationRunStatus.Skipped;
                 return OperationRunSummary.FromDeclaration(operation, status, executedCommands, operationsExecution.Issues);
