@@ -60,11 +60,13 @@ public sealed partial class CompositionRunService
                 invocation => CreateGlobalScriptRequest(request, inputs, invocation),
                 allowedScriptHashes: intent.AllowedScriptHashes);
             UserScriptSequenceResult result = await _userScripts.RunAsync(sequence, token).ConfigureAwait(false);
+            const string failureMessage = "Global scripts did not complete; no output was published.";
             CompositionExecutionResult execution = result.Code == UserScriptSequenceCode.Complete && mapping is not null
                 ? CompositionExecutionResult.Succeeded(result.OutputBytes.ToArray(), mapping.Mutations, mapping.Issues)
                 : CompositionExecutionResult.Failed([.. mapping?.Issues ?? [],
                     new CompositionIssue(result.MappingFailureCode ?? "composition.script.sequence-refused",
-                        "Global scripts did not complete; no output was published.")]);
+                        result.Audit.FirstOrDefault(static step => step.Disposition == UserScriptSequenceDisposition.Failed)
+                            ?.Detail is { } detail ? $"{failureMessage} {detail}" : failureMessage)]);
             return (execution, mapping, new(preparation, result));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
