@@ -36,14 +36,13 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         var termination = new TerminationSeam();
         var phases = new PhaseRecorder();
         SystemExternalProcessRunner runner = CreateRunner(Fast, termination.Block, phases);
         using var cancellation = new CancellationTokenSource();
         try
         {
-            Task<ExternalProcessResult> run = runner.RunAsync(LongPing(workspace.Root, "127.0.0.81", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
+            Task<ExternalProcessResult> run = runner.RunAsync(LongPing("127.0.0.81", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
             _ = await phases.Reached("Started").WaitAsync(Watchdog, TestToken);
 
             var clock = Stopwatch.StartNew();
@@ -76,14 +75,13 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         var termination = new TerminationSeam();
         var phases = new PhaseRecorder();
         SystemExternalProcessRunner runner = CreateRunner(Fast, termination.Block, phases);
         try
         {
             ExternalProcessResult result = await runner.RunAsync(
-                    LongPing(workspace.Root, "127.0.0.82", TimeSpan.FromMilliseconds(300)),
+                    LongPing("127.0.0.82", TimeSpan.FromMilliseconds(300)),
                     TestToken)
                 .AsTask()
                 .WaitAsync(Watchdog, TestToken);
@@ -114,13 +112,12 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         var termination = new TerminationSeam();
         SystemExternalProcessRunner runner = CreateRunner(Fast, termination.Refuse(refusal), new PhaseRecorder());
         try
         {
             ExternalProcessResult result = await runner.RunAsync(
-                    LongPing(workspace.Root, "127.0.0.83", TimeSpan.FromMilliseconds(300)),
+                    LongPing("127.0.0.83", TimeSpan.FromMilliseconds(300)),
                     TestToken)
                 .AsTask()
                 .WaitAsync(Watchdog, TestToken);
@@ -143,14 +140,13 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         var termination = new TerminationSeam();
         var phases = new PhaseRecorder();
         SystemExternalProcessRunner runner = CreateRunner(Fast, termination.Refuse("aggregate"), phases);
         using var cancellation = new CancellationTokenSource();
         try
         {
-            Task<ExternalProcessResult> run = runner.RunAsync(LongPing(workspace.Root, "127.0.0.84", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
+            Task<ExternalProcessResult> run = runner.RunAsync(LongPing("127.0.0.84", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
             _ = await phases.Reached("Started").WaitAsync(Watchdog, TestToken);
 
             // CancelWithinAsync throws if Cancel() blocks or faults; a refused termination must do neither.
@@ -172,14 +168,13 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         var termination = new TerminationSeam();
         var phases = new PhaseRecorder();
         SystemExternalProcessRunner runner = CreateRunner(Fast, termination.Ignore, phases);
         try
         {
             ExternalProcessResult result = await runner.RunAsync(
-                    LongPing(workspace.Root, "127.0.0.85", TimeSpan.FromMilliseconds(300)),
+                    LongPing("127.0.0.85", TimeSpan.FromMilliseconds(300)),
                     TestToken)
                 .AsTask()
                 .WaitAsync(Watchdog, TestToken);
@@ -204,7 +199,6 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         using var cancellation = new CancellationTokenSource();
         var phases = new PhaseRecorder();
         Exception? cancelFailure = null;
@@ -212,7 +206,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases);
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(
-                LongPing(workspace.Root, "127.0.0.86", TimeSpan.FromMilliseconds(300)),
+                LongPing("127.0.0.86", TimeSpan.FromMilliseconds(300)),
                 cancellation.Token)
             .AsTask()
             .WaitAsync(Watchdog, TestToken));
@@ -282,7 +276,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         // test deadline measures only the reader and not real tree termination or thread-pool scheduling.
         SystemExternalProcessRunner runner = CreateRunner(
             Fast, new TerminationSeam().Ignore, phases, FirstReader(_ => stuck.Task),
-            schedule: RunTerminationInline);
+            schedule: CoreProcessHooks.RunTerminationInline);
 
         try
         {
@@ -361,14 +355,13 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         using var cancellation = new CancellationTokenSource();
         var phases = new PhaseRecorder();
         phases.When("Started", cancellation.Cancel);
         SystemExternalProcessRunner runner = CreateRunner(Fast, KillTree, phases, FirstReader(_ => Task.FromException<object>(new IOException("read failed"))));
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(
-                LongPing(workspace.Root, "127.0.0.87", TimeSpan.FromSeconds(60)),
+                LongPing("127.0.0.87", TimeSpan.FromSeconds(60)),
                 cancellation.Token)
             .AsTask()
             .WaitAsync(Watchdog, TestToken));
@@ -385,7 +378,6 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         using var cancellation = new CancellationTokenSource();
         var termination = new TerminationSeam();
         var phases = new PhaseRecorder();
@@ -404,7 +396,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         try
         {
             Task<ExternalProcessResult> run = runner.RunAsync(
-                    LongPing(workspace.Root, "127.0.0.88", TimeSpan.FromSeconds(60)),
+                    LongPing("127.0.0.88", TimeSpan.FromSeconds(60)),
                     cancellation.Token)
                 .AsTask();
             if (cancel)
@@ -438,10 +430,10 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         string script = WriteScript(workspace, "held.cmd", $"@start \"\" /b ping -n {HelperLifetimeSeconds + 1} 127.0.0.89");
         var phases = new PhaseRecorder();
         SystemExternalProcessRunner runner = CreateRunner(
-            CoreProcessHooks.TimingProbe.Default, KillTree, phases, schedule: RunTerminationInline);
+            CoreProcessHooks.TimingProbe.Default, KillTree, phases, schedule: CoreProcessHooks.RunTerminationInline);
 
         ExternalProcessResult result = await runner.RunAsync(
-                CmdScript(Path.GetTempPath(), script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
+                CoreProcessHooks.CmdScript(script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
                 TestToken)
             .AsTask()
             .WaitAsync(Watchdog, TestToken);
@@ -477,7 +469,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         SystemExternalProcessRunner runner = CreateRunner(CoreProcessHooks.TimingProbe.Default, KillTree, phases);
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.RunAsync(
-                CmdScript(Path.GetTempPath(), script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
+                CoreProcessHooks.CmdScript(script, TimeSpan.FromSeconds(HelperLifetimeSeconds * 2)),
                 cancellation.Token)
             .AsTask()
             .WaitAsync(Watchdog, TestToken));
@@ -497,7 +489,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         }
 
         using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
-        string powershell = PowerShellPath();
+        string powershell = CoreProcessHooks.PowerShellPath();
         string orphanReady = workspace.PathFor("orphan-ready.txt");
         string pingPidFile = workspace.PathFor("ping-pid.txt");
         string innerPidFile = workspace.PathFor("inner-pid.txt");
@@ -522,11 +514,11 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         TimeSpan timeout = TimeSpan.FromSeconds(3);
         CoreProcessHooks.CapacityProbe capacity = new(1);
         SystemExternalProcessRunner runner = CreateRunner(
-            CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity, schedule: RunTerminationInline);
+            CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity, schedule: CoreProcessHooks.RunTerminationInline);
         int pingPid = 0;
         var clock = Stopwatch.StartNew();
         // The orphan and outer outlive the run by design, so they must not keep the disposable workspace open.
-        Task<ExternalProcessResult> run = runner.RunAsync(CmdScript(Path.GetTempPath(), outer, timeout), TestToken).AsTask();
+        Task<ExternalProcessResult> run = runner.RunAsync(CoreProcessHooks.CmdScript(outer, timeout), TestToken).AsTask();
         try
         {
             await WaitForFileAsync(orphanReady, run);
@@ -577,14 +569,14 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         string outer = WriteScript(
             workspace,
             "stopped-outer.cmd",
-            $"@\"{PowerShellPath()}\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{inner}\"");
+            $"@\"{CoreProcessHooks.PowerShellPath()}\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{inner}\"");
         var phases = new PhaseRecorder();
         CoreProcessHooks.CapacityProbe capacity = new(1);
         SystemExternalProcessRunner runner = CreateRunner(
-            CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity, schedule: RunTerminationInline);
+            CoreProcessHooks.TimingProbe.Default, KillTree, phases, budget: capacity, schedule: CoreProcessHooks.RunTerminationInline);
         int pingPid = 0;
         Task<ExternalProcessResult> run = runner.RunAsync(
-            CmdScript(Path.GetTempPath(), outer, TimeSpan.FromSeconds(60)), TestToken).AsTask();
+            CoreProcessHooks.CmdScript(outer, TimeSpan.FromSeconds(60)), TestToken).AsTask();
         try
         {
             pingPid = await ReadPidAsync(pingPidFile, run);
@@ -651,7 +643,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         try
         {
             ExternalProcessResult result = await new SystemExternalProcessRunner()
-                .RunAsync(PowerShellScript(Path.GetTempPath(), parent), TestToken)
+                .RunAsync(CoreProcessHooks.PowerShellScript(parent, TimeSpan.FromSeconds(60)), TestToken)
                 .AsTask()
                 .WaitAsync(Watchdog, TestToken);
             descendant = int.Parse((await File.ReadAllTextAsync(marker, TestToken)).Trim(), CultureInfo.InvariantCulture);
@@ -745,7 +737,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var cancellation = new CancellationTokenSource();
         try
         {
-            Task<ExternalProcessResult> first = runner.RunAsync(LongPing(workspace.Root, "127.0.0.94", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
+            Task<ExternalProcessResult> first = runner.RunAsync(LongPing("127.0.0.94", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
             _ = await phases.Reached("Started").WaitAsync(Watchdog, TestToken);
             _ = await CancelWithinAsync(cancellation, CancelReturnBound);
             _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first.WaitAsync(Watchdog, TestToken));
@@ -1001,7 +993,6 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create("nfc-runner-lifetime");
         CoreProcessHooks.CapacityProbe capacity = new(1);
         var phases = new PhaseRecorder();
         var termination = new TerminationSeam();
@@ -1017,7 +1008,7 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         using var cancellation = new CancellationTokenSource();
         try
         {
-            Task<ExternalProcessResult> run = runner.RunAsync(LongPing(workspace.Root, "127.0.0.95", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
+            Task<ExternalProcessResult> run = runner.RunAsync(LongPing("127.0.0.95", TimeSpan.FromSeconds(60)), cancellation.Token).AsTask();
             _ = await phases.Reached("Started").WaitAsync(Watchdog, TestToken);
             _ = await CancelWithinAsync(cancellation, CancelReturnBound);
             _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(Watchdog, TestToken));
@@ -1070,13 +1061,6 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
         process.Kill(entireProcessTree: true);
     }
 
-    // A real tree kill can outlast the confirmation window on a busy machine. These tests check the
-    // held output, so the kill runs to completion before the run classifies it.
-    private static Task<bool> RunTerminationInline(Func<bool> work)
-    {
-        return Task.FromResult(work());
-    }
-
     private static SystemExternalProcessRunner CreateRunner(
         CoreProcessHooks.TimingProbe timing,
         Action<Process> terminateTree,
@@ -1124,11 +1108,11 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             : CoreProcessHooks.DrainPipe(reader, stopToken);
     }
 
-    private static ExternalProcessStartInfo LongPing(string root, string address, TimeSpan timeout)
+    private static ExternalProcessStartInfo LongPing(string address, TimeSpan timeout)
     {
         return new ExternalProcessStartInfo(
             Path.Combine(Environment.SystemDirectory, "PING.EXE"),
-            root,
+            Path.GetTempPath(),
             ["-n", (HelperLifetimeSeconds + 1).ToString(CultureInfo.InvariantCulture), address],
             timeout);
     }
@@ -1140,29 +1124,6 @@ public sealed class SystemExternalProcessRunnerLifetimeTests
             root,
             ["/d", "/q", "/c", "exit 0"],
             TimeSpan.FromSeconds(HelperLifetimeSeconds));
-    }
-
-    private static ExternalProcessStartInfo CmdScript(string root, string script, TimeSpan timeout)
-    {
-        return new ExternalProcessStartInfo(
-            Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-            root,
-            ["/d", "/q", "/c", script],
-            timeout);
-    }
-
-    private static ExternalProcessStartInfo PowerShellScript(string root, string script)
-    {
-        return new ExternalProcessStartInfo(
-            PowerShellPath(),
-            root,
-            ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script],
-            TimeSpan.FromSeconds(60));
-    }
-
-    private static string PowerShellPath()
-    {
-        return Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
     }
 
     private static string WriteScript(TempWorkspace workspace, string name, string content)

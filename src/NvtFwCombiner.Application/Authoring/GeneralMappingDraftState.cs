@@ -138,15 +138,6 @@ public sealed record GeneralMappingDraftRow
         ArgumentException.ThrowIfNullOrWhiteSpace(selectedPath);
         return this with { SourceReference = selectedPath, AcceptedFileStamp = null };
     }
-
-    internal GeneralMappingDraftRow WithLength(long length)
-    {
-        return this with
-        {
-            SourceRange = new ByteRange(SourceRange.Start, length),
-            TargetRange = new ByteRange(TargetRange.Start, length),
-        };
-    }
 }
 
 /// <summary>
@@ -200,35 +191,6 @@ public sealed record GeneralMappingDraftState : AuthoringDraftState
     {
         ArgumentNullException.ThrowIfNull(other);
         return HasSameRows(other, includeFileIdentity: false);
-    }
-
-    /// <summary>
-    /// Materializes the currently accepted full file length into one From File
-    /// Start row. Reload never reapplies this helper.
-    /// </summary>
-    public GeneralMappingDraftState MaterializeFullFileLength(string mappingId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(mappingId);
-        GeneralMappingDraftRow selected = _rows.SingleOrDefault(row =>
-            StringComparer.Ordinal.Equals(row.MappingId, mappingId)) ??
-            throw new ArgumentException(
-                "The General mapping draft does not contain the requested row.",
-                nameof(mappingId));
-        FileStamp stamp =
-            selected.FileRangePreset == GeneralMappingFileRangePreset.FromFileStart &&
-            selected.AcceptedFileStamp is { } accepted
-                ? accepted
-                : throw new InvalidOperationException(
-                    "Use full file length requires an inspected From File Start row.");
-
-        return stamp.AcceptedLength > 0
-            ? new GeneralMappingDraftState(
-                _rows.Select(row =>
-                    ReferenceEquals(row, selected)
-                        ? row.WithLength(stamp.AcceptedLength)
-                        : row))
-            : throw new InvalidOperationException(
-                "Use full file length requires a non-empty accepted file.");
     }
 
     internal override AuthoringDraftState CreateImmutableSnapshot()

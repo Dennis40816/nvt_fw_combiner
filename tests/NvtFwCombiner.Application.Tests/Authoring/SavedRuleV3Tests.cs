@@ -18,8 +18,8 @@ public sealed class SavedRuleV3Tests
             [Path.GetFullPath("b.bin")] = "1.a-b_c",
         };
 
-        Assert.Null(SavedRuleV3.FromDraft(draft, "Test", "NT51929", slots, out SavedRuleV3? rule));
-        Assert.NotNull(rule);
+        SavedRuleV3 rule = Rule(draft, slots);
+        Assert.Null(rule.ValidateLayout());
         Assert.Equal(["1.A-b_c", "1.a-b_c"], rule.Slots);
         Assert.Equal(["1.A-b_c", "1.a-b_c", "1.A-b_c"],
             rule.Layout.Mappings.Rows.Select(row => row.SourceReference));
@@ -51,26 +51,18 @@ public sealed class SavedRuleV3Tests
             [Path.GetFullPath("a.bin")] = "a",
             [Path.GetFullPath("b.bin")] = "b",
         };
-        Assert.Null(SavedRuleV3.FromDraft(Draft(), "Test", "NT51929", slots, out SavedRuleV3? rule));
+        SavedRuleV3 rule = Rule(Draft(), slots);
         var bindings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [key] = "input.bin" };
-        SavedRuleValidationIssue? issue = rule!.ToDraft(bindings, out GeneralMergeDraftState? draft);
+        SavedRuleValidationIssue? issue = rule.ToDraft(bindings, out GeneralMergeDraftState? draft);
         Assert.Null(draft);
         Assert.Equal(code, issue!.Code);
         Assert.Equal(path, issue.Path);
     }
 
-    /// <summary>Saving must not collapse two separate input files onto one slot.</summary>
-    [Fact]
-    public void DistinctFilesRequireDistinctSlots()
+    private static SavedRuleV3 Rule(GeneralMergeDraftState draft, Dictionary<string, string> slots)
     {
-        var slots = new Dictionary<string, string>
-        {
-            [Path.GetFullPath("a.bin")] = "a",
-            [Path.GetFullPath("b.bin")] = "a",
-        };
-        SavedRuleValidationIssue? issue = SavedRuleV3.FromDraft(Draft(), "Test", "NT51929", slots, out SavedRuleV3? rule);
-        Assert.Null(rule);
-        Assert.Equal("$.copies[1].from", issue!.Path);
+        return new("Test", "NT51929", new(draft.OutputInitializer, new GeneralMappingDraftState(
+            draft.Mappings.Rows.Select(row => row.RebindSelectedFile(slots[row.SourceReference])))), []);
     }
 
     private static GeneralMergeDraftState Draft()

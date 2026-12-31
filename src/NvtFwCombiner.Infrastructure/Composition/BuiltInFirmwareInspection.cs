@@ -123,13 +123,15 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             byte[]? primaryImage = ReadOnce(input.Path);
             _ = standardMergeInputBatch.Statuses.TryGetValue(
                 input.InspectionId, out AuthoringInputSlotStatus? standardMergeStatus);
+            bool ctrlRamBaseFooter = input.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+                ctrlRamInputBatch.CtrlRamBaseInspection?.VendorFooter is not null;
             FirmwareMetadataPlanAuthority metadataAuthority = primaryImage is null
                 ? FirmwareMetadataPlanAuthority.NotApplicable
                 : inspection._metadataPlanAuthority.Resolve(
                     icId,
                     workflow,
                     input,
-                    primaryImage.LongLength,
+                    primaryImage.LongLength - (ctrlRamBaseFooter ? VendorFooterReader.Length : 0),
                     standardMergeInputBatch,
                     ctrlRamInputBatch);
             _ = abMergeInputBatch.Statuses.TryGetValue(input.InspectionId, out AuthoringInputSlotStatus? abStatus);
@@ -148,7 +150,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 binding == FirmwareInspectionWorkflow.StandardMerge
                     ? standardMergeStatus?.TpSvnObservations ?? [] : null,
                 abStatus,
-                (abStatus ?? standardMergeStatus)?.Inspection?.FooterFields is not null);
+                ctrlRamBaseFooter || (abStatus ?? standardMergeStatus)?.Inspection?.FooterFields is not null);
             if (binding == FirmwareInspectionWorkflow.AbMerge)
             {
                 AuthoringInputSlotStatus status = abStatus!;

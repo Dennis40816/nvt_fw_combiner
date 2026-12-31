@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
@@ -93,56 +92,5 @@ internal sealed partial class IcBuiltInFirmwareSource
             result = projected;
         }
         return new BuiltInFirmwareSourceResult<ExternalCombinerInvocationProfile>.Available(result!);
-    }
-
-    internal BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts> ReadToolFacts(BuiltInFirmwareToolRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
-        {
-            return refused.Refusal.IcError?.ProjectionError is { Code: IcFileErrorCode.MissingFact } error
-                ? ToolRefusal(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, error)
-                : new BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused(refused.Refusal);
-        }
-        IcRuleCatalog catalog = _catalog.Value.Require();
-        IcFileResult<IcRuleSelection> selected = IcRuleSelector.Select(catalog, request.IcId, request.BindingId, request.Facts);
-        if (selected is IcFileResult<IcRuleSelection>.Failure failure)
-        {
-            return ToolRefusal(BuiltInFirmwareSourceRefusalKind.SelectionRejected, failure.Error);
-        }
-        IcRuleSelection selection = ((IcFileResult<IcRuleSelection>.Success)selected).Value;
-        return IcDocument.Bind<BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>>(() =>
-        {
-            ImmutableArray<IcBuiltInInvocationFacts>.Builder invocations = ImmutableArray.CreateBuilder<IcBuiltInInvocationFacts>();
-            foreach (IcStep step in selection.Plan.AllSteps)
-            {
-                if (step.Run is { } run && IcRuleSelector.Matches(step.When, selection.Facts, step.Mark) &&
-                    catalog.Invocations[run] is IcExternalInvocation declaration)
-                {
-                    invocations.Add(ProjectInvocation(selection.Layout, declaration));
-                }
-            }
-            return new BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Available(new(selection, invocations.ToImmutable()));
-        }, error => ToolRefusal(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, error));
-    }
-
-    private static IcBuiltInInvocationFacts ProjectInvocation(IcLayout layout, IcExternalInvocation declaration)
-    {
-        return new IcBuiltInInvocationFacts(declaration,
-            IcRuleRanges.Resolve(layout, declaration.Stage),
-            [.. declaration.MayRead.Select(endpoint => IcRuleRanges.Resolve(layout, endpoint))],
-            [.. declaration.MayWrite.Select(endpoint => IcRuleRanges.Resolve(layout, endpoint))],
-            [.. declaration.Commands.Select(command => new IcBuiltInCommandFacts(command.Id, command.Parameters,
-                [.. command.Blocks.Select(block => new IcBuiltInBlockFacts(block,
-                    block.From is null ? null : IcRuleRanges.Resolve(layout, block.From),
-                    block.To is null ? null : IcRuleRanges.Resolve(layout, block.To)))]))],
-            [.. declaration.Artifacts.Select(artifact => new IcBuiltInArtifactFacts(
-                artifact.Id, artifact.Basename, IcRuleRanges.Resolve(layout, artifact.From)))]);
-    }
-
-    private static BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Refused ToolRefusal(
-        BuiltInFirmwareSourceRefusalKind kind, IcFileError error)
-    {
-        return new(new(kind, error.Subject ?? "Tools.Selection", error));
     }
 }

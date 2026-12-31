@@ -48,19 +48,19 @@ public sealed class IcStaticCompilationOnceTests(ITestOutputHelper output)
             "selector-free", "nt51919-standard-merge-256k");
         int count = 0;
         IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, compileStaticPlan: CompileWithoutInputs);
-        IcRuleCatalog catalog = source.Catalog.Require();
-        IcCatalogSelectionDeclaration declaration = catalog.PublishedRoutes.First(row => row.RouteId == identity.RouteId)
-            .Publication.Selections[0];
-        IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-            catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
-        IcRuleCompileRequest request = IcBuiltInFirmwarePublication.StaticCompileRequest(selection);
+        IcFileError? error = null;
 
-        BuiltInFirmwareSourceResult<IcPublishedPlanBinding> expected = source.CompilePublishedPlanBinding(identity, declaration, request);
         BuiltInFirmwareSourceResult<CanonicalCompiledRoute> actual = source.ReadCompiledRoute(identity);
 
-        Assert.Equal(2, count);
-        BuiltInFirmwareSourceRefusal expectedRefusal = Assert.IsType<
-            BuiltInFirmwareSourceResult<IcPublishedPlanBinding>.Refused>(expected).Refusal;
+        Assert.Equal(1, count);
+        IcFileError compileError = Assert.IsType<IcFileError>(error);
+        BuiltInFirmwareSourceRefusal expectedRefusal = new(BuiltInFirmwareSourceRefusalKind.CompilationRejected,
+            compileError.Subject ?? "PublishedPlan.Compilation", compileError)
+        {
+            CompilationIssues = compileError.CompilationIssues,
+        };
+        BuiltInFirmwareSourceResult<CanonicalCompiledRoute> expected =
+            new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(expectedRefusal);
         BuiltInFirmwareSourceRefusal actualRefusal = Assert.IsType<
             BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused>(actual).Refusal;
         Assert.Equal(BuiltInFirmwareSourceRefusalKind.CompilationRejected, actualRefusal.Kind);
@@ -73,7 +73,9 @@ public sealed class IcStaticCompilationOnceTests(ITestOutputHelper output)
             IcRuleCatalog sourceCatalog, IcRuleSelection selected, IcRuleCompileRequest compileRequest)
         {
             count++;
-            return IcRuleCompiler.Compile(sourceCatalog, selected, compileRequest with { Inputs = [] });
+            IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(sourceCatalog, selected, compileRequest with { Inputs = [] });
+            error = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(result).Error;
+            return result;
         }
     }
 }

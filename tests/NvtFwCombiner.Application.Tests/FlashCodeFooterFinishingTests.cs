@@ -27,7 +27,7 @@ public sealed class FlashCodeFooterFinishingTests
         RecordingWriter offWriter = new();
         CompositionRunResult off = Assert.IsType<CompositionRunResult>(await Service(inputs, offWriter).PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken));
         RecordingWriter onWriter = new();
-        CompositionRunResult on = Assert.IsType<CompositionRunResult>(await Service(inputs, onWriter).PreviewOrBuildAsync(request.WithVendorFooter(Footer), true, TestContext.Current.CancellationToken));
+        CompositionRunResult on = Assert.IsType<CompositionRunResult>(await Service(inputs, onWriter).PreviewOrBuildAsync(Create(workflow, replace, footer: Footer).Request, true, TestContext.Current.CancellationToken));
 
         Assert.True(off.Succeeded);
         Assert.True(on.Succeeded);
@@ -60,8 +60,8 @@ public sealed class FlashCodeFooterFinishingTests
     [InlineData(true)]
     public async Task AbMainAndAHaveIndependentFootersAndReceipts(bool enabled)
     {
-        (CompositionRunRequest request, Dictionary<string, byte[]> inputs, byte[] expected) = Create(ExperienceIds.AbMerge, false, additional: true);
-        if (enabled) { request = request.WithVendorFooter(Footer); }
+        (CompositionRunRequest request, Dictionary<string, byte[]> inputs, byte[] expected) = Create(ExperienceIds.AbMerge, false, additional: true,
+            footer: enabled ? Footer : null);
         RecordingWriter primary = new();
         RecordingDelivery additional = new();
         CompositionRunResult result = Assert.IsType<CompositionRunResult>(await Service(inputs, primary, additional).PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken));
@@ -99,7 +99,8 @@ public sealed class FlashCodeFooterFinishingTests
             TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei")), primary, null, additional);
     }
 
-    private static (CompositionRunRequest Request, Dictionary<string, byte[]> Inputs, byte[] Expected) Create(string workflow, bool replace, bool additional = false)
+    private static (CompositionRunRequest Request, Dictionary<string, byte[]> Inputs, byte[] Expected) Create(
+        string workflow, bool replace, bool additional = false, VendorFooterDefinition? footer = null)
     {
         const string output = CompositionAddressSpaceIds.OutputImage;
         Dictionary<string, byte[]> inputs = new() { ["source"] = [1, 2, 3, 4, 5, 6, 7, 8] };
@@ -132,7 +133,8 @@ public sealed class FlashCodeFooterFinishingTests
         CompositionRunRequest request = new("footer-test", composition, inputs.Select(pair => new InputArtifactBinding(
             pair.Key, pair.Key, pair.Key, pair.Key + ".bin", replace && pair.Key == "source" ? CompiledInputArtifactClass.ReferenceImage
                 : workflow == ExperienceIds.CtrlRamReplace ? CompiledInputArtifactClass.CtrlRamReplacement
-                : CompiledInputArtifactClass.Auxiliary)), "customer.bin");
+                : CompiledInputArtifactClass.Auxiliary)), "customer.bin")
+        { VendorFooter = footer };
         if (additional) { request.PreparedOutputName = new("customer.bin", Naming("customer.bin"), []); }
         return (request, inputs, replace ? [1, 2, 9, 8, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8]);
     }

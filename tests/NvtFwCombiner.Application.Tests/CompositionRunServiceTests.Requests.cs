@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -73,13 +74,17 @@ public sealed partial class CompositionRunServiceTests
 
     private static CompositionRunRequest CreateRequest(
         IReadOnlyList<InputArtifactBinding>? bindings = null,
-        string? outputFileName = null)
+        string? outputFileName = null,
+        VendorFooterDefinition? footer = null)
     {
         return new CompositionRunRequest(
             "run-standard-synthetic",
             CreateStandardMergeCompiledComposition(),
             bindings ?? DefaultBindings(),
-            outputFileName ?? "synthetic-standard-merge.bin");
+            outputFileName ?? "synthetic-standard-merge.bin")
+        {
+            VendorFooter = footer,
+        };
     }
 
     private static CompiledComposition CreateStandardMergeCompiledComposition()

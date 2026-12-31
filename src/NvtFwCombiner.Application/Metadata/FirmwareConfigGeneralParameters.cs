@@ -35,22 +35,6 @@ internal static class FirmwareConfigGeneralParametersContract
     public const string Pid = "pid";
 }
 
-/// <summary>Owner-defined values stored by FirmwareConfig <c>u8IRQ_Type</c>.</summary>
-public enum FirmwareConfigReportIrqMode : byte
-{
-    /// <summary>ATTN reports on the falling edge.</summary>
-    AttentionEdgeFalling = 0x00,
-
-    /// <summary>ATTN reports on the rising edge.</summary>
-    AttentionEdgeRising = 0x01,
-
-    /// <summary>ATTN reports while the signal level is low.</summary>
-    LevelLow = 0x10,
-
-    /// <summary>ATTN reports while the signal level is high.</summary>
-    LevelHigh = 0x11,
-}
-
 /// <summary>Semantic projection selected from the complete common General Parameters prefix.</summary>
 public sealed record FirmwareConfigGeneralParametersFacts(
     byte TpFirmwareVersion,
@@ -79,34 +63,11 @@ public sealed record FirmwareConfigGeneralParametersFacts(
     /// <summary>Optional display byte from the same decoded canonical structure; absent is not Common.</summary>
     public byte? EventBufferFormatVersion { get; init; }
 
-    /// <summary>
-    /// Typed meaning for a known <c>u8IRQ_Type</c> byte; null preserves an
-    /// owner-unknown value for inspection instead of discarding the structure.
-    /// </summary>
-    public FirmwareConfigReportIrqMode? ReportIrqMode
-    {
-        get
-        {
-            var mode = (FirmwareConfigReportIrqMode)ReportIrqType;
-            return Enum.IsDefined(mode) ? mode : null;
-        }
-    }
-
-    /// <summary>Whether <c>u8BC_EN</c> uses its owner-defined binary encoding.</summary>
-    public bool IsOutermostIcMasterEnableValid =>
-        OutermostIcMasterEnable is 0 or 1;
-
-    /// <summary>Whether FirmwareConfig requests the outermost IC as Master.</summary>
-    public bool UseOutermostIcAsMaster => OutermostIcMasterEnable == 1;
-
     /// <summary>Three-byte common firmware version.</summary>
     public string CommonFirmwareVersion =>
         new Domain.Firmware.CommonFirmwareVersion(CommonFirmwareMajorVersion,
             CommonFirmwareMinorVersion, CommonFirmwareAdditionalVersion).ToString();
 }
-
-/// <summary>One report-safe canonical FirmwareConfig inspection diagnostic.</summary>
-public sealed record FirmwareConfigInspectionDiagnostic(string Code, string Message);
 
 /// <summary>One canonical field source, retained so multiple classified maps can agree without selecting a route.</summary>
 internal sealed record CanonicalEventBufferFieldObservation(
@@ -125,15 +86,6 @@ internal sealed record CanonicalGeneralParametersObservation(
 /// <summary>Projects canonical FirmwareConfig facts without selecting IC, IC Count, family, or route.</summary>
 public static class FirmwareConfigGeneralParametersProjector
 {
-    private const string MarkerCountMismatchCode = "firmware-config.marker-count-mismatch";
-
-    /// <summary>Projects common display facts from one canonical structure without per-profile field selection.</summary>
-    public static FirmwareConfigGeneralParametersFacts? ReadGeneralParameters(
-        ResolvedMetadataPlan plan, ReadOnlyMemory<byte> image, long expectedStructureStart)
-    {
-        return ReadFacts(plan, image, expectedStructureStart, out _, out _);
-    }
-
     internal static CanonicalGeneralParametersObservation? ReadObservation(
         ResolvedMetadataPlan plan, ReadOnlyMemory<byte> image, long expectedStructureStart)
     {
@@ -269,30 +221,6 @@ public static class FirmwareConfigGeneralParametersProjector
                 FirmwareConfigGeneralParametersContract.EventBufferFormatVersion, out byte eventBuffer)
                 ? eventBuffer : null,
         };
-        return true;
-    }
-
-    /// <summary>Creates the exact owner-approved marker-count diagnostic when cardinality rejects.</summary>
-    public static bool TryCreateDiagnostic(
-        MetadataInspectionSnapshot snapshot,
-        out FirmwareConfigInspectionDiagnostic diagnostic)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        diagnostic = null!;
-        MetadataInspectionResult? result = snapshot.FindSingle(FirmwareConfigGeneralParametersContract.StructureId, bindingId: null);
-        if (result?.Resolution is not
-            {
-                Failure: FirmwareMetadataStructureResolutionFailure.MarkerCardinalityMismatch,
-                ObservedMarkerMatchCount: { } count,
-            })
-        {
-            return false;
-        }
-
-        diagnostic = new FirmwareConfigInspectionDiagnostic(
-            MarkerCountMismatchCode,
-            FormattableString.Invariant(
-                $"Expected exactly one NVT marker (00 4E 56 54), but found {count}."));
         return true;
     }
 

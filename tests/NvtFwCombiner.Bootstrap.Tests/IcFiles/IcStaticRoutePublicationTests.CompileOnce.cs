@@ -28,7 +28,7 @@ public sealed partial class IcStaticRoutePublicationTests
             catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
         IcRuleCompileRequest request = IcBuiltInFirmwarePublication.StaticCompileRequest(selection);
         // Preserve the original order: admission, policy join, independent compile, materialization.
-        IcPublishedPlanBinding binding = source.CompilePublishedPlanBinding(identity, declaration, request).Require();
+        IcPublishedPlanBinding binding = BindPublishedPlan(source, identity, request);
         IcCatalogRouteFacts joined = source.ReadRuntimeSelections(identity, [binding]).Require();
         IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
             IcRuleCompiler.Compile(catalog, selection, request)).Value;

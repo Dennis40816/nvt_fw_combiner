@@ -72,7 +72,6 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
     public void IdentityProjectionRetainsEveryAdmittedSourceField()
     {
         IcCatalogRoutePublication publication = GeneralPublication();
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
         CapabilityRouteIdentity identity = Identity(publication);
         IcCatalogSelectionDeclaration declaration = publication.Selections[0];
         BuiltInIcTreeCapture capture = Assert.IsType<BuiltInIcTreeCapture>(BuiltInIcTreeSource.Instance.Capture().Capture);
@@ -85,9 +84,19 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
             selected.Binding.RuleId, declaration.PlanId, selected.Naming.Id, declaration.LayoutId,
             identity.IcId);
 
-        IcCompilationIdentity actual = source.Compilation.ReadRuntimeIdentity(identity, declaration).Require();
+        IcCompilationIdentity actual = ProjectIdentity(fixture.Catalog, identity, declaration);
 
         Assert.Equal(expected, actual);
+    }
+
+    internal static IcCompilationIdentity ProjectIdentity(
+        IcRuleCatalog catalog, CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
+    {
+        BuiltInIcTreeCapture capture = Assert.IsType<BuiltInIcTreeCapture>(BuiltInIcTreeSource.Instance.Capture().Capture);
+        IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
+            catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
+        return Assert.IsType<IcFileResult<IcCompilationIdentity>.Success>(IcContractProjector.ProjectIdentity(selected,
+            identity.IcId, capture.ReceiptSha256, capture.Identity, capture.FileHashes, capture.UnitHashes)).Value;
     }
 
     internal static BuiltInFirmwareSourceRefusal ExpectedRefusal(CapabilityRouteIdentity identity)
@@ -142,58 +151,5 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
             new CompositionIssue(CapabilityCatalogIssueCodes.RouteUnavailable,
                 "IC compilation refused: " + CapabilityCatalogIssueCodes.RouteUnavailable),
             Assert.Single(issues), strict: true);
-    }
-
-    /// <summary>Diagnostic compilation reuses the IC compiler without claiming a runtime product.</summary>
-    [Fact]
-    public void DiagnosticPlanUsesTheOneIcCompiler()
-    {
-        IcCatalogRoutePublication publication = GeneralPublication();
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        CapabilityRouteIdentity identity = Identity(publication);
-        IcCatalogSelectionDeclaration declaration = publication.Selections[0];
-        IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
-            fixture.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
-        IcRuleCompileRequest request = new([new IcResolvedInput("source-1", "source", 1)],
-            [new ExplicitMapping("source-contract", 1, ExplicitMappingOperationKind.CopyRange,
-                "source-1", new ByteRange(0, 1), CompositionAddressSpaceIds.OutputImage, new ByteRange(0, 1),
-                OverlapPolicy.Reject, 1, "Synthetic IC compiler comparison")],
-            []);
-        IcCompiledRulePlan expected = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
-            IcRuleCompiler.Compile(fixture.Catalog, selected, request)).Value;
-
-        IcCompiledRulePlan actual = source.Compilation.CompileRuntimePlan(identity, declaration, request).Require();
-
-        Assert.Empty(NeutralPlanComparison.Compare(expected.Plan, actual.Plan));
-        Assert.Equivalent(
-            expected.Plan.OrderedOperations.Select(static operation => new
-            {
-                operation.OperationId,
-                operation.Sequence,
-                operation.Reason,
-                operation.Provenance,
-            }), actual.Plan.OrderedOperations.Select(static operation => new
-            {
-                operation.OperationId,
-                operation.Sequence,
-                operation.Reason,
-                operation.Provenance,
-            }), strict: true);
-        Assert.Equivalent(new
-        {
-            expected.Naming,
-            expected.SourceEnvelope,
-            expected.Validations,
-            expected.CapturedReferences,
-            expected.BankValidations,
-        }, new
-        {
-            actual.Naming,
-            actual.SourceEnvelope,
-            actual.Validations,
-            actual.CapturedReferences,
-            actual.BankValidations,
-        }, strict: true);
-        _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(source.ReadDynamicRoute(identity));
     }
 }

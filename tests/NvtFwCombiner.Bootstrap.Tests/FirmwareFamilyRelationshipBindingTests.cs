@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
-using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.IcFiles;
@@ -68,12 +67,14 @@ public sealed class FirmwareFamilyRelationshipBindingTests
         }
         else
         {
-            BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> resolved = MetadataSource.ResolveMetadataDefinition(
-                new FirmwareMetadataStructureDefinitionReferenceDocument(
-                    "nt51929-nt51932", "1.4.0",
-                    BuiltInIcTreeSource.Instance.Capture().Capture!.Identity.TreeDigest,
-                    DpcmiMetadataContract.StructureId));
-            provider = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Available>(resolved).Value;
+            string treeDigest = BuiltInIcTreeSource.Instance.Capture().Capture!.Identity.TreeDigest;
+            provider = Assert.Single(((IcBuiltInFirmwareSource)MetadataSource).ReadMetadataFamilies().Require()
+                .Where(item => item.Declaration.MetadataProvider && item.Family.FamilyId == "nt51929-nt51932" &&
+                    item.Family.FamilyVersion == "1.4.0" && item.Family.FamilyContentHash == treeDigest)
+                .SelectMany(static item => item.Family.MetadataSets).SelectMany(static set => set.Structures)
+                .Select(static structure => structure.Definition)
+                .Where(static definition => definition.DefinitionId == DpcmiMetadataContract.StructureId)
+                .Distinct<FirmwareMetadataStructureDefinition>(ReferenceEqualityComparer.Instance));
         }
         MetadataPlanEntry candidate = Assert.Single(
             (icId == "NT51928"

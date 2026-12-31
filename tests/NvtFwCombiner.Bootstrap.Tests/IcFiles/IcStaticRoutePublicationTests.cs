@@ -126,21 +126,6 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
             ? $"{refused.Refusal.Kind}: {refused.Refusal.Fact}; {refused.Refusal.IcError}; {refused.Refusal.PlanBindingRefusal}"
             : "available";
     }
-    /// <summary>A caller cannot substitute another fingerprint for the source's declared accepted plan.</summary>
-    [Fact]
-    public void ChangedPlanFingerprintCannotAcquireBinding()
-    {
-        CapabilityRouteIdentity identity = StandardIdentity();
-        IcCatalogSelectionDeclaration declaration = StandardDeclaration() with { V2PlanFingerprint = new string('0', 64) };
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
-
-        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<IcPublishedPlanBinding>.Refused>(
-            source.CompilePublishedPlanBinding(identity, declaration, StandardRequest(identity))).Refusal;
-
-        Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, refusal.Kind);
-        Assert.Equal($"Routes[{identity.RouteId}].ExactSelection", refusal.Fact);
-    }
-
     /// <summary>A preserved selection needs no equality exception and does not consume a foreign snapshot proof.</summary>
     [Fact]
     public void PreservedSelectionDoesNotConsumeForeignSnapshotProof()
@@ -148,7 +133,7 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
         CapabilityRouteIdentity identity = PreservedIntegrityIdentity();
         IcBuiltInFirmwareSource producer = new(BuiltInIcTreeSource.Instance);
         IcBuiltInFirmwareSource consumer = new(BuiltInIcTreeSource.Instance);
-        IcPublishedPlanBinding binding = producer.CompilePublishedPlanBinding(identity, fixture.Catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId).Publication.Selections[0], StandardRequest(identity)).Require();
+        IcPublishedPlanBinding binding = BindPublishedPlan(producer, identity, StandardRequest(identity));
 
         IcCatalogRouteFacts facts = Assert.IsType<BuiltInFirmwareSourceResult<IcCatalogRouteFacts>.Available>(
             consumer.ReadRuntimeSelections(identity, [binding])).Value;
@@ -159,35 +144,18 @@ public sealed partial class IcStaticRoutePublicationTests(IcCatalogBaselineFixtu
             static integrity => integrity.Id == "header-crc").Kind);
     }
 
-    /// <summary>Changing a declared selection axis or fact cannot reuse its accepted plan declaration.</summary>
-    [Theory]
-    [InlineData("layout")]
-    [InlineData("binding")]
-    [InlineData("plan")]
-    [InlineData("fact")]
-    public void ChangedSelectionCannotAcquireBinding(string changed)
+    private static IcPublishedPlanBinding BindPublishedPlan(
+        IcBuiltInFirmwareSource source, CapabilityRouteIdentity identity, IcRuleCompileRequest request)
     {
-        CapabilityRouteIdentity identity = StandardIdentity();
-        IcCatalogSelectionDeclaration declaration = StandardDeclaration();
-        IcCatalogSelectionDeclaration candidate = changed switch
-        {
-            "layout" => declaration with { LayoutId = "undeclared-layout" },
-            "binding" => declaration with { BindingId = "undeclared-binding" },
-            "plan" => declaration with { PlanId = "undeclared-plan" },
-            "fact" => declaration with { Facts = declaration.Facts.SetItem("ic-count", IcFactValue.Integer(2)) },
-            _ => throw new ArgumentException("Unknown changed selection component.", nameof(changed)),
-        };
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
-
-        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<IcPublishedPlanBinding>.Refused>(
-            source.CompilePublishedPlanBinding(identity, candidate, StandardRequest(identity))).Refusal;
-
-        Assert.Equal($"Routes[{identity.RouteId}].ExactSelection", refusal.Fact);
-    }
-
-    private IcCatalogSelectionDeclaration StandardDeclaration()
-    {
-        return fixture.Catalog.PublishedRoutes.First(route => route.RouteId == StandardIdentity().RouteId).Publication.Selections[0];
+        IcRuleCatalog catalog = source.Catalog.Require();
+        IcPublishedRoute row = catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId);
+        IcCatalogSelectionDeclaration declaration = row.Publication.Selections[0];
+        IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
+            catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
+        IcCompiledRulePlan compiled = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(
+            IcRuleCompiler.Compile(catalog, selection, request)).Value;
+        return Assert.IsType<IcPublishedPlanBinding>(IcPublishedPlanBinding.Admit(
+            row, declaration, compiled.Plan, selection.Facts, catalog).Binding);
     }
 
     private static IcRuleCompileRequest StandardRequest(CapabilityRouteIdentity identity)
