@@ -156,21 +156,9 @@ internal static partial class AbMergeCliCommandHandler
             return SoftwareError;
         }
 
-        IReadOnlyList<string> choices = services.Capabilities.GetSelectorPublication().AbMergeIcIds;
-        foreach (CompiledAuthoringSelectedInput input in inputs.DistinctBy(
-            static selected => selected.SelectedPathHint, StringComparer.Ordinal))
-        {
-            (string? hintedIc, FirmwareIcHintSource source) = FirmwareInspectionSnapshot.DetectIcHint(
-                input.SelectedPathHint, input.Bytes.GetValueOrDefault().Span);
-            if (FirmwareInspectionSnapshot.IsIcMismatch(hintedIc, source, icId, choices, services.Capabilities))
-            {
-                string origin = source == FirmwareIcHintSource.PrintableHeader ? "BIN header" : "File name";
-                await error.WriteLineAsync(
-                    $"{origin} suggests {hintedIc}.{error.NewLine}" +
-                    $"{Path.GetFileName(input.SelectedPathHint)} was selected for {icId}.{error.NewLine}" +
-                    "Check the input and --profile before using the output.").ConfigureAwait(false);
-            }
-        }
+        await CliCompositionRunSupport.WarnForIcMismatchesAsync(
+            services.Capabilities, icId, services.Capabilities.GetSelectorPublication().AbMergeIcIds,
+            inputs, error).ConfigureAwait(false);
 
         CompiledAuthoringSessionPreparation prepared = await services.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge) { OutputFillByte = outputFillByte }, icId, topology, inputs, dpMode, cancellationToken).ConfigureAwait(false);
