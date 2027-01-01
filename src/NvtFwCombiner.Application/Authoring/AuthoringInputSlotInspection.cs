@@ -12,6 +12,8 @@ namespace NvtFwCombiner.Application.Authoring;
 /// </summary>
 public sealed class AuthoringInputSlotStatus
 {
+    private IReadOnlyList<AuthoringTpSvnObservation> _tpSvnObservations;
+
     internal AuthoringInputSlotStatus(
         CapabilityRouteIdentity identity,
         ResolutionToken resolutionToken,
@@ -103,7 +105,7 @@ public sealed class AuthoringInputSlotStatus
                 : primaryAdvisory?.NextAction ??
                     inspection?.NextAction ?? CompiledInputArtifactInspectionNextAction.None);
         InspectionFindings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. CreateInspectionFindings(), .. preCompilationFindings ?? []]);
-        TpSvnObservations = Array.AsReadOnly<AuthoringTpSvnObservation>([.. tpSvnObservations ?? []]);
+        _tpSvnObservations = Array.AsReadOnly<AuthoringTpSvnObservation>([.. tpSvnObservations ?? []]);
     }
 
     private CompiledInputArtifactInspectionFinding[] CreateInspectionFindings()
@@ -151,7 +153,7 @@ public sealed class AuthoringInputSlotStatus
     {
         ArgumentNullException.ThrowIfNull(observations);
         AuthoringInputSlotStatus retained = (AuthoringInputSlotStatus)MemberwiseClone();
-        retained.TpSvnObservations = Array.AsReadOnly<AuthoringTpSvnObservation>([.. observations]);
+        retained._tpSvnObservations = Array.AsReadOnly<AuthoringTpSvnObservation>([.. observations]);
         return retained;
     }
 
@@ -234,7 +236,7 @@ public sealed class AuthoringInputSlotStatus
     /// Read-only TP SVN observations from this exact capture; never slot health or Build admission.
     /// A readable Standard extension-error capture retains its display observation without accepting a file stamp or bytes.
     /// </summary>
-    public IReadOnlyList<AuthoringTpSvnObservation> TpSvnObservations { get; private set; }
+    public IReadOnlyList<AuthoringTpSvnObservation> TpSvnObservations => _tpSvnObservations;
 
     /// <summary>Stable non-blocking advisories attached to otherwise accepted input bytes.</summary>
     public IReadOnlyList<CompiledInputArtifactInspectionAdvisory> InspectionAdvisories => Observation.Advisories;
