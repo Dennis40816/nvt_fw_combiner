@@ -85,6 +85,8 @@ public sealed class ReportFileLoadingTests
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.Equal(currentJson, viewModel.Reports.LoadedReportJson);
         Assert.Equal("current.json", Assert.Single(viewModel.Reports.ReportHistoryEntries).SourceName);
+        // Exit keeps naming the report that is still open.
+        Assert.Equal("current.json", viewModel.Reports.SelectedReportFileName);
         // The toast keeps the approved sentence; the typed reason stays readable in the report page details.
         Assert.Equal(viewModel.Text.Format("ReportLoadFailedSourceToast", "oversized.json"), viewModel.Reports.ReportToastText);
         Assert.Contains("10485760-byte limit", viewModel.Reports.ReportLoadFailureReason, StringComparison.Ordinal);
