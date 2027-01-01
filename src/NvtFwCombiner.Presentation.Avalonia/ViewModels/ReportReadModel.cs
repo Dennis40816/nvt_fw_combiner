@@ -1,5 +1,3 @@
-// Imported reports record all three coordinates independently, including the exclusive end.
-global using ReportRange = (long Start, long EndExclusive, long Length);
 using NvtFwCombiner.Domain.Composition;
 using ScriptDisposition = NvtFwCombiner.Application.UserScripts.UserScriptSequenceDisposition;
 
