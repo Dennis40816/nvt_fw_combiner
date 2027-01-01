@@ -7,6 +7,25 @@ internal sealed class WorkflowRunState : ObservableObject
 {
     private bool _hasResult;
 
+    internal static Dictionary<string, WorkflowRunState> ForPage(ShellPage page)
+    {
+        return WorkflowPageModeCatalog.ForPage(page)
+            .ToDictionary(static mode => mode, static _ => new WorkflowRunState(), StringComparer.Ordinal);
+    }
+
+    internal static WorkflowRunState GetOrCreate(
+        Dictionary<string, WorkflowRunState> states, string mode, ShellTextResources text)
+    {
+        if (!states.TryGetValue(mode, out WorkflowRunState? state))
+        {
+            state = new WorkflowRunState();
+            states.Add(mode, state);
+        }
+
+        state.ApplyLanguage(text);
+        return state;
+    }
+
     public UiRunResultViewModel LastRunResult { get; private set; } = new(
         "No run yet", "Drop required BIN files, then run Build.", "No output", succeeded: true);
 

@@ -9,19 +9,11 @@ public sealed partial class CompositionHostServices
     public Task<IToolchainRuntimeConfigurationSession> GetToolchainRuntimeConfigurationAsync(
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        lock (_configurationGate)
-        {
-            if (_toolchainConfiguration is null)
-            {
-                throw new InvalidOperationException("Toolchain configuration is unavailable in this host graph.");
-            }
-            if (_toolchainConfigurationLoad is null || _toolchainConfigurationLoad.IsFaulted || _toolchainConfigurationLoad.IsCanceled)
-            {
-                _toolchainConfigurationLoad = LoadToolchainConfigurationAsync(_toolchainConfiguration);
-            }
-            return _toolchainConfigurationLoad.WaitAsync(cancellationToken);
-        }
+        return GetConfigurationAsync(
+            ref _toolchainConfigurationLoad,
+            () => LoadToolchainConfigurationAsync(_toolchainConfiguration ??
+                throw new InvalidOperationException("Toolchain configuration is unavailable in this host graph.")),
+            cancellationToken);
     }
 
     private static async Task<IToolchainRuntimeConfigurationSession> LoadToolchainConfigurationAsync(

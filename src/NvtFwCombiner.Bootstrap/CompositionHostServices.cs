@@ -257,16 +257,23 @@ public sealed partial class CompositionHostServices
     public Task<IEventBufferFormatConfigurationSession> GetEventBufferFormatConfigurationAsync(
         CancellationToken cancellationToken = default)
     {
+        return GetConfigurationAsync(
+            ref _configuration, CreateEventBufferFormatConfigurationAsync, cancellationToken);
+    }
+
+    private Task<T> GetConfigurationAsync<T>(
+        ref Task<T>? load, Func<Task<T>> start, CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
         lock (_configurationGate)
         {
-            if (_configuration is null || _configuration.IsFaulted || _configuration.IsCanceled)
+            if (load is null || load.IsFaulted || load.IsCanceled)
             {
-                _configuration = CreateEventBufferFormatConfigurationAsync();
+                load = start();
             }
 
             // A caller may stop waiting without cancelling initialization used by other consumers.
-            return _configuration.WaitAsync(cancellationToken);
+            return load.WaitAsync(cancellationToken);
         }
     }
 
