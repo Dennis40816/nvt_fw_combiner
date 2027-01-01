@@ -20,6 +20,29 @@ internal static class CliCompositionRunSupport
         encoderShouldEmitUTF8Identifier: false,
         throwOnInvalidBytes: true);
 
+    internal static async Task WarnForIcMismatchesAsync(
+        ICompositionCapabilityExperience capabilities,
+        string icId,
+        IReadOnlyList<string> choices,
+        IEnumerable<CompiledAuthoringSelectedInput> inputs,
+        TextWriter error)
+    {
+        foreach (CompiledAuthoringSelectedInput input in inputs.DistinctBy(
+            static selected => selected.SelectedPathHint, StringComparer.Ordinal))
+        {
+            (string? hintedIc, FirmwareIcHintSource source) = FirmwareInspectionSnapshot.DetectIcHint(
+                input.SelectedPathHint, input.Bytes.GetValueOrDefault().Span);
+            if (FirmwareInspectionSnapshot.IsIcMismatch(hintedIc, source, icId, choices, capabilities))
+            {
+                string origin = source == FirmwareIcHintSource.PrintableHeader ? "BIN header" : "File name";
+                await error.WriteLineAsync(
+                    $"{origin} suggests {hintedIc}.{error.NewLine}" +
+                    $"{Path.GetFileName(input.SelectedPathHint)} was selected for {icId}.{error.NewLine}" +
+                    "Check the input and --profile before using the output.").ConfigureAwait(false);
+            }
+        }
+    }
+
     internal static CliOutputTarget ResolveOutputTarget(string? requestedOutput, string defaultFileName)
     {
         string outputPath = string.IsNullOrWhiteSpace(requestedOutput)
