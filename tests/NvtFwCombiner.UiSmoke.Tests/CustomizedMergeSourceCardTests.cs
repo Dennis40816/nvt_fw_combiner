@@ -189,10 +189,8 @@ public sealed class CustomizedMergeSourceCardTests
         // The output layout no longer shows the cleared file.
         Assert.Null(host.Shell.Merge.OutputLayout.Current.Layout);
 
-        // A second press on the empty row changes nothing.
-        Press(host.Window, kept.FindControl<Button>("ClearButton")!);
-        await host.SettleAsync();
-        Assert.Same(mapping, Assert.Single(host.Shell.Merge.GeneralMergeMappings));
+        // The only empty row has nothing to remove.
+        Assert.False(kept.FindControl<Button>("ClearButton")!.IsEffectivelyEnabled);
 
         // The kept row takes another file of the same length and builds again.
         await host.Shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
