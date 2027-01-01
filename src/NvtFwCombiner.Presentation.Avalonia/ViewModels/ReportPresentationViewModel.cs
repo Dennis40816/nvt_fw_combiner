@@ -101,6 +101,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     public bool HasLoadedReport => !LoadedReport.IsEmpty;
 
     internal string? SelectedReportFileName { get; private set; }
+    private string? _publishedReportFileName;
 
     public bool CanOpenReport => HasLoadedReport;
 
@@ -174,6 +175,26 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(sourceName);
         SelectedReportFileName = Path.GetFileName(sourceName);
         long generation = BeginReportProjection();
+        try
+        {
+            return await PublishReportFileAsync(readFile, sourceName, generation, cancellationToken);
+        }
+        finally
+        {
+            // Exit names a pending import, and after a failed or canceled one the report that is still open.
+            if (IsCurrentReportProjection(generation))
+            {
+                SelectedReportFileName = _publishedReportFileName;
+            }
+        }
+    }
+
+    private async Task<ReportPublicationResult> PublishReportFileAsync(
+        Func<CancellationToken, ValueTask<string>> readFile,
+        string sourceName,
+        long generation,
+        CancellationToken cancellationToken)
+    {
         string json;
         ReportReviewViewModel report;
         try
@@ -305,6 +326,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         CancelReportRelocalization();
         LoadedReport = report;
         LoadedReportJson = json;
+        _publishedReportFileName = Path.GetFileName(sourceName);
         CaptureLoadedReportInHistory();
         SetReportToast(Text.FormatReportLoadedToast(sourceName));
         NotifyReportChanged();
