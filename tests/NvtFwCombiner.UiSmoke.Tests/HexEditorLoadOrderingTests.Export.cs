@@ -21,7 +21,7 @@ public sealed partial class HexEditorLoadOrderingTests
         await editor.LoadAsync(source, TestContext.Current.CancellationToken);
         editor.SetByteToFfCommand.Execute(0);
         Task saving = editor.SaveAsAsync(destination, TestContext.Current.CancellationToken);
-        await files.SaveCommitted.Task;
+        await files.SaveCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         editor.SetByteToFfCommand.Execute(1);
         files.ReleaseSave.SetResult();
         await saving;
@@ -57,7 +57,7 @@ public sealed partial class HexEditorLoadOrderingTests
         editor.RequestSaveCommand.Execute(null);
         HexEditorSaveModal modal = new() { DataContext = editor };
         Task saving = modal.ConfirmSaveWithPickerAsync(() => Task.FromResult<string?>(destination));
-        await files.SaveCommitted.Task;
+        await files.SaveCommitted.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         TaskCompletionSource deadline = new(TaskCreationOptions.RunContinuationsAsynchronously);
         window.CloseDeadlineFactory = _ => deadline.Task;
         try

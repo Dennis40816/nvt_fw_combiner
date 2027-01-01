@@ -62,7 +62,7 @@ public sealed partial class WindowLifetimeTests
         MenuFlyout menu = Assert.IsType<MenuFlyout>(button.Flyout);
         MenuItem item = menu.Items.Cast<MenuItem>().ElementAt(saveAs ? 1 : 0);
         item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        await files.Entered.Task;
+        await files.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         TaskCompletionSource deadline = new(TaskCreationOptions.RunContinuationsAsynchronously);
         window.CloseDeadlineFactory = _ => deadline.Task;
         try
@@ -82,7 +82,7 @@ public sealed partial class WindowLifetimeTests
                 Assert.False(published.Task.IsCompleted);
             }
             files.Release.SetResult();
-            await published.Task;
+            await published.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             await window.CloseAttempt;
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(WindowClosePhase.Closed, window.ClosePhase);
@@ -91,7 +91,8 @@ public sealed partial class WindowLifetimeTests
         finally
         {
             _ = files.Release.TrySetResult();
-            await published.Task;
+            // WhenAny, so that a write which never publishes does not hide the first failed assertion.
+            _ = await Task.WhenAny(published.Task, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             _ = deadline.TrySetResult();
             await window.CloseAttempt;
             Dispatcher.UIThread.RunJobs();
