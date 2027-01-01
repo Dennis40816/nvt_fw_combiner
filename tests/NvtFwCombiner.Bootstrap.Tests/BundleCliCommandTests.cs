@@ -548,11 +548,12 @@ public sealed partial class BundleCliCommandTests
 
     /// <summary>The CLI retains exact compiled authority when an AB profile has no A-only delivery.</summary>
     [Theory]
-    [InlineData("NT51950", 0x80000, false)]
-    [InlineData("NT51950", 0x80000, true)]
-    [InlineData("NT51951", 0x100000, false)]
-    [InlineData("NT51951", 0x100000, true)]
-    public async Task AbAdditionalDeliveryRequiresCompiledDeclaration(string icId, int dpLength, bool loose)
+    [InlineData("NT51950", 0x80000, "bundle")]
+    [InlineData("NT51950", 0x80000, "loose")]
+    [InlineData("NT51950", 0x80000, "dummy")]
+    [InlineData("NT51951", 0x100000, "bundle")]
+    [InlineData("NT51951", 0x100000, "loose")]
+    public async Task AbAdditionalDeliveryRequiresCompiledDeclaration(string icId, int dpLength, string delivery)
     {
         ArgumentNullException.ThrowIfNull(icId);
         using var workspace = TempWorkspace.Create("nfc-cli-bundle-ab-additional-undeclared");
@@ -580,17 +581,19 @@ public sealed partial class BundleCliCommandTests
         string tpAPath = workspace.Write("tp-a.bin", tp);
         string tpBPath = workspace.Write("tp-b.bin", tp);
 
-        string[] destination = loose
-            ? ["--loose-files", "--output", workspace.PathFor("out/primary.bin")]
-            : ["--bundle-parent", workspace.Root];
+        // A Dummy DP build without delivery options publishes one loose file.
+        string[] destination = delivery switch
+        {
+            "loose" => ["--dp-ab", dpPath, "--loose-files", "--output", workspace.PathFor("out/primary.bin")],
+            "bundle" => ["--dp-ab", dpPath, "--bundle-parent", workspace.Root],
+            _ => ["--dp-mode", "dummy", "--acknowledge-non-tp-ff"],
+        };
         CliRunResult result = await CliTestHarness.RunAbAsync(host,
             [
                 "build",
                 "--profile",
                 icId,
                 .. topology,
-                "--dp-ab",
-                dpPath,
                 "--tp-a",
                 tpAPath,
                 "--tp-b",

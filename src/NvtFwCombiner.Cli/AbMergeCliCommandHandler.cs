@@ -208,18 +208,19 @@ internal static partial class AbMergeCliCommandHandler
             return UsageError;
         }
 
-        if (includeA && !bundleBuild && !loose)
-        {
-            await error.WriteLineAsync($"error: {IncludeAFlashCodeOption} requires bundle delivery").ConfigureAwait(false);
-            return UsageError;
-        }
-
-        string? additionalDeliveryKind = includeA ? CompiledAdditionalDelivery.AbAFlashCodeKind : null;
         if (includeA && proposal?.AbAFlashCode?.UnavailableReason is { } unavailable)
         {
             await error.WriteLineAsync($"error: {unavailable.Code}: {unavailable.Message}").ConfigureAwait(false);
             return UsageError;
         }
+
+        if (includeA && !bundleBuild && !loose)
+        {
+            await error.WriteLineAsync($"error: {IncludeAFlashCodeOption} requires bundle or loose-file delivery").ConfigureAwait(false);
+            return UsageError;
+        }
+
+        string? additionalDeliveryKind = includeA ? CompiledAdditionalDelivery.AbAFlashCodeKind : null;
         string? additionalName = includeA && loose ? proposal!.AbAFlashCode!.Delivery!.SuggestedFileName : null;
 
         CliOutputTarget target = CliCompositionRunSupport.ResolveOutputTarget(
