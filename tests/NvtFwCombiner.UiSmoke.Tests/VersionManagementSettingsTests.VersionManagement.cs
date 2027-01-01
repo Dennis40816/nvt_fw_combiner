@@ -63,7 +63,10 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Equal("saved-source", vm.Settings.UpdateSourceDraft);
         Assert.Null(experience.LastCommittedUpdateSource);
         vm.Settings.BeginEditUpdateSourceCommand.Execute(null);
+        vm.Settings.UpdateSourceDraft = "  ";
+        Assert.False(vm.Settings.ConfirmUpdateSourceCommand.CanExecute(null));
         vm.Settings.UpdateSourceDraft = "confirmed-source";
+        Assert.True(vm.Settings.ConfirmUpdateSourceCommand.CanExecute(null));
         await vm.Settings.ConfirmUpdateSourceCommand.ExecuteAsync(null);
         Assert.Equal("confirmed-source", experience.LastCommittedUpdateSource);
         Assert.False(vm.Settings.IsUpdateSourceEditing);

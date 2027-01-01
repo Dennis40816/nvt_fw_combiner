@@ -31,6 +31,11 @@ internal sealed partial class GeneralMergeMappingViewModel : ObservableObject
     public int Index { get; private set; }
 
     internal string? SlotName { get; set; }
+
+    /// <summary>The only manual row stays in the list, so removing it can only clear its file.</summary>
+    [ObservableProperty]
+    internal partial bool IsSoleManualRow { get; set; }
+
     internal bool HasCopy => HasFile || SlotName is not null;
     internal bool NeedsSlotFile => SlotName is not null && !HasFile;
 

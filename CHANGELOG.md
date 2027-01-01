@@ -118,6 +118,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 9. Reports, notifications and dialogs are clearer
 
+- Fixed: Starting Desktop with input files it cannot load no longer clears the saved report history.
 - Before → After: Clearing history had no confirmation, and some dialogs let Tab leave the open dialog. Clear all now asks for confirmation, and more dialogs keep keyboard focus inside. Report and Saved Rule errors name the affected file when known and suggest what to try next.
 - Message Center now uses compact lists for Run reports and System activity. A dot and label show each report's result. Blocking diagnostics have moved from Warnings to Errors. The activity filters show keyboard focus. Debug, Export and Refresh are in the title row. With reduced motion on, text shows when a refresh is in progress.
 - A failed DP/CtrlRAM Replace Preview or Build could show a repeated `-replace` suffix in its error report. The report and history now identify the run as DP/CtrlRAM Replace.
@@ -177,6 +178,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Affected: The Windows x64 package, AB Merge, DP/CtrlRAM Replace and scripts that compare run reports.
 - Support status: The fingerprint update leaves availability, publication and verification decisions unchanged. A new fingerprint alone does not indicate different firmware bytes.
 - Compatibility: Changing the bundled Combiner preserved the firmware bytes in the comparisons. The 1.2.0 and 1.2.1 updaters reject the additional license file, so install the complete 1.3.0 package. The new updater accepts both license locations and either `MIT` or `LicenseRef-Proprietary` in a package manifest. This package still declares `MIT`.
+- The release manifest now lists both NT51925 DP/CtrlRAM Replace processors and the NT51950 and NT51951 AB Merge processors. The earlier entries are unchanged.
 - Verification: Package checks cover the declared contents and licenses. Firmware comparisons cover the bundled Combiner replacement.
 - Limitations: Files from an earlier installation do not substitute for the complete new package.
 

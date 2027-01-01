@@ -298,7 +298,14 @@ try {
             licenseConcluded = 'NOASSERTION'
             copyrightText = 'NOASSERTION'
         })
+        relationships = @([ordered]@{
+            spdxElementId = 'SPDXRef-DOCUMENT'
+            relationshipType = 'DESCRIBES'
+            relatedSpdxElement = 'SPDXRef-Package-DistributionLauncher'
+        })
     }
+    $Components = @(& (Join-Path $RepoRoot 'scripts/locked-components.ps1') -Projects @($LauncherProject, $BootstrapProject))
+    $Sbom.packages += $Components
     Write-CanonicalJson -Value $Sbom -Path $SbomPath
 
     $ProvenancePath = Join-Path $ReleaseRoot $ProvenanceName

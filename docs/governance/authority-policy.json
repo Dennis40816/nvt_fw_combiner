@@ -128,6 +128,7 @@
         "scripts/update_source_registry_policy.py",
         "scripts/edit_update_source_registry.py",
         "scripts/ic_receipt_package.ps1",
+        "scripts/locked-components.ps1",
         "scripts/package.ps1",
         "scripts/package-distribution-launcher.ps1",
         "scripts/publish-github.ps1",

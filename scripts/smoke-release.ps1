@@ -199,11 +199,11 @@ function Get-ReleaseProductVersion {
         [string]$Manifest.version
     }
     else { ([string]$Manifest.sourceTag) -replace '^v', '' }
-    if ($VersionText -notmatch '^\d+\.\d+\.\d+$' -or
+    if ($VersionText -notmatch '^\d+\.\d+\.\d+(?:-g\.(?:0|[1-9]\d*))?$' -or
         [string]$Manifest.sourceTag -ne "v$VersionText") {
         throw 'Release product version and source tag are inconsistent.'
     }
-    return [version]$VersionText
+    return [version]($VersionText.Split('-')[0])
 }
 
 function Get-ExpectedCatalogProbeAdmissionSource {
@@ -792,7 +792,8 @@ function Assert-ReleaseSidecars {
     param(
         [Parameter(Mandatory = $true)][string]$PackageRoot,
         [Parameter(Mandatory = $true)][string]$PackageDirectory,
-        [Parameter(Mandatory = $true)]$Manifest
+        [Parameter(Mandatory = $true)]$Manifest,
+        [Parameter(Mandatory = $true)][version]$ProductVersion
     )
 
     Assert-AssetFileName -AssetName ([string]$Manifest.sbomAsset) -AssetKind 'SBOM'
@@ -823,6 +824,10 @@ function Assert-ReleaseSidecars {
         throw 'Release SBOM identity does not match the package manifest.'
     }
     $sbomPackages = @($sbom.packages)
+    if ($ProductVersion -ge [version]'1.3.0') {
+        if ($sbomPackages.Count -lt 2) { throw 'Release SBOM has no dependencies.' }
+        $sbomPackages = @($sbomPackages | Where-Object SPDXID -CEQ 'SPDXRef-Package-NvtFwCombiner')
+    }
     if ($sbomPackages.Count -ne 1 -or
         $sbomPackages[0].name -ne $Manifest.product -or
         $sbomPackages[0].versionInfo -ne $Manifest.version) {
@@ -1201,7 +1206,8 @@ try {
     foreach ($entry in $manifest.files) {
         Assert-FileHash -Root $packageRoot -Entry $entry
     }
-    Assert-ReleaseSidecars -PackageRoot $packageRoot -PackageDirectory (Split-Path -Parent $fullPackagePath) -Manifest $manifest
+    Assert-ReleaseSidecars -PackageRoot $packageRoot -PackageDirectory (Split-Path -Parent $fullPackagePath) `
+        -Manifest $manifest -ProductVersion $ProductVersion
 
     $expectedPackagePaths = @(
         @($manifest.files | ForEach-Object { [string]$_.path }) +
