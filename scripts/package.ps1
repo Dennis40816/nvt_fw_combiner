@@ -1295,7 +1295,20 @@ if ($SelfTest.result.valueHex -ne '0x0376E6E7') {
 }
 
 Copy-Item -LiteralPath (Join-Path $RepoRoot 'LICENSE') -Destination (Join-Path $PackageRoot 'LICENSE.txt')
-Copy-Item -LiteralPath (Join-Path $RepoRoot 'THIRD_PARTY_NOTICES.md') -Destination (Join-Path $PackageRoot 'THIRD-PARTY-NOTICES.txt')
+$PublishedProjects = @($AppProject)
+if ($IncludeManagedLauncher) { $PublishedProjects += $LauncherProject }
+$Components = @(& (Join-Path $RepoRoot 'scripts/locked-components.ps1') `
+    -Projects $PublishedProjects -PackageRoot $PackageRoot -Python $Python)
+$NoticePath = Join-Path $PackageRoot 'THIRD-PARTY-NOTICES.txt'
+Copy-Item -LiteralPath (Join-Path $RepoRoot 'THIRD_PARTY_NOTICES.md') -Destination $NoticePath
+@(
+    ''
+    "## NVT FW Combiner $SemanticVersion dependencies"
+    ''
+    foreach ($Component in $Components) {
+        "- $($Component.name) $($Component.versionInfo) ($($Component.sourceInfo)), declared license: $($Component.licenseDeclared)"
+    }
+) | Add-Content -LiteralPath $NoticePath -Encoding utf8NoBOM
 $CoreLicensePath = Copy-CorePackageLicense -RepositoryRoot $RepoRoot -DestinationRoot $PackageRoot
     @"
 NVT FW Combiner $SemanticVersion
@@ -1316,7 +1329,6 @@ This exact release selection includes 25 Direct Golden cases, three selected own
 
 $AppHash = Get-LowerSha256 -Path $AppExe
 $WorkerHash = Get-LowerSha256 -Path $WorkerExe
-$NoticePath = Join-Path $PackageRoot 'THIRD-PARTY-NOTICES.txt'
 $LicensePath = Join-Path $PackageRoot 'LICENSE.txt'
 $ReadmePath = Join-Path $PackageRoot 'README.txt'
 
@@ -1448,7 +1460,13 @@ $Sbom = [ordered]@{
             }
         }
     )
+    relationships = @([ordered]@{
+        spdxElementId = 'SPDXRef-DOCUMENT'
+        relationshipType = 'DESCRIBES'
+        relatedSpdxElement = 'SPDXRef-Package-NvtFwCombiner'
+    })
 }
+$Sbom.packages += $Components
 $Sbom | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $ReleaseRoot $SbomName) -Encoding utf8NoBOM
 
 $Provenance = [ordered]@{

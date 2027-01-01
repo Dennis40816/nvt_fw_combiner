@@ -36,9 +36,19 @@ not MIT.
 
 ## Other dependencies
 
-NVT FW Combiner restores third-party packages from their official package registries. The stable release pipeline must generate a version-specific notice and SBOM from the resolved lock graph before publication.
+Starting with 1.3.0, the application ZIP's `THIRD-PARTY-NOTICES.txt` lists the
+same dependencies as the application SPDX document. The standalone Distribution
+Launcher has its own SPDX inventory, including its embedded Bootstrap's dependencies.
+Each list covers locked NuGet packages with Windows x64 runtime, native or
+resource assets and the .NET runtime pack used for publication. The application
+list also identifies the bundled tools, the Microsoft runtime beside Combiner,
+and the Python and PyInstaller versions used to build the CRC worker.
 
-Initial direct dependencies include Avalonia, CommunityToolkit.Mvvm, xUnit.net v3, Hatchling, Ruff, Pyright, Pylint, pytest, Hypothesis, coverage tooling, and PyInstaller. Their licenses remain governed by their respective projects; this inventory is not a substitute for release-time license scanning and legal review.
+Declared licenses come from SPDX expressions in the restored packages'
+`.nuspec` files. `NOASSERTION` means the inventory makes no license claim.
+The list does not reproduce each package's license text or enumerate modules
+collected inside the worker executable. Release-time license scanning and
+legal review remain necessary.
 
 The repository-only `DiffNFMerge` intake includes `CommandLineParser` 2.9.1 (`lib/net45`), copyright Giacomo Stelluti Scala and contributors, licensed under the MIT License. The exact license text is preserved beside the tool package. `DiffNFMerge` is not currently copied into release artifacts.
 
