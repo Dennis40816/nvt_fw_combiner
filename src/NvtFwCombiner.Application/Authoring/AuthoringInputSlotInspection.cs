@@ -12,7 +12,10 @@ namespace NvtFwCombiner.Application.Authoring;
 /// </summary>
 public sealed class AuthoringInputSlotStatus
 {
+    // A field, not an auto property: WithTpSvnObservations replaces it on a clone, and the contract has no setter.
+#pragma warning disable IDE0032
     private IReadOnlyList<AuthoringTpSvnObservation> _tpSvnObservations;
+#pragma warning restore IDE0032
 
     internal AuthoringInputSlotStatus(
         CapabilityRouteIdentity identity,
