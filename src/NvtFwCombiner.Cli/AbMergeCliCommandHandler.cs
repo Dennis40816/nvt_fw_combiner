@@ -105,6 +105,16 @@ internal static partial class AbMergeCliCommandHandler
             return UsageError;
         }
 
+        // LDC is optional, so ask the profile whether it has that input before selecting it.
+        if (options.Values.ContainsKey("--ldc") && !services.AbMergeAuthoring.GetAuthoringSnapshot(
+                icId, topology, [], new Dictionary<string, FileStamp>(StringComparer.Ordinal),
+                new AuthoringRevision(1), dpMode: dpMode)
+            .Slots.Any(static slot => slot.SlotId == CompositionAddressSpaceIds.LdcInput))
+        {
+            await error.WriteLineAsync("error: --ldc is not used by this profile").ConfigureAwait(false);
+            return UsageError;
+        }
+
         CompiledAuthoringSelectionSnapshot GetSelection()
         {
             return services.AbMergeAuthoring.GetAuthoringSnapshot(
