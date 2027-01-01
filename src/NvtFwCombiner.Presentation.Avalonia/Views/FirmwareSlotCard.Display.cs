@@ -112,7 +112,7 @@ internal sealed class FirmwareCardDisplay(FirmwareSlotViewModel? slot, GeneralMe
     public string Title => slot?.Title ?? (source is { } mapping ? Text.Source(mapping.Index) : string.Empty);
     public bool HasFile => slot?.HasFile ?? (source?.HasFile == true);
     public bool CanSelectFile => slot?.CanSelectFile ?? (source?.CanSelectFile == true);
-    public bool CanClear => IsSource || HasFile;
+    public bool CanClear => HasFile || source is { IsSoleManualRow: false };
     public bool IsOptional => slot?.IsOptional == true;
     public string? FilePath => slot?.FilePath ?? source?.FilePath;
     public string DisplayNameWithSelectionContext => slot?.DisplayNameWithSelectionContext ?? source?.DisplayName ?? string.Empty;
