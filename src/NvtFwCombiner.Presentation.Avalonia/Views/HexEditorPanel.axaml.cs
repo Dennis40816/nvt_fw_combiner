@@ -114,7 +114,7 @@ public sealed partial class HexEditorPanel : UserControl
 
         if (e.Key is Key.F or Key.G)
         {
-            CompleteInlineEdit(viewModel, commit: true);
+            _ = CompleteInlineEdit(viewModel, commit: true);
             FocusAndSelectAll(e.Key == Key.F ? AsciiSearchTextBox : GoToAddressTextBox);
             e.Handled = true;
         }
@@ -261,7 +261,7 @@ public sealed partial class HexEditorPanel : UserControl
     {
         if (e.Key is Key.Enter or Key.Escape && DataContext is HexEditorWorkspaceViewModel { IsInlineEditActive: true } viewModel)
         {
-            CompleteInlineEdit(viewModel, commit: e.Key == Key.Enter);
+            _ = CompleteInlineEdit(viewModel, commit: e.Key == Key.Enter);
             e.Handled = true;
         }
     }
@@ -270,7 +270,7 @@ public sealed partial class HexEditorPanel : UserControl
     {
         if (DataContext is HexEditorWorkspaceViewModel viewModel)
         {
-            CompleteInlineEdit(viewModel, commit: true);
+            _ = CompleteInlineEdit(viewModel, commit: true);
         }
     }
 
@@ -336,7 +336,7 @@ public sealed partial class HexEditorPanel : UserControl
         long address,
         Rect bounds)
     {
-        CompleteInlineEdit(viewModel, commit: true);
+        _ = CompleteInlineEdit(viewModel, commit: true);
         viewModel.BeginByteEditCommand.Execute(address);
         if (!viewModel.IsInlineEditActive)
         {
@@ -350,11 +350,12 @@ public sealed partial class HexEditorPanel : UserControl
         FocusAndSelectAll(HexInlineEditor);
     }
 
-    private void CompleteInlineEdit(HexEditorWorkspaceViewModel viewModel, bool commit)
+    // False: the value was rejected, so the editor stays open over its byte.
+    private bool CompleteInlineEdit(HexEditorWorkspaceViewModel viewModel, bool commit)
     {
         if (viewModel.ActiveInlineEditAddress is not long address)
         {
-            return;
+            return true;
         }
 
         if (commit)
@@ -364,7 +365,7 @@ public sealed partial class HexEditorPanel : UserControl
             {
                 viewModel.SetTextEntryFocused(true);
                 FocusAndSelectAll(HexInlineEditor);
-                return;
+                return false;
             }
         }
         else
@@ -374,6 +375,7 @@ public sealed partial class HexEditorPanel : UserControl
 
         viewModel.SetTextEntryFocused(false);
         _ = HexViewport.Focus();
+        return true;
     }
 
     private static void BindContextCommand(MenuItem menuItem, string header, ICommand command, object parameter)
@@ -390,8 +392,17 @@ public sealed partial class HexEditorPanel : UserControl
             return;
         }
 
-        CompleteInlineEdit(viewModel, commit: true);
-        _pendingDocumentScrollRow = checked((int)Math.Floor(e.NewValue));
+        int row = checked((int)Math.Floor(e.NewValue));
+        if (row == viewModel.ViewportStartRow && !_isDocumentScrollQueued)
+        {
+            return;
+        }
+        if (!CompleteInlineEdit(viewModel, commit: true))
+        {
+            (sender as ScrollBar)?.SetCurrentValue(RangeBase.ValueProperty, viewModel.ViewportStartRow);
+            return;
+        }
+        _pendingDocumentScrollRow = row;
         QueueDocumentScroll(viewModel);
     }
 
@@ -462,7 +473,10 @@ public sealed partial class HexEditorPanel : UserControl
 
     private void RequestDocumentScroll(HexEditorWorkspaceViewModel viewModel, int rowDelta)
     {
-        CompleteInlineEdit(viewModel, commit: true);
+        if (!CompleteInlineEdit(viewModel, commit: true))
+        {
+            return;
+        }
         int currentTarget = _isDocumentScrollQueued
             ? _pendingDocumentScrollRow
             : viewModel.ViewportStartRow;

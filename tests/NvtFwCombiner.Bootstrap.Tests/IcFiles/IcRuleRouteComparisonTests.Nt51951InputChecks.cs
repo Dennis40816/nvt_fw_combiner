@@ -239,11 +239,11 @@ public sealed partial class IcRuleRouteComparisonTests
             await AssertNt51951ActionsBlockedAsync(host, prepared, workspace);
         }
 
-        /// <summary>Empty payloads retain the historical exception rather than falsely accepting an input.</summary>
+        /// <summary>An empty BIN is refused with a length issue, and neither Preview nor Build can run.</summary>
         [Theory]
         [InlineData("dp-empty")]
         [InlineData("tp-empty")]
-        public async Task Nt51951HistoricalEmptyInputChecksRejectPayload(string scenario)
+        public async Task Nt51951EmptyInputChecksBlockPreviewAndBuild(string scenario)
         {
             ArgumentNullException.ThrowIfNull(scenario);
             using var workspace = TempWorkspace.Create("nt51951-empty-inputs");
@@ -251,11 +251,15 @@ public sealed partial class IcRuleRouteComparisonTests
             CompiledAuthoringSelectedInput[] inputs = [.. bytes.Select(pair =>
                 new CompiledAuthoringSelectedInput(pair.Key, pair.Key + ".bin", pair.Value))];
             CompositionHostServices host = await Comparison.CtrlRamHostAsync();
-            AuthoringSessionState session = new(ExperienceIds.StandardMerge);
 
-            _ = Assert.Throws<ArgumentException>(() => host.StandardMergeAuthoring.PrepareSession(session, "NT51951", inputs));
+            CompiledAuthoringSessionPreparation prepared = host.StandardMergeAuthoring.PrepareSession(
+                new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951", inputs);
 
-            await AssertNt51951SnapshotActionsBlockedAsync(host, session.CurrentSnapshot, workspace);
+            Assert.False(prepared.Succeeded);
+            Assert.Contains(prepared.Issues, static issue =>
+                issue.Code is CompositionIssueCodes.InputSourceViewIncomplete
+                    or CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+            await AssertNt51951ActionsBlockedAsync(host, prepared, workspace);
         }
 
         /// <summary>Repeated singleton selections fail before a session can authorize execution.</summary>

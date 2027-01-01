@@ -8,16 +8,28 @@ public sealed partial class CompositionRunService
     private static IEnumerable<OutputDifferenceExpectation> CreateOutputDifferenceExpectations(
         CompositionRunRequest request)
     {
+        IReferenceBankCompilationContext? bankReference =
+            (request.CompiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.BankReference;
         string targetSpaceId = request.CompiledComposition.Plan.OutputSpaceId;
         string? referenceSpaceId = request.CompiledComposition.Plan.OutputInitialization.ReferenceSpaceId;
         string icNumber = request.IcNumberSelection?.ToStableToken() ?? "unspecified";
         foreach (CompositionOperation operation in request.CompiledComposition.Plan.OrderedOperations)
         {
-            if (!string.Equals(operation.TargetSpaceId, targetSpaceId, StringComparison.Ordinal))
+            CompiledReferenceBank? bank = bankReference?.Banks.SingleOrDefault(
+                candidate => candidate.WorkspaceId == operation.TargetSpaceId);
+            if (bank is null && operation.TargetSpaceId != targetSpaceId)
             {
                 continue;
             }
 
+            // Address adjustments and publication carry the bank contents without declaring replacements.
+            if (bankReference is not null && (operation.Kind == CompositionOperationKind.TransformScalar ||
+                (bank is null && operation.Kind == CompositionOperationKind.CopyRange)))
+            {
+                continue;
+            }
+
+            long outputStart = bank?.OutputRange.Start ?? 0;
             if (operation.Kind == CompositionOperationKind.RunExternalProcessor &&
                 operation.ExternalProcessorInvocation is { } invocation)
             {
@@ -33,7 +45,7 @@ public sealed partial class CompositionRunService
                         string? sectionId = section?.SectionId;
                         string sectionLabel = FormatProcessorWriteSectionLabel(sectionId);
                         yield return new OutputDifferenceExpectation(
-                            processorSegment,
+                            processorSegment.Rebase(0, outputStart),
                             OutputDifferenceClassifications.PostbuildCrcHeader,
                             true,
                             $"{operation.OperationId}: {invocation.ProcessorId}",
@@ -41,7 +53,7 @@ public sealed partial class CompositionRunService
                             sectionLabel,
                             sectionId,
                             section is not null && section.TryMapRangeToSourceRange(processorSegment, out ByteRange sourceRange)
-                                ? sourceRange
+                                ? sourceRange.Rebase(0, outputStart)
                                 : null);
                     }
                 }
@@ -61,10 +73,11 @@ public sealed partial class CompositionRunService
                 continue;
             }
 
-            if (IsReferencePreserveOperation(operation, referenceSpaceId))
+            ByteRange targetRange = operation.TargetRange.Rebase(0, outputStart);
+            if (IsReferencePreserveOperation(operation, bank?.Reference.ArtifactId ?? referenceSpaceId))
             {
                 yield return new OutputDifferenceExpectation(
-                    operation.TargetRange,
+                    targetRange,
                     OutputDifferenceClassifications.PreservedReference,
                     false,
                     operation.OperationId,
@@ -76,7 +89,7 @@ public sealed partial class CompositionRunService
             }
 
             yield return new OutputDifferenceExpectation(
-                operation.TargetRange,
+                targetRange,
             OutputDifferenceClassifications.DeclaredReplacement,
             true,
             operation.OperationId,
