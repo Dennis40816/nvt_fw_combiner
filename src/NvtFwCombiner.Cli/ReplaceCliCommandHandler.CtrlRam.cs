@@ -65,6 +65,13 @@ internal static partial class ReplaceCliCommandHandler
             return CompositionFailed;
         }
 
+        CapabilitySelectorPublication publication = services.Capabilities.GetSelectorPublication();
+        await CliCompositionRunSupport.WarnForIcMismatchesAsync(
+            services.Capabilities, icId,
+            [.. publication.IcIds.Where(id => publication.IsWorkflowAuthorable(id, ExperienceIds.CtrlRamReplace))],
+            inputBytes.Select(pair => new CompiledAuthoringSelectedInput(pair.Key, slotPaths[pair.Key], pair.Value)),
+            error).ConfigureAwait(false);
+
         var session = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         CtrlRamAuthoringSessionPreparation prepared = services.CtrlRamAuthoring.PrepareSession(
             session, icId, icNumber, slotPaths, inputBytes);

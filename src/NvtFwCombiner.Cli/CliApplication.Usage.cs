@@ -18,7 +18,7 @@ public static partial class CliApplication
     private const string ValidateRuleUsage = "nvt_fw_combiner saved-rule validate <rule.json>";
     private const string RuleMappingsUsage = "nvt_fw_combiner saved-rule mappings <rule.json>";
     private const string RunUsage = "nvt_fw_combiner run <rule.json> --slot <name>=<path> [--slot ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--inx-footer <method|off>] [--report <path>] [--allow-global-scripts] [--allow-script-length-change] [--skip-global-script <name>=<sha256> ...]";
-    private const string CtrlRamPreviewUsage = "nvt_fw_combiner ctrlram-replace preview --profile <ic> --ic-num <value> --base <path> --ctrlram <slot-id=path> [--ctrlram <slot-id=path> ...] [--bank <a|b|both>] [--inx-footer <method|off>] [--report <path>]";
+    private const string CtrlRamPreviewUsage = "nvt_fw_combiner ctrlram-replace preview --profile <ic> --ic-num <value> --base <path> --ctrlram <slot-id=path> [--ctrlram <slot-id=path> ...] [--output <path>] [--bank <a|b|both>] [--inx-footer <method|off>] [--report <path>]";
     private const string CtrlRamBuildUsage = "nvt_fw_combiner ctrlram-replace build --profile <ic> --ic-num <value> --base <path> --ctrlram <slot-id=path> [--ctrlram <slot-id=path> ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--bank <a|b|both>] [firmware-version options] [--inx-footer <method|off>] [--report <path>]";
 
     internal static async Task WriteUsageAsync(TextWriter output, string? command = null)

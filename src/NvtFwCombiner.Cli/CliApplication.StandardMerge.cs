@@ -110,6 +110,12 @@ public static partial class CliApplication
             return SoftwareError;
         }
 
+        CapabilitySelectorPublication publication = services.Capabilities.GetSelectorPublication();
+        await CliCompositionRunSupport.WarnForIcMismatchesAsync(
+            services.Capabilities, icId,
+            [.. publication.IcIds.Where(id => publication.IsWorkflowAuthorable(id, ExperienceIds.StandardMerge))],
+            inputs, error).ConfigureAwait(false);
+
         CompiledAuthoringSessionPreparation prepared = services.StandardMergeAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.StandardMerge) { OutputFillByte = outputFillByte }, icId, inputs);
         CompiledComposition? composition = prepared.Snapshot?.ExactCapability?.CompiledComposition;
