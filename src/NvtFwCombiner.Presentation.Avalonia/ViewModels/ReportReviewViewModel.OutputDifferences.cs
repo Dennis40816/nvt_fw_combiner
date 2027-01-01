@@ -190,7 +190,7 @@ internal sealed partial class ReportReviewViewModel
             difference.TryGetProperty("Explanation", out JsonElement explanation) &&
                 explanation.ValueKind == JsonValueKind.String ? explanation.GetString() : null,
             GetString(difference, "Evidence"),
-            GetRangeOrNull(difference, "Range") ?? string.Empty,
+            GetRangeOrNull(difference, "Range"),
             GetString(difference, "BeforeSha256"),
             GetString(difference, "AfterSha256"),
             Replay: null);
@@ -205,8 +205,9 @@ internal sealed partial class ReportReviewViewModel
         bool accepted = item.Range.IsAccepted;
         string explanation = string.IsNullOrWhiteSpace(difference.SemanticExplanation)
             ? difference.Explanation ?? string.Empty : difference.SemanticExplanation;
+        string range = FormatRange(difference.Range);
         string reason = FormatDifferenceReason(item.Classification, explanation, item.SectionLabel, language,
-            difference.Range, item.Range.ChangedByteCount);
+            range, item.Range.ChangedByteCount);
         string title = !string.IsNullOrWhiteSpace(difference.SubjectLabel)
             ? difference.SubjectLabel
             : difference.DifferenceId;
@@ -227,7 +228,7 @@ internal sealed partial class ReportReviewViewModel
                 difference.Evidence),
             classification: item.Classification,
             isAccepted: accepted,
-            range: difference.Range,
+            range: range,
             changedSummary: FormatChangedBytes(item.Range.ChangedByteCount, language),
             reason: reason,
             sectionLabel: item.SectionLabel);

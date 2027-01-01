@@ -38,14 +38,16 @@ internal sealed partial class ReportReviewViewModel
         }
 
         int invocationCount = 0;
+        string? postbuildStatus = null;
         foreach (ReportOperationRead operation in operations)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            bool isProcessor = string.Equals(operation.Kind, "RunExternalProcessor", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(operation.Kind, "run-external-processor", StringComparison.OrdinalIgnoreCase);
+            string kind = operation.RecordedLabels?.Kind ?? operation.Codes?.Kind.ToString() ?? string.Empty;
+            bool isProcessor = operation.IsProcessor;
             string name = isProcessor ? text.Get("ReportPostbuildRefresh")
-                : string.IsNullOrWhiteSpace(operation.OperationId) ? operation.Kind : operation.OperationId;
-            ReportLineViewModel line = CreateOperationLine(operation, name, isProcessor, text);
+                : string.IsNullOrWhiteSpace(operation.OperationId) ? kind : operation.OperationId;
+            ReportLineViewModel line = CreateOperationLine(operation, kind, name, isProcessor, text);
+            string flowStatus = operation.Succeeded ? text.Get("ReportFlowOk") : line.OperationStatus;
             lines.Add(line);
             // A runtime-only command appears in the flow and Postbuild, but has no separate step detail.
             if (!line.HasCodeBlock)
@@ -55,12 +57,13 @@ internal sealed partial class ReportReviewViewModel
                     isProcessor ? text.Get("ReportFlowPostbuildRefresh") : line.Title,
                     line.OperationTarget,
                     name.Trim(),
-                    FormatOperationFlowStatus(line.OperationStatus, text),
+                    flowStatus,
                     hasConnector: true));
             }
             if (line.HasCodeBlock || line.HasRuntimeCommands)
             {
                 AddPostbuildInvocations(invocations, operation.Sequence, line, text);
+                postbuildStatus = flowStatus;
                 invocationCount += operation.Commands.Count;
             }
             else
@@ -69,25 +72,26 @@ internal sealed partial class ReportReviewViewModel
             }
         }
 
-        if (invocations.Count > 0)
+        if (postbuildStatus is not null)
         {
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
                 text.Get("ReportFlowRefreshHeader"),
                 FormatPostbuildFlowDetail(invocationCount, text),
                 text.Get("ReportFlowPostbuildHint"),
-                FormatOperationFlowStatus(invocations[^1].Status, text),
+                postbuildStatus,
                 hasConnector: true));
         }
 
         if (!string.IsNullOrWhiteSpace(OutputFileName))
         {
+            // Only the English output node abbreviates the localized success label.
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
                 text.Get("ReportFlowWriteOutput"),
                 OutputFileName,
                 text.Get("ReportFlowFinalArtifact"),
-                FormatOperationFlowStatus(RawStatus, text)));
+                IsClean && text.Language == ShellLanguage.English ? text.Get("ReportFlowOk") : RawStatus));
         }
 
         return (lines, steps, nodes, invocations);
@@ -114,14 +118,5 @@ internal sealed partial class ReportReviewViewModel
             : count == 1
             ? text.Get("ReportFlowOnePostbuildCommand")
             : text.FormatInvariant("ReportFlowPostbuildCommands", count);
-    }
-
-    private static string FormatOperationFlowStatus(string status, ShellTextResources text)
-    {
-        return string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase)
-            ? text.Get("ReportFlowOk")
-            : string.IsNullOrWhiteSpace(status)
-                ? text.Get("UnknownLabel")
-                : status;
     }
 }

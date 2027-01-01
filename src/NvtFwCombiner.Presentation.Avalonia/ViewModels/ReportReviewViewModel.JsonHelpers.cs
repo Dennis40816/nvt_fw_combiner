@@ -5,11 +5,9 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
-    private static string? GetRangeOrNull(JsonElement element, string propertyName)
+    private static ReportRange? GetRangeOrNull(JsonElement element, string propertyName)
     {
-        return TryGetRange(element, propertyName) is { } range
-            ? FormatRange(range)
-            : null;
+        return TryGetRange(element, propertyName) is { } range ? ReadRange(range) : null;
     }
 
     private static JsonElement? TryGetRange(JsonElement element, string propertyName)
@@ -19,12 +17,15 @@ internal sealed partial class ReportReviewViewModel
             : null;
     }
 
-    private static string FormatRange(JsonElement range)
+    private static ReportRange ReadRange(JsonElement range)
     {
-        long start = GetLong(range, "Start");
-        long end = GetLong(range, "EndExclusive");
-        long length = GetLong(range, "Length");
-        return AuthoringByteRangeCodec.FormatRange(start, end, length);
+        return (GetLong(range, "Start"), GetLong(range, "EndExclusive"), GetLong(range, "Length"));
+    }
+
+    private static string FormatRange(ReportRange? range)
+    {
+        return range is { } value
+            ? AuthoringByteRangeCodec.FormatRange(value.Start, value.EndExclusive, value.Length) : string.Empty;
     }
 
     private static JsonElement? GetValueOrNull(JsonElement element, string propertyName)
