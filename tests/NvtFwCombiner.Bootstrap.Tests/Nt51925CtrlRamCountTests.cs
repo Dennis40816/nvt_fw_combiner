@@ -63,6 +63,20 @@ public sealed class Nt51925CtrlRamCountTests
             issue.Code == CompositionPlanningIssueCodes.ReplaceCtrlRamIcNumberUnsupported);
     }
 
+    /// <summary>A count mismatch must not produce source errors for the selected replacement BIN.</summary>
+    [Fact]
+    public void Fw2CountMismatchReportsOnlyTheNumberIssue()
+    {
+        byte[] reference = CreateReference(2, 2, 0x40000);
+
+        CtrlRamAuthoringSessionPreparation prepared = Prepare("NT51925", "3", reference);
+
+        Assert.Null(prepared.AcceptedSession);
+        CompositionIssue issue = Assert.Single(prepared.Issues);
+        Assert.Equal(CompositionPlanningIssueCodes.ReplaceCtrlRamIcNumberMismatch, issue.Code);
+        Assert.Equal("number", issue.OperationId);
+    }
+
     /// <summary>Zero cannot bind the requested single count or a cascade selector minimum.</summary>
     [Theory]
     [InlineData("single")]

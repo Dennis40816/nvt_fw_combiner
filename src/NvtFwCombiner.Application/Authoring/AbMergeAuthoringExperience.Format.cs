@@ -110,7 +110,8 @@ internal sealed partial class AbMergeAuthoringExperience
             GetDeclaredAbDpMode([slotId], definition) == AbMergeDpMode.Normal
                 ? dpMode == AbMergeDpMode.Normal
                 : normalized.Any(input => input.SlotId == slotId))];
-        FirmwareArtifactPayload[] captures = [.. normalized.Where(static input => input.Bytes is not null)
+        CompiledAuthoringSelectedInput[] nonemptyInputs = [.. normalized.Where(static input => input.Bytes is { Length: > 0 })];
+        FirmwareArtifactPayload[] captures = [.. nonemptyInputs
             .Select(input => new FirmwareArtifactPayload(
                 definition.InputBindings.First(binding => binding.SlotId == input.SlotId).AddressSpaceId, input.Bytes!.Value.Span))];
         if (definition.Family.AbFormatPolicy is not null)
@@ -139,7 +140,7 @@ internal sealed partial class AbMergeAuthoringExperience
                 }
                 candidates.Add(compiledCandidate.CompiledComposition);
             }
-            FirmwareBinInspectionArtifact[] artifacts = [.. normalized.Where(static input => input.Bytes is { Length: > 0 })
+            FirmwareBinInspectionArtifact[] artifacts = [.. nonemptyInputs
                 .Select(input => new FirmwareBinInspectionArtifact(
                     definition.InputBindings.Single(binding => binding.SlotId == input.SlotId).AddressSpaceId,
                     input.Bytes!.Value))];

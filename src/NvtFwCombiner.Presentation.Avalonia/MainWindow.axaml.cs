@@ -33,6 +33,7 @@ public sealed partial class MainWindow : Window, IDisposable
     private bool _localStateSealed;
     private bool _preferenceChangedWhileSealed;
     private bool _historyChangedWhileSealed;
+    private bool _keepUnreadHistory;
     private (Control Target, NavigationMethod Method)? _navigationReturnFocus;
     private bool _isDisposed;
     private bool _isStartupLoadStarted;
@@ -228,6 +229,7 @@ public sealed partial class MainWindow : Window, IDisposable
                                     (IReadOnlyList<ReportHistorySnapshot> snapshots, string? error) =
                                         await ReportHistoryFileStore.LoadAsync(_hostServices.LocalFiles, path, token);
                                     readError = error;
+                                    _keepUnreadHistory = error is not null;
                                     return snapshots;
                                 },
                                 cancellationToken));
@@ -241,8 +243,8 @@ public sealed partial class MainWindow : Window, IDisposable
                         }
                         if (readError is not null)
                         {
-                            // Restore republishes history and queues a save of its empty fallback. Present the
-                            // read outcome after that save, so it cannot immediately erase or replace the notice.
+                            // Present the read outcome after any save already queued, so that save cannot
+                            // immediately erase or replace the notice.
                             await _reportHistoryPersistence.WaitForIdleAsync().WaitAsync(cancellationToken);
                         }
                         await Dispatcher.UIThread.InvokeAsync(
@@ -614,8 +616,11 @@ public sealed partial class MainWindow : Window, IDisposable
             {
                 _historyChangedWhileSealed = true;
             }
-            else if (!_isDisposed)
+            // Restoring the empty fallback of an unreadable file must not replace that file.
+            // An error entry has no report to save, so it does not end that protection.
+            else if (!_isDisposed && !(_keepUnreadHistory && reports.ExportReportHistory().Count == 0))
             {
+                _keepUnreadHistory = false;
                 LaunchCoordinator.Persistence.QueueLocalState(() => _reportHistoryPersistence.Queue(reports.ExportReportHistory()));
             }
         }

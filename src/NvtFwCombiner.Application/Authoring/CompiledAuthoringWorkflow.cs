@@ -141,7 +141,9 @@ public sealed partial class CompiledAuthoringWorkflowService
                         InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable,
                         "The exact authoring compilation prerequisite is unreadable.",
                         prerequisite.SlotId)])
-                : _resolver.ResolveExact(
+                : prerequisite is ContentPrerequisite empty && deciding!.Value.IsEmpty
+                    ? EmptyPrerequisite(empty)
+                    : _resolver.ResolveExact(
                     icId,
                     authoringRevision,
                     prerequisite switch

@@ -143,6 +143,8 @@ internal sealed partial class SettingsViewModel
     private IReadOnlyList<EventBufferFormatDraftEntry?>? _eventBufferFormatBaseline;
     private EventBufferFormatConfigurationFailure? _eventBufferFormatOperationFailure;
     private IReadOnlyList<EventBufferFormatConfigurationIssue> _eventBufferFormatOperationIssues = [];
+    private (EventBufferFormatConfigurationFailure? Failure, IReadOnlyList<EventBufferFormatConfigurationIssue> Issues)?
+        _beforeRejectedEventBufferDraft;
     private bool _eventBufferFormatLoadStarted;
     private bool _eventBufferFormatReapplyFailed;
 
@@ -253,7 +255,7 @@ internal sealed partial class SettingsViewModel
     {
         if (_eventBufferFormatConfigurationSessionFactory is null) { return; }
 
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         if (reapply) { IsEventBufferFormatBusy = true; }
         IsEventBufferFormatLoading = true;
         try
@@ -320,7 +322,7 @@ internal sealed partial class SettingsViewModel
     {
         if (!CanSaveEventBufferFormat || _eventBufferFormatConfigurationSession is null) { return; }
 
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         IsEventBufferFormatBusy = true;
         try
         {
@@ -335,6 +337,7 @@ internal sealed partial class SettingsViewModel
             }
             else
             {
+                _beforeRejectedEventBufferDraft ??= (_eventBufferFormatOperationFailure, _eventBufferFormatOperationIssues);
                 _eventBufferFormatOperationFailure = result.Failure;
                 _eventBufferFormatOperationIssues = result.Issues;
                 EventBufferFormatStatus = FormatEventBufferFormatOperationFailure();
@@ -352,6 +355,7 @@ internal sealed partial class SettingsViewModel
         if (CanRestoreEventBufferFormat && _eventBufferFormatConfigurationSession is not null)
         {
             ReplaceEventBufferFormatRows(_eventBufferFormatConfigurationSession.CreateDefaultsDraft());
+            ForgetRejectedEventBufferDraft();
         }
     }
 
@@ -362,6 +366,17 @@ internal sealed partial class SettingsViewModel
 
         ReplaceEventBufferFormatRows(_eventBufferFormatBaseline ??
             _eventBufferFormatConfigurationSession?.CreateDefaultsDraft() ?? []);
+        ForgetRejectedEventBufferDraft();
+    }
+
+    // The error of a rejected save belongs to that draft. An error of the saved configuration stays.
+    private void ForgetRejectedEventBufferDraft()
+    {
+        if (_beforeRejectedEventBufferDraft is not { } before) { return; }
+
+        _beforeRejectedEventBufferDraft = null;
+        (_eventBufferFormatOperationFailure, _eventBufferFormatOperationIssues) = before;
+        RefreshEventBufferFormatLabels();
     }
 
     [RelayCommand(CanExecute = nameof(CanConfirmEventBufferFormatClose))]
@@ -388,6 +403,7 @@ internal sealed partial class SettingsViewModel
         bool preferDefaultsForUnavailable)
     {
         EventBufferFormatConfigurationState state = result.State;
+        _beforeRejectedEventBufferDraft = null;
         _eventBufferFormatOperationFailure = result.Failure;
         _eventBufferFormatOperationIssues = result.Issues;
         IsEventBufferFormatAvailable = true;

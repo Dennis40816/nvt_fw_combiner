@@ -11,6 +11,9 @@ internal sealed partial class MergePresentationViewModel
     private GeneralMergeDraftState? _saveDraft;
     private string? _rulePath;
     private string? _ruleIc;
+    private int _layoutReplacements;
+    private int _saveRequests;
+    private int _appliedSave;
     private readonly ScriptSkipChoice _scriptSkips = new();
 
     public string? CurrentRuleName { get; private set; }
@@ -72,6 +75,7 @@ internal sealed partial class MergePresentationViewModel
         {
             AddGeneralMergeRow(copy);
         }
+        _layoutReplacements++;
         SetCurrentRule(fullPath, rule.Name);
         (_scriptSkips.Ic, _scriptSkips.Skipped) = (rule.Ic, rule.SkippedGlobalScripts);
         ApplyGeneralMergeOutputInitializer(FormatHex(rule.Layout.OutputInitializer.Capacity, 5),
@@ -136,9 +140,12 @@ internal sealed partial class MergePresentationViewModel
         };
         string[] selected = [.. rows.Where(row => row.HasFile).Select(row => row.FilePath!),
             .. StandardMergeSlots.Concat(AbMergeSlots).Where(slot => slot.HasFile).Select(slot => slot.FilePath!)];
+        int layout = _layoutReplacements;
+        int request = ++_saveRequests;
         SavedRuleValidationIssue? issue = await rule.SaveAsync(
             _compositionServices.SavedRuleAuthoring, _localFiles, path, selected, CancellationToken.None);
-        if (!ReferenceEquals(draft, _saveDraft) || SelectedIc != rule.Ic)
+        // Edits made while writing do not change which file was written; only a replaced layout or IC does.
+        if (layout != _layoutReplacements || SelectedIc != rule.Ic)
         {
             return issue is null;
         }
@@ -146,6 +153,12 @@ internal sealed partial class MergePresentationViewModel
         {
             return RefuseRule(issue, Path.GetFileName(path));
         }
+        // A later request decides the destination, even when an earlier write finishes after it.
+        if (request < _appliedSave)
+        {
+            return true;
+        }
+        _appliedSave = request;
         // Manual rows stay unlinked: a BIN chosen later for one row must not change another row.
         SetCurrentRule(path, name);
         NotifyRuleState();

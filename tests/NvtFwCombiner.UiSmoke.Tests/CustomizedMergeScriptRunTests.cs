@@ -437,6 +437,25 @@ public sealed partial class CustomizedMergeScriptRunTests
         shell.OutputDelivery.CancelCommand.Execute(null);
     }
 
+    /// <summary>A Build that cannot prepare its scripts says why instead of doing nothing.</summary>
+    [AvaloniaFact]
+    public async Task RefusedScriptPreparationShowsItsReason()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-build-refused");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace);
+        foreach (string file in Directory.EnumerateFiles(workspace.PathFor("state"), "*.json", SearchOption.AllDirectories))
+        {
+            File.WriteAllText(file, "{");
+        }
+
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+
+        Assert.False(shell.OutputDelivery.IsOpen);
+        Assert.False(shell.RunSession.LastRunResult.Succeeded);
+        Assert.Equal(shell.Text.BuildBlockedTitle, shell.Reports.ShellToastTitle);
+        Assert.Equal(shell.RunSession.LastRunResult.Detail, shell.Reports.ReportToastText);
+    }
+
     private static async Task<(MainWindowViewModel Shell, CompositionHostServices Host)> CreateAsync(
         TempWorkspace workspace, bool configure = true, bool resize = false, int scriptCount = 1)
     {

@@ -18,56 +18,11 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
     private bool MayPublishWindow => WindowPublication?.CanPublish ?? true;
 
-    private readonly Lock _windowOperationsLock = new();
-    private TaskCompletionSource _windowOperationsIdle = CompletedIdleSignal();
-    private int _windowOperationsInFlight;
+    private readonly PendingOperations _operations = new();
 
     internal Task WhenOperationsIdleAsync()
     {
-        lock (_windowOperationsLock)
-        {
-            return _windowOperationsIdle.Task;
-        }
-    }
-
-    private WindowOperationRegistration BeginWindowOperation()
-    {
-        lock (_windowOperationsLock)
-        {
-            if (_windowOperationsInFlight++ == 0)
-            {
-                _windowOperationsIdle = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            }
-        }
-        return new WindowOperationRegistration(this);
-    }
-
-    private static TaskCompletionSource CompletedIdleSignal()
-    {
-        var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        signal.SetResult();
-        return signal;
-    }
-
-    private sealed class WindowOperationRegistration(SettingsViewModel owner) : IDisposable
-    {
-        private SettingsViewModel? _owner = owner;
-
-        public void Dispose()
-        {
-            SettingsViewModel? owner = Interlocked.Exchange(ref _owner, null);
-            if (owner is null)
-            {
-                return;
-            }
-            lock (owner._windowOperationsLock)
-            {
-                if (--owner._windowOperationsInFlight == 0)
-                {
-                    _ = owner._windowOperationsIdle.TrySetResult();
-                }
-            }
-        }
+        return _operations.WhenIdleAsync();
     }
 
     private readonly string _appVersion;

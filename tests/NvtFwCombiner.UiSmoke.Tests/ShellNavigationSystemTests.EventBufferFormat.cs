@@ -810,6 +810,37 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Contains("0x97", viewModel.Settings.EventBufferFormatStatus, StringComparison.Ordinal);
     }
 
+    /// <summary>Discarding or restoring a rejected draft removes the rejection of that draft.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DroppingARejectedDraftDropsItsError(bool restoreDefaults)
+    {
+        var storage = new EventBufferFormatStorage();
+        using var session = new EventBufferFormatConfigurationSession(
+            "event-buffer-format", [new("desay", "Desay"), new("other", "Other")],
+            [new("desay", null, [0x97]), new("other", null, [0x98])], storage);
+        MainWindowViewModel viewModel = CreateEventBufferFormatViewModel(session);
+        viewModel.OpenSettingsCommand.Execute(null);
+        viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.EventBufferFormat);
+        await viewModel.Settings.EventBufferFormatLoadTask;
+        string before = viewModel.Settings.EventBufferFormatStatus;
+        EventBufferFormatDraftRowViewModel row = viewModel.Settings.EventBufferFormatRows[1];
+        row.BeginAddRecognitionValueCommand.Execute(null);
+        row.RecognitionValueDraft = "0x97";
+        row.AddRecognitionValueCommand.Execute(null);
+        await viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
+        Assert.NotEqual(before, viewModel.Settings.EventBufferFormatStatus);
+
+        (restoreDefaults ? viewModel.Settings.RestoreEventBufferFormatDefaultsCommand
+            : viewModel.Settings.DiscardEventBufferFormatChangesCommand).Execute(null);
+
+        Assert.Equal(before, viewModel.Settings.EventBufferFormatStatus);
+        viewModel.SelectedLanguage = "Traditional Chinese";
+        viewModel.SelectedLanguage = "English";
+        Assert.Equal(before, viewModel.Settings.EventBufferFormatStatus);
+    }
+
     /// <summary>A missing entry uses its one-based position or names the entire missing list.</summary>
     [Theory]
     [InlineData(EventBufferFormatConfigurationIssueCode.MissingEntry, 2, "3", "3")]

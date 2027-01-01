@@ -152,6 +152,37 @@ public sealed class LocalStateSaveNoticeTests
         }
     }
 
+    /// <summary>A history file that was only briefly unreadable keeps its saved reports.</summary>
+    [AvaloniaFact]
+    public async Task UnreadHistoryIsNotReplacedByTheEmptyFallback()
+    {
+        using var workspace = TempWorkspace.Create("history-read-keeps-file");
+        (PresentationHostServices services, ScriptedStateFiles files) = await CreateScriptedServicesAsync(workspace);
+        await ReportHistoryFileStore.SaveAsync(files, files.HistoryPath,
+            [new ReportHistorySnapshot("seed.json", ReportJsonSamples.Succeeded(runId: "seed"), string.Empty, null)],
+            TestContext.Current.CancellationToken);
+        byte[] saved = await File.ReadAllBytesAsync(files.HistoryPath, TestContext.Current.CancellationToken);
+        using var locked = new FileStream(files.HistoryPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services,
+            ShellPreferenceSnapshot.Default);
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            await locked.DisposeAsync();
+            ((MainWindowViewModel)window.DataContext!).Reports.LoadReportError("Startup", "No report.", "report-startup");
+            await ReportHistoryCoordinator(window).WaitForIdleAsync().WaitAsync(TestContext.Current.CancellationToken);
+            // A write can still be under way when the file is released, so none may be attempted.
+            Assert.Equal(1, files.Completed(files.HistoryPath));
+        }
+        finally
+        {
+            await CloseAndFlushAsync(window);
+        }
+
+        Assert.Equal(saved, await File.ReadAllBytesAsync(files.HistoryPath, TestContext.Current.CancellationToken));
+    }
+
     /// <summary>
     /// A failed preference save shows the notice without blocking the shell; a failed retry keeps it, a
     /// successful retry through the same coordinator removes it and persists the latest preferences.

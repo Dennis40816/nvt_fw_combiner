@@ -65,12 +65,24 @@ internal static partial class ReplaceCliCommandHandler
             return CompositionFailed;
         }
 
+        CapabilitySelectorPublication publication = services.Capabilities.GetSelectorPublication();
+        await CliCompositionRunSupport.WarnForIcMismatchesAsync(
+            services.Capabilities, icId,
+            [.. publication.IcIds.Where(id => publication.IsWorkflowAuthorable(id, ExperienceIds.CtrlRamReplace))],
+            inputBytes.Select(pair => new CompiledAuthoringSelectedInput(pair.Key, slotPaths[pair.Key], pair.Value)),
+            error).ConfigureAwait(false);
+
         var session = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         CtrlRamAuthoringSessionPreparation prepared = services.CtrlRamAuthoring.PrepareSession(
             session, icId, icNumber, slotPaths, inputBytes);
         if (!prepared.Succeeded)
         {
-            await CliCompositionRunSupport.PrintIssuesAsync(error, prepared.Issues)
+            // Only the base in slotPaths means discovery failed, so do not ask for the selected files again.
+            IReadOnlyList<CompositionIssue> issues = slotPaths.Count == 1 && ctrlRamArguments.Count > 0
+                ? [.. prepared.Issues.Where(static issue =>
+                    issue.Code != CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput)]
+                : prepared.Issues;
+            await CliCompositionRunSupport.PrintIssuesAsync(error, issues.Count > 0 ? issues : prepared.Issues)
                 .ConfigureAwait(false);
             return CompositionFailed;
         }

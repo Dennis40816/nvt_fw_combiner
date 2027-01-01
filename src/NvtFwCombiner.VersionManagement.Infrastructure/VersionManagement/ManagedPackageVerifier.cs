@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Nvt.Core.Persistence;
 using Nvt.Core.Launcher.Contracts;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
@@ -8,22 +7,16 @@ using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 /// <summary>
-/// Product admission of one release manifest. Core owns archive, content and installed-tree verification.
+/// Product admission of one release manifest.
+/// Core owns archive, content and installed-tree verification.
 /// </summary>
 internal static class ManagedPackageVerifier
 {
-    private static readonly JsonSerializerOptions ManifestJsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        MaxDepth = 32,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-    private static readonly VersionManagementJsonContext ManifestJsonContext = new(ManifestJsonOptions);
+    private static readonly VersionManagementJsonContext ManifestJsonContext =
+        VersionManagementJsonContext.Create(32, writeIndented: false);
 
     internal static bool TryReadCanonicalManifest(
-        byte[] manifestBytes,
-        ManagedAppVersion version,
-        IEnumerable<string>? archivePaths,
+        byte[] manifestBytes, ManagedAppVersion version, IEnumerable<string>? archivePaths,
         [NotNullWhen(true)] out ReleaseManifestDocument? manifest)
     {
         manifest = null;
@@ -31,14 +24,14 @@ internal static class ManagedPackageVerifier
         try
         {
             using JsonDocument manifestJson = LocalJsonDocument.DeserializeStrict(
-                manifestBytes, FileSystemManagedVersionRepository.MaximumManifestBytes, 32, useOwnedSnapshot: true);
+                manifestBytes, FileSystemManagedVersionRepository.MaximumManifestBytes,
+                32, useOwnedSnapshot: true);
             if (!ReleaseManifestSchema.IsValid(manifestJson.RootElement))
             {
                 return false;
             }
             parsed = JsonSerializer.Deserialize(
-                manifestBytes,
-                ManifestJsonContext.ReleaseManifestDocument);
+                manifestBytes, ManifestJsonContext.ReleaseManifestDocument);
         }
         catch (JsonException)
         {
@@ -93,7 +86,8 @@ internal static class ManagedPackageVerifier
         foreach (ReleaseManifestFileDocument file in manifest.Files)
         {
             if (!ManagedPathSafety.IsSafeRelativePayloadPath(file.Path) ||
-                file.Path.Equals(FileSystemManagedVersionRepository.AdmissionFileName, StringComparison.OrdinalIgnoreCase) ||
+                file.Path.Equals(FileSystemManagedVersionRepository.AdmissionFileName,
+                    StringComparison.OrdinalIgnoreCase) ||
                 file.Size <= 0 ||
                 !ContractValidation.IsLowerHex(file.Sha256, 64) ||
                 !declared.Add(file.Path))
@@ -126,27 +120,31 @@ internal static class ManagedPackageVerifier
         }
 
         LauncherReleaseIdentityDocument? launcher = manifest.Launcher;
-        if (manifest.VersionManagementProtocolVersion != ManagedLauncherIdentity.SupportedProtocolVersion ||
+        if (manifest.VersionManagementProtocolVersion !=
+                ManagedLauncherIdentity.SupportedProtocolVersion ||
             launcher?.ProtocolVersion != ManagedLauncherIdentity.SupportedProtocolVersion ||
             !ManagedAppVersion.TryParse(launcher.LauncherVersion, out _) ||
             !string.Equals(
                 launcher.ExecutableRelativePath,
                 CoreExperienceTranslation.LauncherExecutablePath,
                 StringComparison.Ordinal) ||
-            launcher.Size is null or <= 0 or > Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity.MaximumExecutableBytes ||
+            launcher.Size is null or <= 0 or >
+                Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity
+                    .MaximumExecutableBytes ||
             !ContractValidation.IsLowerHex(launcher.Sha256, 64))
         {
             return false;
         }
 
         ReleaseManifestFileDocument[] launcherFiles =
-        [.. manifest.Files!.Where(file => string.Equals(file.Role, "launcher", StringComparison.Ordinal))];
+            [.. manifest.Files!.Where(file =>
+                string.Equals(file.Role, "launcher", StringComparison.Ordinal))];
         return launcherFiles is
-        [
-        { Path: CoreExperienceTranslation.LauncherExecutablePath } file,
-        ] &&
-        file.Size == launcher.Size &&
-        string.Equals(file.Sha256, launcher.Sha256, StringComparison.Ordinal);
+            [
+            { Path: CoreExperienceTranslation.LauncherExecutablePath } file,
+            ] &&
+            file.Size == launcher.Size &&
+            string.Equals(file.Sha256, launcher.Sha256, StringComparison.Ordinal);
     }
 
     private static bool IsSafeFileName(string? value)

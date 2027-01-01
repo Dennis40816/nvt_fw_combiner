@@ -185,6 +185,56 @@ public sealed partial class ScriptSettingsTests
         }
     }
 
+    /// <summary>A typed path survives leaving the section; without an unsaved edit, re-entry reads the saved paths again.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterpreterDraftSurvivesLeavingAndReenteringTheSection(bool dark)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("interpreter-draft");
+        RecordingInterpreterSettings settings = new() { FailRead = true };
+        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, new RecordingCatalog(), dark: dark,
+            interpreterSettings: settings);
+        ScriptInterpretersViewModel editor = host.Shell.Settings.Scripts!.InterpreterEditor;
+        await EnterAsync();
+        Assert.False(editor.CanEdit);
+
+        settings.FailRead = false;
+        await EnterAsync();
+        Assert.Equal(settings.Settings.PythonPath, editor.PythonPath);
+
+        settings.Settings = new(@"C:\example\Python-saved\python.exe");
+        await EnterAsync();
+        Assert.Equal(settings.Settings.PythonPath, editor.PythonPath);
+
+        TextBox python = InterpreterPage(host).FindControl<TextBox>("PythonInterpreter")!;
+        TextBox powerShell = InterpreterPage(host).FindControl<TextBox>("PowerShellInterpreter")!;
+        python.Text = @"C:\example\Python-typed\python.exe";
+        powerShell.Text = @"C:\example\PowerShell-typed\pwsh.exe";
+        await EnterAsync();
+        CaptureRecovery(host, "interpreters-draft-reentry", dark, chinese: false);
+        Assert.Equal(@"C:\example\Python-typed\python.exe", python.Text);
+        Assert.Equal(@"C:\example\PowerShell-typed\pwsh.exe", powerShell.Text);
+        Assert.Empty(settings.Saves);
+
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(new UserScriptInterpreterSettings(python.Text, powerShell.Text), settings.Settings);
+        settings.Settings = new(@"C:\example\Python-latest\python.exe");
+        await EnterAsync();
+        Assert.Equal(settings.Settings.PythonPath, editor.PythonPath);
+        Assert.Equal(string.Empty, editor.PowerShellPath);
+
+        async Task EnterAsync()
+        {
+            host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Preferences);
+            host.Render();
+            host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Interpreters);
+            await editor.LoadCommand.ExecutionTask!;
+            await host.Shell.Settings.Scripts!.LoadCommand.ExecutionTask!;
+            host.Render();
+        }
+    }
+
     /// <summary>Settings refusals keep both drafts, never reload the catalog, and recover on an explicit Save.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
@@ -261,6 +311,25 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(string.Empty, editor.PowerShellPath);
         Assert.Equal(settings.Revision, editor.Revision);
         Assert.True(editor.CanEdit);
+    }
+
+    /// <summary>A revision moved by another script change keeps the draft and saves it, because the saved paths did not change.</summary>
+    [AvaloniaFact]
+    public async Task StaleInterpreterRevisionWithUnchangedPathsSavesTheDraft()
+    {
+        ScriptSettingsViewModel scripts = Model(new RecordingCatalog());
+        RecordingInterpreterSettings settings = new();
+        bool returned = false;
+        ScriptInterpretersViewModel editor = new(settings, scripts,
+            () => ShellTextResources.For(ShellLanguage.English), () => returned = true);
+        await editor.LoadCommand.ExecuteAsync(null);
+        editor.PythonPath = "typed-python";
+        editor.PowerShellPath = "typed-pwsh";
+        settings.Revision++;
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(new UserScriptInterpreterSettings("typed-python", "typed-pwsh"), settings.Settings);
+        Assert.Equal(2, settings.Saves.Count);
+        Assert.True(returned);
     }
 
     /// <summary>A delayed settings write retains its draft and blocks duplicate Save and Cancel until reload completes.</summary>

@@ -188,7 +188,15 @@ internal static partial class MergeIssueText
     {
         if ((location.SlotId ?? location.AddressSpaceId) is { } slot && fileName?.Invoke(slot) is { } file)
         {
-            return location.SourceRange is { } range ? file + " · " + SourceRange(range, text) : file;
+            // A CtrlRAM AB range is bank-local, so the bank is part of the place.
+            string? bank = location.RegionId switch
+            {
+                "a-bank" => text.Format("OutputLayoutBankName", 'A'),
+                "b-bank" => text.Format("OutputLayoutBankName", 'B'),
+                _ => null,
+            };
+            return string.Join(" · ", new[] { file, bank, location.SourceRange is { } range ? SourceRange(range, text) : null }
+                .OfType<string>());
         }
         string[] ids = [.. new[] { location.SlotId, location.MappingId, location.OperationId, location.RegionId }
             .OfType<string>()];

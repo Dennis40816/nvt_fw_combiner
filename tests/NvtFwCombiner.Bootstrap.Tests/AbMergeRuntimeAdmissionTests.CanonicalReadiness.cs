@@ -100,6 +100,11 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         [
             .. batch.InspectionsById.Values.SelectMany(static result => result.InputSlotStatus!.Observation.Versions),
         ];
+        Assert.Equal(
+            [CompiledInputVersionKind.DpA, CompiledInputVersionKind.DpB,
+                CompiledInputVersionKind.TpA, CompiledInputVersionKind.TpB],
+            versions.Select(static version => version.Kind).Order());
+
         CompositionRunResult run = await AbMergeTestSupport.RunAsync(BootstrapTestHost.Services,
             "NT51929",
             paths,

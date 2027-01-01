@@ -105,6 +105,16 @@ internal static partial class AbMergeCliCommandHandler
             return UsageError;
         }
 
+        // LDC is optional, so ask the profile whether it has that input before selecting it.
+        if (options.Values.ContainsKey("--ldc") && !services.AbMergeAuthoring.GetAuthoringSnapshot(
+                icId, topology, [], new Dictionary<string, FileStamp>(StringComparer.Ordinal),
+                new AuthoringRevision(1), dpMode: dpMode)
+            .Slots.Any(static slot => slot.SlotId == CompositionAddressSpaceIds.LdcInput))
+        {
+            await error.WriteLineAsync("error: --ldc is not used by this profile").ConfigureAwait(false);
+            return UsageError;
+        }
+
         CompiledAuthoringSelectionSnapshot GetSelection()
         {
             return services.AbMergeAuthoring.GetAuthoringSnapshot(
@@ -146,21 +156,9 @@ internal static partial class AbMergeCliCommandHandler
             return SoftwareError;
         }
 
-        IReadOnlyList<string> choices = services.Capabilities.GetSelectorPublication().AbMergeIcIds;
-        foreach (CompiledAuthoringSelectedInput input in inputs.DistinctBy(
-            static selected => selected.SelectedPathHint, StringComparer.Ordinal))
-        {
-            (string? hintedIc, FirmwareIcHintSource source) = FirmwareInspectionSnapshot.DetectIcHint(
-                input.SelectedPathHint, input.Bytes.GetValueOrDefault().Span);
-            if (FirmwareInspectionSnapshot.IsIcMismatch(hintedIc, source, icId, choices, services.Capabilities))
-            {
-                string origin = source == FirmwareIcHintSource.PrintableHeader ? "BIN header" : "File name";
-                await error.WriteLineAsync(
-                    $"{origin} suggests {hintedIc}.{error.NewLine}" +
-                    $"{Path.GetFileName(input.SelectedPathHint)} was selected for {icId}.{error.NewLine}" +
-                    "Check the input and --profile before using the output.").ConfigureAwait(false);
-            }
-        }
+        await CliCompositionRunSupport.WarnForIcMismatchesAsync(
+            services.Capabilities, icId, services.Capabilities.GetSelectorPublication().AbMergeIcIds,
+            inputs, error).ConfigureAwait(false);
 
         CompiledAuthoringSessionPreparation prepared = await services.AbMergeAuthoring.PrepareSessionAsync(
             new AuthoringSessionState(ExperienceIds.AbMerge) { OutputFillByte = outputFillByte }, icId, topology, inputs, dpMode, cancellationToken).ConfigureAwait(false);

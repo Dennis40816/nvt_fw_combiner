@@ -1,8 +1,11 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
@@ -51,6 +54,37 @@ public sealed partial class OutputConfirmationTests
         {
             Assert.Equal("-- / --", value.Text);
             Assert.Equal(3, detail.Text!.Split('\n').Length);
+        }
+    }
+
+    /// <summary>A version changed after a cancelled Save As is the version of the next Build.</summary>
+    [AvaloniaFact]
+    public async Task VersionChangedAfterCancelledSavePickerIsPreparedAgain()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-version-again");
+        await using ReplaceOutputLayoutTestHost host = await ReplaceOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadCtrlRamAsync();
+        Assert.True(await host.Shell.Replace.RequestCtrlRamBuildSettingsAsync());
+        host.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(host.Window.GetVisualDescendants()
+            .OfType<OutputDeliveryConfirmationModal>(), control => control.IsEffectivelyVisible);
+        OutputDeliveryConfirmationViewModel delivery = Assert.IsType<OutputDeliveryConfirmationViewModel>(modal.DataContext);
+        CtrlRamFirmwareVersionEditorViewModel editor = host.Shell.Replace.StandardVersionEditor!;
+        // The first Continue keeps the version. Edit is chosen only after that Save As is cancelled.
+        Assert.True(await delivery.PrepareModeSpecificAsync());
+        await OutputDeliveryConfirmationModal.ConfirmPreparedLooseWithPickersAsync(delivery,
+            static () => Task.FromResult<string?>(null), static () => Task.FromResult<string?>(null));
+        host.Shell.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
+        Assert.True(host.Shell.Replace.IsCtrlRamFirmwareVersionEditSelected);
+
+        foreach (byte version in new byte[] { 0x11, 0x22 })
+        {
+            editor.VersionText = version.ToString("X2", CultureInfo.InvariantCulture);
+            editor.SubVersionText = "01";
+            Assert.True(await delivery.PrepareModeSpecificAsync());
+            await OutputDeliveryConfirmationModal.ConfirmPreparedLooseWithPickersAsync(delivery,
+                static () => Task.FromResult<string?>(null), static () => Task.FromResult<string?>(null));
+            Assert.Equal(new CtrlRamFirmwareVersionDraftState(version, 0x01), host.Shell.Replace.CurrentCtrlRamDraft);
         }
     }
 }

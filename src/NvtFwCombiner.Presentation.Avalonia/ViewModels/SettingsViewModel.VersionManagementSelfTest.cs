@@ -20,7 +20,7 @@ internal sealed partial class SettingsViewModel
             return;
         }
 
-        using WindowOperationRegistration windowOperation = BeginWindowOperation();
+        using IDisposable windowOperation = _operations.Begin();
         IsVersionBusy = true;
         IsVersionSelfTestRunning = true;
         IsSourceChecking = true;
@@ -113,82 +113,37 @@ internal sealed partial class SettingsViewModel
         return text.Format("SelfTestAttempt", role, detail);
     }
 
+    // The resource key is "SelfTest", the group and the member; a member that already starts
+    // with the group does not repeat it.
+    internal static string SelfTestIssueKey(string group, Enum issue)
+    {
+        string name = issue.ToString();
+        return "SelfTest" + (name.StartsWith(group, StringComparison.Ordinal) ? name : group + name);
+    }
+
+    private string FindSelfTestIssue(string group, Enum issue)
+    {
+        return _textProvider().Find(SelfTestIssueKey(group, issue))
+            ?? throw new ArgumentOutOfRangeException(nameof(issue), issue, null);
+    }
+
     private string FormatRegistrySelfTestIssue(UpdateSourceRegistryLoadIssue issue)
     {
-        ShellTextResources text = _textProvider();
-        return issue switch
-        {
-            UpdateSourceRegistryLoadIssue.None => text.Get("SelfTestRegistryNone"),
-            UpdateSourceRegistryLoadIssue.NotConfigured => text.Get("SelfTestRegistryNotConfigured"),
-            UpdateSourceRegistryLoadIssue.RegistryMissing => text.Get("SelfTestRegistryMissing"),
-            UpdateSourceRegistryLoadIssue.RegistryUnavailable => text.Get("SelfTestRegistryUnavailable"),
-            UpdateSourceRegistryLoadIssue.PermissionDenied => text.Get("SelfTestRegistryPermissionDenied"),
-            UpdateSourceRegistryLoadIssue.AuthenticationRequired => text.Get("SelfTestRegistryAuthenticationRequired"),
-            UpdateSourceRegistryLoadIssue.RegistryTimedOut => text.Get("SelfTestRegistryTimedOut"),
-            UpdateSourceRegistryLoadIssue.UnsafeLocator => text.Get("SelfTestRegistryUnsafeLocator"),
-            UpdateSourceRegistryLoadIssue.RegistryTooLarge => text.Get("SelfTestRegistryTooLarge"),
-            UpdateSourceRegistryLoadIssue.InvalidManifest => text.Get("SelfTestRegistryInvalidManifest"),
-            UpdateSourceRegistryLoadIssue.UnstableRead => text.Get("SelfTestRegistryUnstableRead"),
-            UpdateSourceRegistryLoadIssue.ReplicaConflict => text.Get("SelfTestRegistryReplicaConflict"),
-            _ => throw new ArgumentOutOfRangeException(nameof(issue)),
-        };
+        return FindSelfTestIssue("Registry", issue);
     }
 
     private string FormatRegistryAuthorityIssue(UpdateSourceRegistryIssue issue)
     {
-        ShellTextResources text = _textProvider();
-        return issue switch
-        {
-            UpdateSourceRegistryIssue.None => text.Get("SelfTestAuthorityNone"),
-            UpdateSourceRegistryIssue.NotConfigured => text.Get("SelfTestAuthorityNotConfigured"),
-            UpdateSourceRegistryIssue.Unavailable => text.Get("SelfTestAuthorityUnavailable"),
-            UpdateSourceRegistryIssue.PermissionDenied => text.Get("SelfTestAuthorityPermissionDenied"),
-            UpdateSourceRegistryIssue.AuthenticationRequired => text.Get("SelfTestAuthorityAuthenticationRequired"),
-            UpdateSourceRegistryIssue.TimedOut => text.Get("SelfTestAuthorityTimedOut"),
-            UpdateSourceRegistryIssue.Invalid => text.Get("SelfTestAuthorityInvalid"),
-            UpdateSourceRegistryIssue.RevisionRollback => text.Get("SelfTestAuthorityRevisionRollback"),
-            UpdateSourceRegistryIssue.RevisionConflict => text.Get("SelfTestAuthorityRevisionConflict"),
-            UpdateSourceRegistryIssue.StateUnavailable => text.Get("SelfTestAuthorityStateUnavailable"),
-            UpdateSourceRegistryIssue.CandidatesExhausted => text.Get("SelfTestAuthorityCandidatesExhausted"),
-            UpdateSourceRegistryIssue.RegistryChanged => text.Get("SelfTestAuthorityRegistryChanged"),
-            UpdateSourceRegistryIssue.Superseded => text.Get("SelfTestAuthoritySuperseded"),
-            UpdateSourceRegistryIssue.CurrentSourceDeprecated => text.Get("SelfTestAuthorityCurrentSourceDeprecated"),
-            _ => throw new ArgumentOutOfRangeException(nameof(issue), issue, null),
-        };
+        return FindSelfTestIssue("Authority", issue);
     }
 
     private string FormatCatalogSelfTestIssue(UpdateCatalogLoadIssue issue)
     {
-        ShellTextResources text = _textProvider();
-        return issue switch
-        {
-            UpdateCatalogLoadIssue.None => text.Get("SelfTestCatalogNone"),
-            UpdateCatalogLoadIssue.SourceMissing => text.Get("SelfTestCatalogSourceMissing"),
-            UpdateCatalogLoadIssue.SourceUnavailable => text.Get("SelfTestCatalogSourceUnavailable"),
-            UpdateCatalogLoadIssue.PermissionDenied => text.Get("SelfTestCatalogPermissionDenied"),
-            UpdateCatalogLoadIssue.UnsafeSource => text.Get("SelfTestCatalogUnsafeSource"),
-            UpdateCatalogLoadIssue.CatalogTooLarge => text.Get("SelfTestCatalogTooLarge"),
-            UpdateCatalogLoadIssue.InvalidManifest => text.Get("SelfTestCatalogInvalidManifest"),
-            UpdateCatalogLoadIssue.UnstableRead => text.Get("SelfTestCatalogUnstableRead"),
-            _ => throw new ArgumentOutOfRangeException(nameof(issue)),
-        };
+        return FindSelfTestIssue("Catalog", issue);
     }
 
     private string FormatPackageSelfTestIssue(ManagedVersionInstallIssue issue)
     {
-        ShellTextResources text = _textProvider();
-        return issue switch
-        {
-            ManagedVersionInstallIssue.None => text.Get("SelfTestPackageNone"),
-            ManagedVersionInstallIssue.PackageUnavailable => text.Get("SelfTestPackageUnavailable"),
-            ManagedVersionInstallIssue.PackageMismatch => text.Get("SelfTestPackageMismatch"),
-            ManagedVersionInstallIssue.UnsafeArchive => text.Get("SelfTestPackageUnsafeArchive"),
-            ManagedVersionInstallIssue.InvalidPayload => text.Get("SelfTestPackageInvalidPayload"),
-            ManagedVersionInstallIssue.IdentityConflict => text.Get("SelfTestPackageIdentityConflict"),
-            ManagedVersionInstallIssue.PromotionFailed => text.Get("SelfTestPackagePromotionFailed"),
-            ManagedVersionInstallIssue.CleanupIncomplete => text.Get("SelfTestPackageCleanupIncomplete"),
-            ManagedVersionInstallIssue.StateUnavailable => text.Get("SelfTestPackageStateUnavailable"),
-            _ => throw new ArgumentOutOfRangeException(nameof(issue)),
-        };
+        return FindSelfTestIssue("Package", issue);
     }
 }

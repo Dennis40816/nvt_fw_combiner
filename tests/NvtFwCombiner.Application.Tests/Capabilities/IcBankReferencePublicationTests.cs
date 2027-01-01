@@ -1,7 +1,9 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Contracts.Reports;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests.Capabilities;
@@ -14,18 +16,66 @@ public sealed class IcBankReferencePublicationTests
     public void IcBankReferenceProofAndPublicationRetainExactParents()
     {
         CompiledComposition composition = IcCompilationContractTestFixture.Bank();
-        LegacyCombinerPostbuildCommandPlan plan = CompositionRunRequestV2TestSupport.CreateSyntheticPostbuildPlan();
-        RuntimeReferenceCompilationProof proof = RuntimeReferenceCompilationProof.CreateBankReplace(composition,
-            new Dictionary<string, LegacyCombinerPostbuildCommandPlan>(StringComparer.Ordinal) { ["a-bank"] = plan });
-        ResolvedCapabilityRoute route = IcCompilationContractTestFixture.Route(composition,
-            proof.ValidateAndGetSemanticBindings(composition));
-
-        ResolvedCapability published = route.BindCompilation(composition, runtimeReferenceProof: proof);
+        ResolvedCapability published = PublishBank(composition, "a-bank");
 
         Assert.NotNull(published.RuntimeReferenceProof);
         Assert.Same(composition.Plan, published.CompiledComposition.Plan);
         Assert.True(published.ExecutionAdmitted);
         Assert.True(published.CompiledComposition.IsV2BankReplaceCandidate);
+    }
+
+    /// <summary>Adjacent replacement and processor bytes retain their own evidence at the B bank offset.</summary>
+    [Fact]
+    public void AbCtrlRamReportSeparatesBankReplacementFromPostbuildCrc()
+    {
+        CompiledComposition local = IcCompilationContractTestFixture.Runtime();
+        // Only the first byte of the two-byte processor window is replacement data.
+        CompositionPlan plan = new(local.Plan.OutputInitialization, local.Plan.AddressSpaces,
+        [
+            CompositionOperation.ReplaceRange("replace-source", 10, "source-a", new ByteRange(0, 1),
+                "output-image", new ByteRange(1, 1), OverlapPolicy.Reject, "Replace CtrlRAM."),
+            local.Plan.OrderedOperations[1],
+        ]);
+        CompiledComposition composition = IcCompilationContractTestFixture.Bank("b-bank",
+            CompiledComposition.CreateV2(plan, local.V2Details));
+        ResolvedCapability published = PublishBank(composition, "b-bank");
+        CompositionRunRequest request = new("bank-differences", published.CompiledComposition,
+        [
+            new InputArtifactBinding("reference-base", "reference-base", "reference", "base.bin",
+                CompiledInputArtifactClass.ReferenceImage),
+            new InputArtifactBinding("source-a", "source-a", "replacement", "ctrlram.bin",
+                CompiledInputArtifactClass.CtrlRamReplacement),
+        ], "synthetic.bin", new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
+            resolvedCapability: published);
+        byte[] reference = new byte[8];
+
+        List<OutputDifferenceSummary> rows = CompositionRunService.CreateOutputDifferences(request,
+            new Dictionary<string, byte[]> { ["reference-base"] = reference, ["source-a"] = [0xAA, 0] },
+            reference, new byte[] { 0, 0, 0, 0, 0, 0xAA, 0x7E, 0 });
+
+        Assert.Collection(rows,
+            replacement =>
+            {
+                Assert.Equal(new ByteRange(5, 1), replacement.Range);
+                Assert.Equal(OutputDifferenceClassifications.DeclaredReplacement, replacement.Classification);
+                Assert.Equal("b-bank/replace-source", replacement.Evidence);
+            },
+            crc =>
+            {
+                Assert.Equal(new ByteRange(6, 1), crc.Range);
+                Assert.Equal(OutputDifferenceClassifications.PostbuildCrcHeader, crc.Classification);
+                Assert.Equal("b-bank/run-postbuild: nfc.synthetic.postbuild", crc.Evidence);
+            });
+    }
+
+    private static ResolvedCapability PublishBank(CompiledComposition composition, string bankId)
+    {
+        LegacyCombinerPostbuildCommandPlan plan = CompositionRunRequestV2TestSupport.CreateSyntheticPostbuildPlan();
+        RuntimeReferenceCompilationProof proof = RuntimeReferenceCompilationProof.CreateBankReplace(composition,
+            new Dictionary<string, LegacyCombinerPostbuildCommandPlan>(StringComparer.Ordinal) { [bankId] = plan });
+        ResolvedCapabilityRoute route = IcCompilationContractTestFixture.Route(composition,
+            proof.ValidateAndGetSemanticBindings(composition));
+        return route.BindCompilation(composition, runtimeReferenceProof: proof);
     }
 
     /// <summary>The same checked assembly proof refuses an altered bank publish placement.</summary>

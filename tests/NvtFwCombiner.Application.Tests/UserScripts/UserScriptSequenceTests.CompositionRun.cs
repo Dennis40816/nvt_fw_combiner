@@ -207,6 +207,27 @@ public sealed partial class UserScriptSequenceTests
         Assert.False(writer.WasCalled);
     }
 
+    /// <summary>The failed global's host explanation reaches both the composition issue and the ordered audit.</summary>
+    [Fact]
+    public async Task CompositionRunReportsHostFailureDetailForTheFailedGlobal()
+    {
+        UserScriptSequenceStep second = Step("second.py");
+        Host host = new() { FailName = second.Script.Name };
+        (CompositionRunService service, CompositionRunRequest request, RecordingOutputWriter writer, _, _) =
+            CompositionRun(host, [Step("first.py"), second, Step("third.py")]);
+
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(
+            await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
+
+        Assert.False(writer.WasCalled);
+        CompositionIssue issue = Assert.Single(result.Report.Issues, static item => item.Code == "composition.script.sequence-refused");
+        Assert.Contains("synthetic-failure", issue.Message, StringComparison.Ordinal);
+        using var json = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        JsonElement audit = json.RootElement.GetProperty("UserScripts").GetProperty("Audit");
+        Assert.False(audit[0].TryGetProperty("Detail", out _));
+        Assert.Equal("synthetic-failure", audit[1].GetProperty("Detail").GetString());
+    }
+
     /// <summary>A failed host audit stops later globals and publication while retaining completed mapping evidence.</summary>
     [Fact]
     public async Task CompositionRunRefusesOutsideWritesAndRetainsAudit()

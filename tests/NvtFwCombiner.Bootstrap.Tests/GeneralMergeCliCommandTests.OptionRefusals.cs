@@ -50,6 +50,21 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.False(File.Exists(report));
     }
 
+    /// <summary>A blank output, such as an unset script variable, never falls back to the automatic name.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task BuildRejectsABlankOutputValue(string value)
+    {
+        CliRunResult result = await RunCliAsync([
+            "customized-merge", "build", "--profile", "NT51926", "--output", value,
+        ]);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Equal($"error: option '--output' requires a value{Environment.NewLine}", result.Error);
+        Assert.Empty(result.Output);
+    }
+
     /// <summary>An option token cannot satisfy the preceding option's required value.</summary>
     [Theory]
     [InlineData("--profile")]

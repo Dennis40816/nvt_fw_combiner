@@ -250,6 +250,7 @@ internal sealed partial class MergePresentationViewModel
 
         // A Build choice made on the old layout does not belong to the next one either.
         _scriptSkips.Skipped = [];
+        _layoutReplacements++;
         if (_rulePath is null)
         {
             return;
@@ -276,6 +277,7 @@ internal sealed partial class MergePresentationViewModel
 
         _generalMergeDraft = null;
         _saveDraft = null;
+        _layoutReplacements++;
         SetCurrentRule(null, null);
         NotifyRuleState();
     }

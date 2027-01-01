@@ -310,6 +310,69 @@ public sealed partial class GeneralWorkflowTests
         Assert.Equal(["left", "right", "left-2"], merge.GeneralMergeMappings.Select(row => row.DisplayName));
     }
 
+    /// <summary>An edit made while Save As is writing does not leave Save pointing at the original file.</summary>
+    [AvaloniaFact]
+    public async Task EditDuringSaveAsStillMovesTheSaveDestination()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        MainWindowViewModel shell = CreateRulePage();
+        MergePresentationViewModel merge = shell.Merge;
+        byte[] originalBytes = Encoding.UTF8.GetBytes(RuleJson);
+        string original = workspace.Write("original.json", originalBytes);
+        Assert.True(await merge.OpenRuleAsync(original));
+        string destination = workspace.PathFor("edited.json");
+
+        Task<bool> saving = merge.SaveRuleAsAsync(destination);
+        Assert.False(saving.IsCompleted);
+        merge.GeneralMergeOutputFillByte = "0xCD";
+        Assert.True(await saving);
+
+        Assert.Equal("edited", merge.CurrentRuleName);
+        Assert.True(await merge.SaveRuleAsync());
+        Assert.Equal(originalBytes, await File.ReadAllBytesAsync(original, TestContext.Current.CancellationToken));
+        Assert.True(await merge.OpenRuleAsync(destination));
+        Assert.Equal("0xCD", merge.GeneralMergeOutputFillByte);
+    }
+
+    /// <summary>Removing every source during the first Save As does not adopt that destination afterwards.</summary>
+    [AvaloniaFact]
+    public async Task RemovingEverySourceDuringTheFirstSaveForgetsTheDestination()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        MainWindowViewModel shell = CreateRulePage();
+        MergePresentationViewModel merge = shell.Merge;
+        GeneralMergeMappingViewModel first = Assert.Single(merge.GeneralMergeMappings);
+        first.Length = "2";
+        await BindRuleRowAsync(shell, 0, workspace.Write("left.bin", [1, 2, 3]));
+        Assert.True(merge.CanSaveRuleAs);
+
+        Task<bool> saving = merge.SaveRuleAsAsync(workspace.PathFor("first.json"));
+        Assert.False(saving.IsCompleted);
+        shell.WorkflowSession.RemoveGeneralMappingRow(first);
+        Assert.True(await saving);
+
+        Assert.Null(merge.CurrentRuleName);
+        Assert.False(merge.CanSaveRule);
+        await merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Save As requested while Save is still writing decides the next destination.</summary>
+    [AvaloniaFact]
+    public async Task SaveAsDuringSaveDecidesTheNextDestination()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        MainWindowViewModel shell = CreateRulePage();
+        MergePresentationViewModel merge = shell.Merge;
+        Assert.True(await merge.OpenRuleAsync(workspace.Write("original.json", Encoding.UTF8.GetBytes(RuleJson))));
+
+        Task<bool> save = merge.SaveRuleAsync();
+        Task<bool> saveAs = merge.SaveRuleAsAsync(workspace.PathFor("second.json"));
+        Assert.True(await save);
+        Assert.True(await saveAs);
+
+        Assert.Equal("second", merge.CurrentRuleName);
+    }
+
     /// <summary>Removing every source starts a new layout, so Save no longer targets the opened file.</summary>
     [AvaloniaTheory]
     [InlineData("none")]

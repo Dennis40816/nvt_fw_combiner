@@ -46,6 +46,35 @@ public sealed class AtomicBundleDestinationProviderTests
         Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
     }
 
+    /// <summary>A locked input still permits rebuilding a distinct existing output from accepted bytes.</summary>
+    [Fact]
+    public async Task RebuildReplacesDistinctOutputWhileInputIsLocked()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] inputBytes = [1, 2];
+        string input = workspace.Write("input.bin", inputBytes);
+        string output = workspace.Write("output.bin", [9]);
+        byte[] acceptedOutput = [1, 2, 3];
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        await using (FileStream held = new(input, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            ProtectedCompositionDestinationProvider provider = new();
+            CompositionExecutionDestination destination = provider.Prepare(
+                new CompositionExecutionDestinationRequest(true, workspace.Root, "output.bin", false,
+                    [new InputArtifactBinding("source", "source", input)], [], null));
+
+            Assert.Null(destination.Refusal);
+            (CompositionOutputCommitReceipt? receipt, CompositionRefusal? refusal) =
+                await destination.OutputWriter!.CommitAsync("output.bin", acceptedOutput, token);
+            Assert.Null(refusal);
+            Assert.Equal(output, receipt!.OutputId);
+        }
+
+        Assert.Equal(acceptedOutput, await File.ReadAllBytesAsync(output, token));
+        Assert.Equal(inputBytes, await File.ReadAllBytesAsync(input, token));
+    }
+
     /// <summary>Omitting bundle intent preserves the existing loose-output writer.</summary>
     [Fact]
     public async Task BundleDisabledCommitsOnlyLooseOutput()

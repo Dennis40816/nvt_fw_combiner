@@ -93,6 +93,12 @@ internal static class CliOptionParser
             }
 
             string value = args[++index];
+            // A blank destination would silently select the automatic name and can replace an earlier build.
+            if (name == "--output" && string.IsNullOrWhiteSpace(value))
+            {
+                return Fail(error, $"option '{name}' requires a value");
+            }
+
             if (repeatableValueOptions.Contains(name))
             {
                 if (!multiValues.TryGetValue(name, out List<string>? items))
