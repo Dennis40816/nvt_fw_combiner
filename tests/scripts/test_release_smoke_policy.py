@@ -269,6 +269,67 @@ def test_combiner_runtime_legacy_manifest_uses_source_tag() -> None:
 
 
 @pytest.mark.parametrize(
+    "version,case,error",
+    [
+        ("1.2.1", "product", None),
+        ("1.2.1", "both", "package metadata"),
+        ("1.3.0", "both", None),
+        ("1.3.0-g.9", "both", None),
+        ("1.3.0-g.9", "product", "no dependencies"),
+        ("1.3.0", "duplicate", "package metadata"),
+        ("1.3.0", "missing", "package metadata"),
+        ("1.3.0", "hash", "subject hash mismatch"),
+    ],
+)
+def test_release_sbom_preserves_product_identity_and_file_hashes(tmp_path, version, case, error):
+    prefix = f"NvtFwCombiner-v{version}-win-x64"
+    identity = {
+        "product": "NVT FW Combiner", "version": version, "sourceTag": f"v{version}",
+        "sourceCommit": "c" * 40, "runtimeIdentifier": "win-x64",
+    }
+    digest = "a" * 64
+    manifest = {
+        **identity, "schemaVersion": "1.2", "files": [{"path": "app.exe", "sha256": digest}],
+        "sbomAsset": prefix + ".spdx.json", "provenanceAsset": prefix + ".provenance.json",
+    }
+    product = {"name": identity["product"], "versionInfo": version, "SPDXID": "SPDXRef-Package-NvtFwCombiner"}
+    dependency = {"name": "Example", "versionInfo": "2.0.0", "SPDXID": "SPDXRef-Dependency-Example"}
+    packages = [dependency, product]
+    if case == "product":
+        packages = [product]
+    elif case == "duplicate":
+        packages.append(product)
+    elif case == "missing":
+        packages = [dependency, dict(dependency, name="Other", SPDXID="SPDXRef-Dependency-Other")]
+    sbom = {
+        "spdxVersion": "SPDX-2.3", "name": prefix, "packages": packages,
+        "documentNamespace": f"urn:test/v{version}/{manifest['sbomAsset']}",
+        "files": [{"fileName": "app.exe", "checksums": [
+            {"algorithm": "SHA256", "checksumValue": "b" * 64 if case == "hash" else digest}
+        ]}],
+    }
+    provenance = {
+        **identity, "schemaVersion": "1.0", "builder": "GitHub Actions / scripts/package.ps1",
+        "subjects": [{"name": "app.exe", "sha256": digest}],
+    }
+    (tmp_path / manifest["sbomAsset"]).write_text(json.dumps(sbom), encoding="utf-8")
+    (tmp_path / manifest["provenanceAsset"]).write_text(json.dumps(provenance), encoding="utf-8")
+    directory = str(tmp_path).replace("'", "''")
+    result = run_release_functions(
+        "smoke-release.ps1",
+        ("Get-ReleaseProductVersion", "Assert-AssetFileName", "Assert-DeclaredSubjectHashes", "Assert-ReleaseSidecars"),
+        f"$m = '{json.dumps(manifest)}' | ConvertFrom-Json; "
+        f"Assert-ReleaseSidecars -PackageRoot '{directory}/{prefix}' -PackageDirectory '{directory}' "
+        "-Manifest $m -ProductVersion (Get-ReleaseProductVersion $m)",
+    )
+    if error is None:
+        assert result.returncode == 0, result.stderr
+    else:
+        assert result.returncode != 0
+        assert error in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize(
     "script_name,owner",
     [
         ("package.ps1", "Assert-ApprovedCombinerRuntime"),
