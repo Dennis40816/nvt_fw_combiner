@@ -26,6 +26,11 @@ internal sealed partial class ScriptGlobalRowViewModel(
     [ObservableProperty]
     public partial string TimeoutText { get; set; } = string.Empty;
 
+    partial void OnTimeoutTextChanged(string value)
+    {
+        if (value == SavedTimeout) { Owner.ForgetTimeoutFailure(Name); }
+    }
+
     internal void RefreshText()
     {
         OnPropertyChanged(nameof(Text));

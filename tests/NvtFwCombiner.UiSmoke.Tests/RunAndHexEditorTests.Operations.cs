@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -39,6 +40,38 @@ public sealed partial class RunAndHexEditorTests
         editor.CommitByteEditCommand.Execute(new HexEditorByteEditRequest(0, "A5"));
         Assert.Equal(0x42, editor.ViewportSnapshot.Rows[0].Cells[0].PrimaryValue);
         Assert.False(editor.CanSave);
+    }
+
+    /// <summary>A byte edit that cannot be committed stays over its byte: the document does not scroll.</summary>
+    [AvaloniaFact]
+    public async Task HexScrollWaitsForARejectedByteEdit()
+    {
+        using var workspace = TempWorkspace.Create("hex-rejected-scroll");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        host.Shell.ShowHexEditorCommand.Execute(null);
+        await host.Shell.HexEditorWorkspace.LoadAsync(workspace.Write("source.bin", CreateHexPattern(16 * 80)),
+            TestContext.Current.CancellationToken);
+        host.Render();
+        HexEditorPanel panel = Assert.Single(host.Window.GetVisualDescendants().OfType<HexEditorPanel>());
+        HexViewportControl view = panel.FindControl<HexViewportControl>("HexViewport")!;
+        TextBox edit = panel.FindControl<TextBox>("HexInlineEditor")!;
+        ScrollBar scroll = Assert.Single(panel.GetVisualDescendants().OfType<ScrollBar>(), bar => bar.Maximum == host.Shell.HexEditorWorkspace.DocumentScrollMaximum);
+        Assert.True(view.TryGetCellBounds(0, out Rect first));
+        Point point = view.TranslatePoint(first.Center, host.Window)!.Value;
+        host.Window.MouseDown(point, MouseButton.Left);
+        host.Window.MouseUp(point, MouseButton.Left);
+        host.Press(PhysicalKey.Enter);
+        host.Press(PhysicalKey.Delete);
+        Assert.Equal(string.Empty, edit.Text);
+
+        host.Window.MouseWheel(point, new Vector(0, -1));
+        host.Render();
+        scroll.Value = 3;
+        host.Render();
+
+        Assert.True(edit.IsVisible);
+        Assert.Equal(0, view.Snapshot!.StartAddress);
+        Assert.Equal(0, scroll.Value);
     }
 
     /// <summary>Inline editing commits on Enter and focus loss, cancels on Escape and follows the selected byte.</summary>

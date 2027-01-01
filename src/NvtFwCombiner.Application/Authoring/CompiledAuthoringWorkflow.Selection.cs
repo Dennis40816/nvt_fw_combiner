@@ -147,6 +147,13 @@ public sealed partial class CompiledAuthoringWorkflowService
             capturedPrerequisite, inputs);
     }
 
+    // An empty BIN cannot select a map; refuse it here so the message names the input.
+    private static CompiledAuthoringWorkflowResolution EmptyPrerequisite(ContentPrerequisite prerequisite)
+    {
+        return new(null, [new CompositionIssue(CompositionIssueCodes.InputSourceViewIncomplete,
+            $"The selected {prerequisite.SlotId} BIN is empty.")]);
+    }
+
     private CompiledAuthoringSelectionSnapshot ProjectCapturedSelection(
         CompiledAuthoringWorkflowDiscovery discovery, string icId, AuthoringRevision authoringRevision,
         IReadOnlyCollection<string> selectedSlotIds, ReadOnlyMemory<byte> capturedPrerequisite,
@@ -170,8 +177,10 @@ public sealed partial class CompiledAuthoringWorkflowService
         ReadOnlyCollection<CompiledAuthoringInputBinding> bindings =
             ProjectInputBindings(discovery);
         string[] selected = NormalizeSlotIds(selectedSlotIds, bindings);
-        CompiledAuthoringWorkflowResolution exact = _resolver.ResolveExact(icId, authoringRevision,
-            byContent with { Content = capturedPrerequisite.ToArray(), Inputs = inputs }, selected);
+        CompiledAuthoringWorkflowResolution exact = capturedPrerequisite.IsEmpty
+            ? EmptyPrerequisite(byContent)
+            : _resolver.ResolveExact(icId, authoringRevision,
+                byContent with { Content = capturedPrerequisite.ToArray(), Inputs = inputs }, selected);
         if (ExactSelectionIssues(discovery, exact, selected) is { } issues)
         {
             return new CompiledAuthoringSelectionSnapshot(

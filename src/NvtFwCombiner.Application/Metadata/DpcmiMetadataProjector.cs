@@ -85,7 +85,7 @@ public static class DpcmiMetadataProjector
                     .Distinct(StringComparer.Ordinal)
                     .Where(spaceId =>
                         !requiresTpArtifact ||
-                        tpImage is not null ||
+                        tpImage is { Length: > 0 } ||
                         !StringComparer.Ordinal.Equals(
                             spaceId,
                             CompositionAddressSpaceIds.TpInput))

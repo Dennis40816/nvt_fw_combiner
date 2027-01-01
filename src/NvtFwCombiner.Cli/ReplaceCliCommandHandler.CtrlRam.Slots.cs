@@ -46,7 +46,17 @@ internal static partial class ReplaceCliCommandHandler
             [CompositionSlotIds.ReplaceBase] = basePath,
         };
         var slotsByToken = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (ReplaceInputSlot slot in authoring.GetDiscoveryDisplayFromAcceptedBase(icId, icNumber, acceptedBaseBytes).InputSlots)
+        IReadOnlyList<ReplaceInputSlot> discovered;
+        try
+        {
+            discovered = authoring.GetDiscoveryDisplayFromAcceptedBase(icId, icNumber, acceptedBaseBytes).InputSlots;
+        }
+        catch (ArgumentException)
+        {
+            // Discovery rejected the request. Preparation of the base alone reports why.
+            return slotPaths;
+        }
+        foreach (ReplaceInputSlot slot in discovered)
         {
             slotsByToken[slot.SlotId] = slot.SlotId;
             if (!string.IsNullOrWhiteSpace(slot.RegionId))
@@ -55,10 +65,10 @@ internal static partial class ReplaceCliCommandHandler
             }
         }
 
+        // No slots means the base was not accepted. Preparation of the base alone reports why.
         if (slotsByToken.Count == 0)
         {
-            error.WriteLine($"error: no CtrlRAM replacement slots are available for {icId} / {icNumber}");
-            return null;
+            return slotPaths;
         }
 
         foreach (CtrlRamSlotArgument argument in arguments)

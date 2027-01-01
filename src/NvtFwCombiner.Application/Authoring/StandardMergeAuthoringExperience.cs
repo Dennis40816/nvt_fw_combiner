@@ -115,7 +115,7 @@ internal sealed class StandardMergeAuthoringExperience :
         ResolvedCapability capability, AuthoringInputSlotStatus status, ReadOnlyMemory<byte>? capturedBytes)
     {
         return status.AddressSpaceId == CompositionAddressSpaceIds.TpInput &&
-            capturedBytes is { } capture && TpSvnMetadataProjector.Read(
+            capturedBytes is { Length: > 0 } capture && TpSvnMetadataProjector.Read(
                 capability.MetadataPlan, status.AddressSpaceId, capture) is { } tpSvn
             ? status.WithTpSvnObservations([new AuthoringTpSvnObservation(null, tpSvn)])
             : status;
@@ -290,7 +290,7 @@ internal sealed class StandardMergeAuthoringExperience :
             {
                 return new CompiledAuthoringWorkflowResolution(compiled ? capability : null, issues);
             }
-            FirmwareArtifactPayload[] captures = [.. inputs.Where(static input => input.Bytes is not null)
+            FirmwareArtifactPayload[] captures = [.. inputs.Where(static input => input.Bytes is { Length: > 0 })
                 .Select(static input => new FirmwareArtifactPayload(input.SlotId, input.Bytes!.Value.Span))];
             IPhysicalCompilationContext context = (IPhysicalCompilationContext)capability.CompiledComposition.V2Details.Provenance.Context;
             long sourceLength = context.SourceEnvelope?.ActualSourceLength ?? context.Geometry.CapacityBytes;

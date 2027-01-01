@@ -47,6 +47,7 @@ internal sealed partial class MergePresentationViewModel
         if (proposal is null || refusal is not null)
         {
             _stateBindings.PublishRunResult(context.Owner, new UiRunResultViewModel("Build blocked", refusal!.Message, "No output", succeeded: false));
+            _stateBindings.Reports().SetShellToast(Text.BuildBlockedTitle, refusal.Message);
             await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
             return false;
         }

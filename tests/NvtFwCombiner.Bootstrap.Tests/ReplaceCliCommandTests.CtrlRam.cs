@@ -63,6 +63,43 @@ public sealed partial class ReplaceCliCommandTests
         }
     }
 
+    /// <summary>When slot discovery fails, the CLI reports the preparation reason instead of exit 64 or 70.</summary>
+    [Theory]
+    [InlineData("NT51925", "single")]
+    [InlineData("NT51927", "cascade")]
+    public async Task CtrlRamDiscoveryFailureReportsItsReason(string profile, string icNumber)
+    {
+        using var workspace = TempWorkspace.Create();
+        CliRunResult result = await RunCliAsync([
+            "ctrlram-replace", "preview", "--profile", profile, "--ic-num", icNumber,
+            "--base", workspace.Write("base.bin", new byte[0x40000]),
+            "--ctrlram", "vn=" + workspace.Write("vn.bin", new byte[16]),
+        ]);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("input.reference.unrecognized", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("no CtrlRAM replacement slots", result.Error, StringComparison.Ordinal);
+    }
+
+    /// <summary>A wrong IC number on a valid base does not also ask for the file that was selected.</summary>
+    [Fact]
+    public async Task CtrlRamDiscoveryFailureDoesNotAskForTheSelectedFileAgain()
+    {
+        using var workspace = TempWorkspace.Create();
+        JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectEvidenceCase("ctrlram-replace", "nt51927-3chip-self-20260705");
+        CliRunResult result = await RunCliAsync([
+            "ctrlram-replace", "preview", "--profile", "NT51927", "--ic-num", "cascade",
+            "--base", CanonicalGoldenTestData.ArtifactPath(
+                fixtureCase.GetProperty("artifacts").EnumerateArray().Single(static artifact =>
+                    artifact.GetProperty("artifactId").GetString() is CompositionAddressSpaceIds.ReferenceBase or "tp-firmware-input")),
+            "--ctrlram", "vn=" + workspace.Write("vn.bin", new byte[16]),
+        ]);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("replace.ctrlram.", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("replace.ctrlram.no-region-input", result.Error, StringComparison.Ordinal);
+    }
+
     /// <summary>Locks NT51926 CtrlRAM Replace admission and postbuild when TP FW is the base image.</summary>
     [Fact]
     public async Task Nt51926CtrlRamReplaceAcceptsTpFirmwareBase()

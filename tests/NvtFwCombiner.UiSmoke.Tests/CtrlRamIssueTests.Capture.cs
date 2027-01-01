@@ -45,7 +45,7 @@ public sealed partial class CtrlRamIssueTests
     {
         host.Shell.WorkflowSession.SelectedIc = ic;
         host.Shell.WorkflowSession.SelectedNumber = "single";
-        byte[] baseImage = CreateUiAbTpImage(0x42, 0, 2, 0, 0, 0x1234);
+        byte[] baseImage = WithUiTpSvnStamp(CreateUiAbTpImage(0x42, 0, 2, 0, 0, 0x1234));
         if (ic == "NT51926")
         {
             // NT51926 declares its Backup at 0x3B000 and its end flag at 0x3BFFC.
