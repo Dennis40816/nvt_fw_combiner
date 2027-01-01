@@ -496,6 +496,9 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                 continue
             with self.subTest(entry=entry["id"]):
                 self.assertEqual(sorted({routes[scenario] for scenario in entry["scenarioIds"]}), sorted(entry["routeIds"]))
+        subjects = [scenario for entry in self.declaration["entries"]
+                    if entry["kind"] in validation.OUTCOME_ENTRY_KINDS.values() for scenario in entry["scenarioIds"]]
+        self.assertEqual(len(subjects), len(set(subjects)), "a scenario is declared by two outcome entries")
 
     def test_debt_exemption_is_not_inherited_by_successor_routes(self) -> None:
         debt = set(self.ledger["debtSet"]["routeIds"])
