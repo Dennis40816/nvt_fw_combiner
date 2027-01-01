@@ -22,16 +22,17 @@ Specification package version: `1.3.0`
 
 ## 1.3.0 candidate identity - 2027-01-01
 
-Source base: `514cf93a5671188cfb5b838f2d6f6d8b05f7f0e6` (`1.3.x`), plus the
-version change in this commit (`VERSION`, the `SPEC.md` header, this report and
+Source base: `347bb4f1696db94279e81745dc7a9df723181f2a` (`1.3.x`), plus the
+version change on this branch (`VERSION`, the `SPEC.md` header, this report and
 the `CHANGELOG.md` section heading). No product source changed.
 
 Run locally on Windows:
 
 - `python scripts/verify.py --structure-only`: passed.
 - `python scripts/render_release_notes.py --version 1.3.0`: rendered.
-- `python -m pytest` over the five `tests/scripts/test_*release*.py` files and
-  `tests/scripts/test_build_version_identity.py`: **267 passed**.
+- `python -m pytest` over the five `tests/scripts/test_*release*.py` files,
+  `tests/scripts/test_build_version_identity.py` and
+  `tests/scripts/test_locked_components.py`: **282 passed**.
 
 Not run for this candidate, so this section claims nothing about them:
 
