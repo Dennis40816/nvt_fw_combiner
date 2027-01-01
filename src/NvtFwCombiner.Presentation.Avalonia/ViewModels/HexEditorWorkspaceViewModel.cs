@@ -96,7 +96,8 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     public partial string? SourcePath { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EditorStatus), nameof(EditorStatusHeadline), nameof(EditorStatusTooltip))]
+    [NotifyPropertyChangedFor(nameof(EditorStatus), nameof(EditorStatusHeadline), nameof(EditorStatusTooltip),
+        nameof(HasEmptySurfaceError))]
     private partial (string Message, string? Path) Status { get; set; }
 
     public string EditorStatus
@@ -104,6 +105,9 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         get => Status.Message;
         private set => Status = (value, null);
     }
+
+    /// <summary>A file failure with no document to show it, so the empty surface does.</summary>
+    public bool HasEmptySurfaceError => !HasDocument && Status.Path is not null;
 
     public string EditorStatusHeadline => EditorStatus.Split('\n')[0];
     public string EditorStatusTooltip => Status.Path is { } path ? $"{EditorStatus}\n{path}" : EditorStatus;

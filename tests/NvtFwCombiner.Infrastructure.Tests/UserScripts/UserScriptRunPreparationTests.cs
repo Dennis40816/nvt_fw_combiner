@@ -109,6 +109,43 @@ public sealed class UserScriptRunPreparationTests
         _ = Assert.IsType<UserScriptCatalogResult.Refused>(await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken));
     }
 
+    /// <summary>A configured interpreter that fails its version check blocks only a run that needs it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BrokenConfiguredInterpreterRefusesOnlyWhenAScriptNeedsIt(bool needsPython)
+    {
+        using ScriptCatalogFixture fixture = new();
+        UserScriptCatalogSnapshot before = await fixture.SeedAsync(needsPython ? 1 : 0);
+        if (!needsPython)
+        {
+            UserScriptIdentity powershell = await fixture.ImportAsync("script.ps1");
+            before = await fixture.ReadAsync();
+            _ = Assert.IsType<UserScriptCatalogResult.Ready>(await fixture.Catalog.SaveGlobalsAsync(
+                new([new(powershell)], before.Revision), TestContext.Current.CancellationToken));
+        }
+
+        ScriptCatalogFixture.SeedInterpreterSettings(fixture.Workspace, new(fixture.Workspace.PathFor("python3"), null));
+        UserScriptCatalogSeams seams = new(TimeProvider.System,
+            static (_, _) => ValueTask.FromResult<ImmutableArray<UserScriptRule>>([]),
+            static (_, _) => ValueTask.FromResult<string?>(null));
+        UserScriptCatalog catalog = new(fixture.Workspace.PathFor("user"), seams,
+            new UserScriptInterpreterResolver(false, fixture.Workspace.PathFor));
+
+        UserScriptRunPreparationResult result = await catalog.PrepareRunAsync(new(), TestContext.Current.CancellationToken);
+
+        if (needsPython)
+        {
+            Assert.Equal(UserScriptStoreFailure.InterpreterNotFound, Assert.IsType<UserScriptRunPreparationResult.Refused>(result).Failure);
+        }
+        else
+        {
+            _ = Assert.Single(Assert.IsType<UserScriptRunPreparationResult.ConfirmationRequired>(result).Preparation.Globals);
+        }
+
+        _ = Assert.IsType<UserScriptCatalogResult.Refused>(await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken));
+    }
+
     /// <summary>A skipped pinned global needs neither its stale configured interpreter nor consent.</summary>
     [Fact]
     public async Task SkippedGlobalAllowsMissingConfiguredInterpreter()

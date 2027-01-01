@@ -194,6 +194,11 @@ internal sealed partial class ScriptSettingsViewModel(
         });
     }
 
+    internal void ForgetTimeoutFailure(string name)
+    {
+        if (_failure == UserScriptStoreFailure.InvalidTimeout && _failureFileName == name) { SetFailure(null); }
+    }
+
     public Task ImportAsync(string name, string path)
     {
         return !CanEdit

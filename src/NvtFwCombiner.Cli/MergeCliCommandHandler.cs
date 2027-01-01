@@ -64,6 +64,8 @@ internal static partial class MergeCliCommandHandler
             UserScriptRunPreparationRequest request = new(skippedScripts: skipped, ruleSkips: ruleSkips);
             UserScriptRunPreparationResult preparation = await scriptPreparation.PrepareRunAsync(
                 request, cancellationToken).ConfigureAwait(false);
+            // The catalog reports a cancellation as unavailable.
+            cancellationToken.ThrowIfCancellationRequested();
             if (preparation is UserScriptRunPreparationResult.Refused refused)
             {
                 await CliCompositionRunSupport.PrintIssuesAsync(error, [new CompositionIssue(

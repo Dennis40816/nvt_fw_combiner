@@ -91,6 +91,12 @@ internal sealed partial class HexEditorWorkspaceViewModel
         finally
         {
             SynchronizeAcceptedLoad();
+            // A load that accepted nothing leaves the flag as the current document has it.
+            if (generation == Volatile.Read(ref _loadGeneration))
+            {
+                HasSelectedFile = HasDocument;
+                OnPropertyChanged(nameof(HasSelectedFile));
+            }
             _fileOperationCount--;
             ClearCommand.NotifyCanExecuteChanged();
         }

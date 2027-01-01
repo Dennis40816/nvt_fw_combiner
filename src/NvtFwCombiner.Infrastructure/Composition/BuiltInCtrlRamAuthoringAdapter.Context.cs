@@ -30,6 +30,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
         FirmwareConfigMetadata? baseFirmwareConfig = null;
         IReadOnlyList<TpFlashMapRegion> regions = [];
         IReadOnlyList<TpCtrlRamPostbuildSource> sources = [];
+        IReadOnlyList<TpCtrlRamPostbuildSource> selectedSources = [];
         TpFlashMapProfile? tpFlashMap = null;
 
         string? basePath = null;
@@ -169,7 +170,8 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             }
         }
 
-        if (commandPlan is not null || basePath is null)
+        // If plan selection failed, there is no source list to validate.
+        if (commandPlan is not null || postbuildProfile is null)
         {
             sources = commandPlan is null
                 ? BuiltInTpFlashMapCatalog.GetPostbuildCtrlRamSourcesOf(
@@ -182,45 +184,45 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             regions = [.. sources.SelectMany(source => source.Regions)
                 .DistinctBy(region => region.RegionId, StringComparer.Ordinal)
                 .OrderBy(region => region.Range.Start)];
-        }
 
-        if (regions.Count == 0)
-        {
-            validationIssues.Add(new CompositionIssue(
-                CompositionPlanningIssueCodes.ReplaceCtrlRamNoMappedRegion,
-                $"No postbuild-mapped CtrlRAM region is available for {icId} / {number}.",
-                ExperienceIds.CtrlRamReplace));
-        }
+            if (regions.Count == 0)
+            {
+                validationIssues.Add(new CompositionIssue(
+                    CompositionPlanningIssueCodes.ReplaceCtrlRamNoMappedRegion,
+                    $"No postbuild-mapped CtrlRAM region is available for {icId} / {number}.",
+                    ExperienceIds.CtrlRamReplace));
+            }
 
-        HashSet<string> availableSourceSlots =
-        [
-            .. sources.Select(source => DynamicCtrlRamReplacementIds.Create(source.SourceId)),
-        ];
-        foreach ((string slotId, string path) in slotPaths.Where(pair =>
-                     pair.Key.StartsWith(
-                         CompositionAddressSpaceIds.DynamicCtrlRamReplacementPrefix,
-                         StringComparison.Ordinal) &&
-                     !string.IsNullOrWhiteSpace(pair.Value) &&
-                     !availableSourceSlots.Contains(pair.Key)))
-        {
-            validationIssues.Add(new CompositionIssue(
-                CompositionPlanningIssueCodes.ReplaceCtrlRamSourceUnavailable,
-                $"CtrlRAM source '{slotId}' is unavailable for the resolved {icId} / {number} route.",
-                slotId));
-        }
+            HashSet<string> availableSourceSlots =
+            [
+                .. sources.Select(source => DynamicCtrlRamReplacementIds.Create(source.SourceId)),
+            ];
+            foreach ((string slotId, string path) in slotPaths.Where(pair =>
+                         pair.Key.StartsWith(
+                             CompositionAddressSpaceIds.DynamicCtrlRamReplacementPrefix,
+                             StringComparison.Ordinal) &&
+                         !string.IsNullOrWhiteSpace(pair.Value) &&
+                         !availableSourceSlots.Contains(pair.Key)))
+            {
+                validationIssues.Add(new CompositionIssue(
+                    CompositionPlanningIssueCodes.ReplaceCtrlRamSourceUnavailable,
+                    $"CtrlRAM source '{slotId}' is unavailable for the resolved {icId} / {number} route.",
+                    slotId));
+            }
 
-        List<TpCtrlRamPostbuildSource> selectedSources =
-        [
-            .. sources
-                .Where(source => slotPaths.TryGetValue(DynamicCtrlRamReplacementIds.Create(source.SourceId), out string? path) &&
-                    !string.IsNullOrWhiteSpace(path)),
-        ];
-        if (selectedSources.Count == 0)
-        {
-            validationIssues.Add(new CompositionIssue(
-                CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput,
-                "Select at least one CtrlRAM replacement BIN.",
-                ExperienceIds.CtrlRamReplace));
+            selectedSources =
+            [
+                .. sources
+                    .Where(source => slotPaths.TryGetValue(DynamicCtrlRamReplacementIds.Create(source.SourceId), out string? path) &&
+                        !string.IsNullOrWhiteSpace(path)),
+            ];
+            if (selectedSources.Count == 0)
+            {
+                validationIssues.Add(new CompositionIssue(
+                    CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput,
+                    "Select at least one CtrlRAM replacement BIN.",
+                    ExperienceIds.CtrlRamReplace));
+            }
         }
 
         Dictionary<string, long> selectedSourceLengths = new(StringComparer.Ordinal);

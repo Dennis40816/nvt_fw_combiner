@@ -13,6 +13,26 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed class HexEditorMessageTests
 {
+    /// <summary>A first BIN that cannot be read says why and does not count as a selected file.</summary>
+    [AvaloniaFact]
+    public async Task FailedFirstLoadShowsItsReasonAndSelectsNothing()
+    {
+        using var workspace = TempWorkspace.Create("hex-first-load-failure");
+        var editor = new HexEditorWorkspaceViewModel(
+            ShellTextResources.For(ShellLanguage.English), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+        var window = new Window { Content = new HexEditorPanel { DataContext = editor }, Width = 1200, Height = 800 };
+        window.Show();
+
+        await editor.LoadAsync(workspace.PathFor("missing.bin"), TestContext.Current.CancellationToken);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(editor.HasDocument);
+        Assert.False(editor.HasSelectedFile);
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == editor.EditorStatus);
+        window.Close();
+    }
+
     /// <summary>Each typed editing outcome selects its own localized message and retained facts.</summary>
     [Theory]
     [InlineData(RawBinaryEditorIssueCode.InvalidAddress, "HexEditorInvalidAddressDetail")]

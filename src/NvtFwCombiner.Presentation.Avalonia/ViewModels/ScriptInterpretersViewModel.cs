@@ -13,6 +13,8 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     private UserScriptStoreFailure? _failure;
     private UserScriptInterpreterSettingsResult.Refused? _refusal;
     private bool _staleReloaded;
+    // The paths of the last adopted receipt; boxes that differ from it hold an unsaved draft.
+    private (string Python, string PowerShell) _saved = (string.Empty, string.Empty);
 
     public ScriptInterpretersViewModel(IUserScriptInterpreterSettingsRepository? repository,
         ScriptSettingsViewModel scripts, Func<ShellTextResources> textProvider, Action back)
@@ -28,6 +30,8 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     public ScriptTextResources Text => new(_textProvider().Language);
     public bool HasSettings => _repository is not null;
     public bool CanEdit => !IsBusy && Revision is not null;
+    // Without a receipt (failed read) there is nothing to edit against, so the next load replaces the boxes.
+    private bool HasUnsavedDraft => Revision is not null && (PythonPath, PowerShellPath) != _saved;
     public bool HasError => _failure is not null || Scripts.HasError;
     public bool HasNotice => !HasSettings || HasError || _staleReloaded;
     public string Notice => !HasSettings ? Text.InterpreterSettingsUnavailable
@@ -53,7 +57,22 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
     [RelayCommand]
     private Task LoadAsync()
     {
-        return IsBusy ? Task.CompletedTask : OperateAsync(LoadSettingsAsync);
+        return IsBusy ? Task.CompletedTask : OperateAsync(HasUnsavedDraft ? RefreshDraftRevisionAsync : LoadSettingsAsync);
+    }
+
+    // The draft stays in the boxes. The revision is shared with the script list, so it moves on only while the
+    // saved paths are still the ones the draft was typed against; newer saved paths keep Save stale.
+    private async Task RefreshDraftRevisionAsync()
+    {
+        UserScriptInterpreterSettingsResult result = await _repository!.ReadInterpreterSettingsAsync(CancellationToken.None);
+        if (result is not UserScriptInterpreterSettingsResult.Ready ready)
+        {
+            _ = Adopt(result);
+        }
+        else if (Boxes(ready.Settings) == _saved)
+        {
+            Revision = ready.Revision;
+        }
     }
 
     private async Task LoadSettingsAsync()
@@ -73,27 +92,39 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
 
     private async Task SaveSettingsAsync()
     {
-        UserScriptInterpreterSettingsEdit edit = new(new(
-            string.IsNullOrWhiteSpace(PythonPath) ? null : PythonPath,
-            string.IsNullOrWhiteSpace(PowerShellPath) ? null : PowerShellPath), Revision!.Value);
-        UserScriptInterpreterSettingsResult result = await _repository!.SaveInterpreterSettingsAsync(edit, CancellationToken.None);
+        UserScriptInterpreterSettingsResult result = await SaveDraftAsync();
         if (result is UserScriptInterpreterSettingsResult.Refused { Failure: UserScriptStoreFailure.StaleRevision })
         {
-            await LoadSettingsAsync();
-            _staleReloaded = Revision is not null;
-            return;
+            // A script import moves the shared revision too; the draft is lost only when the saved paths changed.
+            UserScriptInterpreterSettingsResult latest = await _repository!.ReadInterpreterSettingsAsync(CancellationToken.None);
+            if (latest is not UserScriptInterpreterSettingsResult.Ready ready || Boxes(ready.Settings) != _saved)
+            {
+                Revision = null;
+                _ = Adopt(latest);
+                _staleReloaded = Revision is not null;
+                return;
+            }
+            Revision = ready.Revision;
+            result = await SaveDraftAsync();
         }
 
         if (!Adopt(result)) { return; }
         if (await Scripts.RefreshCatalogAsync()) { _back(); }
     }
 
+    private ValueTask<UserScriptInterpreterSettingsResult> SaveDraftAsync()
+    {
+        UserScriptInterpreterSettingsEdit edit = new(new(
+            string.IsNullOrWhiteSpace(PythonPath) ? null : PythonPath,
+            string.IsNullOrWhiteSpace(PowerShellPath) ? null : PowerShellPath), Revision!.Value);
+        return _repository!.SaveInterpreterSettingsAsync(edit, CancellationToken.None);
+    }
+
     private bool Adopt(UserScriptInterpreterSettingsResult result)
     {
         if (result is UserScriptInterpreterSettingsResult.Ready ready)
         {
-            PythonPath = ready.Settings.PythonPath ?? string.Empty;
-            PowerShellPath = ready.Settings.PowerShellPath ?? string.Empty;
+            (PythonPath, PowerShellPath) = _saved = Boxes(ready.Settings);
             Revision = ready.Revision;
             return true;
         }
@@ -102,11 +133,17 @@ internal sealed partial class ScriptInterpretersViewModel : ObservableObject
         return false;
     }
 
+    private static (string Python, string PowerShell) Boxes(UserScriptInterpreterSettings settings)
+    {
+        return (settings.PythonPath ?? string.Empty, settings.PowerShellPath ?? string.Empty);
+    }
+
     private bool IsIdle => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void Cancel()
     {
+        (PythonPath, PowerShellPath) = _saved;
         _back();
     }
 

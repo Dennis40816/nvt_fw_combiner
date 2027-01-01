@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -165,6 +166,92 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.True(status.IsTerminal);
         Assert.NotEqual(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
         Assert.Equal(ExperienceIds.StandardMerge, status.WorkflowId);
+    }
+
+    /// <summary>An interrupted TP export stays selected for length inspection alongside a usable DP.</summary>
+    [Theory]
+    [InlineData(FirmwareInspectionWorkflow.StandardMerge, CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput, 0x40000)]
+    [InlineData(FirmwareInspectionWorkflow.AbMerge, CompositionAddressSpaceIds.DpAbInput, CompositionAddressSpaceIds.TpAInput, 0x80000)]
+    public async Task EmptyTpReportsLengthErrorWithoutBlockingDpAsync(
+        FirmwareInspectionWorkflow workflow, string dpSpace, string tpSpace, int dpLength)
+    {
+        ReloadCatalog();
+        using var workspace = TempWorkspace.Create();
+        string dp = workspace.Write("dp.bin", SyntheticPayload.Create(dpLength, "dp"));
+        string tp = workspace.Write("tp.bin", []);
+
+        FirmwareInspectionBatchResult batch = await _host.Services.FirmwareInspectionExperience.InspectFirmwareBatchAsync(
+            "NT51929", workflow,
+            [
+                new("dp", dp, workflow == FirmwareInspectionWorkflow.StandardMerge ? tp : null,
+                    AddressSpaceId: dpSpace, AuthoringRevision: 1),
+                new("tp", tp, AddressSpaceId: tpSpace, AuthoringRevision: 1),
+            ],
+            TestContext.Current.CancellationToken);
+
+        AuthoringInputSlotStatus empty = Assert.IsType<AuthoringInputSlotStatus>(batch.InspectionsById["tp"].InputSlotStatus);
+        Assert.Equal(tpSpace, empty.AddressSpaceId);
+        Assert.True(empty.BlocksBuild);
+        Assert.Equal(CompositionIssueCodes.InputSourceViewIncomplete, empty.InspectionIssueCode);
+        Assert.Equal(0, empty.Inspection!.ActualLength);
+        Assert.False(batch.InspectionsById["dp"].InputSlotStatus!.BlocksBuild);
+    }
+
+    /// <summary>When TP selects the Standard map, an empty DP still reaches its own length check.</summary>
+    [Fact]
+    public void EmptyDpReportsLengthErrorAfterTpVersionSelection()
+    {
+        ReloadCatalog();
+        byte[] tp = Nt51925MapClassificationTests.CreateReference(1, 0x30000);
+        CompiledAuthoringSessionPreparation prepared = _host.Services.StandardMergeAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51925",
+            [
+                new(CompositionAddressSpaceIds.TpInput, "tp.bin", tp),
+                new(CompositionAddressSpaceIds.DpInput, "dp.bin", ReadOnlyMemory<byte>.Empty),
+            ]);
+
+        AuthoringInputSlotStatus empty = prepared.Inspection!.Statuses[CompositionAddressSpaceIds.DpInput];
+        Assert.True(empty.BlocksBuild);
+        Assert.Equal(CompositionIssueCodes.InputSourceViewIncomplete, empty.InspectionIssueCode);
+        Assert.Equal(0, empty.Inspection!.ActualLength);
+    }
+
+    /// <summary>An empty TP that selects the Standard map is refused instead of stopping the inspection.</summary>
+    [Fact]
+    public void EmptyTpIsReportedWhenItSelectsTheStandardMap()
+    {
+        ReloadCatalog();
+        byte[] dp = Nt51925MapClassificationTests.CreateReference(1, 0x30000);
+        CompiledAuthoringSessionPreparation prepared = _host.Services.StandardMergeAuthoring.PrepareSession(
+            new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51925",
+            [
+                new(CompositionAddressSpaceIds.TpInput, "tp.bin", ReadOnlyMemory<byte>.Empty),
+                new(CompositionAddressSpaceIds.DpInput, "dp.bin", dp),
+            ]);
+
+        Assert.False(prepared.Succeeded);
+        Assert.Contains(prepared.Selection.Issues,
+            issue => issue.Code == CompositionIssueCodes.InputSourceViewIncomplete);
+    }
+
+    /// <summary>The desktop batch inspection also refuses an empty map-selecting TP without stopping.</summary>
+    [Fact]
+    public void DesktopBatchRefusesAnEmptyMapSelectingTp()
+    {
+        ReloadCatalog();
+        byte[] dp = Nt51925MapClassificationTests.CreateReference(1, 0x30000);
+        FirmwareInspectionSnapshotInput[] inputs =
+        [
+            new("dp", "dp.bin", AuthoringRevision: 7, AddressSpaceId: CompositionAddressSpaceIds.DpInput),
+            new("tp", "tp.bin", AuthoringRevision: 7, AddressSpaceId: CompositionAddressSpaceIds.TpInput),
+        ];
+
+        IReadOnlyList<FirmwareInspectionSnapshotResult> results =
+            BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical,
+                "NT51925", FirmwareInspectionWorkflow.StandardMerge, inputs,
+                path => path == "tp.bin" ? [] : dp);
+
+        Assert.All(results, result => Assert.True(result.Inspection.InputSlotStatus is not { BlocksBuild: false }));
     }
 
     /// <summary>The desktop headless batch returns one exact Standard Merge compilation identity.</summary>

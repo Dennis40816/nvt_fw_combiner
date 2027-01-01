@@ -8,7 +8,7 @@ namespace NvtFwCombiner.Application.Tests.Capabilities;
 
 internal static partial class IcCompilationContractTestFixture
 {
-    internal static CompiledComposition Bank(string? changedFact = null)
+    internal static CompiledComposition Bank(string? changedFact = null, CompiledComposition? local = null)
     {
         CompiledComposition source = Static(ExperienceIds.AbMerge).Composition;
         FirmwareMapGeometry geometry = new("flash", 8,
@@ -25,7 +25,7 @@ internal static partial class IcCompilationContractTestFixture
         IcPhysicalMapCompilationContext layoutContext = new(Identity("ab-layout"), ExperienceIds.AbMerge,
             "map", geometry, instances, topologyRequirement: TopologyRequirement.NoTopologyConstraint());
         CompiledComposition layout = Recontextualize(source, layoutContext);
-        CompiledComposition local = Runtime();
+        local ??= Runtime();
         if (changedFact == "local-conditional")
         {
             IcPhysicalMapCompilationContext original = (IcPhysicalMapCompilationContext)local.V2Details.Provenance.Context;
