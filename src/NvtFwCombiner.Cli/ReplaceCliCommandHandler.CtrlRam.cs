@@ -70,7 +70,12 @@ internal static partial class ReplaceCliCommandHandler
             session, icId, icNumber, slotPaths, inputBytes);
         if (!prepared.Succeeded)
         {
-            await CliCompositionRunSupport.PrintIssuesAsync(error, prepared.Issues)
+            // Only the base in slotPaths means discovery failed, so do not ask for the selected files again.
+            IReadOnlyList<CompositionIssue> issues = slotPaths.Count == 1 && ctrlRamArguments.Count > 0
+                ? [.. prepared.Issues.Where(static issue =>
+                    issue.Code != CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput)]
+                : prepared.Issues;
+            await CliCompositionRunSupport.PrintIssuesAsync(error, issues.Count > 0 ? issues : prepared.Issues)
                 .ConfigureAwait(false);
             return CompositionFailed;
         }
