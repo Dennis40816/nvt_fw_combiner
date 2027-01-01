@@ -331,6 +331,14 @@ before restore; its files are restore products, identified by the lock bytes,
 and are not source files of the v0.9.16 source comparison below. The CLI apphost hash alone never identifies an
 executor; the runtime-closure digest does.
 
+A source that has `core-packages.json` first runs its own
+`scripts/fetch_core_packages.py`, which downloads the Core packages into the
+ignored `artifacts/core-packages/` folder and checks each hash; a failure is
+`PREDECESSOR_EXECUTOR_INVALID`. An AB Merge Build of a source whose CLI declares
+`--loose-files` adds that option, because such a CLI accepts `--output` only with
+it. Baseline and candidate arguments can therefore differ by this one option; the
+compared bytes are still the file named by `--output`.
+
 Compiler-host pinning and [baseline executor v2](v0916-baseline-executor-v2.md)
 are in effect together under decisions 63 and 79. Every comparator-built
 executor preflights the selected dotnet installation with `--list-runtimes`

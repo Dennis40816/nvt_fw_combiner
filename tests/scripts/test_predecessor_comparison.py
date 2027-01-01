@@ -1243,7 +1243,7 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual([("tp-input", 0), ("dp-input", 1)],
                          [(row["slotId"], row["order"]) for row in comparison.validation.report_ordered_inputs("standard-merge", merge)])
 
-    def cli_stage_with_tools(self, tools, cli, custody=None):
+    def cli_stage_with_tools(self, tools, cli, custody=None, workflow="standard-merge", stage="preview"):
         authority = parity.MaterializedCanonicalAuthority(self.root, "0" * 64, "golden/manifest.json", {"golden/input.bin": PAYLOAD})
         artifacts = {"input": {"role": "input", "path": "input.bin", "size": 8, "sha256": digest(PAYLOAD)}}
         git = FakeGitHost()
@@ -1253,9 +1253,9 @@ class ComparisonTests(unittest.TestCase):
         if custody is not None:
             self.runner.custody = custody
         self.runner.host = FakeProcessHost(cli)
-        request = {"workflowId": "standard-merge", "profileId": "test", "icId": "test", "cliSelectionToken": None}
+        request = {"workflowId": workflow, "profileId": "test", "icId": "test", "cliSelectionToken": None}
         return executor, comparison.execute_cli_stage(self.runner, executor, request, authority, artifacts,
-                                                      [("input", "dp-input")], stage="preview")
+                                                      [("input", "dp-input")], stage=stage)
 
     def test_cli_stage_gets_the_executor_commit_tools_beside_its_closure(self):
         """The CLI searches upwards from its base directory for `external-tools`; no per-user setting supplies them."""
@@ -1281,6 +1281,21 @@ class ComparisonTests(unittest.TestCase):
         measured = parity.runtime_closure_inventory(executor.closure.root, cli_relative=executor.closure.cli_relative)
         self.assertEqual(measured.identity_sha256, executor.identity["runtimeClosureSha256"])
         self.assertFalse(any(path.startswith("external-tools") for path in executor.closure.files))
+
+    def test_cli_stage_passes_loose_files_only_for_an_ab_merge_build_of_a_source_that_knows_it(self):
+        knows = {"src/NvtFwCombiner.Cli/Handler.cs": b'const string Option = "--loose-files";'}
+        older = {"src/NvtFwCombiner.Cli/Handler.cs": b'const string Option = "--output";'}
+        for name, source, stage, expected in (("current build", knows, "build", True),
+                                              ("current preview", knows, "preview", False),
+                                              ("older build", older, "build", False)):
+            with self.subTest(name):
+                self.runner = comparison.ProcessRunner(FakeProcessHost(), self.root / name.replace(" ", "-"),
+                                                       self.settings, admission=self.admission())
+                executor, _ = self.cli_stage_with_tools(
+                    source, lambda argv, cwd: subprocess.CompletedProcess(argv, 0, "", ""),
+                    workflow="ab-merge", stage=stage)
+                self.assertEqual(source is knows, executor.loose_files_option)
+                self.assertEqual(expected, "--loose-files" in self.runner.host.calls[-1][0])
 
     def test_cli_stage_without_a_tool_still_owns_the_search_directory(self):
         seen = {}
