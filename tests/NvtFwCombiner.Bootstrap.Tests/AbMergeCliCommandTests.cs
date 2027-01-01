@@ -47,6 +47,22 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Empty(result.Output);
     }
 
+    /// <summary>An LDC input the profile does not use is a usage error, as in Standard Merge.</summary>
+    [Fact]
+    public async Task UnusedLdcIsAUsageErrorAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-cli-unused-ldc");
+        CliRunResult result = await CliTestHarness.RunAbAsync(BootstrapTestHost.Services,
+            ["preview", "--profile", "NT51929", "--dp-ab", workspace.PathFor("unread-dp.bin"),
+                "--tp-a", workspace.PathFor("unread-a.bin"), "--tp-b", workspace.PathFor("unread-b.bin"),
+                "--ldc", workspace.PathFor("unread-ldc.bin")],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Equal($"error: --ldc is not used by this profile{Environment.NewLine}", result.Error);
+        Assert.Empty(result.Output);
+    }
+
     /// <summary>AB preview routes all three named sources through the supported V2 profile and exports evidence.</summary>
     [Theory]
     [InlineData("51919", "NT51919")]
