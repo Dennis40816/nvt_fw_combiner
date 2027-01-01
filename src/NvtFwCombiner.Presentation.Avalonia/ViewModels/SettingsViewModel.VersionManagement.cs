@@ -193,7 +193,11 @@ internal sealed partial class SettingsViewModel
     [ObservableProperty]
     public partial bool IsUpdateSourceEditing { get; private set; }
 
-    partial void OnUpdateSourceDraftChanged(string value) => InvalidateUpdateSourceBrowse();
+    partial void OnUpdateSourceDraftChanged(string value)
+    {
+        InvalidateUpdateSourceBrowse();
+        ConfirmUpdateSourceCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnIsUpdateSourceEditingChanged(bool value) => InvalidateUpdateSourceBrowse();
 
@@ -485,7 +489,9 @@ internal sealed partial class SettingsViewModel
         UpdateSourceBrowseRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    [RelayCommand]
+    private bool CanConfirmUpdateSource => !string.IsNullOrWhiteSpace(UpdateSourceDraft);
+
+    [RelayCommand(CanExecute = nameof(CanConfirmUpdateSource))]
     private async Task ConfirmUpdateSourceAsync()
     {
         if (_versionManagement is null || PendingRecoveryStatus == PendingActivationRecoveryStatus.Unknown ||
