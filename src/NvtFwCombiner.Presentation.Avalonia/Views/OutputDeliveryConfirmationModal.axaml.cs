@@ -406,7 +406,7 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         long generation = viewModel.PreparationGeneration;
 
         string? outputPath = await pickPrimaryAsync();
-        if (outputPath is null || !viewModel.IsPreparationCurrent(generation))
+        if (outputPath is null || !viewModel.IsPreparationCurrent(generation) || viewModel.RefusesPickedName(outputPath))
         {
             return;
         }

@@ -143,6 +143,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             { Failure: { } failure } => new ScriptTextResources(Text.Language).Failure(failure),
             { } row => Text.Format("ScriptSkippedContentChanged", row.Identity.Name),
             null when field.Length != 0 => field,
+            null when _nameEditReverted && ChangesFixedName(_revertedName.Field, _revertedName.Entered) =>
+                Text.Get("OutputDeliveryNameFixed"),
             null when _nameEditReverted => Text.Format("OutputDeliveryNameRestored", NameFieldLabel(_revertedName.Field),
                 _revertedName.Entered, _revertedName.Restored),
             null => string.Empty,
@@ -457,6 +459,14 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         {
             IsBundleDestinationValid = false;
             ValidationMessage = Text.OutputDeliveryStaleAcceptedSession;
+            NotifyValidation();
+            return null;
+        }
+
+        if (ChangesFixedName(OutputNameField.Primary, OutputFileName))
+        {
+            IsOutputNameValid = IsBundleDestinationValid = false;
+            ValidationMessage = Text.Get("OutputDeliveryNameFixed");
             NotifyValidation();
             return null;
         }

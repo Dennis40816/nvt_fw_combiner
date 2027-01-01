@@ -2151,6 +2151,11 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
 輸入的名稱：{2}
 請輸入不含資料夾路徑或特殊字元的名稱。</value>
   </data>
+  <data name="OutputDeliveryNameFixed" xml:space="preserve">
+    <value>這個輸出檔名不能更改。
+未驗證的候選輸出，檔名必須保留 _UNVERIFIED。
+請使用建議的檔名。</value>
+  </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
     <value>檔案或資料夾名稱是 Windows 保留名稱。
 輸入的名稱：{2}
