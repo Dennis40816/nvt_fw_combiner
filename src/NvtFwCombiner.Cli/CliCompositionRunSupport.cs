@@ -104,7 +104,7 @@ internal static class CliCompositionRunSupport
                 : build ? new RunDestination.Loose(
                     OutputTarget.FromPath(target.FullPath, usesAutomaticName: !explicitOutput),
                     additionalPath is null ? null : OutputTarget.FromPath(additionalPath, usesAutomaticName: true))
-                : new RunDestination.Preview(!replace && explicitOutput ? target.FileName : null);
+                : new RunDestination.Preview(explicitOutput ? target.FileName : null);
             string? method = options.Values.GetValueOrDefault("--inx-footer");
             VendorFooterIntent? intent = null;
             VendorCapability? footer = null;
