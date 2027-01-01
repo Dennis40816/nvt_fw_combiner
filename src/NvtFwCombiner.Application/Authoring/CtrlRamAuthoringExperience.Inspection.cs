@@ -105,7 +105,7 @@ internal sealed partial class CtrlRamAuthoringExperience
 
     private static FirmwareInspectionStatusBatch Inspect(
         ResolvedCapability capability, AuthoringRevision revision, IReadOnlyDictionary<string, string> slotPaths,
-        IReadOnlyDictionary<string, byte[]> inputBytes, CtrlRamBaseInspection? reference, bool retainTpSvn)
+        IReadOnlyDictionary<string, byte[]> inputBytes, CtrlRamBaseInspection? reference)
     {
         var sources = new Dictionary<string, ReadOnlyMemory<byte>?>(StringComparer.Ordinal);
         var paths = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -121,7 +121,7 @@ internal sealed partial class CtrlRamAuthoringExperience
         return new FirmwareInspectionStatusBatch(
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(capability),
             statuses.ToDictionary(static pair => pair.Key, pair =>
-                retainTpSvn && pair.Key == CompositionAddressSpaceIds.ReferenceBase &&
+                pair.Key == CompositionAddressSpaceIds.ReferenceBase &&
                 reference is not null && reference.ResolutionToken == capability.ResolutionToken && pair.Value.Inspection is not null
                     ? RetainCtrlRamTpSvn(pair.Value, reference) : pair.Value, StringComparer.Ordinal),
             [])

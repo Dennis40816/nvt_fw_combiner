@@ -84,6 +84,63 @@ public sealed partial class ScriptSettingsTests
         Assert.False(scripts.CanRecoverInterpreter);
     }
 
+    /// <summary>A script-list change does not make a typed path stale; newer saved paths still do.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterpreterDraftStaysSavableAfterAScriptListChange(bool savedPathsChanged)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("interpreter-draft-revision");
+        UserScriptCatalog catalog = CreateRealCatalog(workspace);
+        await using MergeOutputLayoutTestHost host = await HostAsync(workspace, catalog, interpreterSettings: catalog);
+        ScriptSettingsViewModel scripts = host.Shell.Settings.Scripts!;
+        ScriptInterpretersViewModel editor = scripts.InterpreterEditor;
+        await EnterInterpretersAsync();
+        string typed = workspace.PathFor("typed/python.exe");
+        editor.PythonPath = typed;
+
+        _ = await SelectScriptsAsync(host);
+        long? before = scripts.Revision;
+        string script = workspace.PathFor("sample.py");
+        await File.WriteAllTextAsync(script, "print('sample')", TestContext.Current.CancellationToken);
+        await scripts.ImportAsync("sample.py", script);
+        Assert.NotEqual(before, scripts.Revision);
+        string elsewhere = workspace.PathFor("elsewhere/pwsh.exe");
+        if (savedPathsChanged)
+        {
+            _ = Assert.IsType<UserScriptInterpreterSettingsResult.Ready>(await catalog.SaveInterpreterSettingsAsync(
+                new(new(PowerShellPath: elsewhere), scripts.Revision!.Value), TestContext.Current.CancellationToken));
+        }
+
+        await EnterInterpretersAsync();
+        Assert.Equal(typed, editor.PythonPath);
+        Assert.Equal(string.Empty, editor.PowerShellPath);
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        UserScriptInterpreterSettings saved = Assert.IsType<UserScriptInterpreterSettingsResult.Ready>(
+            await catalog.ReadInterpreterSettingsAsync(TestContext.Current.CancellationToken)).Settings;
+        if (savedPathsChanged)
+        {
+            Assert.Equal(new UserScriptInterpreterSettings(PowerShellPath: elsewhere), saved);
+            Assert.Equal(string.Empty, editor.PythonPath);
+            Assert.Equal(elsewhere, editor.PowerShellPath);
+            Assert.Equal(editor.Text.InterpreterSettingsReloaded, editor.Notice);
+        }
+        else
+        {
+            Assert.Equal(new UserScriptInterpreterSettings(typed), saved);
+            Assert.Equal(typed, editor.PythonPath);
+        }
+
+        async Task EnterInterpretersAsync()
+        {
+            host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Interpreters);
+            await (editor.LoadCommand.ExecutionTask ?? Task.CompletedTask);
+            await scripts.LoadCommand.ExecutionTask!;
+            host.Render();
+        }
+    }
+
     private static UserScriptCatalog CreateRealCatalog(TempWorkspace workspace)
     {
         StagedExternalProcessorHost processHost = new(new ExternalCombinerToolRegistry([]),

@@ -66,6 +66,13 @@ internal static class FirmwareByteTestData
         return image;
     }
 
+    // A written NT51950 TP SVN stamp (TP start + 0x24), so a synthetic Base raises no TP SVN warning.
+    internal static byte[] WithUiTpSvnStamp(byte[] image)
+    {
+        new byte[] { 0xC0, 0x19, 0x49, 0x14 }.CopyTo(image, 0xA024);
+        return image;
+    }
+
     // Valid primary/count metadata for format and layout tests, not a byte-output Golden.
     internal static byte[] CreateUiAbFormatTpImage(byte format, byte count)
     {
