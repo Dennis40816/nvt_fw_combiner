@@ -379,6 +379,25 @@ class CiFailureDetailsTests(unittest.TestCase):
             )
         )
 
+    def test_flaky_test_names_its_failure_kind_file_and_line_only(self):
+        console = io.StringIO()
+        flaky = [{"project": "Project", "fullyQualifiedName": "Probe.Tests.Case"}]
+        with redirect_stdout(console), patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}):
+            MODULE.report_ci_flaky_tests(
+                "shard core", flaky, {"Probe.Tests.Case": ["Assert.Equal"]},
+                {"Probe.Tests.Case": ["CaseTests.cs:42"]},
+            )
+        self.assertIn("Project: Probe.Tests.Case (Assert.Equal, CaseTests.cs:42)", console.getvalue())
+
+    def test_failure_location_keeps_the_file_name_and_line(self):
+        for stack, expected in (
+            ("   at A.B() in /home/runner/work/repo name/tests/CaseTests.cs:line 42\n", ("CaseTests.cs", "42")),
+            ("   at A.B() in C:\\repo\\tests\\Case.Part.cs:line 7\r\n   at C.D()", ("Case.Part.cs", "7")),
+            ("   at Xunit.Assert.Equal()\n", None),
+        ):
+            found = MODULE.CI_FAILURE_LOCATION_PATTERN.search(stack)
+            self.assertEqual(expected, None if found is None else (found[1], found[2]))
+
 
 class CiDotnetRetryTests(unittest.TestCase):
     def setUp(self):

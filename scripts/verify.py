@@ -147,6 +147,8 @@ CI_BYTES_REMOVED = "[bytes removed]"
 CI_FAILURE_KIND_PATTERN = re.compile(
     r"\s*(?:(Assert\.\w+)\(\) Failure|([A-Za-z_][\w.+`]*(?:Exception|Error))(?![\w.]))"
 )
+# The first stack frame with source information; only the file name is kept.
+CI_FAILURE_LOCATION_PATTERN = re.compile(r" in (?:[^\r\n]*[\\/])?([\w.+-]+\.cs):line (\d+)")
 CI_RERUN_HINT = "Re-run this job to print the full failure messages."
 CI_HANG_SEQUENCE_MAX_BYTES = 1024 * 1024
 CI_DOTNET_ARTIFACT_ATTEMPT_SEPARATOR = "-attempt-"
@@ -6155,6 +6157,33 @@ def collect_ci_failure_kinds(evidence_paths: Sequence[Path]) -> dict[str, list[s
     """Name each failed method's exception type or assertion, never its message."""
 
     kinds: dict[str, list[str]] = {}
+    for method, failure in iter_ci_trx_failures(evidence_paths):
+        found = CI_FAILURE_KIND_PATTERN.match(failure.message)
+        if found is None:
+            continue
+        names = kinds.setdefault(method, [])
+        if (name := found[1] or found[2]) not in names:
+            names.append(name)
+    return kinds
+
+
+def collect_ci_failure_locations(evidence_paths: Sequence[Path]) -> dict[str, list[str]]:
+    """Name each failed method's source file and line, never a directory or message."""
+
+    locations: dict[str, list[str]] = {}
+    for method, failure in iter_ci_trx_failures(evidence_paths):
+        found = CI_FAILURE_LOCATION_PATTERN.search(failure.stack_trace)
+        if found is None:
+            continue
+        places = locations.setdefault(method, [])
+        if (place := f"{found[1]}:{found[2]}") not in places:
+            places.append(place)
+    return locations
+
+
+def iter_ci_trx_failures(evidence_paths: Sequence[Path]) -> Iterator[tuple[str, TrxTestFailure]]:
+    """Yield each failed method and result from the readable TRX files."""
+
     for path in evidence_paths:
         if path.suffix.casefold() != ".trx":
             continue
@@ -6164,14 +6193,7 @@ def collect_ci_failure_kinds(evidence_paths: Sequence[Path]) -> dict[str, list[s
         except (RuntimeError, OSError, ValueError, LookupError):
             continue
         for failure in failures:
-            found = CI_FAILURE_KIND_PATTERN.match(failure.message)
-            if found is None:
-                continue
-            method = failure.identity.split("(", 1)[0]
-            names = kinds.setdefault(method, [])
-            if (name := found[1] or found[2]) not in names:
-                names.append(name)
-    return kinds
+            yield failure.identity.split("(", 1)[0], failure
 
 
 def report_ci_test_failure_details(
@@ -6613,11 +6635,22 @@ def require_ci_retry_cases(
     return tuple(name for name in names if name not in still_failed)
 
 
-def report_ci_flaky_tests(label: str, flaky: Sequence[dict[str, str]]) -> None:
+def report_ci_flaky_tests(
+    label: str,
+    flaky: Sequence[dict[str, str]],
+    failure_kinds: dict[str, list[str]] | None = None,
+    failure_locations: dict[str, list[str]] | None = None,
+) -> None:
     if not flaky:
         return
+
+    def why(item: dict[str, str]) -> str:
+        name = item["fullyQualifiedName"]
+        parts = [*(failure_kinds or {}).get(name, []), *(failure_locations or {}).get(name, [])]
+        return f" ({', '.join(parts)})" if parts else ""
+
     for item in flaky:
-        message = f"{item['project']} {item['fullyQualifiedName']}"
+        message = f"{item['project']} {item['fullyQualifiedName']}{why(item)}"
         message = ci_workflow_command_data(message)
         write_console_text(f"::warning title=Flaky test::{message}\n")
     lines = [
@@ -6629,7 +6662,7 @@ def report_ci_flaky_tests(label: str, flaky: Sequence[dict[str, str]]) -> None:
         "```text",
     ]
     lines.extend(
-        ci_report_line(f"{item['project']}: {item['fullyQualifiedName']}")
+        ci_report_line(f"{item['project']}: {item['fullyQualifiedName']}{why(item)}")
         for item in flaky
     )
     lines.extend(["```", ""])
@@ -6989,6 +7022,8 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
         fatal_failure = combine_failures(fatal_failure, error)
 
     failure_kinds = collect_ci_failure_kinds(evidence_paths)
+    # Read before scrubbing removes the stack traces of a first run.
+    failure_locations = collect_ci_failure_locations(evidence_paths)
     print_messages = ci_prints_failure_messages()
     evidence_paths = scrub_ci_test_output(evidence_paths, keep_messages=print_messages)
     file_hashes = ci_file_hashes(evidence_paths, evidence_root)
@@ -7027,7 +7062,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
         failed_projects,
         failure_kinds,
     )
-    report_ci_flaky_tests(f"shard {shard}", flaky_tests)
+    report_ci_flaky_tests(f"shard {shard}", flaky_tests, failure_kinds, failure_locations)
     if print_messages:
         report_ci_test_failure_details(
             f"shard {shard}",
