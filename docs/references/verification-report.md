@@ -18,7 +18,27 @@ verification evidence is produced by the canonical
 `python scripts/verify.py --structure-only` and `python scripts/verify.py --all`
 commands.
 
-Specification package version: `1.3.0-g.5`
+Specification package version: `1.3.0`
+
+## 1.3.0 candidate identity - 2027-01-01
+
+Source base: `514cf93a5671188cfb5b838f2d6f6d8b05f7f0e6` (`1.3.x`), plus the
+version change in this commit (`VERSION`, the `SPEC.md` header, this report and
+the `CHANGELOG.md` section heading). No product source changed.
+
+Run locally on Windows:
+
+- `python scripts/verify.py --structure-only`: passed.
+- `python scripts/render_release_notes.py --version 1.3.0`: rendered.
+- `python -m pytest` over the five `tests/scripts/test_*release*.py` files and
+  `tests/scripts/test_build_version_identity.py`: **267 passed**.
+
+Not run for this candidate, so this section claims nothing about them:
+
+- `python scripts/verify.py --all` and the .NET test projects.
+- Owner-certified Golden output cases.
+- Release rehearsal, package build, SBOM, provenance and package smoke.
+- Manual GUI acceptance and clean-machine installation.
 
 ## 1.1.8 clean-Windows runtime correction — 2026-09-16
 
