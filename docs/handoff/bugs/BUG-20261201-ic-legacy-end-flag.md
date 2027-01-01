@@ -1,6 +1,6 @@
 # BUG-20261201-ic-legacy-end-flag: IC rejects the existing V2 compatibility resolution
 
-Status: fixing
+Status: fixed
 Severity: P1
 Found: 2026-12-01, primary Codex runtime, while implementing the owner-approved IC end-flag seam at feature/1.3.0/ic-end-flag@7c30b0fcddac91f6c8c11f28900fa0ef5d26fcc3.
 Where: `IcPhysicalMapCompilationContext.Declarations.cs` and `IcContractProjector.Dynamic.cs`.
@@ -8,7 +8,7 @@ Observed: Both IC gates reject successful legacy end-flag resolutions already au
 Expected: Per the owner decision of 2026-12-01, preserve that exact family-ID-only inventory temporarily; refuse unresolved declarations.
 Evidence: Source inspection; the context rejects `UsesLegacyCompatibilityRead` and the dynamic projector repeats that rejection. Runtime reproduction was not executed because this lane forbids dotnet.
 Owner: IC end-flag lane, `feature/1.3.0/ic-end-flag`.
-Resolution: Local patch removes both redundant rejections, rejects explicitly unresolved resolutions, and adds positive and negative tests. Host compilation, tests and review remain pending; no verified-fix claim.
+Resolution: Fixed in #820: the IC context refuses only unresolved or out-of-range end flags; regression `IcLegacyEndFlagSeamRetainsTheV2Resolution`. Checked 2027-01-02 at 347bb4f16, where CI run 53094918962 passed 43 of 43 jobs. Earlier note: Local patch removes both redundant rejections, rejects explicitly unresolved resolutions, and adds positive and negative tests. Host compilation, tests and review remain pending; no verified-fix claim.
 
 ## Admission
 
