@@ -30,10 +30,7 @@ internal sealed record IcRuleCatalog(
         {
             IcCatalogIssue issue = result.Issues[0];
             (IcPublishedRoute route, SourceMark mark) = routes.First(item => item.Route.Publication.Axes == issue.Axes);
-            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, mark, route.RouteId)
-            {
-                ProjectionError = issue.SourceError,
-            });
+            throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, mark, route.RouteId));
         }
         Dictionary<IcCatalogRouteAxes, IcCatalogRouteFacts> facts = projection.Routes.ToDictionary(static row => row.Axes);
         _published = PublishedRoutes.ToImmutableDictionary(static row => row.RouteId,

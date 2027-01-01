@@ -57,7 +57,6 @@ internal sealed record IcFileError(
     string? RelatedSubject = null)
 {
     internal string? SourcePath => Mark.SourcePath;
-    internal IcFileError? ProjectionError { get; init; }
     internal ImmutableArray<CompositionIssue> CompilationIssues { get; init; } = [];
 }
 
