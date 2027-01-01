@@ -78,12 +78,12 @@ public sealed partial class WindowLifetimeTests
             if (expireDeadline)
             {
                 deadline.SetResult();
-                await window.CloseAttempt;
+                await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
                 Assert.False(published.Task.IsCompleted);
             }
             files.Release.SetResult();
             await published.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            await window.CloseAttempt;
+            await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(WindowClosePhase.Closed, window.ClosePhase);
             Assert.NotEqual(oldRule, File.ReadAllText(destination));
@@ -94,7 +94,7 @@ public sealed partial class WindowLifetimeTests
             // WhenAny, so that a write which never publishes does not hide the first failed assertion.
             _ = await Task.WhenAny(published.Task, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             _ = deadline.TrySetResult();
-            await window.CloseAttempt;
+            await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
         }
     }

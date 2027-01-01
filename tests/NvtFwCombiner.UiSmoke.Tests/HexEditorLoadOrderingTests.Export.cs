@@ -72,12 +72,12 @@ public sealed partial class HexEditorLoadOrderingTests
             if (expireDeadline)
             {
                 deadline.SetResult();
-                await window.CloseAttempt;
+                await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
                 Assert.False(saving.IsCompleted);
             }
             files.ReleaseSave.SetResult();
             await saving;
-            await window.CloseAttempt;
+            await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(WindowClosePhase.Closed, window.ClosePhase);
             Assert.Equal([0xFF, 0x20], File.ReadAllBytes(destination));
@@ -87,7 +87,7 @@ public sealed partial class HexEditorLoadOrderingTests
             _ = files.ReleaseSave.TrySetResult();
             await saving;
             _ = deadline.TrySetResult();
-            await window.CloseAttempt;
+            await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
         }
     }
