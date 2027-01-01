@@ -695,6 +695,12 @@ def _build_executor(
             if baseline is not None and sdk != baseline["toolchain"]["resolvedSdkVersion"]:
                 raise ExecutionError("PREDECESSOR_EXECUTOR_INVALID", "baseline SDK pin differs")
             _compiler_preflight(runner, source, recipe["compilerHost"])
+            # Core packages are not in Git (ADR 0083). A source that lists them
+            # downloads and hash-checks them with its own script before restore,
+            # as its bootstrap does. Older sources have no manifest.
+            if (source / "core-packages.json").is_file():
+                _executor_process(runner, source, [sys.executable, "-B", "scripts/fetch_core_packages.py",
+                                                   "--manifest", "core-packages.json"])
             for action in ("restore", "build"):
                 arguments = [value.replace("{sourceRoot}", str(source)) for value in recipe[action]["arguments"]]
                 if action == "build":

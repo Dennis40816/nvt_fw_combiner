@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import contextmanager, nullcontext, redirect_stderr
@@ -821,6 +822,36 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(parity.canonical_json_sha256([{"path": "src/Cli/packages.lock.json", "size": len(git.files["src/Cli/packages.lock.json"]), "sha256": digest(git.files["src/Cli/packages.lock.json"])}]), result.identity["lockFileSetSha256"])
         self.assertEqual(self.contract["executor"]["restore"]["arguments"], host.calls[3][0])
         self.assertIn(f"-p:PathMap={git.detached[0][1]}=/_/src", host.calls[4][0])
+
+    def test_executor_fetches_core_packages_before_restore_only_when_the_source_lists_them(self):
+        fetch = [sys.executable, "-B", "scripts/fetch_core_packages.py", "--manifest", "core-packages.json"]
+        git = FakeGitHost()
+        git.files["core-packages.json"] = b"{}"
+        host = self.build_host(git)
+        comparison.build_1x_executor(git, self.runner, "1" * 40, self.contract)
+        commands = [argv for argv, _, _ in host.calls]
+        restore = self.contract["executor"]["restore"]["arguments"]
+        self.assertEqual(commands.index(restore) - 1, commands.index(fetch))
+        self.assertEqual(git.detached[0][1].resolve(), host.calls[commands.index(fetch)][1])
+
+        older = FakeGitHost()
+        self.runner = comparison.ProcessRunner(FakeProcessHost(), self.root / "older", self.settings,
+                                               admission=self.admission())
+        host = self.build_host(older)
+        comparison.build_1x_executor(older, self.runner, "1" * 40, self.contract)
+        self.assertNotIn(fetch, [argv for argv, _, _ in host.calls])
+
+    def test_executor_refuses_a_failed_core_package_download(self):
+        git = FakeGitHost()
+        git.files["core-packages.json"] = b"{}"
+        host = self.build_host(git)
+        build = host.callback
+        host.callback = lambda argv, cwd: (subprocess.CompletedProcess(argv, 1, "", "download failed")
+                                           if "scripts/fetch_core_packages.py" in argv else build(argv, cwd))
+        with redirect_stderr(io.StringIO()), self.assertRaises(comparison.ExecutionError) as found:
+            comparison.build_1x_executor(git, self.runner, "1" * 40, self.contract)
+        self.assertEqual("PREDECESSOR_EXECUTOR_INVALID", found.exception.code)
+        self.assertNotIn(self.contract["executor"]["restore"]["arguments"], [argv for argv, _, _ in host.calls])
 
     def test_failed_executor_build_prints_only_command_and_last_thirty_lines(self):
         arguments = ["dotnet", "build", "synthetic.csproj", "--no-restore"]
