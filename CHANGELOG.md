@@ -293,11 +293,11 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 24. Standard Merge fills unused areas with `0xFF`
 
-- Before → After: In 1.2.1, Standard Merge filled the areas that neither input writes with `0x00` on NT51917, NT51919, NT51923, NT51926, NT51927, NT51929 and NT51932. It now fills them with `0xFF`.
-- Affected: Standard Merge in Desktop and the command line on those ICs. The areas are `0x35000`–`0x3BFFF` (NT51917 and NT51927), `0x6000`–`0x6FFF` (NT51919, NT51929 and NT51932) and `0x3C000`–`0x3DFFF` (NT51923 and NT51926).
+- Before → After: In 1.2.1, Standard Merge filled the areas that no input writes with `0x00` on NT51917, NT51919, NT51923, NT51926, NT51927, NT51928, NT51929 and NT51932. It now fills them with `0xFF`.
+- Affected: Standard Merge in Desktop and the command line on those ICs. The areas are `0x35000`–`0x3BFFF` (NT51917, NT51927 and NT51928), `0x6000`–`0x6FFF` (NT51919, NT51929 and NT51932) and `0x3C000`–`0x3DFFF` (NT51923 and NT51926). A 512 KiB NT51928 output also changes at `0x62000`–`0x7FFFF`.
 - Support status: Available ICs are unchanged.
 - Compatibility: Output bytes and whole-file checksums differ from 1.2.1 in these areas. On the command line, `--fill 0x00` gives the earlier bytes. Update automated byte comparisons. CtrlRAM Replace keeps these areas as they are in the Base BIN.
-- Verification: The comparison with 1.2.1 shows differences only in these areas. The reference outputs were updated for the new fill byte. They were derived from the earlier references, not captured again from an external tool. Comparison records: `RP-1.3.0-04`, `RP-1.3.0-05`, `RP-1.3.0-06`, `RP-1.3.0-07`, `RP-1.3.0-08`, `RP-1.3.0-09`, `RP-1.3.0-10`, `RP-1.3.0-11`, `RP-1.3.0-12`, `RP-1.3.0-13`, `RP-1.3.0-14`, `RP-1.3.0-15`, `RP-1.3.0-16`, `RP-1.3.0-17`, `RP-1.3.0-18`, `RP-1.3.0-19`.
+- Verification: The comparison with 1.2.1 shows differences only in these areas. NT51928 is not part of that comparison; its reference output changed only in these areas. The reference outputs were updated for the new fill byte. They were derived from the earlier references, not captured again from an external tool. Comparison records: `RP-1.3.0-04`, `RP-1.3.0-05`, `RP-1.3.0-06`, `RP-1.3.0-07`, `RP-1.3.0-08`, `RP-1.3.0-09`, `RP-1.3.0-10`, `RP-1.3.0-11`, `RP-1.3.0-12`, `RP-1.3.0-13`, `RP-1.3.0-14`, `RP-1.3.0-15`, `RP-1.3.0-16`, `RP-1.3.0-17`, `RP-1.3.0-18`, `RP-1.3.0-19`.
 - Limitations: Desktop has no fill control for Standard Merge.
 
 ### Security
