@@ -11,6 +11,12 @@ internal sealed partial class HexEditorWorkspaceViewModel
     private long _saveOperationGeneration;
     private RawBinaryEditorFileResult? _publishedLoad;
     private int _fileOperationCount;
+    private readonly PendingOperations _saves = new();
+
+    internal Task WhenSavesIdleAsync()
+    {
+        return _saves.WhenIdleAsync();
+    }
 
     public bool HasSelectedFile { get; private set; }
 
@@ -173,6 +179,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
             return;
         }
 
+        using IDisposable save = _saves.Begin();
         long documentGeneration = _documentGeneration;
         long operationGeneration = checked(++_saveOperationGeneration);
         _fileOperationCount++;
@@ -180,13 +187,18 @@ internal sealed partial class HexEditorWorkspaceViewModel
         try
         {
             RawBinaryEditorFileResult result = await _files.SaveAsAsync(outputPath, cancellationToken);
-            if (documentGeneration != _documentGeneration || operationGeneration != _saveOperationGeneration)
+            if (operationGeneration != _saveOperationGeneration)
             {
                 return;
             }
             if (!result.Succeeded || result.State is null || string.IsNullOrWhiteSpace(result.Path))
             {
                 ShowFileFailure(result, outputPath, isSave: true);
+                return;
+            }
+
+            if (documentGeneration != _documentGeneration)
+            {
                 return;
             }
 

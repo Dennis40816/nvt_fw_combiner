@@ -325,6 +325,8 @@ public sealed partial class MainWindow
             viewModel.RunSession.ActiveRunCompletion,
             viewModel.Settings.WhenOperationsIdleAsync(),
             viewModel.Reports.WhenSavesIdleAsync(),
+            viewModel.Merge.WhenRuleSavesIdleAsync(),
+            viewModel.LoadedHexEditorWorkspace?.WhenSavesIdleAsync() ?? Task.CompletedTask,
         };
         viewModel.Merge.InspectionLifecycles.ForEach(lifecycle => tasks.Add(lifecycle.ActiveTask));
         viewModel.Replace.InspectionLifecycles.ForEach(lifecycle => tasks.Add(lifecycle.ActiveTask));
