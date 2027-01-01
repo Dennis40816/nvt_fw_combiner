@@ -213,6 +213,23 @@ public sealed partial class MergeIssueProjectionTests
         AssertVisibleNames(Assert.Single(projection.Model!.Issues), text);
     }
 
+    /// <summary>A bank-local TP SVN warning names its bank beside the file and the range.</summary>
+    [AvaloniaTheory]
+    [InlineData("a-bank", 'A')]
+    [InlineData("b-bank", 'B')]
+    public void TpSvnLocationNamesTheBankOfABankLocalRange(string bankId, char bank)
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        TpSvnObservation observation = new("tp-svn", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), new byte[4]);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
+            new(Identity, new CapabilityActionAvailability([])), [], tpSvn: [new(Identity, "base", observation, bankId)]);
+        MergeIssueProjection projection = new();
+        projection.Present(snapshot, text, static _ => "Base", fileName: static _ => "base.bin");
+        IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
+        Assert.Equal("base.bin · " + text.Format("OutputLayoutBankName", bank) + " · " +
+            MergeIssueText.SourceRange(new ByteRange(0x7024, 4), text), message.LocationText);
+    }
+
     /// <summary>AB checks show only the selected IC and files that apply to the refusal.</summary>
     [Theory]
     [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "IC NT51950 · a.bin · b.bin")]
