@@ -1343,10 +1343,14 @@ $ReferencePayloadFiles = @(Get-ChildItem -LiteralPath $ReferenceDestination -Fil
         }
     )
 $ApprovedProcessorIds = @(
+    'nfc-nt51950-ab-merge-combiner-v1',
+    'nfc-nt51951-ab-merge-combiner-v1',
     'nfc.crc32-mpeg2.calculate-v1',
     'nfc.nt51917.ctrlram-postbuild-v1',
     'nfc.nt51919.ctrlram-postbuild-v1',
     'nfc.nt51923.ctrlram-postbuild-v1',
+    'nfc.nt51925.ctrlram-postbuild-fw1.4.1',
+    'nfc.nt51925.ctrlram-postbuild-v1',
     'nfc.nt51926.ctrlram-postbuild-fw1.4.1',
     'nfc.nt51926.ctrlram-postbuild-v1',
     'nfc.nt51927.ctrlram-postbuild-v1',
