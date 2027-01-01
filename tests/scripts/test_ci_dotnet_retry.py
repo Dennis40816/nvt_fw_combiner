@@ -636,7 +636,7 @@ class CiDotnetRetryTests(unittest.TestCase):
                         )
                         MODULE.ET.SubElement(
                             info, ns + "StackTrace"
-                        ).text = "at Probe.Tests.Run()\n at Runner.Main()"
+                        ).text = "at Probe.Tests.Run() in /repo/tests/ProbeTests.cs:line 12\n at Runner.Main()"
                         result.set("testId", str(index))
                         definition = MODULE.ET.SubElement(
                             definitions, ns + "UnitTest", id=str(index), name=identity
@@ -794,6 +794,15 @@ class CiDotnetRetryTests(unittest.TestCase):
         ):
             self.assertIn("approved skipped tests are missing", str(error))
             self.assertFalse(manifest["success"])
+
+    def test_first_run_flaky_report_keeps_the_location_that_scrubbing_removes(self):
+        with self.shard("recover", run_attempt=1) as (root, _, _, attempts, manifest, error):
+            self.assertIsNone(error)
+            self.assertEqual(2, len(attempts))
+            self.assertEqual(1, len(manifest["flakyTests"]))
+            output = (root / "job.log").read_text(encoding="utf-8")
+            self.assertIn("Probe.Tests.Case1 (ProbeTests.cs:12)", output)
+            self.assertNotIn("/repo/tests", output)
 
     def test_failed_tests_only_retry_once_and_preserve_both_attempts(self):
         with self.shard("recover", run_attempt=2) as (
