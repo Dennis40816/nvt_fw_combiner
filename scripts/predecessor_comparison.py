@@ -133,6 +133,7 @@ class Executor(NamedTuple):
     closure: CapturedExecutionClosure
     report_version: str
     external_tools: Mapping[str, bytes]
+    loose_files_option: bool = False
 
 
 class BaselineExecutorBuilder(Protocol):
@@ -741,6 +742,10 @@ def _build_executor(
             cli_relative = (source / recipe["cliAssembly"]).relative_to(runtime_root).as_posix()
             closure = runtime_closure_inventory(runtime_root, cli_relative=cli_relative)
             compiler_identity = _compiler_identity(closure, recipe["compilerHost"])
+            # The source itself says whether its CLI knows the option.
+            loose_files_option = any(
+                b'"--loose-files"' in git.read_file(commit, path) for path in paths
+                if path.startswith("src/NvtFwCombiner.Cli/") and path.endswith(".cs"))
             if baseline is not None:
                 _require_artifacts(source, [baseline["cliAssembly"]])
                 _require_artifacts(runtime_root, baseline["managedAssemblies"])
@@ -757,11 +762,17 @@ def _build_executor(
                 "compilerHost": compiler_identity,
             }
             return Executor({member: identity[member] for member in recipe["recordedIdentity"]}, closure,
-                            "v0916" if baseline else "1x", external_tools)
+                            "v0916" if baseline else "1x", external_tools, loose_files_option)
     except ExecutionError:
         raise
     except (ParityError, PdbProbeError, OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError) as error:
         raise ExecutionError("PREDECESSOR_EXECUTOR_INVALID", "executor acquisition or identity failed") from error
+
+
+def output_layout_options(executor: Executor, workflow_id: str, action: str) -> tuple[str, ...]:
+    """Since 1.3.0 a normal AB Merge build accepts --output only beside --loose-files."""
+    needed = executor.loose_files_option and workflow_id == "ab-merge" and action == "build"
+    return ("--loose-files",) if needed else ()
 
 
 def stage_external_tools(files: Mapping[str, bytes], staging_root: Path, tree: str) -> dict[Path, str]:
@@ -820,6 +831,7 @@ def execute_cli_stage(
     arguments = [str(cli), request["workflowId"], action, "--profile", request["profileId"]]
     arguments.extend(cli_arguments(request, execution_role, [(row, Path(row["path"])) for row in rows]))
     arguments.extend(("--output", str(output_path), "--report", str(report_path)))
+    arguments.extend(output_layout_options(executor, request["workflowId"], action))
     # The report must name the IC, workflow and composition this request asked for (ADR 0057 tokens); a request
     # that declares a resolved profile also binds ProfileId.
     expected_identity = validation.expected_report_identity(

@@ -853,6 +853,17 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual("PREDECESSOR_EXECUTOR_INVALID", found.exception.code)
         self.assertNotIn(self.contract["executor"]["restore"]["arguments"], [argv for argv, _, _ in host.calls])
 
+    def test_ab_merge_build_adds_loose_files_only_when_the_source_cli_has_the_option(self):
+        git = FakeGitHost()
+        git.files["src/NvtFwCombiner.Cli/Handler.cs"] = b'const string Option = "--loose-files";'
+        self.build_host(git)
+        current = comparison.build_1x_executor(git, self.runner, "1" * 40, self.contract)
+        self.assertEqual(("--loose-files",), comparison.output_layout_options(current, "ab-merge", "build"))
+        self.assertEqual((), comparison.output_layout_options(current, "ab-merge", "preview"))
+        self.assertEqual((), comparison.output_layout_options(current, "standard-merge", "build"))
+        older = comparison.Executor({}, None, "1x", {})
+        self.assertEqual((), comparison.output_layout_options(older, "ab-merge", "build"))
+
     def test_failed_executor_build_prints_only_command_and_last_thirty_lines(self):
         arguments = ["dotnet", "build", "synthetic.csproj", "--no-restore"]
         stdout = b"\n".join(f"stdout-{index}".encode() for index in range(40)) + b"\xff\n"
