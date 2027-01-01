@@ -32,7 +32,18 @@ internal sealed partial class UserScriptInterpreterResolver
                 continue;
             }
 
-            string? version = configured ? await ReadVersionAsync(resolved, readVersion, cancellationToken).ConfigureAwait(false) : null;
+            string? version;
+            try
+            {
+                version = configured ? await ReadVersionAsync(resolved, readVersion, cancellationToken).ConfigureAwait(false) : null;
+            }
+            catch (UserScriptUserFolder.StoreException exception)
+                when (allowMissingConfigured && exception.Failure == UserScriptStoreFailure.Unavailable)
+            {
+                // A run treats a broken interpreter as missing; only a selected script that needs it refuses.
+                continue;
+            }
+
             known.Add(new UserScriptInterpreter(
                 new UserScriptInterpreterId(language == UserScriptLanguage.Python ? "python-main" : "powershell-main"),
                 language, language == UserScriptLanguage.Python ? "Python" : "PowerShell", version));
