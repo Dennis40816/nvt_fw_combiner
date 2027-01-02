@@ -61,7 +61,7 @@ internal static partial class SavedRuleCliCommandHandler
 
         if (rule.ToDraft(bindings, out GeneralMergeDraftState? draft) is { } issue)
         {
-            string message = issue.Code == "saved-rule.slot.missing"
+            string message = issue.Code == SavedRuleIssueCodes.SlotMissing
                 ? $"Missing slots: {string.Join(", ", rule.Slots.Except(bindings.Keys, StringComparer.Ordinal))}"
                 : $"{issue.Message} Rule slots: {string.Join(", ", rule.Slots)}";
             await error.WriteLineAsync($"error: {issue.Code}: {message}").ConfigureAwait(false);

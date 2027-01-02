@@ -223,7 +223,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         if (facts.All(static bank => bank.FirmwareConfig is not null) &&
             facts[0].FirmwareConfig!.ChipNumber != facts[1].FirmwareConfig!.ChipNumber)
         {
-            issues.Add(new("input.bank-reference.count", $"AB IC count mismatch: a-bank Read {facts[0].FirmwareConfig!.ChipNumber}, b-bank Read {facts[1].FirmwareConfig!.ChipNumber}.", CompositionSlotIds.ReplaceBase));
+            issues.Add(new(InputArtifactInspectionIssueCodes.BankReferenceCount, $"AB IC count mismatch: a-bank Read {facts[0].FirmwareConfig!.ChipNumber}, b-bank Read {facts[1].FirmwareConfig!.ChipNumber}.", CompositionSlotIds.ReplaceBase));
         }
         AbReferenceValidation validation = adapter.ValidateAbReference(layout, reference);
         issues.AddRange(validation.Issues);

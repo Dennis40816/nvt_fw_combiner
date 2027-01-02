@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -109,7 +110,7 @@ public static class FirmwareConfigGeneralParametersProjector
         string sourceHash = entry.IcContext?.IcIdentity is { } identity
             ? identity.Receipt.Tree.TreeDigest
             : (entry.FamilySource ?? throw new CompilationContextRefusalException(
-                "compilation.context.family-required", "IC metadata has no firmware family identity."))
+                CapabilityCatalogIssueCodes.CompilationContextFamilyRequired, "IC metadata has no firmware family identity."))
                 .FamilyContentHash;
         return new(facts, new CanonicalEventBufferFieldObservation(raw, sourceHash,
             entry.StructureDefinition.StructureId, entry.StructureDefinition.Definition.DefinitionId,

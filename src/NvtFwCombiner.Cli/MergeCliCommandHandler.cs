@@ -69,7 +69,7 @@ internal static partial class MergeCliCommandHandler
             if (preparation is UserScriptRunPreparationResult.Refused refused)
             {
                 await CliCompositionRunSupport.PrintIssuesAsync(error, [new CompositionIssue(
-                    "composition.script.preparation-required", $"Global script preparation failed: {refused.Failure}.")])
+                    CompositionRunIssueCodes.ScriptPreparationRequired, $"Global script preparation failed: {refused.Failure}.")])
                     .ConfigureAwait(false);
                 return CompositionFailed;
             }

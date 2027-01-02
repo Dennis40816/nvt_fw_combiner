@@ -11,6 +11,9 @@ namespace NvtFwCombiner.Application.InputInspection;
 /// <summary>Stable generic issue codes emitted by compiled input inspection.</summary>
 public static class InputArtifactInspectionIssueCodes
 {
+    /// <summary>The AB bank-reference inputs declare incompatible IC counts.</summary>
+    public const string BankReferenceCount = "input.bank-reference.count";
+
     /// <summary>A canonical TP FWConfig declares a zero IC Count.</summary>
     public const string TpChipCountRequired = FirmwareConfigChipCountDiagnostics.RequiredIssueCode;
 

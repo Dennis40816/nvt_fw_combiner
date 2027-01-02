@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.UiPorts;
+using NvtFwCombiner.Application.VendorOptions;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -36,12 +37,12 @@ internal sealed class VendorOptionsText(ShellLanguage language)
     {
         return message is null ? string.Empty : message.Code switch
         {
-            "vendor-options.unavailable" => _text.Get("VendorUnavailable"),
-            "vendor-options.read-only" => _text.Get("VendorReadOnly"),
-            "vendor-options.method-required" => _text.Get("VendorMethodRequired"),
-            "vendor-options.unknown-choice" => _text.Get("VendorUnknownChoice"),
-            "vendor-options.unknown-vendor" => _text.Get("VendorUnknownVendor"),
-            "vendor-options.unknown-setting" => _text.Get("VendorUnknownSetting"),
+            VendorOptionsIssueCodes.Unavailable => _text.Get("VendorUnavailable"),
+            VendorOptionsIssueCodes.ReadOnly => _text.Get("VendorReadOnly"),
+            VendorOptionsIssueCodes.MethodRequired => _text.Get("VendorMethodRequired"),
+            VendorOptionsIssueCodes.UnknownChoice => _text.Get("VendorUnknownChoice"),
+            VendorOptionsIssueCodes.UnknownVendor => _text.Get("VendorUnknownVendor"),
+            VendorOptionsIssueCodes.UnknownSetting => _text.Get("VendorUnknownSetting"),
             _ => _text.Format("VendorProblem", vendor is null ? string.Empty :
                 "\n" + vendor + (setting is null ? string.Empty : " · " + setting)),
         };

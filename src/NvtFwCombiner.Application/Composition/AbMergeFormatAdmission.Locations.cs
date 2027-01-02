@@ -22,7 +22,7 @@ internal static partial class AbMergeFormatAdmission
     private static AbMergeFormatAdmissionResult InvalidPrimary(
         FirmwareMetadataStructureResolution primary, FirmwareAbPrimaryBindings bindings)
     {
-        CompositionIssue issue = new("AB_FORMAT_PRIMARY_INVALID",
+        CompositionIssue issue = new(CompositionPlanningIssueCodes.AbFormatPrimaryInvalid,
             "Both TP inputs require valid primary FWConfig bound to these exact input bytes.", operationId: primary.ArtifactBindingId);
         CompiledInputArtifactInspectionFinding finding = CompiledInputArtifactInspectionFinding.FromIssue(
             issue, primary.ArtifactBindingId, primary.ArtifactBindingId);

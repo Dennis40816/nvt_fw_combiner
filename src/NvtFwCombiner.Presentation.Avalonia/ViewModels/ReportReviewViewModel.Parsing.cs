@@ -145,11 +145,11 @@ internal sealed partial class ReportReviewViewModel
             string range = $"[0x{overlap.Start:X}, 0x{overlap.End:X})";
             location = names.Length > 0 ? text.Format("ReportInputSizeFacts", names, range) : range;
         }
-        else if (code == "composition.script.sequence-refused")
+        else if (code == CompositionRunIssueCodes.ScriptSequenceRefused)
         {
             location = report?.Scripts.FirstOrDefault(step => step.Disposition == ScriptDisposition.Failed).Name;
         }
-        else if (code == "composition.script.output-length-changed" && report is not null &&
+        else if (code == CompositionRunIssueCodes.ScriptOutputLengthChanged && report is not null &&
             report.Scripts.FirstOrDefault(step => step.Disposition == ScriptDisposition.Ran).Before is { } before &&
             report.Scripts.LastOrDefault(step => step.Disposition == ScriptDisposition.Ran).After is { } after)
         {

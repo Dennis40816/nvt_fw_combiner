@@ -30,14 +30,14 @@ internal sealed partial class ShellTextResources
                 "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING") ? Get("InputIssueCheckBin")
             : help?.Detail ?? (error ? Get(status.FileStamp is null ? "InputIssueUnreadableDetail" : "InputErrorAction")
                 : Get("InputIssueCheckBin"));
-        if (error && code == "input.artifact.content-snapshot-mismatch" && status.FileStamp is { } stamp)
+        if (error && code == CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch && status.FileStamp is { } stamp)
         {
             detail = Format("InputIssueInspectedHash", stamp.Sha256[..16] + "…") + Environment.NewLine + detail;
         }
         bool hasLocation = code is InputArtifactInspectionIssueCodes.TpChipCountRequired or
-            InputArtifactInspectionIssueCodes.TpChipCountUnreadable or "input.inspection.extension-not-accepted" or
-            "input.inspection.source-unreadable" or "input.artifact.read-failed" or
-            "input.artifact.content-snapshot-mismatch" or CompositionIssueCodes.InputAddressSpaceLengthMismatch or
+            InputArtifactInspectionIssueCodes.TpChipCountUnreadable or InputArtifactInspectionIssueCodes.ExtensionNotAccepted or
+            InputArtifactInspectionIssueCodes.SourceUnreadable or CompositionPlanningIssueCodes.InputArtifactReadFailed or
+            CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch or CompositionIssueCodes.InputAddressSpaceLengthMismatch or
             "input.source-view.incomplete" or "DP_NONSTANDARD_SIZE_WARNING" or
             "DP_UNIFORM_CONTENT_WARNING" or "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING" ||
             (help is null && code != InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown);
@@ -161,10 +161,10 @@ internal sealed partial class ShellTextResources
             },
             "error" => code switch
             {
-                "composition.script.output-length-changed" => (
+                CompositionRunIssueCodes.ScriptOutputLengthChanged => (
                     Get("ScriptOutputLengthChanged"), Get("ScriptOutputLengthChangedDetail")),
-                "composition.script.preparation-required" or "composition.script.settings-changed" or
-                    "composition.script.sequence-refused" => (Get("ScriptRunRefused"), Get("ScriptRunRefusedDetail")),
+                CompositionRunIssueCodes.ScriptPreparationRequired or CompositionRunIssueCodes.ScriptSettingsChanged or
+                    CompositionRunIssueCodes.ScriptSequenceRefused => (Get("ScriptRunRefused"), Get("ScriptRunRefusedDetail")),
                 InputArtifactInspectionIssueCodes.TpChipCountRequired => (
                     Get("InputIssueTpChipCountRequired"),
                     (cardSubject is null ? Get("InputIssueTpChipCountRequiredFacts") + Environment.NewLine : string.Empty) +
@@ -173,20 +173,20 @@ internal sealed partial class ShellTextResources
                     Get("InputIssueTpChipCountUnreadable"),
                     (cardSubject is null ? Get("InputIssueTpChipCountUnreadableFacts") + Environment.NewLine : string.Empty) +
                     Get("InputIssueTpChipCountUnreadableDetail")),
-                "input.inspection.extension-not-accepted" => (
+                InputArtifactInspectionIssueCodes.ExtensionNotAccepted => (
                     Get("InputIssueExtensionRejected"),
                     Get("InputIssueExtensionRejectedDetail")),
                 InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable => (
                     Get("InputIssuePrerequisiteUnavailable"),
                     (cardSubject is null ? string.Empty : Format("InputIssuePrerequisiteInput", cardSubject) + Environment.NewLine) +
                     Get("InputIssuePrerequisiteUnavailableDetail")),
-                "input.inspection.source-unreadable" or "input.artifact.read-failed" => (
+                InputArtifactInspectionIssueCodes.SourceUnreadable or CompositionPlanningIssueCodes.InputArtifactReadFailed => (
                     Get("InputIssueUnreadable"),
                     Get("InputIssueUnreadableDetail")),
-                "input.artifact.content-snapshot-mismatch" => (
+                CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch => (
                     Get("InputIssueChanged"),
                     Get("InputIssueChangedDetail")),
-                "input.binding.missing" => (
+                CompositionRunIssueCodes.InputBindingMissing => (
                     Get("InputIssueMissing"),
                     Get("InputIssueMissingDetail")),
                 CompositionIssueCodes.InputAddressSpaceLengthMismatch => (

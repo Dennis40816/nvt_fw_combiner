@@ -53,7 +53,7 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
         set
         {
             VendorChoice? accepted = value is null ? null : Vendors.FirstOrDefault(vendor => vendor == value);
-            if (value is not null && accepted is null) { Refuse("vendor-options.unknown-vendor"); return; }
+            if (value is not null && accepted is null) { Refuse(VendorOptionsIssueCodes.UnknownVendor); return; }
             bool changed = _selected != accepted || Problem is not null;
             _selected = accepted;
             Problem = null;
@@ -105,14 +105,14 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
         if (capability is null) { return; }
         if (capability.Settings.First(setting => setting.Id == settingId) is not VendorToggleSetting toggle)
         {
-            Refuse("vendor-options.unknown-setting");
+            Refuse(VendorOptionsIssueCodes.UnknownSetting);
             return;
         }
         if (value && IsFooter(capability) && settingId == VendorFooterOptionIds.Enabled &&
             capability.Settings.OfType<VendorChoiceSetting>().FirstOrDefault(static setting =>
                 setting.Id == VendorFooterOptionIds.Method)?.Value is null)
         {
-            Refuse("vendor-options.method-required");
+            Refuse(VendorOptionsIssueCodes.MethodRequired);
             return;
         }
         Replace(capability, [.. capability.Settings.Select(setting => setting.Id == settingId
@@ -126,12 +126,12 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
         if (capability is null) { return; }
         if (capability.Settings.First(setting => setting.Id == settingId) is not VendorChoiceSetting choice)
         {
-            Refuse("vendor-options.unknown-setting");
+            Refuse(VendorOptionsIssueCodes.UnknownSetting);
             return;
         }
         if (value is not null && !choice.Choices.Any(option => StringComparer.Ordinal.Equals(option.Value, value)))
         {
-            Refuse("vendor-options.unknown-choice");
+            Refuse(VendorOptionsIssueCodes.UnknownChoice);
             return;
         }
         Replace(capability, [.. capability.Settings.Select(setting => setting.Id == settingId
@@ -191,9 +191,9 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
     {
         VendorCapability? capability = Capabilities.FirstOrDefault(candidate => candidate.Id == capabilityId);
         VendorSetting? setting = capability?.Settings.FirstOrDefault(candidate => candidate.Id == settingId);
-        if (capability is null || setting is null) { Refuse("vendor-options.unknown-setting"); return null; }
-        if (!capability.IsAvailable) { Refuse(capability.Reason ?? Message("vendor-options.unavailable")); return null; }
-        if (!setting.CanChange) { Refuse(setting.Reason ?? Message("vendor-options.read-only")); return null; }
+        if (capability is null || setting is null) { Refuse(VendorOptionsIssueCodes.UnknownSetting); return null; }
+        if (!capability.IsAvailable) { Refuse(capability.Reason ?? Message(VendorOptionsIssueCodes.Unavailable)); return null; }
+        if (!setting.CanChange) { Refuse(setting.Reason ?? Message(VendorOptionsIssueCodes.ReadOnly)); return null; }
         return capability;
     }
 

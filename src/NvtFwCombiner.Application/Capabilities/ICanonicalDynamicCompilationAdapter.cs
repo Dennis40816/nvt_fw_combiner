@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
@@ -17,7 +18,7 @@ public interface ICanonicalDynamicCompilationAdapter
     (VendorFooterDefinition? Footer, CompositionIssue? Issue) ResolveVendorFooter(
         string routeId, CompiledComposition admitted, VendorFooterIntent intent)
     {
-        return (null, new CompositionIssue("rule.vendor-footer.host-admission-required",
+        return (null, new CompositionIssue(CompositionPlanningIssueCodes.VendorFooterHostAdmissionRequired,
             "A vendor footer requires an admitted IC composition."));
     }
 
