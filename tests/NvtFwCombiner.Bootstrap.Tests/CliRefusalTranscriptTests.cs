@@ -3,8 +3,8 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>
-/// Freezes the complete CLI text of a few refusals before the validator refactor merges their issue types.
-/// Most existing tests check only that the code appears.
+/// Freezes the complete CLI text of a few refusals before validator code moves. Most existing tests check only
+/// that the code appears.
 /// </summary>
 public sealed class CliRefusalTranscriptTests
 {
@@ -35,6 +35,17 @@ public sealed class CliRefusalTranscriptTests
             "  - general.admission.target-out-of-bounds [general.admission.target-out-of-bounds:customized-merge-map-1]: " +
             "Customized Merge mapping 'customized-merge-map-1' target [0x3, 0x5) is outside address space " +
             "'output-image'.\n");
+    }
+
+    /// <summary>A mapping start that is not a number is a usage refusal with this text.</summary>
+    [Fact]
+    public Task UnreadableMappingStartKeepsItsRefusalText()
+    {
+        return AssertRefusalAsync(
+            "customized-merge|build|--profile|NT51950|--size|4|--mapping|x+0+2={source}|--output|{output}",
+            64,
+            "error: ui.customized-merge.range-invalid: Customized Merge mapping 'customized-merge-map-1' is invalid: " +
+            "Range start must be a non-negative hexadecimal or decimal byte offset.\n");
     }
 
     /// <summary>A reserved device name as the bundle folder is a usage refusal with this text.</summary>
