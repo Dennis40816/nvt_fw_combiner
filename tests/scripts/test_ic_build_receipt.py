@@ -367,6 +367,42 @@ class BuildReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing schema or lock"):
             self.generate()
 
+    def compare_command(self, before, after):
+        arguments = ["build_receipt.py", "--compare", str(before), str(after)]
+        with mock.patch.object(sys, "argv", arguments), contextlib.redirect_stdout(io.StringIO()) as shown, \
+                contextlib.redirect_stderr(io.StringIO()) as refused:
+            return build_receipt.main(), shown.getvalue().splitlines(), refused.getvalue()
+
+    def test_compare_lists_what_differs_between_two_receipts(self):
+        receipt = self.generate()
+        other = self.output.with_name("other.json")
+        other.write_bytes(self.output.read_bytes())
+        self.assertEqual((0, ["IC receipts have the same TreeDigest and file bytes"], ""),
+                         self.compare_command(self.output, other))
+        old_digest = receipt["TreeDigest"]
+        changed, removed = receipt["Files"][0], receipt["Files"].pop()
+        changed["RawSha256"] = "0" * 64
+        receipt["Files"].append({"Path": "zz/added.yaml", "RawSha256": "1" * 64})
+        receipt["TreeDigest"] = "2" * 64
+        other.write_text(json.dumps(receipt), encoding="utf-8")
+
+        code, lines, _ = self.compare_command(self.output, other)
+
+        self.assertEqual(1, code)
+        self.assertEqual([f"TreeDigest: {old_digest} -> {'2' * 64}", *sorted(
+            [f"changed: {changed['Path']}", f"removed: {removed['Path']}", "added: zz/added.yaml"],
+            key=lambda line: line.split(": ", 1)[1])], lines)
+
+    def test_compare_refuses_a_file_that_is_not_a_receipt(self):
+        other = self.output.with_name("other.json")
+        other.parent.mkdir(parents=True, exist_ok=True)
+        for text, reason in (("{}", "Not an IC build receipt"), ('{"TreeDigest": "0", "Files": []}', "lists no file")):
+            with self.subTest(text=text):
+                other.write_text(text, encoding="utf-8")
+                code, lines, refused = self.compare_command(other, other)
+                self.assertEqual((1, []), (code, lines))
+                self.assertIn(reason, refused)
+
 
 
 if __name__ == "__main__":
