@@ -1,5 +1,5 @@
-using System.Security.Cryptography;
 using System.Text;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Application.Capabilities;
 
@@ -73,8 +73,7 @@ public static class CapabilityDefinitionFingerprint
         Append(builder, "compiler-semantic", compilerSemanticId);
         AppendSet(builder, "allowed-map", maps);
         AppendSet(builder, "semantic-binding", bindings);
-        return Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+        return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
     }
 
     private static string[] NormalizeSet(

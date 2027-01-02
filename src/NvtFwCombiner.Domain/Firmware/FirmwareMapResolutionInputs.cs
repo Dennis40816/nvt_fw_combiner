@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-
 namespace NvtFwCombiner.Domain.Firmware;
 
 /// <summary>Immutable identity computed from one snapshotted firmware artifact.</summary>
@@ -37,7 +35,7 @@ public sealed class FirmwareArtifactPayload
         DomainInvariant.Reject(bytes.IsEmpty, "Firmware artifact payloads cannot be empty.", nameof(bytes));
 
         _bytes = bytes.ToArray();
-        string sha256 = Convert.ToHexString(SHA256.HashData(_bytes)).ToLowerInvariant();
+        string sha256 = CanonicalSha256.Compute(_bytes);
         Identity = new FirmwareArtifactIdentity(artifactId, sha256, _bytes.LongLength);
     }
 
