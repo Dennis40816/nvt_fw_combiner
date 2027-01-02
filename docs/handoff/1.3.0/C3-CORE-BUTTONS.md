@@ -416,7 +416,7 @@ These replace the statements above that they contradict.
 
 - Core cuts every TextBlock logically below a role button to one line. That includes tooltip and flyout content. One application style in `MainWindowButtonStyles.axaml` wraps them again. Core should own this rule.
 - The toolchain candidate button shows a path above a version, so it takes an automatic height.
-- A button with no Core role (cards, data rows, output layout parts) keeps the project template and no focus adorner.
+- A button with no Core role (cards, data rows, output layout parts) keeps the project template and no focus adorner. The style names those classes one by one, so a button inside a framework template keeps its own theme.
 - The narrow Merge issue toggle is its own Button type and now uses `actionPrimary`.
 - The main window carries `reducedMotion` while the setting is on, so no role button fades.
 - The full UI test suite takes about 30 minutes on the laptop: 3785 passed.

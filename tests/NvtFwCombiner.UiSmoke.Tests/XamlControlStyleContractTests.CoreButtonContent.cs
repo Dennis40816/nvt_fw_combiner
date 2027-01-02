@@ -9,6 +9,8 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Presentation.Avalonia;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -119,20 +121,40 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
-    /// <summary>Reduced motion is set on the window, so Core turns off the colour fade of every role button below it.</summary>
+    /// <summary>The reduced motion setting turns off the colour fade of the role buttons in the main window.</summary>
     [AvaloniaFact]
-    public void RoleButtonsUnderAReducedMotionWindowDoNotFade()
+    public void ReducedMotionSettingStopsRoleButtonFades()
     {
-        XElement root = XDocument.Parse(ReadPresentationFile("MainWindow.axaml")).Root!;
-        Assert.Equal("{Binding IsReducedMotionEnabled}", (string?)root.Attribute("Classes.reducedMotion"));
-        Button button = new() { Content = "Open", Classes = { "actionPrimary" } };
+        PresentationHostServices services = PresentationTestHost.CreateServices("0.10.5");
+        using var window = new MainWindow(
+            UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default);
+        window.Show();
+        try
+        {
+            MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+            Button settings = Assert.IsType<Button>(window.FindControl<Button>("SettingsUtilityButton"));
+            shell.IsReducedMotionEnabled = false;
+            RenderIconStates(window);
+            Assert.NotEmpty(settings.Transitions!);
+            shell.IsReducedMotionEnabled = true;
+            RenderIconStates(window);
+            Assert.Null(settings.Transitions);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The base style names our own classes only, so a button inside a framework template keeps its theme.</summary>
+    [AvaloniaFact]
+    public void ButtonWithoutOurClassesKeepsTheFrameworkTheme()
+    {
+        Button button = new() { Content = "Framework" };
         Window window = ShowWithButtonStyles(button);
         try
         {
-            Assert.NotEmpty(button.Transitions!);
-            window.Classes.Add("reducedMotion");
-            RenderIconStates(window);
-            Assert.Null(button.Transitions);
+            Assert.False(button.IsSet(StyledElement.ThemeProperty));
         }
         finally
         {
@@ -190,6 +212,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("hexChangedBlockNavigator")]
     [InlineData("issueListRow")]
     [InlineData("layoutNodeRow")]
+    [InlineData("layoutNodeSegment")]
     public void ButtonsWithoutACoreRoleShowOneFocusIndicator(string retained)
     {
         Button button = new() { Content = "Row", Classes = { retained } };
