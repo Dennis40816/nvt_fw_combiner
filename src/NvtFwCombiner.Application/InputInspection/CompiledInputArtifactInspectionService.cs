@@ -1,7 +1,7 @@
-using System.Security.Cryptography;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Domain.Firmware.Integrity;
@@ -352,7 +352,7 @@ public static class CompiledInputArtifactInspectionService
         string id = binding.AddressSpaceId;
         (long end, IReadOnlyList<long> expected, long? maximum) = ResolveSourceExtent(composition, slot, id);
         int actual = sourceBytes.Length;
-        string sha256 = Convert.ToHexStringLower(SHA256.HashData(sourceBytes.Span));
+        string sha256 = CanonicalSha256.Compute(sourceBytes.Span);
         CompiledSourceViewCoverageInputLengthRequirement? view = slot.LengthRequirement as CompiledSourceViewCoverageInputLengthRequirement;
         if (AcceptedPrefixLength(end, maximum, actual) is not { } length)
         {
@@ -368,7 +368,7 @@ public static class CompiledInputArtifactInspectionService
         }
 
         ByteRange? tail = actual > length ? ByteRange.FromStartEndExclusive(length, actual) : null;
-        string acceptedSha256 = tail is null ? sha256 : Convert.ToHexStringLower(SHA256.HashData(sourceBytes.Span[..length]));
+        string acceptedSha256 = tail is null ? sha256 : CanonicalSha256.Compute(sourceBytes.Span[..length]);
         CompiledTruncateCtrlRamInputNormalization? truncation = slot.Normalization as CompiledTruncateCtrlRamInputNormalization;
         bool unexpected = expected.Count > 0 && !expected.Contains(actual);
         CompiledInputArtifactInspectionResult inspection = new(

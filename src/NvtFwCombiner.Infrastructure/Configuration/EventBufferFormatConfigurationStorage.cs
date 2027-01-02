@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -6,6 +5,7 @@ using Json.Schema;
 using Nvt.Core.Persistence;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Contracts.Configuration;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Bundles;
 
 namespace NvtFwCombiner.Infrastructure.Configuration;
@@ -30,7 +30,7 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
         {
             byte[] bytes = await _files.ReadAsync(_path, MaximumBytes,
                 ILocalFileStore.ReadSnapshotBytesAsync, cancellationToken).ConfigureAwait(false);
-            return new(Decode(bytes), Convert.ToHexStringLower(SHA256.HashData(bytes)));
+            return new(Decode(bytes), CanonicalSha256.Compute(bytes));
         }
         catch (LocalFileNotFoundException)
         {
@@ -55,7 +55,7 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
             throw new EventBufferFormatConfigurationFormatException(exception);
         }
 
-        string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        string hash = CanonicalSha256.Compute(bytes);
         await _files.WriteAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
         // The adapter has committed. A newly cancelled token must not turn success into a failure.
         return hash;

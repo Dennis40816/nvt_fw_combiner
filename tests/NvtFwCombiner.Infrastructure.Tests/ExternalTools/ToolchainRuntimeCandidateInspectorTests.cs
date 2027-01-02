@@ -32,6 +32,14 @@ public sealed class ToolchainRuntimeCandidateInspectorTests
             ToolchainRuntimeCandidateInspector.CheckToolSnapshot(changed, new string('a', 64), [0x4D, 0x5A]));
     }
 
+    /// <summary>A missing executable snapshot is an argument error, not empty content with its own digest.</summary>
+    [Fact]
+    public void MissingToolSnapshotIsAnArgumentError()
+    {
+        _ = Assert.Throws<ArgumentNullException>(
+            () => ToolchainRuntimeCandidateInspector.CheckToolSnapshot(null!, new string('a', 64), []));
+    }
+
     /// <summary>A system candidate is admitted only after a matching response from the isolated trust process.</summary>
     [Fact]
     public async Task UserRuntimeRequiresCorrelatedProbeSuccess()
