@@ -11,6 +11,8 @@ assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
 You can now try Standard Merge and CtrlRAM Replace on NT51925, and Standard Merge on NT51928BT. Normal AB Merge saves a separate TP file alongside the FlashCode. NT51951 AB Merge now accepts an optional LDC BIN. On NT51950 and NT51951, Standard Merge pastes the TP BIN over the DP BIN in its TP area. Without LDC, NT51951 Standard Merge still accepts a 256 KiB DP BIN. NFC now warns about its size.
 
+Standard Merge now fills the areas that no input writes with `0xFF`. On several ICs, 1.2.1 used `0x00` there, so the output bytes differ from 1.2.1 (item 24).
+
 Standard Merge and AB Merge now recognize INX footers on input files. In Desktop, a checksum32 footer can turn on Append footer automatically. On NT51919, NT51929 and NT51932, the optional A code only file now uses the selected fill byte in the customer area.
 
 Desktop now shows where each input goes in the output. You can open an input error in a read-only Hex view when its location is known.
@@ -289,6 +291,15 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Verification: Tests cover separate portable folders, reopening a folder, starting Setup after configuring a portable copy, unsaved changes, update prompts and rollback warnings.
 - Limitations: Moving a portable copy to a different folder can require selecting the update source again.
 
+#### 24. Standard Merge fills unused areas with `0xFF`
+
+- Before → After: In 1.2.1, Standard Merge filled the areas that no input writes with `0x00` on NT51917, NT51919, NT51923, NT51926, NT51927, NT51928, NT51929 and NT51932. It now fills them with `0xFF`.
+- Affected: Standard Merge in Desktop and the command line on those ICs. The areas are `0x35000`–`0x3BFFF` (NT51917, NT51927 and NT51928), `0x6000`–`0x6FFF` (NT51919, NT51929 and NT51932) and `0x3C000`–`0x3DFFF` (NT51923 and NT51926). A 512 KiB NT51928 output also changes at `0x62000`–`0x7FFFF`.
+- Support status: Available ICs are unchanged.
+- Compatibility: Output bytes and whole-file checksums differ from 1.2.1 in these areas. On the command line, `--fill 0x00` gives the earlier bytes. Update automated byte comparisons. CtrlRAM Replace keeps these areas as they are in the Base BIN.
+- Verification: The comparison with 1.2.1 shows differences only in these areas. NT51928 is not part of that comparison; its reference output changed only in these areas. The reference outputs were updated for the new fill byte. They were derived from the earlier references, not captured again from an external tool. Comparison records: `RP-1.3.0-04`, `RP-1.3.0-05`, `RP-1.3.0-06`, `RP-1.3.0-07`, `RP-1.3.0-08`, `RP-1.3.0-09`, `RP-1.3.0-10`, `RP-1.3.0-11`, `RP-1.3.0-12`, `RP-1.3.0-13`, `RP-1.3.0-14`, `RP-1.3.0-15`, `RP-1.3.0-16`, `RP-1.3.0-17`, `RP-1.3.0-18`, `RP-1.3.0-19`.
+- Limitations: Desktop has no fill control for Standard Merge.
+
 ### Security
 
 Source BINs remain read-only during composition. Neither importing a script nor saving a skip choice authorizes execution. Each build requires consent for the selected script contents. Scripts run with your account permissions and are not isolated from other files or the network. Run only scripts you trust. The read-only Hex view cannot change an input file.
@@ -309,7 +320,7 @@ When upgrading from 1.2.0 or 1.2.1, use the complete 1.3.0 portable package in a
 
 Keep the previous application folder, settings, rules and outputs. In a new portable folder, select any manually configured update source again in Settings > Version. Keep earlier copies of rules for builds that cannot read saved script skips.
 
-Update batch jobs that use General Replace, General Merge or Saved Rules. Check comparisons of A code only files, INX footers, report fingerprints and AB source hashes. Check how scripts handle AB output paths, local dates, `_INX` names and exit code `1` for locked outputs, partial delivery or failure to replace an existing report.
+Update batch jobs that use General Replace, General Merge or Saved Rules. Check comparisons of Standard Merge output (item 24), A code only files, INX footers, report fingerprints and AB source hashes. Check how scripts handle AB output paths, local dates, `_INX` names and exit code `1` for locked outputs, partial delivery or failure to replace an existing report.
 
 To roll back, close 1.3.0 and use the preserved complete earlier installation and its saved settings and rules. Keep newly generated outputs separately. Rolling back the application leaves firmware on the hardware unchanged.
 
