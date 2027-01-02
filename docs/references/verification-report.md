@@ -20,23 +20,48 @@ commands.
 
 Specification package version: `1.3.0`
 
-## 1.3.0 candidate identity - 2027-01-01
+## 1.3.0 candidate identity - 2027-01-02
 
-Source base: `347bb4f1696db94279e81745dc7a9df723181f2a` (`1.3.x`), plus the
-version change on this branch (`VERSION`, the `SPEC.md` header, this report and
-the `CHANGELOG.md` section heading). No product source changed.
+Source base: `f7dce4bcd4a08169c62fcaac4a6df081fbd53a4f` (`1.3.x`), plus the
+version change on this branch (`VERSION`, the `SPEC.md` header, this report,
+the `CHANGELOG.md` section heading and release note 24). No product source
+changed.
 
-Run locally on Windows:
+Run locally on Windows, on the merge of that base into this branch:
 
 - `python scripts/verify.py --structure-only`: passed.
 - `python scripts/render_release_notes.py --version 1.3.0`: rendered.
-- `python -m pytest` over the five `tests/scripts/test_*release*.py` files,
+- `python -m unittest` over the five `tests/scripts/test_*release*.py` files,
   `tests/scripts/test_build_version_identity.py` and
-  `tests/scripts/test_locked_components.py`: **282 passed**.
+  `tests/scripts/test_locked_components.py`: 165 passed. Three modules did not
+  load because `pytest` or `jsonschema` is not installed on this machine:
+  `test_release_manifest_compatibility`, `test_release_smoke_policy` and
+  `test_locked_components`.
+- Solution build, Release: passed.
+- .NET test projects, 14,218 tests: 14,183 passed, 14 skipped, 21 failed.
+
+| Project | Passed | Skipped | Failed |
+| --- | ---: | ---: | ---: |
+| Domain | 991 | 0 | 0 |
+| Application | 2,249 | 0 | 0 |
+| ProfileContract | 1,133 | 0 | 0 |
+| Architecture | 574 | 0 | 0 |
+| GoldenRegression | 27 | 0 | 0 |
+| Bootstrap | 3,618 | 6 | 4 |
+| Infrastructure | 1,831 | 8 | 14 |
+| UiSmoke | 3,760 | 0 | 3 |
+
+All 21 failures are tests that create a symbolic link. The account on this
+machine is not allowed to create one, and each failure reports that missing
+privilege.
+
+CI on the base commit (run `53236765069`) failed in `dotnet / test (core)` on
+the intermittent repository test failure recorded in
+`docs/handoff/bugs/BUG-20261225-repository-real-probe-cleanup-flake.md`.
 
 Not run for this candidate, so this section claims nothing about them:
 
-- `python scripts/verify.py --all` and the .NET test projects.
+- `python scripts/verify.py --all`, including its coverage gates.
 - Owner-certified Golden output cases.
 - Release rehearsal, package build, SBOM, provenance and package smoke.
 - Manual GUI acceptance and clean-machine installation.
