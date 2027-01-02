@@ -2,6 +2,7 @@ using System.Formats.Asn1;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Files;
 
@@ -37,14 +38,14 @@ internal static partial class WindowsRuntimeTrustProbe
 
             if (!StringComparer.OrdinalIgnoreCase.Equals(Convert.ToHexStringLower(SHA256.HashData(file)), expectedSha256))
             {
-                return "runtime.trust.hash-mismatch";
+                return ExternalToolIssueCodes.RuntimeTrustHashMismatch;
             }
 
             file.Position = 0;
             string? issue = VerifyLocked(file, fullPath);
             file.Position = 0;
             return StringComparer.OrdinalIgnoreCase.Equals(Convert.ToHexStringLower(SHA256.HashData(file)), expectedSha256)
-                ? issue : "runtime.trust.hash-mismatch";
+                ? issue : ExternalToolIssueCodes.RuntimeTrustHashMismatch;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -56,7 +57,7 @@ internal static partial class WindowsRuntimeTrustProbe
         }
         catch (CryptographicException)
         {
-            return "runtime.trust.signer-invalid";
+            return ExternalToolIssueCodes.RuntimeTrustSignerInvalid;
         }
     }
 
@@ -88,7 +89,7 @@ internal static partial class WindowsRuntimeTrustProbe
                 int status = WinVerifyTrust(new nint(-1), ref action, ref data);
                 issue = status == 0 ? VerifyPublisher(data.StateData) : unchecked((uint)status) switch
                 {
-                    0x80092012 or 0x80092013 or 0x800B010E => "runtime.trust.revocation-unavailable",
+                    0x80092012 or 0x80092013 or 0x800B010E => ExternalProcessorEnvironmentIssueCodes.RuntimeTrustRevocationUnavailable,
                     0x800B010C => "runtime.trust.revoked",
                     _ => "runtime.trust.signature-invalid",
                 };
@@ -115,19 +116,19 @@ internal static partial class WindowsRuntimeTrustProbe
         nint providerCertificate = signer == 0 ? 0 : WTHelperGetProvCertFromChain(signer, 0);
         if (providerCertificate == 0)
         {
-            return "runtime.trust.signer-invalid";
+            return ExternalToolIssueCodes.RuntimeTrustSignerInvalid;
         }
 
         ProviderCertificatePrefix verified = Marshal.PtrToStructure<ProviderCertificatePrefix>(providerCertificate);
         if (verified.Size < Marshal.SizeOf<ProviderCertificatePrefix>() || verified.Certificate == 0)
         {
-            return "runtime.trust.signer-invalid";
+            return ExternalToolIssueCodes.RuntimeTrustSignerInvalid;
         }
 
         CertificateContextPrefix context = Marshal.PtrToStructure<CertificateContextPrefix>(verified.Certificate);
         if (context.Encoded == 0 || context.EncodedLength is 0 or > 65536)
         {
-            return "runtime.trust.signer-invalid";
+            return ExternalToolIssueCodes.RuntimeTrustSignerInvalid;
         }
 
         byte[] encoded = new byte[checked((int)context.EncodedLength)];

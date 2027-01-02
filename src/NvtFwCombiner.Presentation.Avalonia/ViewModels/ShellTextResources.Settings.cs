@@ -3,6 +3,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -44,13 +45,13 @@ internal sealed partial class ShellTextResources
             "toolchain-runtime.configuration.read-failed" => "ToolchainReadFailed",
             "toolchain-runtime.configuration.invalid" => "ToolchainConfigurationInvalid",
             "toolchain-runtime.candidate.identity-changed" => "ToolchainIdentityChanged",
-            "runtime.bundled.missing" => "ToolchainBundledMissing",
-            "runtime.tool.missing" => "ToolchainToolMissing",
-            "runtime.trust.staging-failed" => "ToolchainVerificationStartFailed",
-            "runtime.trust.probe-failed" or "runtime.trust.timeout" => "ToolchainVerificationIncomplete",
-            "runtime.trust.revocation-unavailable" => "ToolchainRevocationUnavailable",
-            "runtime.candidate.inspect-failed" or "toolchain-runtime.candidate.inspect-failed" => "ToolchainInspectFailed",
-            "runtime.image.malformed" => "ToolchainImageInvalid",
+            ExternalProcessorEnvironmentIssueCodes.RuntimeBundledMissing => "ToolchainBundledMissing",
+            ExternalProcessorEnvironmentIssueCodes.RuntimeToolMissing => "ToolchainToolMissing",
+            ExternalProcessorEnvironmentIssueCodes.RuntimeTrustStagingFailed => "ToolchainVerificationStartFailed",
+            ExternalProcessorEnvironmentIssueCodes.RuntimeTrustProbeFailed or ExternalProcessorEnvironmentIssueCodes.RuntimeTrustTimeout => "ToolchainVerificationIncomplete",
+            ExternalProcessorEnvironmentIssueCodes.RuntimeTrustRevocationUnavailable => "ToolchainRevocationUnavailable",
+            ExternalProcessorEnvironmentIssueCodes.RuntimeCandidateInspectFailed or "toolchain-runtime.candidate.inspect-failed" => "ToolchainInspectFailed",
+            ExternalProcessorEnvironmentIssueCodes.RuntimeImageMalformed => "ToolchainImageInvalid",
             _ => "ToolchainInvalidHint",
         }, item.Path)).Distinct(StringComparer.Ordinal));
     }

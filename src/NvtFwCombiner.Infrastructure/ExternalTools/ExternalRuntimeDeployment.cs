@@ -19,7 +19,7 @@ internal sealed class ExternalRuntimeDeployment(
     {
         if (configuration.Status != ToolchainRuntimeConfigurationStatus.Current || configuration.Selection is null)
         {
-            return Failed("toolchain-runtime.selection.blocked", "The selected Toolchain runtime is not available.");
+            return Failed(ExternalToolIssueCodes.ToolchainRuntimeSelectionBlocked, "The selected Toolchain runtime is not available.");
         }
         if (configuration.Selection.Source == ToolchainRuntimeSource.Bundled)
         {
