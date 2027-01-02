@@ -48,7 +48,6 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
     internal ShellTextResources Shell => shell;
     internal string BankView => shell.SelectLanguage("Bank view", "Bank 檢視");
     internal string SharedInput => shell.SelectLanguage("Shared inputs", "共用輸入");
-    internal string Mapping => shell.SelectLanguage("File mapping", "檔案映射");
     internal static string InputTitle(MemoryLayoutInputArea input, bool ab)
     {
         MemoryArtifactKind kind = input.ArtifactKind;
@@ -70,16 +69,4 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
     }
 
     internal string Title => shell.SelectLanguage("Output layout", "輸出配置");
-    internal string Kept => shell.SelectLanguage("Kept from base", "保留基底內容");
-    internal string Context => shell.SelectLanguage("Context", "相關內容");
-    internal string Warning => shell.SelectLanguage("Warning", "警告");
-    internal string Conflict => shell.SelectLanguage("Conflict", "衝突");
-    internal string Partial => shell.SelectLanguage("Partial", "部分替換");
-    internal string Issues(int warnings, int errors)
-    {
-        var parts = new List<string>();
-        if (errors > 0) { parts.Add(shell.SelectLanguage($"{errors} {(errors == 1 ? "error" : "errors")}", $"{errors} 則錯誤")); }
-        if (warnings > 0) { parts.Add(shell.SelectLanguage($"{warnings} {(warnings == 1 ? "warning" : "warnings")}", $"{warnings} 則警告")); }
-        return string.Join(" · ", parts);
-    }
 }

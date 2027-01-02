@@ -77,8 +77,6 @@ internal sealed partial class ShellTextResources
         return string.IsNullOrEmpty(cardFile) ? description : description.Replace("\n", "\n" + cardFile + " · ", StringComparison.Ordinal);
     }
 
-    internal string BlockedInputDetail => Get(nameof(BlockedInputDetail));
-
     // The card details use the same message as the Issues row.
     internal IssueMessage? GetAuthoringMessage(FirmwareSlotViewModel slot)
     {

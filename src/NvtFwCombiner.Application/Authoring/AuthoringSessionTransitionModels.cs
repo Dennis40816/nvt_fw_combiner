@@ -153,17 +153,8 @@ public sealed class AuthoringPublicationLease
     /// <summary>Expected result kind.</summary>
     public AuthoringDerivedResultKind Kind { get; }
 
-    /// <summary>Captured canonical publication identity.</summary>
-    public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
-
     /// <summary>Captured authoring-input revision.</summary>
     public AuthoringRevision AuthoringRevision => PublicationIdentity.AuthoringRevision;
-
-    /// <summary>Captured exact route.</summary>
-    public string SelectedRouteId => PublicationIdentity.RouteId;
-
-    /// <summary>Captured firmware-semantic identity.</summary>
-    public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
 
     /// <summary>Expected exact compilation identity, when work is compilation-bound.</summary>
     public string? CompilationFingerprint => PublicationIdentity.CompilationFingerprint;

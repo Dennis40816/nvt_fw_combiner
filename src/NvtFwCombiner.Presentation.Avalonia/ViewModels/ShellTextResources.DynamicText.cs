@@ -39,11 +39,6 @@ internal sealed partial class ShellTextResources
         return Format("CtrlRamBaseReferenceRangeValue", range);
     }
 
-    public string FormatDiffDlmDetailsLabel()
-    {
-        return Get("DiffDlmDetailsLabel");
-    }
-
     public string GetReplaceModeDescription(string mode)
     {
         return mode switch
