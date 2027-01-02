@@ -96,7 +96,7 @@ internal sealed partial class AbMergeAuthoringExperience
         CompositionIssue primary = resolution.Issues[0];
         CompiledAuthoringSelectionSnapshot declaration = DeclarationSelection(resolution.DiscoveryRoute,
             resolution.Definition, [.. normalized.Select(static input => input.SlotId)], context.DpMode, resolution.Issues);
-        if (primary.Code == "AB_FORMAT_INPUT_INVALID")
+        if (primary.Code == CompositionPlanningIssueCodes.AbFormatInputInvalid)
         {
             // An invalid membership has no unambiguous slot/space to receive a status.
             return new(declaration.Catalog, new Dictionary<string, AuthoringInputSlotStatus>(StringComparer.Ordinal), resolution.Issues);
@@ -114,7 +114,7 @@ internal sealed partial class AbMergeAuthoringExperience
             CompositionIssue sourceIssue = findings.FirstOrDefault()?.Issue ?? primary;
             return AuthoringInputSlotInspectionService.BlockBeforeCompilation(resolution.DiscoveryRoute, context.Revision,
                 input.SlotId, space, sourceIssue.Code, sourceIssue.Message, stamp, input.SelectedPathHint, capture,
-                primary.Code == "AB_FORMAT_CONFIGURATION_INVALID" ? ProjectFormatBlocker(primary, resolution.DiscoveryRoute.Identity.RouteId) : null,
+                primary.Code == CompositionPlanningIssueCodes.AbFormatConfigurationInvalid ? ProjectFormatBlocker(primary, resolution.DiscoveryRoute.Identity.RouteId) : null,
                 findings);
         }, StringComparer.Ordinal), resolution.Issues);
     }

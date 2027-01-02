@@ -342,7 +342,7 @@ public sealed partial class VersionManagementSettingsTests
         shell.ShowMergeCommand.Execute(null);
         shell.WorkflowSession.SelectedIc = "NT51928";
         await shell.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.MergeDp, workspace.Write("selected.bin", new byte[0x40000]),
+            Domain.Composition.CompositionSlotIds.MergeDp, workspace.Write("selected.bin", new byte[0x40000]),
             TestContext.Current.CancellationToken);
         Assert.True(shell.HasSelectedFiles);
         TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -12,8 +12,6 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcRuleCompiler
 {
-    private const string InvalidVersionEdit = "profile.v2.runtime-reference-replace.firmware-version-edit-invalid";
-
     internal static IcFileResult<IcCompiledRulePlan> Compile(
         IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request)
     {
@@ -378,7 +376,7 @@ internal static partial class IcRuleCompiler
             string? referenceSlotId = selection.Plan.Initial.Input;
             return !selection.Plan.Traits.IsCtrlRam || !selection.Layout.Banks.IsEmpty ||
                 request.FirmwareVersionMap is not { } map || referenceSlotId is null
-                ? throw selection.Error(IcFileErrorCode.InvalidCompilation, InvalidVersionEdit)
+                ? throw selection.Error(IcFileErrorCode.InvalidCompilation, FirmwareVersionLowering.RuntimeReferenceFirmwareVersionEditInvalid)
                 : FirmwareVersionLowering.LowerRuntimeFirmwareVersionEdit(
                     CompositionAddressSpaceIds.OutputImage, referenceSlotId, map, TruncatesSources, selection.ActiveIntegritySteps.Any(),
                     request.FirmwareVersionEdit,

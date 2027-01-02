@@ -36,7 +36,7 @@ internal sealed class CliChoiceRecordingCtrlRamAuthoring(ICtrlRamAuthoring inner
         string number, IReadOnlyDictionary<string, string> slotPaths, IReadOnlyDictionary<string, byte[]> inputBytes,
         CtrlRamAuthoringDraftState? firmwareVersionEdit = null)
     {
-        Assert.True(_discoveryBase.Equals((ReadOnlyMemory<byte>)inputBytes[CompositionSlotIds.ReplaceBase]),
+        Assert.True(_discoveryBase.Equals((ReadOnlyMemory<byte>)inputBytes[Domain.Composition.CompositionSlotIds.ReplaceBase]),
             "Slot discovery and session preparation must share the accepted Base buffer.");
         return inner.PrepareSession(session, icId, number, slotPaths, inputBytes, firmwareVersionEdit);
     }

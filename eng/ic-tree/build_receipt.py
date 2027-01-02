@@ -1,5 +1,5 @@
 # Copyright (c) 2026 MSP/FW3. All rights reserved.
-"""Validate embedded inputs through the existing formatter and emit its receipt."""
+"""Validate embedded inputs through the existing formatter, emit its receipt, or compare two receipts."""
 
 from __future__ import annotations
 
@@ -183,15 +183,45 @@ def check(root: Path, output: Path | None, version_output: Path | None,
                 raise ValueError("Embedded IC resources differ from independently regenerated sources")
 
 
+def compare(before: Path, after: Path) -> list[str]:
+    """What differs between two receipts: the tree digest and the raw bytes of each file."""
+    def read(path: Path) -> tuple[str, dict[str, str]]:
+        try:
+            receipt = json.loads(path.read_text(encoding="utf-8"))
+            digest = receipt["TreeDigest"]
+            files = {entry["Path"]: entry["RawSha256"] for entry in receipt["Files"]}
+        except (KeyError, TypeError) as error:
+            raise ValueError(f"Not an IC build receipt: {path}") from error
+        if not files:  # two empty receipts would otherwise compare as the same build
+            raise ValueError(f"IC build receipt lists no file: {path}")
+        return digest, files
+
+    (old_digest, old), (new_digest, new) = read(before), read(after)
+    differences = [] if old_digest == new_digest else [f"TreeDigest: {old_digest} -> {new_digest}"]
+    for path in sorted(old.keys() | new.keys()):
+        if old.get(path) != new.get(path):
+            kind = "added" if path not in old else "removed" if path not in new else "changed"
+            differences.append(f"{kind}: {path}")
+    return differences
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--root", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--loader-version-output", type=Path)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--embedded-output", type=Path)
+    parser.add_argument("--compare", type=Path, nargs=2, metavar=("BEFORE", "AFTER"),
+                        help="only list how two receipts differ; exit 1 if they do")
     args = parser.parse_args()
+    if args.compare is None and args.root is None:
+        parser.error("--root is required unless --compare is used")
     try:
+        if args.compare is not None:
+            differences = compare(*args.compare)
+            print("\n".join(differences) or "IC receipts have the same TreeDigest and file bytes")
+            return 1 if differences else 0
         if args.check:
             check(args.root, args.output, args.loader_version_output, args.embedded_output)
             return 0

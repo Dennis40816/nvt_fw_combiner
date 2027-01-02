@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Domain.Firmware;
 
@@ -30,7 +31,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
         }
 
         FirmwareImageMap map = _imageMaps.Single(candidate => candidate.MapId == context.MapId);
-        var inputs = new FirmwareMapResolutionInputs(memberId, "ab-merge", map.CapacityBytes, topology, artifacts);
+        var inputs = new FirmwareMapResolutionInputs(memberId, ExperienceIds.AbMerge, map.CapacityBytes, topology, artifacts);
         FirmwareAbPrimaryBindings bindings = AbFormatPolicy!.PrimaryBindings;
         FirmwareMetadataStructureResolution[] pair = ResolveMetadataStructuresCore(map,
             [ResolveStructure(map.MapId, bindings.TpAStructureId), ResolveStructure(map.MapId, bindings.TpBStructureId)],

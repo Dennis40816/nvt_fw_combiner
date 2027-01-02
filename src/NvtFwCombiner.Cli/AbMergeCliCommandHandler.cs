@@ -29,8 +29,7 @@ internal static partial class AbMergeCliCommandHandler
         CancellationToken cancellationToken)
     {
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.AbMerge, args, [.. InputOptionsByAddressSpace.Values, "--ab-topology", DpModeOption, "--fill"], [],
-            [IncludeAFlashCodeOption, DummyAcknowledgementOption, LooseFilesOption], output, error).ConfigureAwait(false);
+            ExperienceIds.AbMerge, args, CliCommands.AbPreview, CliCommands.AbBuild, output, error).ConfigureAwait(false);
         if (options is null)
         {
             return exitCode;

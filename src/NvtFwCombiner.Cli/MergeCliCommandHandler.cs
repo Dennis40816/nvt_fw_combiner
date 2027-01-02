@@ -22,10 +22,8 @@ internal static partial class MergeCliCommandHandler
     {
         ArgumentNullException.ThrowIfNull(services);
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.GeneralMerge, args, ["--size", "--fill"],
-            args.FirstOrDefault() == "build" ? ["--mapping", SkipGlobalScriptOption] : ["--mapping"],
-            args.FirstOrDefault() == "build" ? [AllowGlobalScriptsOption, AllowScriptLengthChangeOption] : [],
-            output, error).ConfigureAwait(false);
+            ExperienceIds.GeneralMerge, args, CliCommands.GeneralPreview, CliCommands.GeneralBuild, output, error)
+            .ConfigureAwait(false);
         if (options is null)
         {
             return exitCode;
@@ -69,7 +67,7 @@ internal static partial class MergeCliCommandHandler
             if (preparation is UserScriptRunPreparationResult.Refused refused)
             {
                 await CliCompositionRunSupport.PrintIssuesAsync(error, [new CompositionIssue(
-                    "composition.script.preparation-required", $"Global script preparation failed: {refused.Failure}.")])
+                    CompositionRunIssueCodes.ScriptPreparationRequired, $"Global script preparation failed: {refused.Failure}.")])
                     .ConfigureAwait(false);
                 return CompositionFailed;
             }

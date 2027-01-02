@@ -26,7 +26,7 @@ public sealed class UnverifiedOutputNameTests
         {
             string dp = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs")
                 .GetProperty("dp-input"));
-            await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
+            await host.Shell.WorkflowSession.SetSlotFileAsync(Domain.Composition.CompositionSlotIds.MergeDp,
                 workspace.Write("dp-selected.bin", File.ReadAllBytes(dp)), TestContext.Current.CancellationToken);
         }
         await host.SettleAsync();

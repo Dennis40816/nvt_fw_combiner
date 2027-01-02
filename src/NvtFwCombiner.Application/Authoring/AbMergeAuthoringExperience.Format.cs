@@ -97,7 +97,7 @@ internal sealed partial class AbMergeAuthoringExperience
                 (dpMode == AbMergeDpMode.Dummy && GetDeclaredAbDpMode([input.SlotId], definition) == AbMergeDpMode.Normal)))
         {
             return new(declarationRoute, definition, null, null,
-                [new CompositionIssue("AB_FORMAT_INPUT_INVALID", "The selected inputs do not match the declared AB input mode.")]);
+                [new CompositionIssue(CompositionPlanningIssueCodes.AbFormatInputInvalid, "The selected inputs do not match the declared AB input mode.")]);
         }
         if (!_compiler.TryGetAbAuthoringDefinition(declarationRoute, out CanonicalAbAuthoringDefinition? currentDefinition, out _) ||
             !HasEquivalentAbInputs(definition, currentDefinition))
@@ -119,7 +119,7 @@ internal sealed partial class AbMergeAuthoringExperience
             // Without the format decision there is no authority to choose a map, so nothing is compiled.
             if (!definition.EventBufferFormatEnabled)
             {
-                return new(declarationRoute, definition, null, null, [new CompositionIssue("AB_FORMAT_FEATURE_DISABLED",
+                return new(declarationRoute, definition, null, null, [new CompositionIssue(CompositionPlanningIssueCodes.AbFormatFeatureDisabled,
                     $"NfcEventBufferFormat is off for {declarationRoute.Identity.IcId}: AB Merge cannot select an output map.")]);
             }
 
@@ -159,7 +159,7 @@ internal sealed partial class AbMergeAuthoringExperience
             if (matches.Length != 1)
             {
                 return new(declarationRoute, definition, null, format,
-                    [new CompositionIssue("AB_FORMAT_ROUTE_UNAVAILABLE", "The detected format has no unique current output route.")]);
+                    [new CompositionIssue(CompositionPlanningIssueCodes.AbFormatRouteUnavailable, "The detected format has no unique current output route.")]);
             }
             route = matches[0];
         }
@@ -201,14 +201,14 @@ internal sealed partial class AbMergeAuthoringExperience
             ? new(declarationRoute, definition, null, format, issues, topologyAdmission?.Findings)
             : format is not null && (capability.CompiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId != format.MapId
             ? new(declarationRoute, definition, null, format,
-                [new CompositionIssue("AB_FORMAT_ROUTE_MISMATCH", "The compiled output differs from the admitted format.")])
+                [new CompositionIssue(CompositionPlanningIssueCodes.AbFormatRouteMismatch, "The compiled output differs from the admitted format.")])
             : new(declarationRoute, definition, capability, format, [], Topology: format?.Topology ?? topologyAdmission);
     }
 
     private static FormatResolution StaleAbPublication(ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition)
     {
         return new(route, definition, null, null,
-            [new CompositionIssue("AB_FORMAT_PUBLICATION_STALE", "The AB profile publication changed during format capture. Inspect the inputs again.")]);
+            [new CompositionIssue(CompositionPlanningIssueCodes.AbFormatPublicationStale, "The AB profile publication changed during format capture. Inspect the inputs again.")]);
     }
 
     private CompiledAuthoringSelectedInput[] CaptureAbInputs(string icId, IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)

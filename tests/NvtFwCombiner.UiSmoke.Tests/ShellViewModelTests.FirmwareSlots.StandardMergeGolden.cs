@@ -27,9 +27,9 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51951";
         FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(slot =>
-            slot.SlotId == CompositionSlotIds.MergeDp);
+            slot.SlotId == Domain.Composition.CompositionSlotIds.MergeDp);
         FirmwareSlotViewModel tpSlot = viewModel.Merge.MergeSlots.Single(slot =>
-            slot.SlotId == CompositionSlotIds.MergeTp);
+            slot.SlotId == Domain.Composition.CompositionSlotIds.MergeTp);
 
         Assert.True(dpSlot.CanSelectFile);
         Assert.False(tpSlot.CanSelectFile);
@@ -37,7 +37,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal("Waiting for DP BIN", tpSlot.SelectionReadinessLabel);
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.MergeTp,
+            Domain.Composition.CompositionSlotIds.MergeTp,
             selectedTpPath,
             TestContext.Current.CancellationToken);
 
@@ -48,7 +48,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.False(viewModel.Merge.CanBuildMerge);
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.MergeDp,
+            Domain.Composition.CompositionSlotIds.MergeDp,
             selectedDpPath,
             TestContext.Current.CancellationToken);
 
@@ -62,14 +62,14 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.False(viewModel.Merge.CanBuildMerge);
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.MergeTp,
+            Domain.Composition.CompositionSlotIds.MergeTp,
             selectedTpPath,
             TestContext.Current.CancellationToken);
 
         Assert.Equal([dpSlot, tpSlot], viewModel.Merge.MergeSlots.Where(static slot => !slot.IsOptional));
         Assert.All(viewModel.Merge.MergeSlots.Where(static slot => !slot.IsOptional), static slot => Assert.True(slot.HasFile));
         FirmwareSlotViewModel ldcSlot = Assert.Single(viewModel.Merge.MergeSlots, static slot => slot.IsOptional);
-        Assert.Equal(CompositionSlotIds.MergeLdc, ldcSlot.SlotId);
+        Assert.Equal(Domain.Composition.CompositionSlotIds.MergeLdc, ldcSlot.SlotId);
         Assert.False(ldcSlot.HasFile);
         Assert.Null(ldcSlot.FilePath);
         Assert.DoesNotContain(dpSlot.FirmwareFacts, static fact => fact.IsPendingInput || fact.IsUnknown);

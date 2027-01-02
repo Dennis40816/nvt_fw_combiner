@@ -2,6 +2,13 @@ namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
 internal static class ExternalToolIssueCodes
 {
+    internal const string ExecutableInvalid = "external-tool.executable.invalid";
+    internal const string StagingPathEscape = "external-tool.staging.path-escape";
+    internal const string ToolchainRuntimeSelectionBlocked = "toolchain-runtime.selection.blocked";
+    internal const string RuntimeExportMissing = "runtime.export.missing";
+    internal const string RuntimeTrustHashMismatch = "runtime.trust.hash-mismatch";
+    internal const string RuntimeTrustProtocolInvalid = "runtime.trust.protocol-invalid";
+    internal const string RuntimeTrustSignerInvalid = "runtime.trust.signer-invalid";
     internal const string ProcessorProtocolUnsupported = "external-processor.protocol.unsupported";
     internal const string LegacyCompiledPlanMissing = "legacy-combiner.compiled-plan.missing";
     internal const string ArgumentPathTooLong = "external-tool.argument-path.too-long";

@@ -3,6 +3,21 @@ namespace NvtFwCombiner.Application.Composition;
 /// <summary>Stable Application-owned run issue codes.</summary>
 public static class CompositionRunIssueCodes
 {
+    /// <summary>A user script changed the output length.</summary>
+    public const string ScriptOutputLengthChanged = "composition.script.output-length-changed";
+
+    /// <summary>The run requires current user script preparation.</summary>
+    public const string ScriptPreparationRequired = "composition.script.preparation-required";
+
+    /// <summary>The user script sequence was refused.</summary>
+    public const string ScriptSequenceRefused = "composition.script.sequence-refused";
+
+    /// <summary>The user script settings changed after preparation.</summary>
+    public const string ScriptSettingsChanged = "composition.script.settings-changed";
+
+    /// <summary>A required input binding is missing.</summary>
+    public const string InputBindingMissing = "input.binding.missing";
+
     /// <summary>A reopened input no longer matches its accepted content stamp.</summary>
     public const string InputArtifactContentSnapshotMismatch =
         "input.artifact.content-snapshot-mismatch";

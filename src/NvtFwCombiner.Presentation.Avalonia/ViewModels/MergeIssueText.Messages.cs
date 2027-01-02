@@ -77,16 +77,16 @@ internal static partial class MergeIssueText
             byte value = capture.Bytes.Span[(int)range.Start];
             string? key = issue.Code switch
             {
-                "firmware-config.chip-count-required" => "AbCountFacts",
-                "AB_TP_TOPOLOGY_MISMATCH" or "AB_TP_TOPOLOGY_SELECTION_MISMATCH" => "AbPairCountFacts",
-                "AB_FORMAT_MISMATCH" => "AbFormatFacts",
+                InputArtifactInspectionIssueCodes.TpChipCountRequired => "AbCountFacts",
+                CompositionPlanningIssueCodes.AbTpTopologyMismatch or CompositionPlanningIssueCodes.AbTpTopologySelectionMismatch => "AbPairCountFacts",
+                CompositionPlanningIssueCodes.AbFormatMismatch => "AbFormatFacts",
                 _ => null,
             };
             if (key is null) { continue; }
             facts.Add(text.FormatInvariant("MergeIssueFileFacts", fileName, text.FormatInvariant(key, value)));
             places.Add(fileName + " · " + SourceRange(range, text));
         }
-        if (issue.Code == "AB_TP_TOPOLOGY_SELECTION_MISMATCH" && selectedTopology is not null && facts.Count > 0)
+        if (issue.Code == CompositionPlanningIssueCodes.AbTpTopologySelectionMismatch && selectedTopology is not null && facts.Count > 0)
         {
             facts.Add(text.FormatInvariant("AbSelectedTopologyFacts",
                 text.FormatOutputNumber(IcNumberSelection.FromToken(selectedTopology))));

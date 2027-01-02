@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
+using NvtFwCombiner.Application.Configuration;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
@@ -12,7 +13,7 @@ internal static class RuntimeCandidateDependencyInspector
 
     internal static string? Check(ImmutableArray<byte> executable, ImmutableArray<byte> runtime)
     {
-        if (executable.IsDefaultOrEmpty || runtime.IsDefaultOrEmpty) { return "runtime.image.malformed"; }
+        if (executable.IsDefaultOrEmpty || runtime.IsDefaultOrEmpty) { return ToolchainRuntimeIssueCodes.RuntimeImageMalformed; }
         try
         {
             using PEReader tool = new(executable);
@@ -21,7 +22,7 @@ internal static class RuntimeCandidateDependencyInspector
             RuntimeCandidateImageFacts? runtimeFacts = RuntimeCandidateImageInspector.Inspect(candidate);
             if (toolFacts is null || runtimeFacts is null)
             {
-                return "runtime.image.malformed";
+                return ToolchainRuntimeIssueCodes.RuntimeImageMalformed;
             }
             if (toolFacts.Machine != Machine.Amd64 || toolFacts.Magic != PEMagic.PE32Plus ||
                 runtimeFacts.Machine != Machine.Amd64 || runtimeFacts.Magic != PEMagic.PE32Plus ||
@@ -35,7 +36,7 @@ internal static class RuntimeCandidateDependencyInspector
         catch (Exception exception) when (exception is BadImageFormatException or
             ArgumentOutOfRangeException or OverflowException)
         {
-            return "runtime.image.malformed";
+            return ToolchainRuntimeIssueCodes.RuntimeImageMalformed;
         }
     }
 
@@ -102,7 +103,7 @@ internal static class RuntimeCandidateDependencyInspector
         DirectoryEntry directory = image.PEHeaders.PEHeader!.ExportTableDirectory;
         if (directory.RelativeVirtualAddress == 0 || directory.Size < 40)
         {
-            return "runtime.export.missing";
+            return ExternalToolIssueCodes.RuntimeExportMissing;
         }
         BlobReader table = image.GetSectionData(directory.RelativeVirtualAddress).GetReader(0, 40);
         table.Offset = 16;
@@ -133,7 +134,7 @@ internal static class RuntimeCandidateDependencyInspector
             {
                 if (!indices.TryGetValue(name, out index))
                 {
-                    return "runtime.export.missing";
+                    return ExternalToolIssueCodes.RuntimeExportMissing;
                 }
             }
             else
@@ -141,14 +142,14 @@ internal static class RuntimeCandidateDependencyInspector
                 uint ordinal = symbol.Ordinal!.Value;
                 if (ordinal < ordinalBase || ordinal - ordinalBase >= functionCount)
                 {
-                    return "runtime.export.missing";
+                    return ExternalToolIssueCodes.RuntimeExportMissing;
                 }
                 index = ordinal - ordinalBase;
             }
             uint functionRva = image.GetSectionData(checked((int)functions + ((int)index * 4))).GetReader(0, 4).ReadUInt32();
             if (functionRva == 0)
             {
-                return "runtime.export.missing";
+                return ExternalToolIssueCodes.RuntimeExportMissing;
             }
             if (functionRva >= directory.RelativeVirtualAddress &&
                 functionRva < checked(directory.RelativeVirtualAddress + directory.Size))

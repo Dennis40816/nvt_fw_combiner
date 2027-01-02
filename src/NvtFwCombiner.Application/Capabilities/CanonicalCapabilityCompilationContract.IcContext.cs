@@ -7,9 +7,6 @@ namespace NvtFwCombiner.Application.Capabilities;
 
 public sealed partial record CanonicalCapabilityCompilationContract
 {
-    /// <summary>A retained reader attempted to cross the publication's firmware source boundary.</summary>
-    public const string SourceMismatchIssueCode = "capability.compilation.source-mismatch";
-
     /// <summary>The actual IC publication tree; null identifies the retained V2 source.</summary>
     public IcTreeSourceIdentity? IcSourceTree { get; init; }
 
@@ -34,7 +31,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
         // A retained V2 reader cannot turn its artifact into an IC publication.
         if (IcSourceTree != provenance.IcIdentity?.Receipt.Tree)
         {
-            throw new CompilationContextRefusalException(SourceMismatchIssueCode,
+            throw new CompilationContextRefusalException(CompositionIssueCodes.CapabilityCompilationSourceMismatch,
                 "The compiled artifact and its publication require the same firmware source and IC tree.", nameof(provenance));
         }
     }
@@ -42,7 +39,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
     private string GetLogicalFamilyBinding(LogicalOutputV2CompilationContext context)
     {
         return context.IcIdentity is null ? context.FamilyId : DeclaredLogicalFamilyId ??
-            throw new CompilationContextRefusalException("capability.logical-family-binding.missing",
+            throw new CompilationContextRefusalException(CapabilityCatalogIssueCodes.LogicalFamilyBindingMissing,
                 "IC Customized Merge requires the publication's declared logical family binding.", nameof(context));
     }
 
@@ -52,7 +49,7 @@ public sealed partial record CanonicalCapabilityCompilationContract
         {
             if (plan.SourceIdentity?.IcIdentity is not null || plan.Entries.Any(static entry => entry.IcContext is not null))
             {
-                throw new CompilationContextRefusalException("compilation.context.family-required",
+                throw new CompilationContextRefusalException(CapabilityCatalogIssueCodes.CompilationContextFamilyRequired,
                     "V2 metadata must retain its canonical firmware family.", nameof(plan));
             }
             return;

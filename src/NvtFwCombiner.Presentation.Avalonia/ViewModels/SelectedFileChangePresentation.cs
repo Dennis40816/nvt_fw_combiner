@@ -11,7 +11,7 @@ internal sealed class SelectedFileChangePresentation(
 {
     private static bool Supports(CompositionRunContext context)
     {
-        return context.Mode is ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace;
+        return ExperienceIds.IsCompiledMerge(context.Mode) || context.Mode == ExperienceIds.CtrlRamReplace;
     }
 
     private static bool IsSelectedFileIssue(CompositionIssue issue)

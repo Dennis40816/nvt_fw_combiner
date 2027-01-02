@@ -18,8 +18,8 @@ public static partial class CliApplication
             return UsageError;
         }
 
-        if (!CliOptionParser.TryParse(args[1..],
-                ["--workflow", "--profile", "--ic-num", "--ab-topology"], [], [], error,
+        if (!CliOptionParser.TryParse(args[1..], CliCommands.WorkflowsList.ValueOptions,
+                CliCommands.WorkflowsList.RepeatableOptions, CliCommands.WorkflowsList.FlagOptions, error,
                 out ParsedCliOptions options))
         {
             return UsageError;

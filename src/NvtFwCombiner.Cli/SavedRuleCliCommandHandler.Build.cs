@@ -16,12 +16,8 @@ internal static partial class SavedRuleCliCommandHandler
             return UsageError;
         }
 
-        if (!CliOptionParser.TryParse(args[1..],
-                ["--slot", "--output", CliBundleOptions.ParentOption, CliBundleOptions.NameOption, "--report", "--inx-footer",
-                    MergeCliCommandHandler.SkipGlobalScriptOption],
-                ["--slot", MergeCliCommandHandler.SkipGlobalScriptOption],
-                [MergeCliCommandHandler.AllowGlobalScriptsOption, MergeCliCommandHandler.AllowScriptLengthChangeOption],
-                error, out ParsedCliOptions options) ||
+        if (!CliOptionParser.TryParse(args[1..], CliCommands.Run.ValueOptions, CliCommands.Run.RepeatableOptions,
+                CliCommands.Run.FlagOptions, error, out ParsedCliOptions options) ||
             !CliBundleOptions.TryValidateCombination("build", options.Values, error))
         {
             return UsageError;
@@ -61,7 +57,7 @@ internal static partial class SavedRuleCliCommandHandler
 
         if (rule.ToDraft(bindings, out GeneralMergeDraftState? draft) is { } issue)
         {
-            string message = issue.Code == "saved-rule.slot.missing"
+            string message = issue.Code == SavedRuleIssueCodes.SlotMissing
                 ? $"Missing slots: {string.Join(", ", rule.Slots.Except(bindings.Keys, StringComparer.Ordinal))}"
                 : $"{issue.Message} Rule slots: {string.Join(", ", rule.Slots)}";
             await error.WriteLineAsync($"error: {issue.Code}: {message}").ConfigureAwait(false);

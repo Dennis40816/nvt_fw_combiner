@@ -20,7 +20,6 @@ internal sealed partial class BuiltInIcTreeSource
     internal const int MaximumFileBytes = 1024 * 1024;
     internal const int MaximumTreeBytes = 4 * 1024 * 1024;
     internal const int MaximumFileCount = 128;
-    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly BuiltInIcResourceAccess _access;
     // Lazy ExecutionAndPublication protects the sole capture, including refusals.
     private readonly Lazy<BuiltInIcTreeCaptureResult> _capture;
@@ -78,7 +77,7 @@ internal sealed partial class BuiltInIcTreeSource
                 // H1 is formatter-canonical UTF-8/LF text. Those are the release bytes unless a CRLF was replaced.
                 hashes.Add(path, raw.AsSpan().IndexOf("\r\n"u8) < 0
                     ? rawHash
-                    : CanonicalSha256.Compute(StrictUtf8.GetBytes(content)));
+                    : CanonicalSha256.Compute(Domain.TextEncodings.StrictUtf8.GetBytes(content)));
             }
 
             VerifyReceiptFiles(receipt, rawFiles);
@@ -233,7 +232,7 @@ internal sealed partial class BuiltInIcTreeSource
     {
         try
         {
-            return StrictUtf8.GetString(raw).Replace("\r\n", "\n", StringComparison.Ordinal);
+            return Domain.TextEncodings.StrictUtf8.GetString(raw).Replace("\r\n", "\n", StringComparison.Ordinal);
         }
         catch (DecoderFallbackException)
         {

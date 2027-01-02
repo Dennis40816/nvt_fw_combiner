@@ -10,8 +10,6 @@ public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManage
 {
     /// <summary>The immutable user-facing distribution Launcher in the managed root.</summary>
     public const string DistributionLauncherFileName = "NvtFwCombiner.DistributionLauncher.exe";
-    /// <summary>The immutable Root Bootstrap in the managed root.</summary>
-    public const string BootstrapFileName = "NvtFwCombiner.Bootstrap.exe";
     /// <summary>The unbound canonical seed imported only by Root Bootstrap.</summary>
     public const string SeedFileName = "version-manager.seed.v1.json";
 

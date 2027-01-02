@@ -34,7 +34,7 @@ internal static partial class MergeCliCommandHandler
             string source = string.IsNullOrWhiteSpace(issue.OperationId)
                 ? ExperienceIds.GeneralMerge
                 : issue.OperationId;
-            string hint = issue.Code == "composition.script.output-length-changed"
+            string hint = issue.Code == CompositionRunIssueCodes.ScriptOutputLengthChanged
                 ? $" Use {AllowScriptLengthChangeOption} to confirm a length change for this invocation." : string.Empty;
             await error.WriteLineAsync($"  - {issue.Code} [{source}]: {issue.Message}{hint}").ConfigureAwait(false);
         }
