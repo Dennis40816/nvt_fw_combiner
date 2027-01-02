@@ -819,7 +819,8 @@ def execute_cli_stage(
             base.chmod(stat.S_IREAD)
         rows.insert(0, {"slotId": "replace-base", **validation.report_input_binding("replace-base"), "role": "input", "path": str(base),
                         **precursor.output, "order": 0})
-    rows = validation.report_ordered_inputs(request["workflowId"], rows)
+    rows = validation.report_ordered_inputs(
+        request["workflowId"], rows, by_address_space=executor.report_version == "1x")
     try:
         cli, hashes = materialize_execution_closure(executor.closure, work / "runtime")
         tools = stage_external_tools(executor.external_tools, work,

@@ -468,8 +468,10 @@ A report is compared with its staged inputs by position. A CtrlRAM Replace CLI
 sorts its bindings by slot id (ordinal) whatever the order of its arguments,
 so its report lists `reference-base` first and the replacements by name. The
 comparator therefore stages, passes and expects CtrlRAM Replace inputs in that
-order, also when the reviewed binding names them in another one. Merge inputs
-keep the binding order.
+order, also when the reviewed binding names them in another one. A 1.x CLI
+sorts a Merge report by address space id (ordinal), so the comparator stages,
+passes and expects Merge inputs of a 1.x executor in that order too. A
+v0.9.16 executor keeps the binding order for Merge inputs.
 
 Each CLI process gets fresh comparator-owned temporary directories under a
 temporary root of at most 64 characters, and a working directory inside its

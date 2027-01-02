@@ -1242,6 +1242,11 @@ class ComparisonTests(unittest.TestCase):
         merge = [{"slotId": slot, "order": 9} for slot in ("tp-input", "dp-input")]
         self.assertEqual([("tp-input", 0), ("dp-input", 1)],
                          [(row["slotId"], row["order"]) for row in comparison.validation.report_ordered_inputs("standard-merge", merge)])
+        three = [{"slotId": slot, "expectedReportAddressSpaceId": slot, "order": 9}
+                 for slot in ("dp-input", "tp-input", "ldc-input")]
+        self.assertEqual([("dp-input", 0), ("ldc-input", 1), ("tp-input", 2)],
+                         [(row["slotId"], row["order"]) for row in comparison.validation.report_ordered_inputs(
+                             "standard-merge", three, by_address_space=True)])
 
     def cli_stage_with_tools(self, tools, cli, custody=None, workflow="standard-merge", stage="preview"):
         authority = parity.MaterializedCanonicalAuthority(self.root, "0" * 64, "golden/manifest.json", {"golden/input.bin": PAYLOAD})

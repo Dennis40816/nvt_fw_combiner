@@ -581,15 +581,23 @@ def report_input_binding(
     return {"expectedReportAddressSpaceId": address_space, "expectedReportArtifactId": address_space}
 
 
-def report_ordered_inputs(workflow_id: str, rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def report_ordered_inputs(
+    workflow_id: str, rows: Sequence[Mapping[str, Any]], *, by_address_space: bool = False,
+) -> list[dict[str, Any]]:
     """Staged inputs in the order the CLI's report lists them, numbered from 0.
 
     A CtrlRAM Replace CLI sorts its bindings by slot id (ordinal) whatever the order of its
     arguments, so its report lists `reference-base` first and the replacements by name. A reviewed
     binding may name them in another order; the capture is compared with the report by position,
-    so the staging follows the CLI. A Merge report keeps the binding order.
+    so the staging follows the CLI. A 1.x CLI sorts a Merge report by address space id (ordinal),
+    so a 1.x executor passes `by_address_space`. A v0.9.16 Merge report keeps the binding order.
     """
-    ordered = sorted(rows, key=lambda row: row["slotId"]) if workflow_id == "ctrlram-replace" else list(rows)
+    if workflow_id == "ctrlram-replace":
+        ordered = sorted(rows, key=lambda row: row["slotId"])
+    elif by_address_space:
+        ordered = sorted(rows, key=lambda row: row["expectedReportAddressSpaceId"])
+    else:
+        ordered = list(rows)
     return [{**row, "order": order} for order, row in enumerate(ordered)]
 
 
