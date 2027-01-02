@@ -441,31 +441,10 @@ public sealed partial class CompositionHostServices
         };
     }
 
-    /// <summary>Creates the inherited one-use app-side ready signal.</summary>
-    /// <returns>The platform ready-signal adapter.</returns>
-    public static IApplicationReadySignal CreateApplicationReadySignal()
-    {
-        return new InheritedPipeApplicationReadySignal();
-    }
-
     /// <summary>Captures the inherited application READY pipe at Desktop process entry.</summary>
     public static InheritedPipeApplicationReadySignal CaptureInheritedApplicationReadySignal()
     {
         return new InheritedPipeApplicationReadySignal();
-    }
-
-    /// <summary>Creates the Application-owned managed-child startup seam.</summary>
-    /// <param name="applicationVersion">Running canonical stable version.</param>
-    /// <param name="versionManagement">Session-scoped version-management owner.</param>
-    /// <returns>One READY-qualified startup coordinator.</returns>
-    public static IManagedApplicationStartupCoordinator CreateManagedApplicationStartupCoordinator(
-        string applicationVersion,
-        IVersionManagementExperience versionManagement)
-    {
-        return CreateManagedApplicationStartupCoordinator(
-            applicationVersion,
-            versionManagement,
-            CreateApplicationReadySignal());
     }
 
     /// <summary>Creates startup coordination over an already captured process-entry READY signal.</summary>

@@ -13,9 +13,6 @@ public static class InheritedManagedProcessLifetime
     internal const string JobEnvironment = "NVT_FW_COMBINER_PROCESS_LIFETIME_JOB";
     internal const string StatePathEnvironment = "NVT_FW_COMBINER_PROCESS_LIFETIME_STATE_PATH";
     internal const string KindEnvironment = "NVT_FW_COMBINER_PROCESS_LIFETIME_KIND";
-    internal const string ApplicationSuffix = ".application-lifetime.v1.lock";
-    internal const string LauncherSuffix = ".launcher-lifetime.v1.lock";
-    internal const string BootstrapSuffix = ".bootstrap-lifetime.v1.lock";
     internal const string BootstrapIdentityEnvironment = "NVT_FW_COMBINER_ROOT_BOOTSTRAP_IDENTITY";
     internal const string LauncherReadyPipeHandleEnvironment = "NVT_FW_COMBINER_LAUNCHER_READY_PIPE_HANDLE";
     internal const string ExpectedLauncherReadyEnvironment = "NVT_FW_COMBINER_EXPECTED_LAUNCHER_READY";

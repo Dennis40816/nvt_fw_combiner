@@ -28,9 +28,6 @@ internal sealed partial class ShellTextResources
 
     public string MemoryLayoutUnavailableTitle => Get(nameof(MemoryLayoutUnavailableTitle));
     public string MemoryLayoutUnavailableDetail => Get(nameof(MemoryLayoutUnavailableDetail));
-    public string MemorySectionContextDetail => Get(nameof(MemorySectionContextDetail));
-    public string MemoryDpImageContextDetail => Get(nameof(MemoryDpImageContextDetail));
-    public string MemoryTpOverlayContextDetail => Get(nameof(MemoryTpOverlayContextDetail));
     public string MemoryFocusHint => Get(nameof(MemoryFocusHint));
 
     public string FormatMemorySharedInputHint(string names)
@@ -43,19 +40,6 @@ internal sealed partial class ShellTextResources
         string title = GetCtrlRamRegionTechnicalLabel(role);
         return group is ReplaceRegionGroup.Master or ReplaceRegionGroup.SlaveRight or ReplaceRegionGroup.SlaveLeft
             ? $"{title} · {GetReplaceRegionGroupTitle(group)}" : title;
-    }
-
-    public string GetMemorySectionTitle(MemoryContentRole role)
-    {
-        return role switch
-        {
-            MemoryContentRole.Tp => "TP FW",
-            MemoryContentRole.Dp => "DP",
-            MemoryContentRole.Unmapped => Get("MemoryUnmapped"),
-            MemoryContentRole.General or MemoryContentRole.TpBackup or MemoryContentRole.Ldc or
-                MemoryContentRole.CustomerInformation or MemoryContentRole.Reserved or MemoryContentRole.CtrlRam => Get("MemoryContext"),
-            _ => throw new ArgumentOutOfRangeException(nameof(role)),
-        };
     }
 
     public static string GetMemoryFocusLabel(CtrlRamRegionRole role)
@@ -73,7 +57,6 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string MemoryTargetAddressLabel => Get(nameof(MemoryTargetAddressLabel));
     public string MemoryAddressSpaceLabel => Get(nameof(MemoryAddressSpaceLabel));
     public string OutputLayoutFromLabel => Get(nameof(OutputLayoutFromLabel));
     public string OutputLayoutBytesLabel => Get(nameof(OutputLayoutBytesLabel));

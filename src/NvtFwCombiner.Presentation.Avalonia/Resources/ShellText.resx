@@ -302,9 +302,6 @@ Open Run reports for details.</value>
   <data name="BinInspectorRangeScrollAutomationName" xml:space="preserve">
     <value>Scroll resolved structure bytes</value>
   </data>
-  <data name="BlockedInputDetail" xml:space="preserve">
-    <value>This input is blocked; review its status before Build.</value>
-  </data>
   <data name="BlockedLabel" xml:space="preserve">
     <value>Blocked</value>
   </data>
@@ -768,9 +765,6 @@ Select Export and choose another local folder.</value>
   </data>
   <data name="DiagnosticsJsonFileType" xml:space="preserve">
     <value>System diagnostics JSON</value>
-  </data>
-  <data name="DiffDlmDetailsLabel" xml:space="preserve">
-    <value>Details</value>
   </data>
   <data name="DpReplacementBinTitle" xml:space="preserve">
     <value>DP replacement BIN</value>
@@ -2010,14 +2004,8 @@ Check both start addresses and enter a positive length.</value>
     <value>Blocked by {0} input issue</value>
   </data>
   <data name="MemoryReviewIssues" xml:space="preserve"><value>Review Issues.</value></data>
-  <data name="MemoryContext" xml:space="preserve">
-    <value>Context</value>
-  </data>
   <data name="MemoryContributingSourceSeparator" xml:space="preserve">
     <value> + </value>
-  </data>
-  <data name="MemoryDpImageContextDetail" xml:space="preserve">
-    <value>DP image container outside the TP FW overlay. Replacement targets are shown below.</value>
   </data>
   <data name="MemoryFocusHint" xml:space="preserve">
     <value>Hover a region to inspect its address and input.</value>
@@ -2049,9 +2037,6 @@ Reselect the Inputs to refresh the preview.</value>
     <value>{0} did not pass inspection.</value>
   </data>
   <data name="MemoryReselectInput" xml:space="preserve"><value>Select the BIN again.</value></data>
-  <data name="MemorySectionContextDetail" xml:space="preserve">
-    <value>Location context only; replacement targets are shown below.</value>
-  </data>
   <data name="MemorySharedInputHint" xml:space="preserve">
     <value>{0}: shared inputs, separate target ranges.</value>
   </data>
@@ -2075,12 +2060,6 @@ Reselect the Inputs to refresh the preview.</value>
   </data>
   <data name="MemoryTargetAddressLabel" xml:space="preserve">
     <value>Target Addr</value>
-  </data>
-  <data name="MemoryTpOverlayContextDetail" xml:space="preserve">
-    <value>TP FW overlays this range of the DP image. Replacement targets are shown below.</value>
-  </data>
-  <data name="MemoryUnmapped" xml:space="preserve">
-    <value>Unmapped</value>
   </data>
   <data name="MemoryWaitingCtrlRam" xml:space="preserve">
     <value>Waiting for CtrlRAM replacement</value>

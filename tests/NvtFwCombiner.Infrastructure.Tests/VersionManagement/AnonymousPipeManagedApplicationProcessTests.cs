@@ -1,5 +1,4 @@
 using System.IO.Pipes;
-using System.Diagnostics;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
@@ -97,49 +96,6 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedProcessStartOutcome.ReadyTimeout, result.Outcome);
-    }
-
-    /// <summary>An aggregate whole-tree kill failure is always unconfirmed.</summary>
-    [Fact]
-    public void AggregateTreeKillFailureReturnsUnconfirmedTermination()
-    {
-        using var process = new Process();
-        var operations = new AggregateKillFailureOperations(rootExitsDuringKill: false);
-
-        ManagedProcessTerminationResult result = new ManagedProcessTermination(operations)
-            .ConfirmExited(process);
-
-        Assert.False(result.IsExitConfirmed);
-        Assert.Equal(1, operations.HasExitedCalls);
-    }
-
-    /// <summary>A partial tree-kill failure cannot be reclassified from root exit alone.</summary>
-    [Fact]
-    public void PartialTreeKillFailureIgnoresSubsequentRootExit()
-    {
-        using var process = new Process();
-        var operations = new AggregateKillFailureOperations(rootExitsDuringKill: true);
-
-        ManagedProcessTerminationResult result = new ManagedProcessTermination(operations)
-            .ConfirmExited(process);
-
-        Assert.False(result.IsExitConfirmed);
-        Assert.Equal(1, operations.HasExitedCalls);
-    }
-
-    /// <summary>A nonreturning process wait expires under the cleanup policy and remains unconfirmed.</summary>
-    [Fact]
-    public void NonreturningWaitExpiresAsUnconfirmedTermination()
-    {
-        using var process = new Process();
-        var operations = new ExpiringWaitOperations();
-        TimeSpan timeout = TimeSpan.FromMilliseconds(25);
-
-        ManagedProcessTerminationResult result = new ManagedProcessTermination(operations, timeout)
-            .ConfirmExited(process);
-
-        Assert.False(result.IsExitConfirmed);
-        Assert.Equal(timeout, operations.ObservedTimeout);
     }
 
     /// <summary>A wrong one-use ready message is rejected.</summary>

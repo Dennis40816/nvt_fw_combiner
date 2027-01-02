@@ -18,11 +18,7 @@ public sealed record ManagedDistributionLauncherHostResult(
     ManagedLauncherEntryResult? Entry,
     IManagedFirstInstallationExperience? Setup,
     ManagedDistributionLauncherRecoverySession? Recovery,
-    ManagedDistributionPayloadIssue PayloadIssue)
-{
-    /// <summary>Gets whether one exact embedded payload was available to route this invocation.</summary>
-    public bool IsPayloadAvailable => PayloadIssue == ManagedDistributionPayloadIssue.None;
-}
+    ManagedDistributionPayloadIssue PayloadIssue);
 
 /// <summary>One explicit recovery result and the canonical entry rerun after completion.</summary>
 public sealed record ManagedDistributionLauncherRecoveryExecutionResult(

@@ -202,7 +202,6 @@ src activity.diagnostic.refreshed
 src activity.diagnostic.resolved
 src activity.input.selected
 src activity.navigation.changed
-src activity.navigation.message-center-opened
 src activity.navigation.settings-opened
 src activity.session.ready
 src activity.session.started
