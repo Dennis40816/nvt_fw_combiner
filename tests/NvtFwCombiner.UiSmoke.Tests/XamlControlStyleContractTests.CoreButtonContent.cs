@@ -92,6 +92,54 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
+    /// <summary>A button with no role and its own template keeps its own fill when disabled, not the framework grey.</summary>
+    [AvaloniaTheory]
+    [InlineData("layoutNodeRow")]
+    [InlineData("layoutNodeSegment")]
+    public void DisabledButtonWithoutACoreRoleKeepsItsOwnFill(string kind)
+    {
+        var source = new Uri("avares://NvtFwCombiner.Presentation.Avalonia/Styles/OutputLayoutNodeStyles.axaml");
+        Button button = new() { Content = "Row", Classes = { kind }, IsEnabled = false };
+        Window window = new() { Width = 240, Height = 200 };
+        window.Styles.Add(new StyleInclude(source) { Source = source });
+        var buttons = new Uri("avares://NvtFwCombiner.Presentation.Avalonia/Styles/MainWindowButtonStyles.axaml");
+        window.Styles.Add(new StyleInclude(buttons) { Source = buttons });
+        window.Content = button;
+        window.Show();
+        try
+        {
+            RenderIconStates(window);
+            ContentPresenter presenter = Assert.Single(button.GetVisualDescendants().OfType<ContentPresenter>(),
+                item => item.Name == "PART_ContentPresenter");
+            Assert.Null(presenter.Background);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Reduced motion is set on the window, so Core turns off the colour fade of every role button below it.</summary>
+    [AvaloniaFact]
+    public void RoleButtonsUnderAReducedMotionWindowDoNotFade()
+    {
+        XElement root = XDocument.Parse(ReadPresentationFile("MainWindow.axaml")).Root!;
+        Assert.Equal("{Binding IsReducedMotionEnabled}", (string?)root.Attribute("Classes.reducedMotion"));
+        Button button = new() { Content = "Open", Classes = { "actionPrimary" } };
+        Window window = ShowWithButtonStyles(button);
+        try
+        {
+            Assert.NotEmpty(button.Transitions!);
+            window.Classes.Add("reducedMotion");
+            RenderIconStates(window);
+            Assert.Null(button.Transitions);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>The diagnostic count keeps a label colour on its red badge: a local value beats Core's button text rule.</summary>
     [Fact]
     public void DiagnosticBadgeCountKeepsItsOwnColour()
@@ -141,6 +189,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("outputLayoutProblem")]
     [InlineData("hexChangedBlockNavigator")]
     [InlineData("issueListRow")]
+    [InlineData("layoutNodeRow")]
     public void ButtonsWithoutACoreRoleShowOneFocusIndicator(string retained)
     {
         Button button = new() { Content = "Row", Classes = { retained } };

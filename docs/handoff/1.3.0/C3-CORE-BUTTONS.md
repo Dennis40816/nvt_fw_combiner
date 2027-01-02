@@ -405,7 +405,7 @@ is not integration-ready or an assertion that all 103 cases now pass.
 
 These replace the statements above that they contradict.
 
-- Red is only for actions that discard or clear something, or bypass a safety step. The Hex Editor "Choose output" and the two AB same-TP choices are accent actions: they write a new file or pick one input. "Restore defaults" stays red because it replaces the draft values.
+- Red is only for actions that discard, clear, delete, remove or restore defaults. The Hex Editor "Choose output" and the two AB same-TP choices are accent actions: they write a new file or pick one input. "Restore defaults" stays red because it replaces the draft values.
 - The edited-blocks count is not a Core role. Its caution ring marks unsaved edits, and it keeps the 1.3.x style.
 - Core roles are 32 high with 14 px side padding. The file name on an input card keeps its 22 px minimum height, and "Details" keeps its left edge, its 2 px padding and its 11 px text.
 - Setup glyphs keep their old sizes: close 18 px, edit location 16 px. The shell back arrow keeps font size 18.
@@ -416,6 +416,7 @@ These replace the statements above that they contradict.
 
 - Core cuts every TextBlock logically below a role button to one line. That includes tooltip and flyout content. One application style in `MainWindowButtonStyles.axaml` wraps them again. Core should own this rule.
 - The toolchain candidate button shows a path above a version, so it takes an automatic height.
-- Buttons with no Core role (`workflowEntry`, `reportListRow`, `sourceAddAction`, `outputLayoutProblem`, `hexChangedBlockNavigator`, `issueListRow`) keep the project template and no focus adorner.
-- Open: role buttons fade for 120 ms even with reduced motion (`BUG-20270102-core-button-reduced-motion`).
+- A button with no Core role (cards, data rows, output layout parts) keeps the project template and no focus adorner.
+- The narrow Merge issue toggle is its own Button type and now uses `actionPrimary`.
+- The main window carries `reducedMotion` while the setting is on, so no role button fades.
 - The full UI test suite takes about 30 minutes on the laptop: 3785 passed.

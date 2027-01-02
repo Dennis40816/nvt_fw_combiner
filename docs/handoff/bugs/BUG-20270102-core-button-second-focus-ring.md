@@ -1,4 +1,4 @@
-# BUG-20270102-core-button-second-focus-ring: Buttons with no Core role draw a second focus ring
+# BUG-20270102-core-button-second-focus-ring: Buttons with no Core role lose the project template and ring rule
 
 Status: fixed
 Severity: P2
@@ -9,3 +9,4 @@ Expected: One focus indicator and the project template, as on 1.3.x.
 Evidence: The change removed the application-wide Button style that cleared FocusAdorner. The new test found an adorner on all six classes before the change.
 Owner: Claude, feature/1.3.x/c3-core-buttons
 Resolution: One style gives those six classes the project template and no adorner. ButtonsWithoutACoreRoleShowOneFocusIndicator asserts it.
+Found later the same day by Claude in the screen comparison: disabled output layout rows turned framework grey, because the same removed style also gave every button the project template. The rule now covers every button with no role. DisabledButtonWithoutACoreRoleKeepsItsOwnFill asserts it.

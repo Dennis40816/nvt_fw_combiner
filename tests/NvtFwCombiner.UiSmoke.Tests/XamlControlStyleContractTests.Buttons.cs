@@ -70,7 +70,7 @@ public sealed partial class XamlControlStyleContractTests
         string[] retained = ["workflowEntry", "reportListRow", "sourceAddAction", "issueListRow", "hexChangedBlockNavigator"];
         foreach (XElement button in ReadPresentationXamlFiles().Select(XDocument.Parse)
                      .SelectMany(document => document.Descendants()).Where(element =>
-                         element.Name.LocalName is "Button" or "ToggleButton" or "RepeatButton" or "DropDownButton"))
+                         element.Name.LocalName is "Button" or "ToggleButton" or "RepeatButton" or "DropDownButton" or "MergeIssueToggleButton"))
         {
             Assert.Null(button.Attribute("Theme"));
             Assert.Null(button.Attribute("FocusAdorner"));
