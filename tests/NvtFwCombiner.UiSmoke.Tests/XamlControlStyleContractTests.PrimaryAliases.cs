@@ -34,8 +34,7 @@ public sealed partial class XamlControlStyleContractTests
             action = modal.FindControl<Button>("ConfirmButton")!;
         }
 
-        // On the base, both disabled surfaces use the action/rail palette and the Build label keeps its accent text.
-        // The remaining states guard the unchanged primary text, icon and surface colours during alias removal.
+        // Observe the exact Core text or floating role endpoints in all five states.
         AssertRenderedButtonRoleStates(host, [action], dark,
             confirmation ? "confirm-output" : "build");
         Assert.True(action.IsEffectivelyEnabled);
@@ -69,9 +68,7 @@ public sealed partial class XamlControlStyleContractTests
             button.DataContext is SettingsVersionRowViewModel &&
             button.Command == shell.Settings.RequestVersionPrimaryActionCommand)];
 
-        // On the base, enabled rows have an accent border/text at rest and accent text at focus.
-        // Hover, pressed and disabled already match secondary; those checks prevent state regressions.
-        // The update banner is captured unchanged: its approved solid-primary reference remains authoritative.
+        // Version rows use the Core accent text role, including its transparent disabled frame.
         AssertRenderedButtonRoleStates(host, rows, dark, "versions");
         Assert.Equal(3, rows.Length);
         Assert.Equal(2, rows.Count(button => button.IsEffectivelyEnabled));
@@ -128,7 +125,7 @@ public sealed partial class XamlControlStyleContractTests
         }
         host.Render();
 
-        // Keep every capture above the new assertions so the host can also obtain all before frames on the base.
+        // Capture every state before comparing its exact frame, text and icon colors.
         Assert.NotEmpty(samples);
         foreach ((string State, IBrush? Background, IBrush? Border, IBrush?[] Text, IBrush?[] Icons) sample in samples)
         {

@@ -360,3 +360,43 @@ content must be readable; Core still owns its tones, frame and focus states.
 Prior visual audit statements above describe their original patch. This local
 correction supersedes the removed-radio-frame and file-content statements only;
 the earlier no-IsDefault/default-weight limitation remains open.
+
+#### Static local review checkpoint
+
+Task base: 885427eb3. During final inspection, another process created snapshot
+commit 6ddef652b (message: "wip: snapshot of the UiSmoke failure fixes while they
+are in progress"). This runtime executed no commit, push, fetch or branch change
+and did not undo that snapshot. The table above describes the complete local
+file result against the original task base, including the snapshot and residual
+working-tree changes; it is not an integration or publication claim.
+
+Source/test patch SHA-256: `b377071e16df0dcef8fef7f4e62c04790b03bec2ef30ebfe2aad72180f0de4e1`
+over sorted changed source/test repository-relative paths and bytes, each
+followed by NUL, against the task base. Reviewer: Codex primary agent, author
+self-review only; no independent or executed review is claimed. The complete
+task diff contains 33 source/test paths. The eight new bug records were included
+in the external snapshot; the final checkpoint and comment cleanup remain local.
+
+Inspection: reviewed role definitions, current callers and the scoped diff;
+parsed all 6 changed AXAML files; reconciled all 36 supplied method names
+against the disposition table. `git diff --check 885427eb3` and working-tree
+`git diff --check` are clean. Inspection is not a compiler, analyzer, verifier,
+test or rendered result. Existing frame/brush checks moved into CoreButtonFrame
+or AssertBrush still execute their exact assertions; no case, assertion
+requirement, tolerance or skip was removed/weakened.
+
+Production source size (tracked nonblank src/**/*.cs and src/**/*.axaml):
+task base 138,301, local 138,295, net -6. No production C# was changed.
+Byte/range/order/integrity/support, Domain/Application contracts, profile/schema,
+package pins and Core source are unchanged. Existing Core owners are reused;
+NFC content exceptions remain in their existing presentation owners.
+
+Scoped Polytail: PASS-WITH-HUMAN-GATE for static author review only. Required
+remaining evidence: affected UiSmoke execution (including all supplied cases
+and shared content consumers), compiler/analyzer checks, exact-patch independent
+review where required for integration, and owner approval of complete before/
+after Light/Dark, English/Traditional Chinese screens and interaction states.
+This runtime performed no build, dotnet, tests, verifier, network, commit, push,
+branch change, integration or publication. The supplied failures are prior red
+evidence at their recorded source, not a new run on this patch. This checkpoint
+is not integration-ready or an assertion that all 103 cases now pass.
