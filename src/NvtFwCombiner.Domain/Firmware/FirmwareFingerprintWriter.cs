@@ -1,9 +1,14 @@
 using System.Globalization;
 using System.Text;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Domain.Firmware;
 
-internal static class FirmwareFingerprintWriter
+/// <summary>
+/// Writes the length-prefixed <c>name=value</c> lines that fingerprints hash. Changing any written character
+/// changes every stored fingerprint.
+/// </summary>
+public static class FirmwareFingerprintWriter
 {
     internal static void AppendList<T>(
         StringBuilder builder,
@@ -150,13 +155,15 @@ internal static class FirmwareFingerprintWriter
         }
     }
 
-    internal static void AppendEnum<TEnum>(StringBuilder builder, string fieldName, TEnum value)
+    /// <summary>Appends an enum field as its invariant numeric value.</summary>
+    public static void AppendEnum<TEnum>(StringBuilder builder, string fieldName, TEnum value)
         where TEnum : struct, Enum
     {
         AppendInteger(builder, fieldName, Convert.ToInt64(value, CultureInfo.InvariantCulture));
     }
 
-    internal static void AppendInteger(StringBuilder builder, string fieldName, long value)
+    /// <summary>Appends an integer field in invariant decimal form.</summary>
+    public static void AppendInteger(StringBuilder builder, string fieldName, long value)
     {
         AppendField(builder, fieldName, value.ToString(CultureInfo.InvariantCulture));
     }
@@ -166,8 +173,25 @@ internal static class FirmwareFingerprintWriter
         AppendField(builder, fieldName, value.ToString(CultureInfo.InvariantCulture));
     }
 
-    internal static void AppendField(StringBuilder builder, string fieldName, string value)
+    /// <summary>
+    /// Appends a half-open range as <c>start:length</c> in invariant decimal form; no range writes an empty value.
+    /// </summary>
+    public static void AppendRange(StringBuilder builder, string fieldName, ByteRange? range)
     {
+        AppendField(
+            builder,
+            fieldName,
+            range is { } value
+                ? FormattableString.Invariant($"{value.Start}:{value.Length}")
+                : string.Empty);
+    }
+
+    /// <summary>Appends one field with the UTF-16 length of both its name and its value.</summary>
+    public static void AppendField(StringBuilder builder, string fieldName, string value)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(fieldName);
+        ArgumentNullException.ThrowIfNull(value);
         _ = builder
             .Append(fieldName.Length.ToString(CultureInfo.InvariantCulture))
             .Append(':')

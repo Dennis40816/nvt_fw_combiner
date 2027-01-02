@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Application.Authoring;
@@ -36,6 +35,6 @@ public readonly record struct FileStamp
     {
         return new FileStamp(
             bytes.Length,
-            Convert.ToHexStringLower(SHA256.HashData(bytes)));
+            CanonicalSha256.Compute(bytes));
     }
 }
