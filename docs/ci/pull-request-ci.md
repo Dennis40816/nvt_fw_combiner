@@ -298,6 +298,15 @@ elapsed time, timer/termination behavior, and proof that no dump was collected o
 uploaded. Fake-runner tests certify command and allowlist behavior only. Sequence
 identities and log timing are evidence, not an invented per-test duration field.
 
+The sequence file names the test that did not finish, not where it is stopped. For
+that, the CI `dotnet-test` job samples the core test shard: once a minute
+`scripts/ci_hang_stacks.py` asks `dotnet-stack` (pinned version, installed at run
+time) for the managed stacks of the test processes and keeps the latest snapshot.
+The log always gets one `HANG-STACKS samples=...` line. Only when the run ends with
+hang or crash evidence does it also get the snapshot: thread ids and method names,
+no arguments, values or paths. No memory dump is taken and nothing is added to the
+uploaded evidence. A failure of the sampler never changes the result of the run.
+
 Two further closure gates need the first real CI runs. First, the release
 zero-flaky gate reads flaky annotations and has no positive count signal yet, so
 a missing annotation cannot be told from zero flaky tests; a count notice on
