@@ -63,6 +63,10 @@ strict registry/catalog admission, transport policy, localized replica roles, an
 `CoreExperienceDependencies.CreateExperience`. The NFC facade and registry/result translations
 are deleted; product adapters forward Core contracts directly.
 
+`FirmwareFingerprintWriter` (Domain) writes the length-prefixed `name=value` fingerprint lines. Reuse its
+`AppendField`, `AppendInteger`, `AppendEnum` and `AppendRange`. `CapabilityDefinitionFingerprint` keeps its own
+`;`-terminated form, because a change there would change stored fingerprints.
+
 ## Search before you add a helper
 
 Run the search for your concept first. Write the query and the result in the `searched:` line of the PR description.

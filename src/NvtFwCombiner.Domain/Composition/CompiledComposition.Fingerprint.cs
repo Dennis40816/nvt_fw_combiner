@@ -576,15 +576,4 @@ public sealed partial class CompiledComposition
             }
         });
     }
-
-    private static void AppendRange(StringBuilder builder, string fieldName, ByteRange? range)
-    {
-        AppendField(
-            builder,
-            fieldName,
-            range is { } value
-                ? FormattableString.Invariant($"{value.Start}:{value.Length}")
-                : string.Empty);
-    }
-
 }
