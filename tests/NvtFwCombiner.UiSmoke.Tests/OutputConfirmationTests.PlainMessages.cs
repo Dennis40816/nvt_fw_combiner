@@ -15,7 +15,7 @@ public sealed partial class OutputConfirmationTests
         [
             "InitializerCapacityInvalid", "InitializerCapacityUnsupported", "InitializerFillByteInvalid",
             "OutputDeliveryDestinationInvalid", "OutputDeliveryFolderNameInvalid", "OutputDeliveryNameInvalid",
-            "OutputDeliveryNameReserved", "OutputDeliveryParentInvalid", "OutputDeliveryPathTooLong",
+            "OutputDeliveryNameReserved", "OutputDeliveryNameFixed", "OutputDeliveryParentInvalid", "OutputDeliveryPathTooLong",
             "OutputDeliveryProtectedAlias", "OutputDeliveryAdditionalUnavailable", "OutputDeliveryDestinationRequired",
             "OutputDeliveryNameRestored", "OutputDeliveryStaleAcceptedSession", "OutputFillByteValidation",
             "OutputFillByteFix", "ScriptOutputLengthWarning", "RuleVersionTwo", "RuleScriptsUnsupported",

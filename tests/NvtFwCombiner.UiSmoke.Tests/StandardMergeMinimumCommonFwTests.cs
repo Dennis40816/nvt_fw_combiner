@@ -109,7 +109,17 @@ public sealed class StandardMergeMinimumCommonFwTests
     }
 
     /// <summary>Loads golden DP and a TP whose Common FW 0.9.9 is below the 1.0.0 minimum.</summary>
-    private static async Task<string> LoadBelowMinimumAsync(MergeOutputLayoutTestHost host, TempWorkspace workspace)
+    private static Task<string> LoadBelowMinimumAsync(MergeOutputLayoutTestHost host, TempWorkspace workspace)
+    {
+        return LoadNt51925Async(host, workspace, [0, 9, 9]);
+    }
+
+    /// <summary>
+    /// Loads an NT51925 TP with the given Common FW major, minor and additional version. The golden DP selection before
+    /// it is ignored, because that slot accepts a file only after the TP.
+    /// </summary>
+    internal static async Task<string> LoadNt51925Async(MergeOutputLayoutTestHost host, TempWorkspace workspace,
+        byte[] commonFw)
     {
         using var golden = StandardMergeGoldenManifest.Load();
         System.Text.Json.JsonElement inputs = golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs");
@@ -117,15 +127,15 @@ public sealed class StandardMergeMinimumCommonFwTests
         // Keep canonical header/content and relocate its final FWConfig block to the NT51925 Bootstrap fixture position.
         byte[] tp = canonicalTp[..0x30000];
         canonicalTp.AsSpan(canonicalTp.Length - 0x1000, 0x1000).CopyTo(tp.AsSpan(0x2F000));
-        tp[0x2F000 + FirmwareConfigLayout.CommonFwMajorVersionOffset] = 0;
-        tp[0x2F000 + FirmwareConfigLayout.CommonFwMinorVersionOffset] = 9;
-        tp[0x2F000 + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = 9;
+        tp[0x2F000 + FirmwareConfigLayout.CommonFwMajorVersionOffset] = commonFw[0];
+        tp[0x2F000 + FirmwareConfigLayout.CommonFwMinorVersionOffset] = commonFw[1];
+        tp[0x2F000 + FirmwareConfigLayout.CommonFwAdditionalVersionOffset] = commonFw[2];
         host.Shell.WorkflowSession.SelectedIc = "NT51925";
         host.Shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
         await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
             workspace.Write("dp.bin", File.ReadAllBytes(golden.ManifestPath(inputs.GetProperty("dp-input")))),
             TestContext.Current.CancellationToken);
-        string tpPath = workspace.Write("tp-common-fw-0.9.9.bin", tp);
+        string tpPath = workspace.Write($"tp-common-fw-{commonFw[0]}.{commonFw[1]}.{commonFw[2]}.bin", tp);
         await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp, tpPath,
             TestContext.Current.CancellationToken);
         await host.SettleAsync();
