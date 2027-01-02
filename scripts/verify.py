@@ -6719,7 +6719,13 @@ def ci_hang_stack_sampling(dotnet: str, environment: dict[str, str], project_nam
 
     if project_name != INFRASTRUCTURE_TEST_PROJECT or os.environ.get("GITHUB_JOB") != "dotnet-test":
         return nullcontext()
-    return HangStackSampler(dotnet, environment)
+    return HangStackSampler(
+        dotnet,
+        environment,
+        start=start_owned_process,
+        terminate=terminate_process_tree,
+        release=unregister_active_process,
+    )
 
 
 def verify_ci_dotnet_test_shard(shard: str) -> None:

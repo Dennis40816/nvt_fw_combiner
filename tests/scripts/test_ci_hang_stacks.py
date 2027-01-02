@@ -6,6 +6,7 @@ import io
 import subprocess
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 from unittest import mock
 
 from scripts import ci_hang_stacks, verify
@@ -50,22 +51,55 @@ class HangStackTextTests(unittest.TestCase):
         self.assertEqual(["12", "34"], ci_hang_stacks.process_ids(LISTING))
 
 
+class _FakeProcess:
+    def __init__(self, returncode: int | None) -> None:
+        self.returncode = returncode
+
+    def poll(self) -> int | None:
+        return self.returncode
+
+    def wait(self, timeout: float | None = None) -> int | None:
+        return self.returncode
+
+
 class _FakeTool:
+    """Stand in for the verifier's process functions."""
+
     def __init__(self) -> None:
         self.fail_report = False
+        self.never_ends = False
+        self.terminated: list[_FakeProcess] = []
+        self.released: list[_FakeProcess] = []
 
-    def __call__(self, command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+    def start(self, command: list[str], *, stdout: object, **_: object) -> _FakeProcess:
+        if self.never_ends:
+            return _FakeProcess(None)
         if command[1] == "ps":
-            return subprocess.CompletedProcess(command, 0, b"  12  testhost  testhost.exe\n")
+            stdout.write(b"  12  testhost  testhost.exe\n")
+            return _FakeProcess(0)
         if self.fail_report:
-            raise subprocess.CalledProcessError(1, command)
-        return subprocess.CompletedProcess(command, 0, REPORT.encode("utf-8"))
+            return _FakeProcess(1)
+        stdout.write(REPORT.encode("utf-8"))
+        return _FakeProcess(0)
+
+    def terminate(self, process: _FakeProcess) -> None:
+        self.terminated.append(process)
+        process.returncode = -1
+
+    def release(self, process: _FakeProcess) -> None:
+        self.released.append(process)
+
+    def sampler(self, **options: object) -> ci_hang_stacks.HangStackSampler:
+        return ci_hang_stacks.HangStackSampler(
+            "dotnet", None, start=self.start, terminate=self.terminate, release=self.release,
+            **options,
+        )
 
 
 class HangStackSamplerTests(unittest.TestCase):
     def sampled(self, tool: _FakeTool) -> ci_hang_stacks.HangStackSampler:
-        sampler = ci_hang_stacks.HangStackSampler("dotnet", None, tool="stack", execute=tool)
-        sampler._sample("stack")
+        sampler = tool.sampler(tool="stack")
+        sampler._sample("stack", Path("."))
         return sampler
 
     def printed(self, sampler: ci_hang_stacks.HangStackSampler, *, hung: bool) -> str:
@@ -75,9 +109,13 @@ class HangStackSamplerTests(unittest.TestCase):
         return output.getvalue()
 
     def test_a_passing_run_prints_only_the_summary(self) -> None:
-        text = self.printed(self.sampled(_FakeTool()), hung=False)
+        tool = _FakeTool()
+
+        text = self.printed(self.sampled(tool), hung=False)
 
         self.assertEqual("HANG-STACKS samples=1 processes=1 lines=4\n", text)
+        self.assertEqual(2, len(tool.released))
+        self.assertEqual([], tool.terminated)
 
     def test_a_hung_run_prints_the_latest_stacks(self) -> None:
         text = self.printed(self.sampled(_FakeTool()), hung=True)
@@ -94,12 +132,37 @@ class HangStackSamplerTests(unittest.TestCase):
 
         self.assertEqual("HANG-STACKS samples=1 processes=0 lines=0\n", text)
 
+    def test_the_end_of_the_run_terminates_a_command_that_is_still_running(self) -> None:
+        tool = _FakeTool()
+        tool.never_ends = True
+
+        with redirect_stdout(io.StringIO()):
+            with tool.sampler() as sampler:
+                pass
+
+        self.assertFalse(sampler._thread.is_alive())
+        self.assertEqual(tool.terminated, tool.released)
+
+    def test_an_exception_from_the_run_prints_no_stacks(self) -> None:
+        tool = _FakeTool()
+        output = io.StringIO()
+
+        with redirect_stdout(output), self.assertRaises(OSError):
+            with tool.sampler(tool="stack") as sampler:
+                sampler._latest["12"] = ["thread 0x1", "  Type.Method"]
+                raise OSError("the test command did not start")
+
+        self.assertNotIn("Type.Method", output.getvalue())
+
     def test_a_failed_install_is_reported_by_type_and_does_not_raise(self) -> None:
-        def refuse(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+        tool = _FakeTool()
+
+        def refuse(command: list[str], **_: object) -> _FakeProcess:
             raise OSError("C:\\secret\\path is not usable")
 
-        with ci_hang_stacks.HangStackSampler("dotnet", None, execute=refuse) as sampler:
-            pass
+        tool.start = refuse
+        with tool.sampler() as sampler:
+            sampler._thread.join(timeout=30)
         text = self.printed(sampler, hung=False)
 
         self.assertIn("HANG-STACKS unavailable: OSError", text)
@@ -124,7 +187,12 @@ class HangStackActivationTests(unittest.TestCase):
         with mock.patch.object(verify, "HangStackSampler") as sampler:
             self.sampler("dotnet-test", verify.INFRASTRUCTURE_TEST_PROJECT)
 
-        sampler.assert_called_once_with("dotnet", {})
+        sampler.assert_called_once_with(
+            "dotnet", {},
+            start=verify.start_owned_process,
+            terminate=verify.terminate_process_tree,
+            release=verify.unregister_active_process,
+        )
 
 
 if __name__ == "__main__":

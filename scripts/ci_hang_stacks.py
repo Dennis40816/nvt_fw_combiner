@@ -11,18 +11,23 @@ of this diagnostic never fails the run.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import tempfile
 import threading
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from time import monotonic
 from types import TracebackType
 
 DOTNET_STACK_VERSION = "10.0.745401"
 SAMPLE_INTERVAL_SECONDS = 60.0
 COMMAND_TIMEOUT_SECONDS = 60.0
 INSTALL_TIMEOUT_SECONDS = 180.0
+# How quickly a running tool command notices that the test run ended.
+POLL_SECONDS = 0.2
+STOP_TIMEOUT_SECONDS = 60.0
 MAX_LINES = 1500
 # Test hosts, and the processes that the tests start from this repository.
 PROCESS_MARKERS = ("testhost", "nvtfwcombiner")
@@ -89,24 +94,36 @@ def process_ids(listing: str) -> list[str]:
     return found
 
 
+class _RunEnded(Exception):
+    """The test run ended while a tool command was still running."""
+
+
 class HangStackSampler:
-    """Keep the latest managed stacks of the test processes while one test run is active."""
+    """Keep the latest managed stacks of the test processes while one test run is active.
+
+    ``start``, ``terminate`` and ``release`` are the verifier's process ownership functions, so
+    every tool command and its descendants end with the same boundary as any other command.
+    """
 
     def __init__(
         self,
         dotnet: str,
         environment: Mapping[str, str] | None,
         *,
+        start: Callable[..., subprocess.Popen[bytes]],
+        terminate: Callable[[subprocess.Popen[bytes]], None],
+        release: Callable[[subprocess.Popen[bytes]], None],
         interval: float = SAMPLE_INTERVAL_SECONDS,
         tool: str | None = None,
-        execute: Callable[..., subprocess.CompletedProcess[bytes]] = subprocess.run,
     ) -> None:
         self._dotnet = dotnet
         # The tool targets an older runtime than the pinned SDK provides.
         self._environment = None if environment is None else {**environment, "DOTNET_ROLL_FORWARD": "Major"}
         self._interval = interval
         self._tool = tool
-        self._execute = execute
+        self._start = start
+        self._terminate = terminate
+        self._release = release
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._work, name="ci-hang-stacks", daemon=True)
         self._samples = 0
@@ -124,9 +141,10 @@ class HangStackSampler:
         traceback: TracebackType | None,
     ) -> None:
         self._stop.set()
-        self._thread.join(timeout=COMMAND_TIMEOUT_SECONDS * 2)
+        self._thread.join(timeout=STOP_TIMEOUT_SECONDS)
         if exception_type is not None:
-            self.print_report(hung=True)
+            # No hang or crash evidence was read, so only the summary line is printed.
+            self.print_report(hung=False)
 
     def print_report(self, *, hung: bool) -> None:
         """Print one summary line, and the latest stacks when the run hung or crashed."""
@@ -147,16 +165,34 @@ class HangStackSampler:
                 print(line)
             remaining = max(0, remaining - len(lines))
 
-    def _run(self, command: list[str], timeout: float, cwd: str | None = None) -> str:
-        completed = self._execute(
-            command,
-            check=True,
-            capture_output=True,
-            timeout=timeout,
-            env=self._environment,
-            cwd=cwd,
-        )
-        return completed.stdout.decode("utf-8", errors="replace")
+    def _run(self, command: list[str], timeout: float, cwd: Path) -> str:
+        # A file, not a pipe: a descendant that keeps the handle cannot block the read.
+        with tempfile.TemporaryFile() as output:
+            process = self._start(
+                command,
+                cwd=cwd,
+                environment=self._environment,
+                stdout=output,
+                stderr=subprocess.DEVNULL,
+            )
+            try:
+                deadline = monotonic() + timeout
+                while process.poll() is None:
+                    if self._stop.wait(POLL_SECONDS):
+                        raise _RunEnded
+                    if monotonic() >= deadline:
+                        raise subprocess.TimeoutExpired(command[1], timeout)
+            finally:
+                try:
+                    if process.poll() is None:
+                        self._terminate(process)
+                        process.wait(timeout=STOP_TIMEOUT_SECONDS / 2)
+                finally:
+                    self._release(process)
+            if process.returncode != 0:
+                raise subprocess.CalledProcessError(process.returncode, command[1])
+            output.seek(0)
+            return output.read().decode("utf-8", errors="replace")
 
     def _install(self, directory: Path) -> str:
         # Run outside the repository so that its package sources and SDK pin do not apply.
@@ -164,17 +200,16 @@ class HangStackSampler:
             [self._dotnet, "tool", "install", "dotnet-stack", "--version", DOTNET_STACK_VERSION,
              "--tool-path", str(directory)],
             INSTALL_TIMEOUT_SECONDS,
-            cwd=str(directory),
+            directory,
         )
         return str(directory / "dotnet-stack")
 
-    def _sample(self, tool: str) -> None:
-        listing = self._run([tool, "ps"], COMMAND_TIMEOUT_SECONDS)
+    def _sample(self, tool: str, directory: Path) -> None:
+        listing = self._run([tool, "ps"], COMMAND_TIMEOUT_SECONDS, directory)
         for pid in process_ids(listing):
-            if self._stop.is_set():
-                return
             try:
-                lines = stack_lines(self._run([tool, "report", "-p", pid], COMMAND_TIMEOUT_SECONDS))
+                lines = stack_lines(
+                    self._run([tool, "report", "-p", pid], COMMAND_TIMEOUT_SECONDS, directory))
             except subprocess.SubprocessError:
                 continue  # The process ended between the listing and the report.
             if lines:
@@ -183,10 +218,16 @@ class HangStackSampler:
 
     def _work(self) -> None:
         try:
-            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
-                tool = self._tool or self._install(Path(temporary))
+            # The runner's own temporary directory, outside the verifier's strictly removed one.
+            with tempfile.TemporaryDirectory(
+                dir=os.environ.get("RUNNER_TEMP"), ignore_cleanup_errors=True,
+            ) as temporary:
+                directory = Path(temporary)
+                tool = self._tool or self._install(directory)
                 while not self._stop.wait(self._interval):
-                    self._sample(tool)
-        except (OSError, subprocess.SubprocessError) as error:
+                    self._sample(tool, directory)
+        except _RunEnded:
+            return
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             # The exception text could name a path, so only its type is printed.
             self._failure = type(error).__name__
