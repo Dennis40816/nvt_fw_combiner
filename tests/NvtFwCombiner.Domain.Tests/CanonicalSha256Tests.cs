@@ -15,6 +15,18 @@ public sealed class CanonicalSha256Tests
         Assert.Equal(expected, CanonicalSha256.Compute(System.Text.Encoding.UTF8.GetBytes(text)));
     }
 
+    /// <summary>A stream is hashed from its position in bounded reads, so a large file is not buffered whole.</summary>
+    [Fact]
+    public void HashesAStreamFromItsPositionInBoundedReads()
+    {
+        byte[] content = [.. Enumerable.Range(0, 1024 * 1024).Select(static index => (byte)index)];
+        using ReadRecordingStream source = new(content) { Position = 3 };
+
+        Assert.Equal(CanonicalSha256.Compute(content.AsSpan(3)), CanonicalSha256.Compute(source));
+        Assert.InRange(source.LargestRead, 1, 64 * 1024);
+        Assert.Equal(content.Length, source.Position);
+    }
+
     /// <summary>Only complete lowercase hexadecimal digests pass; null text converts to an empty candidate.</summary>
     [Fact]
     public void AcceptsOnlyCompleteLowercaseAsciiDigests()
@@ -48,5 +60,22 @@ public sealed class CanonicalSha256Tests
         Assert.False(CanonicalSha256.IsValidIgnoringCase(digest + "0"));
         Assert.False(CanonicalSha256.IsValidIgnoringCase(digest[..63] + "G"));
         Assert.False(CanonicalSha256.IsValidIgnoringCase(digest[..63] + " "));
+    }
+
+    private sealed class ReadRecordingStream(byte[] content) : MemoryStream(content, writable: false)
+    {
+        public int LargestRead { get; private set; }
+
+        public override int Read(Span<byte> buffer)
+        {
+            LargestRead = Math.Max(LargestRead, buffer.Length);
+            return base.Read(buffer);
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            LargestRead = Math.Max(LargestRead, count);
+            return base.Read(buffer, offset, count);
+        }
     }
 }

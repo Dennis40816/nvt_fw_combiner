@@ -329,6 +329,24 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
                 0x80000));
     }
 
+    /// <summary>
+    /// The identity is persisted as a publication proof, so its exact value may not drift with a refactor.
+    /// The catalog plan covers write sections both with and without a source range.
+    /// </summary>
+    [Fact]
+    public void PostbuildPlanIntegrityFingerprintKeepsItsExactValue()
+    {
+        LegacyCombinerPostbuildCommandPlan threeChip = LegacyCombinerPostbuildCatalog.Nt51927.ResolvePlan(
+            new IcNumberSelection(IcNumberInputMode.NumericSelector, ["3"]));
+
+        Assert.Equal(
+            "8285c6fe337d558cc6dc123c17519d7e748535a7a5304d4105a58334ac34cc4e",
+            LegacyCombinerPostbuildPlanCompiler.CalculateIntegrityFingerprint(CreateIntegrityFingerprintPlan(), 0x40000));
+        Assert.Equal(
+            "76de1ed4f137f9596328217d6441bb869a3dd38ffa08e56a534eeb8dc74fe952",
+            LegacyCombinerPostbuildPlanCompiler.CalculateIntegrityFingerprint(threeChip, 0x40000));
+    }
+
     /// <summary>Locks CtrlRAM postbuild refresh writes to firmware-owned header/integrity ranges.</summary>
     [Fact]
     public void PostbuildPlannerWithoutStagedTargetsExcludesStagedFileBlocks()
