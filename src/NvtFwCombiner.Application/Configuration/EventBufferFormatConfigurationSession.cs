@@ -1,8 +1,8 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Contracts.Configuration;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Configuration;
@@ -171,7 +171,7 @@ internal sealed class EventBufferFormatConfigurationSession : IEventBufferFormat
             Append(entry.DisplayName);
             Append(string.Join(",", entry.RecognitionValues.Select(static value => value.ToString("X2", CultureInfo.InvariantCulture))));
         }
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
+        return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(text.ToString()));
 
         void Append(string value)
         {

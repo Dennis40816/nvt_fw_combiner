@@ -35,7 +35,7 @@ internal static partial class WindowsRuntimeTrustProbe
                 return "runtime.trust.file-too-large";
             }
 
-            if (!StringComparer.OrdinalIgnoreCase.Equals(Convert.ToHexStringLower(SHA256.HashData(file)), expectedSha256))
+            if (!StringComparer.OrdinalIgnoreCase.Equals(CanonicalSha256.Compute(file), expectedSha256))
             {
                 return "runtime.trust.hash-mismatch";
             }
@@ -43,7 +43,7 @@ internal static partial class WindowsRuntimeTrustProbe
             file.Position = 0;
             string? issue = VerifyLocked(file, fullPath);
             file.Position = 0;
-            return StringComparer.OrdinalIgnoreCase.Equals(Convert.ToHexStringLower(SHA256.HashData(file)), expectedSha256)
+            return StringComparer.OrdinalIgnoreCase.Equals(CanonicalSha256.Compute(file), expectedSha256)
                 ? issue : "runtime.trust.hash-mismatch";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

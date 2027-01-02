@@ -163,6 +163,19 @@ public sealed class ConceptOwnerRatchetTests
         Assert.True(pattern.Count(source) > baseline.Files.GetValueOrDefault("src/InlineDigestCopy.cs"));
     }
 
+    /// <summary>Hashing through either platform entry point exceeds an unlisted file's zero allowance.</summary>
+    [Theory]
+    [InlineData("SHA256.HashData(bytes)")]
+    [InlineData("CryptographicOperations.HashData(algorithm, bytes)")]
+    [InlineData("await CryptographicOperations.HashDataAsync(algorithm, stream, token)")]
+    public void InlineHashingExceedsUnlistedFileAllowance(string source)
+    {
+        Concept baseline = ReadBaseline()["sha256"];
+        Regex pattern = new(baseline.Pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
+
+        Assert.True(pattern.Count(source) > baseline.Files.GetValueOrDefault("src/InlineHash.cs"));
+    }
+
     private static Dictionary<string, Concept> ReadBaseline()
     {
         using JsonDocument document = JsonDocument.Parse(ReadText(BaselinePath));

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Security.Cryptography;
 using System.Text;
 using static NvtFwCombiner.Domain.Firmware.FirmwareFingerprintWriter;
 
@@ -41,6 +40,6 @@ public sealed partial class CompiledComposition
             AppendOperationExecutionSemantics(builder, operation, prefix, includeIdentity: false);
             AppendProcessor(builder, prefix, operation.ExternalProcessorInvocation);
         }
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+        return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
     }
 }

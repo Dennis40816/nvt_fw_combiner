@@ -1,7 +1,7 @@
-using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.Domain.Firmware.FirmwareFingerprintWriter;
 
 namespace NvtFwCombiner.Application.ExternalTools;
 
@@ -24,40 +24,40 @@ public static partial class LegacyCombinerPostbuildPlanCompiler
         var builder = new StringBuilder();
         LegacyCombinerPostbuildProfile profile = plan.Profile;
         LegacyCombinerPostbuildPlanSelector selector = plan.Selector;
-        AppendFingerprintField(builder, "format", IntegrityFingerprintFormat);
-        AppendFingerprintField(builder, "profile.processor-id", profile.ProcessorId);
-        AppendFingerprintField(builder, "profile.ic-id", profile.IcId);
-        AppendFingerprintField(builder, "profile.tool-binding-id", profile.ToolBindingId);
-        AppendFingerprintField(builder, "profile.firmware-file-name", profile.FirmwareFileName);
-        AppendFingerprintEnum(builder, "profile.assembly-kind", profile.AssemblyKind);
-        AppendFingerprintField(
+        AppendField(builder, "format", IntegrityFingerprintFormat);
+        AppendField(builder, "profile.processor-id", profile.ProcessorId);
+        AppendField(builder, "profile.ic-id", profile.IcId);
+        AppendField(builder, "profile.tool-binding-id", profile.ToolBindingId);
+        AppendField(builder, "profile.firmware-file-name", profile.FirmwareFileName);
+        AppendEnum(builder, "profile.assembly-kind", profile.AssemblyKind);
+        AppendField(
             builder,
             "profile.effective-common-fw-version",
             profile.EffectiveCommonFwVersion.ToString());
-        AppendFingerprintEnum(
+        AppendEnum(
             builder,
             "profile.firmware-config-write-route",
             profile.FirmwareConfigWriteRoute);
-        AppendFingerprintEnum(builder, "selector.kind", selector.Kind);
-        AppendFingerprintEnum(builder, "selector.branch", selector.Branch);
-        AppendFingerprintInteger(builder, "selector.minimum-count", selector.MinimumCount);
-        AppendFingerprintInteger(builder, "selector.maximum-count", selector.MaximumCount);
-        AppendFingerprintInteger(builder, "firmware.capacity", capacity);
+        AppendEnum(builder, "selector.kind", selector.Kind);
+        AppendEnum(builder, "selector.branch", selector.Branch);
+        AppendInteger(builder, "selector.minimum-count", selector.MinimumCount);
+        AppendInteger(builder, "selector.maximum-count", selector.MaximumCount);
+        AppendInteger(builder, "firmware.capacity", capacity);
 
-        AppendFingerprintInteger(builder, "command.count", plan.Commands.Count);
+        AppendInteger(builder, "command.count", plan.Commands.Count);
         for (int commandIndex = 0; commandIndex < plan.Commands.Count; commandIndex++)
         {
             LegacyCombinerPostbuildCommand command = plan.Commands[commandIndex];
             string commandPrefix =
                 FormattableString.Invariant($"command.{commandIndex}");
-            AppendFingerprintField(builder, $"{commandPrefix}.id", command.CommandId);
-            AppendFingerprintEnum(builder, $"{commandPrefix}.family", command.Family);
-            AppendFingerprintField(builder, $"{commandPrefix}.mode", command.ModeArgument);
-            AppendFingerprintField(
+            AppendField(builder, $"{commandPrefix}.id", command.CommandId);
+            AppendEnum(builder, $"{commandPrefix}.family", command.Family);
+            AppendField(builder, $"{commandPrefix}.mode", command.ModeArgument);
+            AppendField(
                 builder,
                 $"{commandPrefix}.crc",
                 command.CrcArgument ?? string.Empty);
-            AppendFingerprintInteger(
+            AppendInteger(
                 builder,
                 $"{commandPrefix}.block.count",
                 command.Blocks.Count);
@@ -66,24 +66,24 @@ public static partial class LegacyCombinerPostbuildPlanCompiler
                 LegacyCombinerBlockArgument block = command.Blocks[blockIndex];
                 string blockPrefix = FormattableString.Invariant(
                     $"{commandPrefix}.block.{blockIndex}");
-                AppendFingerprintField(builder, $"{blockPrefix}.id", block.BlockId);
-                AppendFingerprintEnum(
+                AppendField(builder, $"{blockPrefix}.id", block.BlockId);
+                AppendEnum(
                     builder,
                     $"{blockPrefix}.source-kind",
                     block.SourceKind);
-                AppendFingerprintField(
+                AppendField(
                     builder,
                     $"{blockPrefix}.source-file-name",
                     block.SourceFileName);
-                AppendFingerprintInteger(
+                AppendInteger(
                     builder,
                     $"{blockPrefix}.source-offset",
                     block.SourceOffset);
-                AppendFingerprintRange(
+                AppendRange(
                     builder,
                     $"{blockPrefix}.firmware-range",
                     block.FirmwareRange);
-                AppendFingerprintField(
+                AppendField(
                     builder,
                     $"{blockPrefix}.staged-artifact-id",
                     block.StagedArtifactId ?? string.Empty);
@@ -109,7 +109,7 @@ public static partial class LegacyCombinerPostbuildPlanCompiler
                 capacity,
                 stagedTargetRanges,
                 stagedTargetRanges);
-        AppendFingerprintInteger(
+        AppendInteger(
             builder,
             "write-section.count",
             writeSections.Count);
@@ -118,68 +118,11 @@ public static partial class LegacyCombinerPostbuildPlanCompiler
             ExternalProcessorWriteRangeSection section = writeSections[index];
             string prefix =
                 FormattableString.Invariant($"write-section.{index}");
-            AppendFingerprintField(builder, $"{prefix}.id", section.SectionId);
-            AppendFingerprintRange(builder, $"{prefix}.range", section.Range);
-            AppendFingerprintField(
-                builder,
-                $"{prefix}.source-range",
-                section.SourceRange is { } source
-                    ? FormattableString.Invariant(
-                        $"{source.Start}:{source.Length}")
-                    : string.Empty);
+            AppendField(builder, $"{prefix}.id", section.SectionId);
+            AppendRange(builder, $"{prefix}.range", section.Range);
+            AppendRange(builder, $"{prefix}.source-range", section.SourceRange);
         }
 
-        return Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
-    }
-
-    private static void AppendFingerprintEnum<TEnum>(
-        StringBuilder builder,
-        string fieldName,
-        TEnum value)
-        where TEnum : struct, Enum
-    {
-        AppendFingerprintInteger(
-            builder,
-            fieldName,
-            Convert.ToInt64(value, CultureInfo.InvariantCulture));
-    }
-
-    private static void AppendFingerprintInteger(
-        StringBuilder builder,
-        string fieldName,
-        long value)
-    {
-        AppendFingerprintField(
-            builder,
-            fieldName,
-            value.ToString(CultureInfo.InvariantCulture));
-    }
-
-    private static void AppendFingerprintRange(
-        StringBuilder builder,
-        string fieldName,
-        ByteRange range)
-    {
-        AppendFingerprintField(
-            builder,
-            fieldName,
-            FormattableString.Invariant($"{range.Start}:{range.Length}"));
-    }
-
-    private static void AppendFingerprintField(
-        StringBuilder builder,
-        string fieldName,
-        string value)
-    {
-        _ = builder
-            .Append(fieldName.Length.ToString(CultureInfo.InvariantCulture))
-            .Append(':')
-            .Append(fieldName)
-            .Append('=')
-            .Append(value.Length.ToString(CultureInfo.InvariantCulture))
-            .Append(':')
-            .Append(value)
-            .Append('\n');
+        return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
     }
 }
