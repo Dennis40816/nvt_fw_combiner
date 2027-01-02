@@ -161,7 +161,7 @@ public sealed partial class CompiledComposition
         AppendDefinition("local", local);
         AppendRange(builder, "local.range", localRange);
         AppendEnum(builder, "finalization", finalizationKind);
-        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+        return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
 
         void AppendDefinition(string prefix, IcBankDefinitionSource source)
         {
