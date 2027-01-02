@@ -94,6 +94,8 @@ internal sealed class ToolchainRuntimeCandidateInspector(
 
     internal static string? CheckToolSnapshot(byte[] executable, string expectedSha256, byte[] runtime)
     {
+        // A null array would convert to an empty span and be hashed as empty content.
+        ArgumentNullException.ThrowIfNull(executable);
         return string.Equals(
             CanonicalSha256.Compute(executable),
             expectedSha256,
