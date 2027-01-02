@@ -24,17 +24,17 @@
       <StackPanel Grid.Row="1" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
         <Button
             x:Name="CancelButton"
-            Classes="semanticAction secondary"
+            Classes="semanticAction secondary actionNeutral"
             AutomationProperties.Name="{Binding Text.OutputDeliveryCancelLabel}"
             Command="{Binding CancelAbSameTpConflictCommand}"
             Content="{Binding Text.OutputDeliveryCancelLabel}" />
         <Button
-            Classes="semanticAction secondary"
+            Classes="semanticAction secondary actionDanger"
             AutomationProperties.Name="{Binding Text.AbSameTpKeepBLabel}"
             Command="{Binding KeepTpBForAbSameTpCommand}"
             Content="{Binding Text.AbSameTpKeepBLabel}" />
         <Button
-            Classes="semanticAction primary"
+            Classes="semanticAction primary actionDanger"
             AutomationProperties.Name="{Binding Text.AbSameTpKeepALabel}"
             Command="{Binding KeepTpAForAbSameTpCommand}"
             Content="{Binding Text.AbSameTpKeepALabel}" />

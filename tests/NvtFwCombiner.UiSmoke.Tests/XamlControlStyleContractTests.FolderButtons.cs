@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
@@ -38,7 +37,7 @@ public sealed partial class XamlControlStyleContractTests
         var modal = new OutputDeliveryConfirmationModal { DataContext = shell.OutputDelivery, IsOpen = true };
         var historyTrash = new Button
         {
-            Classes = { "semanticAction", "iconButton", "danger", "slotClearAction" },
+            Classes = { "semanticAction", "iconButton", "danger", "slotClearAction", "actionDanger", "actionIconButton" },
             Content = "Delete",
         };
         var panel = new StackPanel { Children = { card, row, historyTrash, modal } };
@@ -95,7 +94,7 @@ public sealed partial class XamlControlStyleContractTests
                 Assert.Equal(Assert.IsType<ISolidColorBrush>(disabled, exactMatch: false).Color,
                     Assert.IsType<ISolidColorBrush>(flap.Stroke, exactMatch: false).Color);
             });
-            Assert.True(icon.TryFindResource("NfcBorderMutedBrush", icon.ActualThemeVariant, out object? back));
+            Assert.True(icon.TryFindResource("NfcToolBorderMutedBrush", icon.ActualThemeVariant, out object? back));
             Assert.True(icon.TryFindResource("NfcSurfaceSubtleBrush", icon.ActualThemeVariant, out object? front));
             Assert.Equal(Assert.IsType<ISolidColorBrush>(back, exactMatch: false).Color,
                 Assert.IsType<ISolidColorBrush>(flaps[0].Fill, exactMatch: false).Color);
@@ -115,13 +114,12 @@ public sealed partial class XamlControlStyleContractTests
             Button remove = Assert.Single(row.GetVisualDescendants().OfType<Button>(),
                 button => button.Classes.Contains("slotClearAction"));
             AssertFramelessInputStates(host, remove, true, dark);
-            Assert.Equal(new Size(36, 36), historyTrash.Bounds.Size);
-            ContentPresenter historyPresenter = Assert.Single(historyTrash.GetVisualDescendants().OfType<ContentPresenter>(),
-                item => item.Name == "PART_ContentPresenter");
+            Assert.Equal(new Size(32, 32), historyTrash.Bounds.Size);
+            Border historyPresenter = CoreButtonFrame(historyTrash);
             AssertInvisibleIconFrame(historyPresenter);
             historyTrash.IsEnabled = false;
-            AssertBrushMatchesThemeToken(historyPresenter.Background, "NfcSurfaceSubtleBrush", dark);
-            AssertBrushMatchesThemeToken(historyPresenter.BorderBrush, "NfcBorderMutedBrush", dark);
+            AssertInvisibleIconFrame(historyPresenter);
+            AssertBrushMatchesThemeToken(historyTrash.Foreground, "NfcTextDisabledBrush", dark);
         }
         finally
         {

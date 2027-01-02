@@ -9,14 +9,14 @@
   <StackPanel Spacing="{DynamicResource NfcSpace8}">
     <Button
         x:Name="LatestOutputButton"
-        Classes="railAction outputRailAction"
+        Classes="railAction outputRailAction actionNeutral floating"
         Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
         AutomationProperties.HelpText="{Binding Text.LatestOutputOpenFolderLabel}"
         AutomationProperties.Name="{Binding Text.LatestOutputActionLabel}"
         Command="{Binding BuildResult.RevealOutputCommand}"
         IsVisible="{Binding IsLatestOutputActionVisible}">
       <Grid ColumnDefinitions="*,44">
-        <TextBlock Grid.Column="0" Classes="railActionLabel" Text="{Binding Text.LatestOutputActionLabel}" />
+        <TextBlock Grid.Column="0" Classes="railActionLabel" Text="{Binding Text.LatestOutputActionLabel}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
         <Border Grid.Column="1" Classes="railActionIconSlot">
           <Path
               Width="18"
@@ -42,14 +42,14 @@
       <Button
           x:Name="BuildButton"
           Grid.Row="1"
-          Classes="semanticAction primary railAction buildRailAction"
+          Classes="semanticAction primary railAction buildRailAction actionPrimary floating"
           Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
           AutomationProperties.HelpText="{Binding ReadinessStatus, ElementName=Root}"
           AutomationProperties.Name="{Binding Text.BuildActionLabel}"
           Click="BuildButton_OnClick"
           IsEnabled="{Binding CanBuild, ElementName=Root}">
         <Grid ColumnDefinitions="*,44">
-          <TextBlock Grid.Column="0" Classes="railActionLabel" Text="{Binding Text.BuildActionLabel}" />
+          <TextBlock Grid.Column="0" Classes="railActionLabel" Text="{Binding Text.BuildActionLabel}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
           <Border Grid.Column="1" Classes="railActionIconSlot">
             <Path
                 Width="18"

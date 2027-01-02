@@ -33,11 +33,11 @@ public sealed class AvaloniaApplicationResourceTests
                 .Where(key => key.StartsWith("Nfc", StringComparison.Ordinal))];
             Assert.Equal(
                 [
-                    "NfcAccentBorderBrush", "NfcAccentBorderLightBrush", "NfcAccentBorderStrongBrush",
-                    "NfcBorderBrush", "NfcBorderMutedBrush", "NfcBorderSoftBrush",
-                    "NfcCautionBorderBrush", "NfcCautionBorderSoftBrush", "NfcCriticalBorderBrush",
-                    "NfcDangerBorderBrush", "NfcDangerBorderStrongBrush", "NfcDividerBrush",
-                    "NfcSuccessBorderBrush", "NfcWarningBorderBrush", "NfcWarningBorderStrongBrush",
+                    "NfcToolAccentBorderBrush", "NfcToolAccentBorderLightBrush", "NfcToolAccentBorderStrongBrush",
+                    "NfcToolBorderBrush", "NfcToolBorderMutedBrush", "NfcToolBorderSoftBrush",
+                    "NfcToolCautionBorderBrush", "NfcToolCautionBorderSoftBrush", "NfcToolCriticalBorderBrush",
+                    "NfcToolDangerBorderBrush", "NfcToolDangerBorderStrongBrush", "NfcToolDividerBrush",
+                    "NfcToolSuccessBorderBrush", "NfcToolWarningBorderBrush", "NfcToolWarningBorderStrongBrush",
                 ],
                 localBrushes.Intersect(coreBrushes, StringComparer.Ordinal).Order(StringComparer.Ordinal));
             foreach (string key in localBrushes.Union(coreBrushes, StringComparer.Ordinal))

@@ -80,11 +80,10 @@ public sealed partial class XamlControlStyleContractTests
         _ = window.FocusManager?.Focus(null);
         window.MouseMove(new Point(1, 1));
         RenderIconStates(window);
-        ContentPresenter presenter = Assert.Single(button.GetVisualDescendants().OfType<ContentPresenter>(),
-            item => item.Name == "PART_ContentPresenter" && item.TemplatedParent == button);
+        Border presenter = CoreButtonFrame(button);
         Assert.Equal(new Size(32, 32), button.Bounds.Size);
         Rect bounds = button.Bounds;
-        Assert.Equal(new Thickness(2), presenter.BorderThickness);
+        Assert.Equal(new Thickness(1), presenter.BorderThickness);
         Assert.True(button.TryFindResource("NfcCompactCornerRadius", button.ActualThemeVariant, out object? radius));
         Assert.Equal(Assert.IsType<CornerRadius>(radius), presenter.CornerRadius);
         AssertInvisibleIconFrame(presenter);
@@ -96,16 +95,16 @@ public sealed partial class XamlControlStyleContractTests
         window.MouseMove(IconCentre(window, button));
         RenderIconStates(window);
         Assert.True(button.IsPointerOver);
-        AssertBrushMatchesThemeToken(presenter.Background, danger ? "NfcDangerSurfaceMutedBrush" : "NfcAccentSurfaceBrush", dark);
-        AssertBrushMatchesThemeToken(presenter.BorderBrush, danger ? "NfcDangerBorderBrush" : "NfcAccentBorderBrush", dark);
-        Assert.Equal(new Thickness(2), presenter.BorderThickness);
+        AssertBrushMatchesThemeToken(presenter.Background, danger ? "Nvt.Button.Danger.HoverFillBrush" : "Nvt.Button.Accent.HoverFillBrush", dark);
+        AssertBrushMatchesThemeToken(presenter.BorderBrush, danger ? "Nvt.Button.Danger.HoverBorderBrush" : "Nvt.Button.Accent.HoverBorderBrush", dark);
+        Assert.Equal(new Thickness(1), presenter.BorderThickness);
         window.MouseDown(IconCentre(window, button), MouseButton.Left);
         RenderIconStates(window);
         Assert.True(button.IsPressed);
         Assert.DoesNotContain(":focus-visible", button.Classes);
-        AssertBrushMatchesThemeToken(presenter.Background, danger ? "NfcCriticalSurfaceBrush" : "NfcSecondaryActionPressedBrush", dark);
-        AssertBrushMatchesThemeToken(presenter.BorderBrush, danger ? "NfcCriticalBorderBrush" : "NfcAccentBorderStrongBrush", dark);
-        Assert.Equal(new Thickness(2), presenter.BorderThickness);
+        AssertBrushMatchesThemeToken(presenter.Background, danger ? "Nvt.Button.Danger.PressedFillBrush" : "Nvt.Button.Accent.PressedFillBrush", dark);
+        AssertBrushMatchesThemeToken(presenter.BorderBrush, danger ? "Nvt.Button.Danger.PressedBorderBrush" : "Nvt.Button.Accent.PressedBorderBrush", dark);
+        Assert.Equal(new Thickness(1), presenter.BorderThickness);
         // Release outside to exercise pointer focus without invoking a file picker or deletion.
         window.MouseMove(new Point(1, 1));
         window.MouseUp(new Point(1, 1), MouseButton.Left);
@@ -114,16 +113,17 @@ public sealed partial class XamlControlStyleContractTests
         _ = window.FocusManager?.Focus(null);
         Assert.True(button.Focus(NavigationMethod.Tab));
         Assert.Contains(":focus-visible", button.Classes);
-        AssertBrushMatchesThemeToken(presenter.BorderBrush, "NfcAccentBorderStrongBrush", dark);
-        Assert.Equal(new Thickness(2), presenter.BorderThickness);
+        Assert.NotNull(button.FocusAdorner);
+        Assert.Equal(0, Assert.IsType<ISolidColorBrush>(presenter.BorderBrush, exactMatch: false).Color.A);
+        Assert.Equal(new Thickness(1), presenter.BorderThickness);
         Assert.Equal(0, Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color.A);
         button.IsEnabled = false;
         window.MouseMove(IconCentre(window, button));
         RenderIconStates(window);
         AssertInvisibleIconFrame(presenter);
         Assert.Equal(1, button.Opacity);
-        Assert.Equal(new Thickness(2), presenter.BorderThickness);
-        AssertBrushMatchesThemeToken(presenter.Foreground, "NfcTextDisabledBrush", dark);
+        Assert.Equal(new Thickness(1), presenter.BorderThickness);
+        AssertBrushMatchesThemeToken(button.Foreground, "NfcTextDisabledBrush", dark);
         Assert.Equal(bounds, button.Bounds);
         button.IsEnabled = true;
         _ = window.FocusManager?.Focus(null);
@@ -153,9 +153,15 @@ public sealed partial class XamlControlStyleContractTests
         host.Window.MouseMove(new Point(1, 1));
         Assert.True(add.Focus(NavigationMethod.Tab));
         RenderIconStates(host.Window);
-        AssertBrushMatchesThemeToken(presenter.BorderBrush, "NfcAccentBorderStrongBrush", dark);
+        AssertBrushMatchesThemeToken(presenter.BorderBrush, "NfcToolAccentBorderStrongBrush", dark);
         host.Capture($"add-source-{theme}-keyboard");
         _ = host.Window.FocusManager?.Focus(null);
+    }
+
+    private static void AssertInvisibleIconFrame(Border presenter)
+    {
+        Assert.Equal(0, Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color.A);
+        Assert.Equal(0, Assert.IsType<ISolidColorBrush>(presenter.BorderBrush, exactMatch: false).Color.A);
     }
 
     private static void AssertInvisibleIconFrame(ContentPresenter presenter)

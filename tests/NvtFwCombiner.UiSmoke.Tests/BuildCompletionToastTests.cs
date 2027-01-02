@@ -175,7 +175,7 @@ public sealed class BuildCompletionToastTests
         host.Render();
         Border toast = Assert.Single(host.Window.GetVisualDescendants().OfType<Border>(),
             border => border.Classes.Contains("toastSurface"));
-        Assert.True(host.Window.TryFindResource("NfcAccentBorderStrongBrush", host.Window.ActualThemeVariant, out object? frame));
+        Assert.True(host.Window.TryFindResource("NfcToolAccentBorderStrongBrush", host.Window.ActualThemeVariant, out object? frame));
         Assert.Same(frame, toast.BorderBrush);
         Assert.Equal(2, toast.BorderThickness.Left);
 

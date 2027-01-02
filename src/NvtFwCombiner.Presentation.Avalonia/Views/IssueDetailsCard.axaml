@@ -21,19 +21,19 @@
     </Style>
     <Style Selector="Border.icDetailHeroIcon.warning">
       <Setter Property="Background" Value="{DynamicResource NfcWarningSurfaceBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource NfcWarningBorderBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource NfcToolWarningBorderBrush}" />
     </Style>
     <Style Selector="Path.icDetailHeroGlyph">
       <Setter Property="Width" Value="24" />
       <Setter Property="Height" Value="24" />
-      <Setter Property="Stroke" Value="{DynamicResource NfcCriticalBorderBrush}" />
+      <Setter Property="Stroke" Value="{DynamicResource NfcToolCriticalBorderBrush}" />
       <Setter Property="StrokeThickness" Value="1.8" />
     </Style>
     <Style Selector="Path.icDetailHeroGlyph.warning">
       <Setter Property="Stroke" Value="{DynamicResource NfcWarningAccentStrongBrush}" />
     </Style>
     <Style Selector="Path.icDetailRowIcon.error">
-      <Setter Property="Stroke" Value="{DynamicResource NfcCriticalBorderBrush}" />
+      <Setter Property="Stroke" Value="{DynamicResource NfcToolCriticalBorderBrush}" />
     </Style>
     <Style Selector="StackPanel.issueCardSections, StackPanel.issueCardRows">
       <Setter Property="Spacing" Value="{DynamicResource NfcSpace16}" />
@@ -45,7 +45,7 @@
   <Grid x:Name="CardLayout" RowDefinitions="Auto,Auto,Auto" Margin="4">
   <Path x:Name="TopPointer" Width="20" Height="10" Margin="24,0,24,0" HorizontalAlignment="Left" IsVisible="{Binding !IsBuildStatus}"
         Data="M0 10L10 0L20 10" Stretch="Fill" Fill="{DynamicResource NfcSurfaceBrush}"
-        Stroke="{DynamicResource NfcAccentBorderLightBrush}" StrokeThickness="1" />
+        Stroke="{DynamicResource NfcToolAccentBorderLightBrush}" StrokeThickness="1" />
   <Border Grid.Row="1" Classes="icDetailCard" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}"
           MaxWidth="360">
     <StackPanel Classes="issueCardSections" Classes.build="{Binding IsBuildStatus}">
@@ -60,7 +60,7 @@
         <Label Grid.Column="2" Classes="compactBadge neutralBadge" Padding="8,0" BorderThickness="1" Content="{Binding AdditionalBlockerBadge}"
                IsVisible="{Binding HasAdditionalBlockers}" VerticalAlignment="Center" />
       </Grid>
-      <Border Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
+      <Border Height="1" Background="{DynamicResource NfcToolBorderMutedBrush}" />
       <StackPanel Classes="issueCardRows" Classes.build="{Binding IsBuildStatus}">
         <Grid ColumnDefinitions="18,*" ColumnSpacing="{DynamicResource NfcSpace12}" MinHeight="20" IsVisible="{Binding HasImpact}">
           <Path Classes="icDetailRowIcon" Classes.error="{Binding IsError}" Data="{Binding ImpactIconPath}" Stretch="Uniform" />
@@ -85,6 +85,6 @@
   </Border>
   <Path x:Name="BottomPointer" Grid.Row="2" Width="20" Height="10" Margin="24,0,24,0" HorizontalAlignment="Right" IsVisible="{Binding IsBuildStatus}"
         Data="M0 0L10 10L20 0" Stretch="Fill" Fill="{DynamicResource NfcSurfaceBrush}"
-        Stroke="{DynamicResource NfcAccentBorderLightBrush}" StrokeThickness="1" />
+        Stroke="{DynamicResource NfcToolAccentBorderLightBrush}" StrokeThickness="1" />
   </Grid>
 </UserControl>

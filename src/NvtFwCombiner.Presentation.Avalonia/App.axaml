@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://Nvt.Core.Avalonia/Theme/ButtonStyles.axaml" />
     <!-- Include PopupRoot top levels so menus and tooltips inherit literal hexadecimal x glyphs. -->
     <Style Selector=":is(TopLevel)">
       <Setter Property="TextElement.FontFeatures" Value="-calt,-liga" />

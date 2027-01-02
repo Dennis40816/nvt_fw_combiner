@@ -149,7 +149,7 @@ internal sealed partial class App : Avalonia.Application
         Button close = new()
         {
             Content = "Close",
-            Classes = { "launcher-action" },
+            Classes = { "launcher-action", "actionNeutral" },
             HorizontalAlignment = HorizontalAlignment.Right,
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center,

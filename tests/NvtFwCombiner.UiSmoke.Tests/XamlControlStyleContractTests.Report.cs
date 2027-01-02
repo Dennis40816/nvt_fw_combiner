@@ -240,7 +240,7 @@ public sealed partial class XamlControlStyleContractTests
         string header = ExtractDataTemplate(panels, "ReportModalHeaderTemplate");
         string summary = ExtractDataTemplate(panels, "ReportSummaryPanelTemplate");
 
-        Assert.Contains("Classes=\"breadcrumb reportBackLink\"", header, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"breadcrumb reportBackLink actionPrimary\"", header, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Text.BackToRunReportsLabel}\"", header, StringComparison.Ordinal);
         Assert.Contains("Data=\"M10 3L5 8L10 13\"", header, StringComparison.Ordinal);
         Assert.DoesNotContain("Content=\"{Binding Text.BackToRunReportsLabel}\"", header, StringComparison.Ordinal);

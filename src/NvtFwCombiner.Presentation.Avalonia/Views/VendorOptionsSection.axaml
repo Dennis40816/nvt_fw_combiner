@@ -3,7 +3,7 @@
              xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
              xmlns:ports="using:NvtFwCombiner.Application.UiPorts"
              x:DataType="vm:VendorOptionsViewModel" IsVisible="{Binding IsVisible}">
-  <Border Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource NfcBorderMutedBrush}">
+  <Border Padding="0,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource NfcToolBorderMutedBrush}">
     <StackPanel Spacing="{DynamicResource NfcSpace8}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
         <TextBlock VerticalAlignment="Center" Text="{Binding Text.Vendor}" />

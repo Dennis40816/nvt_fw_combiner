@@ -442,7 +442,7 @@ public sealed partial class VersionManagementSettingsTests
                 toggle => toggle.Name == "VersionNotesToggle" && toggle.IsEffectivelyVisible && toggle.IsEffectivelyEnabled);
             ContentPresenter install = Assert.Single(actions, button => button.Classes.Contains("versionInstallAction"))
                 .GetVisualDescendants().OfType<ContentPresenter>().First(presenter => presenter.Name == "PART_ContentPresenter");
-            Assert.True(install.TryFindResource("NfcBorderMutedBrush", install.ActualThemeVariant, out object? disabledSurface));
+            Assert.True(install.TryFindResource("NfcToolBorderMutedBrush", install.ActualThemeVariant, out object? disabledSurface));
             Assert.Same(disabledSurface, install.Background);
             AssertDeleteIconStroke(actions.Where(button => button.Command == settings.RequestDeleteVersionCommand),
                 "NfcTextDisabledBrush");

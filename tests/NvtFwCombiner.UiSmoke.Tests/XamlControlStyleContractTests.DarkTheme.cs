@@ -53,10 +53,11 @@ public sealed partial class XamlControlStyleContractTests
     [AvaloniaFact]
     public void LauncherPrimaryActionKeepsReadableCoreLabel()
     {
-        string style = ExtractStyle(File.ReadAllText(RepositoryPaths.FromRepositoryRoot(
-            "src", "NvtFwCombiner.DistributionLauncher", "App.axaml")), "Button.launcher-primary");
-        Assert.Contains("Background\" Value=\"{DynamicResource NfcAccentBrush}", style, StringComparison.Ordinal);
-        Assert.Contains("Foreground\" Value=\"{DynamicResource Nvt.Button.PrimaryLabelBrush}", style, StringComparison.Ordinal);
+        AssertCoreButtonIncludes();
+        var launcherDocument = System.Xml.Linq.XDocument.Parse(File.ReadAllText(RepositoryPaths.FromRepositoryRoot(
+            "src", "NvtFwCombiner.DistributionLauncher", "LauncherWindow.axaml")));
+        AssertCoreRole(Assert.Single(launcherDocument.Descendants(), element => element.Attributes().Any(attribute =>
+            attribute.Name.LocalName == "Name" && attribute.Value == "PrimaryButton")), "actionPrimary");
 
         var launcher = new DistributionLauncher.App();
         launcher.Initialize();

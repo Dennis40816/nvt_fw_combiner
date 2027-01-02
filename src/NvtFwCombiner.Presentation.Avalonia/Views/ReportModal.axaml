@@ -61,11 +61,11 @@
       <StackPanel Grid.Row="4" Margin="16,14,16,14" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
         <Button
             x:Name="CloseButton"
-            Classes="semanticAction secondary"
+            Classes="semanticAction secondary actionNeutral"
             Command="{Binding CloseReportCommand}"
             Content="{Binding Text.CloseLabel}" />
         <Button
-            Classes="semanticAction primary"
+            Classes="semanticAction primary actionPrimary"
             Click="SaveReportButton_OnClick"
             Content="{Binding Text.SaveReportLabel}" />
       </StackPanel>

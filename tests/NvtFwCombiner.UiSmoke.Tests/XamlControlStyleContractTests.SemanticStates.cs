@@ -22,7 +22,7 @@ public sealed partial class XamlControlStyleContractTests
         string valueStyle = ExtractStyle(styles, "TextBlock.firmwareSlotFactValue");
 
         Assert.Contains("Value=\"{DynamicResource NfcWarningSurfaceBrush}\"", warningStyle, StringComparison.Ordinal);
-        Assert.Contains("Value=\"{DynamicResource NfcWarningBorderStrongBrush}\"", warningStyle, StringComparison.Ordinal);
+        Assert.Contains("Value=\"{DynamicResource NfcToolWarningBorderStrongBrush}\"", warningStyle, StringComparison.Ordinal);
         Assert.Contains("NfcAccentSurfaceBrush", pendingStyle, StringComparison.Ordinal);
         Assert.DoesNotContain("<Style Selector=\"Border.firmwareSlotFact.unknown\">", styles, StringComparison.Ordinal);
         Assert.DoesNotContain(
@@ -79,14 +79,14 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("NfcRequiredMissingBorderBrush", missingSlot, StringComparison.Ordinal);
         Assert.Contains("Value=\"1.5\"", missingSlot, StringComparison.Ordinal);
         Assert.Contains("NfcSurfaceSubtleBrush", optionalSlot, StringComparison.Ordinal);
-        Assert.Contains("NfcBorderBrush", optionalSlot, StringComparison.Ordinal);
+        Assert.Contains("NfcToolBorderBrush", optionalSlot, StringComparison.Ordinal);
         Assert.Contains("NfcSuccessSurfaceBrush", selectedSlot, StringComparison.Ordinal);
         Assert.Contains("NfcRequiredSelectedBorderBrush", selectedSlot, StringComparison.Ordinal);
         Assert.True(
             styles.IndexOf(selectedSlot, StringComparison.Ordinal) > styles.IndexOf(optionalSlot, StringComparison.Ordinal),
             "The retired full-card state remains earlier than the canonical compact override.");
         Assert.Contains("NfcSurfaceBrush", compactSlot, StringComparison.Ordinal);
-        Assert.Contains("NfcBorderBrush", compactSlot, StringComparison.Ordinal);
+        Assert.Contains("NfcToolBorderBrush", compactSlot, StringComparison.Ordinal);
         Assert.True(
             styles.IndexOf(compactSlot, StringComparison.Ordinal) > styles.IndexOf(selectedSlot, StringComparison.Ordinal),
             "The canonical card keeps semantic color on its compact indicator rather than the whole card.");
@@ -197,16 +197,16 @@ public sealed partial class XamlControlStyleContractTests
                      ("NfcControllerInputSurfaceBrush", "#F5F3FF"),
                      ("NfcControllerInputBorderBrush", "#DDD6FE"),
                      ("NfcControllerInputTextBrush", "#6D28D9"),
-                     ("NfcCautionBorderSoftBrush", "#FDE68A"),
+                     ("NfcToolCautionBorderSoftBrush", "#FDE68A"),
                  })
         {
             Assert.Contains($"x:Key=\"{key}\" Color=\"{color}\"", tokens, StringComparison.Ordinal);
         }
 
-        AssertIconStyle(styles, "bin", "NfcCautionSurfaceBrush", "NfcCautionBorderSoftBrush", "NfcCautionTextBrush");
+        AssertIconStyle(styles, "bin", "NfcCautionSurfaceBrush", "NfcToolCautionBorderSoftBrush", "NfcCautionTextBrush");
         AssertIconStyle(styles, "base", "NfcReferenceInputSurfaceBrush", "NfcReferenceInputBorderBrush", "NfcReferenceInputTextBrush");
-        AssertIconStyle(styles, "dp", "NfcAccentSurfaceSubtleBrush", "NfcAccentBorderLightBrush", "NfcAccentStrongBrush");
-        AssertIconStyle(styles, "tp", "NfcSuccessSurfaceBrush", "NfcSuccessBorderBrush", "NfcSuccessEmphasisBrush");
+        AssertIconStyle(styles, "dp", "NfcAccentSurfaceSubtleBrush", "NfcToolAccentBorderLightBrush", "NfcAccentStrongBrush");
+        AssertIconStyle(styles, "tp", "NfcSuccessSurfaceBrush", "NfcToolSuccessBorderBrush", "NfcSuccessEmphasisBrush");
         AssertIconStyle(styles, "ctrlRam", "NfcControllerInputSurfaceBrush", "NfcControllerInputBorderBrush", "NfcControllerInputTextBrush");
 
         Assert.Contains("xmlns:converters=\"clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base\"", slotCard, StringComparison.Ordinal);

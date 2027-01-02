@@ -2,6 +2,7 @@
     x:Class="NvtFwCombiner.DistributionLauncher.LauncherWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:Nvt.Core.Avalonia.Theme"
     Width="960"
     Height="640"
     MinWidth="760"
@@ -22,18 +23,18 @@
       <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextBrush}" />
     </Style>
   </Window.Styles>
-  <Border BorderBrush="{DynamicResource NfcBorderBrush}" BorderThickness="1" CornerRadius="10">
+  <Border BorderBrush="{DynamicResource NfcToolBorderBrush}" BorderThickness="1" CornerRadius="10">
     <Grid RowDefinitions="70,*">
-      <Border Grid.Row="0" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1"
+      <Border Grid.Row="0" BorderBrush="{DynamicResource NfcToolBorderMutedBrush}" BorderThickness="0,0,0,1"
               PointerPressed="TitleBar_PointerPressed">
         <Grid Margin="22,0,12,0" ColumnDefinitions="Auto,*,Auto">
           <Image Width="32" Height="32" Source="avares://NvtFwCombiner.DistributionLauncher/Assets/AppIcon.ico"
                  VerticalAlignment="Center" />
           <TextBlock Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center"
                      FontSize="19" FontWeight="Medium" Text="NVT FW Combiner Setup" />
-          <Button Grid.Column="2" Classes="launcher-close" Click="Close_Click"
-                  ToolTip.Tip="Close" AutomationProperties.Name="Close setup">
-            <Path Data="{DynamicResource NfcCloseIconGeometry}" Stroke="{DynamicResource NfcTextStrongBrush}"
+          <Button Grid.Column="2" Classes="launcher-close actionIconButton" Click="Close_Click"
+                  ToolTip.Tip="Close" AutomationProperties.Name="Close setup" theme:ButtonTone.Tone="Neutral">
+            <Path Data="{DynamicResource NfcCloseIconGeometry}" Stroke="{Binding $parent[Button].Foreground}"
                   StrokeThickness="1.6" Stretch="Uniform" />
           </Button>
         </Grid>
@@ -51,14 +52,14 @@
                        Text="Install the latest verified version and keep future updates managed automatically." />
 
             <Border Grid.Row="3" Width="330" Height="54" HorizontalAlignment="Center"
-                    BorderBrush="{DynamicResource NfcBorderBrush}" BorderThickness="1" CornerRadius="8">
+                    BorderBrush="{DynamicResource NfcToolBorderBrush}" BorderThickness="1" CornerRadius="8">
               <Grid Margin="16,0" ColumnDefinitions="Auto,*,Auto">
                 <TextBlock VerticalAlignment="Center" FontSize="15" Text="Version" />
                 <TextBlock x:Name="VersionText" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
                            FontSize="16" FontWeight="SemiBold" Text="Checking…" />
                 <Border x:Name="VerifiedBadge" IsVisible="False" Grid.Column="2" Padding="10,5" VerticalAlignment="Center"
                         Background="{DynamicResource NfcSuccessSurfaceBrush}"
-                        BorderBrush="{DynamicResource NfcSuccessBorderBrush}" BorderThickness="1" CornerRadius="7">
+                        BorderBrush="{DynamicResource NfcToolSuccessBorderBrush}" BorderThickness="1" CornerRadius="7">
                   <TextBlock FontSize="14" Foreground="{DynamicResource NfcSuccessTextBrush}" Text="✓  Verified" />
                 </Border>
               </Grid>
@@ -67,17 +68,17 @@
             <TextBlock Grid.Row="5" Margin="0,0,0,8" FontSize="15" FontWeight="SemiBold" Text="Install location" />
             <Grid Grid.Row="6" RowSpan="2" ColumnDefinitions="*,46">
               <Border x:Name="InstallLocationField" MinHeight="48" VerticalAlignment="Top"
-                      BorderBrush="{DynamicResource NfcBorderBrush}" BorderThickness="1" CornerRadius="8">
+                      BorderBrush="{DynamicResource NfcToolBorderBrush}" BorderThickness="1" CornerRadius="8">
                 <Grid Margin="14,0" ColumnDefinitions="Auto,*">
                   <TextBlock VerticalAlignment="Center" FontSize="18" Foreground="{DynamicResource NfcTextMutedBrush}" Text="▱" />
                   <TextBlock x:Name="InstallLocationText" Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center"
                              FontSize="14" TextWrapping="Wrap" ToolTip.Tip="{Binding $self.Text}" />
                 </Grid>
               </Border>
-              <Button x:Name="EditLocationButton" Grid.Column="1" Classes="launcher-icon" HorizontalAlignment="Right"
+              <Button x:Name="EditLocationButton" Grid.Column="1" Classes="launcher-icon actionIconButton" HorizontalAlignment="Right"
                       VerticalAlignment="Top" Margin="12,7,0,0" Click="EditLocation_Click"
                       ToolTip.Tip="Choose install location" AutomationProperties.Name="Choose install location">
-                <Path Data="{DynamicResource NfcEditIconGeometry}" Stroke="{DynamicResource NfcTextStrongBrush}"
+                <Path Data="{DynamicResource NfcEditIconGeometry}" Stroke="{Binding $parent[Button].Foreground}"
                       StrokeThickness="1.4" Stretch="Uniform" />
               </Button>
             </Grid>
@@ -88,7 +89,7 @@
 
             <Panel x:Name="SetupBenefitsArea" Grid.Row="10" Margin="0,16,0,0">
               <Border x:Name="SetupBenefitsPanel" Padding="18,13" Background="{DynamicResource NfcAccentSurfaceSubtleBrush}"
-                      BorderBrush="{DynamicResource NfcAccentBorderLightBrush}" BorderThickness="1" CornerRadius="8">
+                      BorderBrush="{DynamicResource NfcToolAccentBorderLightBrush}" BorderThickness="1" CornerRadius="8">
                 <StackPanel Spacing="11">
                   <TextBlock FontSize="14" Text="ⓘ   One managed installation" />
                   <TextBlock FontSize="14" Text="ⓘ   Automatic verified updates" />
@@ -106,7 +107,7 @@
                      Foreground="{DynamicResource NfcTextSecondaryBrush}"
                      TextAlignment="Center" TextWrapping="Wrap" />
           <Border Grid.Row="3" Padding="18" Background="{DynamicResource NfcAccentSurfaceSubtleBrush}"
-                  BorderBrush="{DynamicResource NfcAccentBorderLightBrush}" BorderThickness="1" CornerRadius="8">
+                  BorderBrush="{DynamicResource NfcToolAccentBorderLightBrush}" BorderThickness="1" CornerRadius="8">
             <StackPanel Spacing="8">
               <TextBlock FontSize="15" FontWeight="SemiBold" Text="Installation recovery" />
               <TextBlock x:Name="RecoveryRootText" FontSize="13" Foreground="{DynamicResource NfcTextSecondaryBrush}"
@@ -134,10 +135,10 @@
           <TextBlock x:Name="OutcomeText" Grid.Row="1" Margin="0,0,12,0" VerticalAlignment="Center" FontSize="13"
                      AutomationProperties.AutomationId="OutcomeText"
                      Foreground="{DynamicResource NfcWarningTextBrush}" TextWrapping="Wrap" />
-          <Button x:Name="CancelButton" Grid.Row="1" Grid.Column="1" Classes="launcher-action"
+          <Button x:Name="CancelButton" Grid.Row="1" Grid.Column="1" Classes="launcher-action actionNeutral"
                   HorizontalContentAlignment="Center" VerticalAlignment="Center" VerticalContentAlignment="Center"
                   Click="Close_Click" Content="Cancel" />
-          <Button x:Name="PrimaryButton" Grid.Row="1" Grid.Column="3" Classes="launcher-action launcher-primary"
+          <Button x:Name="PrimaryButton" Grid.Row="1" Grid.Column="3" Classes="launcher-action launcher-primary actionPrimary"
                   AutomationProperties.AutomationId="PrimaryButton"
                   HorizontalContentAlignment="Center" VerticalAlignment="Center" VerticalContentAlignment="Center"
                   Click="Primary_Click" Content="Install" IsEnabled="False" />

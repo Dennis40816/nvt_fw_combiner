@@ -167,51 +167,7 @@ public sealed partial class XamlControlStyleContractTests
         string focusBehavior = ReadPresentationFile("Behaviors/FocusOnRevealBehavior.cs");
         string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string windowStyles = ReadPresentationFile("Styles/MainWindowStyles.axaml");
-        string globalButton = ExtractStyle(buttonStyles, "Button");
-        string semanticAction = ExtractStyle(buttonStyles, "Button.semanticAction");
-        string semanticActionDisabled = ExtractStyle(
-            buttonStyles,
-            "Button.semanticAction:disabled");
-        string semanticActionFocus = ExtractStyle(
-            buttonStyles,
-            "Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter");
-        string secondary = ExtractStyle(buttonStyles, "Button.secondary");
-        string secondaryHover = ExtractStyle(
-            buttonStyles,
-            "Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter");
-        string secondaryPressed = ExtractStyle(
-            buttonStyles,
-            "Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter");
-        string secondaryDisabled = ExtractStyle(
-            buttonStyles,
-            "Button.secondary:disabled /template/ ContentPresenter#PART_ContentPresenter");
-        string dangerHover = ExtractStyle(
-            buttonStyles,
-            "Button.danger:pointerover:not(.textAction) /template/ ContentPresenter#PART_ContentPresenter");
-        string dangerPressed = ExtractStyle(
-            buttonStyles,
-            "Button.danger:pressed:not(.textAction) /template/ ContentPresenter#PART_ContentPresenter");
-        string navigation = ExtractStyle(windowStyles, "ToggleButton.nav");
-        string navigationPresenter = ExtractStyle(
-            windowStyles,
-            "ToggleButton.nav /template/ ContentPresenter#PART_ContentPresenter");
-        string navigationHover = ExtractStyle(
-            windowStyles,
-            "ToggleButton.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter");
-        string navigationPressed = ExtractStyle(
-            windowStyles,
-            "ToggleButton.nav:pressed /template/ ContentPresenter#PART_ContentPresenter");
-        string navigationChecked = ExtractStyle(windowStyles, "ToggleButton.nav:checked");
-        string navigationCheckedPresenter = ExtractStyle(
-            windowStyles,
-            "ToggleButton.nav:checked /template/ ContentPresenter#PART_ContentPresenter");
         string navigationSelectedUnderline = ExtractStyle(windowStyles, "Border.navSelectedUnderline");
-        string navigationDisabled = ExtractStyle(
-            windowStyles,
-            "ToggleButton.nav:disabled /template/ ContentPresenter#PART_ContentPresenter");
-        string navigationFocus = ExtractStyle(
-            windowStyles,
-            "ToggleButton.nav:focus-visible /template/ ContentPresenter#PART_ContentPresenter");
         int openedStart = lifecycle.IndexOf(
             "protected override void OnOpened",
             StringComparison.Ordinal);
@@ -261,7 +217,7 @@ public sealed partial class XamlControlStyleContractTests
         [
             .. shellDocument.Descendants().Where(element =>
                 element.Name.LocalName == "ToggleButton" &&
-                (string?)element.Attribute("Classes") == "nav"),
+                ((string?)element.Attribute("Classes"))?.Split(' ').Contains("nav") == true),
         ];
         XElement optionalCancelButton = Assert.Single(shellDocument.Descendants(), element =>
             element.Name.LocalName == "Button" &&
@@ -300,8 +256,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("IsVisible=\"{Binding CanCancel}\"", status, StringComparison.Ordinal);
         Assert.Contains("Command=\"{Binding RetryCommand}\"", status, StringComparison.Ordinal);
         Assert.Contains("Command=\"{Binding CancelCommand}\"", status, StringComparison.Ordinal);
-        Assert.Equal("semanticAction secondary", (string?)cancelButton.Attribute("Classes"));
-        Assert.Equal("semanticAction primary", (string?)retryButton.Attribute("Classes"));
         Assert.Equal("Button", (string?)semanticButtonTheme.Attribute("TargetType"));
         Assert.Null(semanticButtonTheme.Attribute("BasedOn"));
         Assert.Equal("{TemplateBinding Background}", (string?)semanticButtonPresenter.Attribute("Background"));
@@ -310,76 +264,26 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("{TemplateBinding Padding}", (string?)semanticButtonPresenter.Attribute("Padding"));
         Assert.Equal("{TemplateBinding Foreground}", (string?)semanticButtonPresenter.Attributes()
             .Single(attribute => attribute.Name.LocalName == "TextElement.Foreground"));
-        Assert.Contains(
-            "Theme\" Value=\"{StaticResource NfcSemanticButtonTheme}",
-            globalButton,
-            StringComparison.Ordinal);
-        Assert.Contains("MinHeight\" Value=\"34\"", semanticAction, StringComparison.Ordinal);
-        Assert.Contains("HorizontalContentAlignment\" Value=\"Center\"", semanticAction, StringComparison.Ordinal);
-        Assert.Contains("VerticalContentAlignment\" Value=\"Center\"", semanticAction, StringComparison.Ordinal);
-        Assert.Contains("BorderThickness\" Value=\"2\"", semanticAction, StringComparison.Ordinal);
-        Assert.Contains("NfcFontSize13", semanticAction, StringComparison.Ordinal);
-        Assert.Contains("FocusAdorner\" Value=\"{x:Null}\"", globalButton, StringComparison.Ordinal);
-        Assert.Contains("Opacity\" Value=\"1\"", semanticActionDisabled, StringComparison.Ordinal);
-        Assert.Equal("{DynamicResource NfcCompactCornerRadius}", (string?)semanticButtonPresenter.Attribute("CornerRadius"));
-        Assert.Contains("BorderThickness\" Value=\"2\"", semanticActionFocus, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentBorderStrongBrush", semanticActionFocus, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceBrush", secondary, StringComparison.Ordinal);
-        Assert.Contains("NfcBorderBrush", secondary, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentSurfaceBrush", secondaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", secondaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcSecondaryActionPressedBrush", secondaryPressed, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", secondaryPressed, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceSubtleBrush", secondaryDisabled, StringComparison.Ordinal);
-        Assert.Contains("NfcBorderMutedBrush", secondaryDisabled, StringComparison.Ordinal);
-        Assert.Contains("BorderThickness\" Value=\"2\"", secondaryDisabled, StringComparison.Ordinal);
-        Assert.Contains("NfcDangerSurfaceMutedBrush", dangerHover, StringComparison.Ordinal);
-        Assert.Contains("NfcDangerBorderStrongBrush", dangerHover, StringComparison.Ordinal);
-        Assert.Contains("NfcCriticalSurfaceBrush", dangerPressed, StringComparison.Ordinal);
-        Assert.Contains("NfcCriticalBorderBrush", dangerPressed, StringComparison.Ordinal);
-        Assert.True(
-            buttonStyles.IndexOf("Button.danger:pointerover", StringComparison.Ordinal) >
-            buttonStyles.IndexOf("Button.iconButton:pointerover", StringComparison.Ordinal));
-        Assert.All(
-            ReadPresentationXamlFiles()
-                .Select(XDocument.Parse)
-                .SelectMany(document => document.Descendants())
-                .Where(element => ((string?)element.Attribute("Classes") ?? string.Empty)
-                    .Contains("danger", StringComparison.Ordinal)),
-            button => Assert.Contains(((string)button.Attribute("Classes")!).Split(' '),
-                role => role is "semanticAction" or "textAction"));
-        Assert.Contains("FocusAdorner\" Value=\"{x:Null}\"", navigation, StringComparison.Ordinal);
-        Assert.Contains("CornerRadius\" Value=\"0\"", navigationPresenter, StringComparison.Ordinal);
+        Assert.Equal("{TemplateBinding CornerRadius}", (string?)semanticButtonPresenter.Attribute("CornerRadius"));
+        Assert.DoesNotContain("Button.danger:pointerover", buttonStyles, StringComparison.Ordinal);
+        Assert.DoesNotContain("Button.iconButton:pointerover", buttonStyles, StringComparison.Ordinal);
         // The ContentPresenter never carries a BorderThickness: giving it one (even bottom-only) makes
         // Avalonia's Border renderer clip the :focus-visible BoxShadow ring below to nothing, because the
         // ring and a real border stroke share the same clipped paint pass (F-3, review of 91214ef81).
-        Assert.DoesNotContain("BorderThickness", navigationPresenter, StringComparison.Ordinal);
-        Assert.DoesNotContain("BorderThickness", navigationCheckedPresenter, StringComparison.Ordinal);
-        Assert.Contains("NfcTextSecondaryBrush", navigationPresenter, StringComparison.Ordinal);
-        Assert.Contains("Background\" Value=\"Transparent\"", navigationHover, StringComparison.Ordinal);
-        Assert.Contains("BorderBrush\" Value=\"Transparent\"", navigationHover, StringComparison.Ordinal);
-        Assert.Contains("Background\" Value=\"Transparent\"", navigationPressed, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", navigationPressed, StringComparison.Ordinal);
-        Assert.Contains("FontWeight\" Value=\"SemiBold\"", navigationChecked, StringComparison.Ordinal);
-        Assert.Contains("NfcTextStrongBrush", navigationCheckedPresenter, StringComparison.Ordinal);
         // The selected page's own underline is a separate sibling Border (MainWindow.axaml), not part
         // of the nav ToggleButton's own ContentPresenter; it is visible only for the selected page,
         // regardless of hover/pressed/focus state.
         Assert.Contains("Height\" Value=\"2\"", navigationSelectedUnderline, StringComparison.Ordinal);
         Assert.Contains("VerticalAlignment\" Value=\"Bottom\"", navigationSelectedUnderline, StringComparison.Ordinal);
         Assert.Contains("NfcAccentBrush", navigationSelectedUnderline, StringComparison.Ordinal);
-        Assert.Contains("NfcTextDisabledBrush", navigationDisabled, StringComparison.Ordinal);
         // A BoxShadow ring, not the bottom-only selected underline and not the ContentPresenter's own
         // BorderBrush/BorderThickness, so keyboard focus on an unselected nav tab never reads as a
         // second selected page, and the selected tab's own underline stays visible when that same tab
         // is also focused (BUG-20260926, owner decision 32; F-1, review of 6dee964a0).
-        Assert.DoesNotContain("BorderBrush", navigationFocus, StringComparison.Ordinal);
-        Assert.DoesNotContain("BorderThickness", navigationFocus, StringComparison.Ordinal);
-        Assert.Contains("BoxShadow\" Value=\"{DynamicResource NfcNavFocusRingShadow}\"", navigationFocus, StringComparison.Ordinal);
         Assert.Equal(3, navigationButtons.Length);
         Assert.All(
             navigationButtons.SelectMany(button => button.Descendants().Where(element => element.Name.LocalName == "TextBlock")),
-            text => Assert.Null(text.Attribute("Foreground")));
+            text => Assert.Equal("{Binding $parent[ToggleButton].Foreground}", (string?)text.Attribute("Foreground")));
         Assert.Contains("behaviors:FocusOnRevealBehavior.IsEnabled=\"True\"", surface, StringComparison.Ordinal);
         Assert.Contains("Focusable=\"True\"", surface, StringComparison.Ordinal);
         Assert.Contains("AttachedToVisualTree += Control_OnAttachedToVisualTree", focusBehavior, StringComparison.Ordinal);
@@ -420,24 +324,14 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Click=\"OptionalPreloadRetryButton_OnClick\"", shell, StringComparison.Ordinal);
         Assert.Contains("Click=\"OptionalPreloadSkipButton_OnClick\"", shell, StringComparison.Ordinal);
         Assert.Contains("Click=\"OptionalPreloadCancelButton_OnClick\"", shell, StringComparison.Ordinal);
-        Assert.Equal("semanticAction secondary", (string?)optionalCancelButton.Attribute("Classes"));
-        Assert.Equal("semanticAction secondary", (string?)optionalRetryButton.Attribute("Classes"));
-        Assert.Equal("semanticAction secondary", (string?)optionalSkipButton.Attribute("Classes"));
+        AssertCoreButtonIncludes();
+        AssertCoreRole(cancelButton, "actionNeutral");
+        AssertCoreRole(retryButton, "actionPrimary");
+        AssertCoreRole(optionalCancelButton, "actionNeutral");
+        AssertCoreRole(optionalRetryButton, "actionPrimary");
+        AssertCoreRole(optionalSkipButton, "actionPrimary");
+        Assert.All(navigationButtons, button => AssertCoreRole(button, "actionGhost"));
         string[] semanticRoles = ["secondary", "danger", "action", "primary", "iconButton"];
-        foreach (string role in semanticRoles)
-        {
-            string scope = role == "danger" ? ":not(.textAction)" : string.Empty;
-            _ = ExtractStyle(
-                buttonStyles,
-                $"Button.{role}:pointerover{scope} /template/ ContentPresenter#PART_ContentPresenter");
-            _ = ExtractStyle(
-                buttonStyles,
-                $"Button.{role}:pressed{scope} /template/ ContentPresenter#PART_ContentPresenter");
-            Assert.Contains(
-                $"Button.{role}:disabled{scope} /template/ ContentPresenter#PART_ContentPresenter",
-                buttonStyles,
-                StringComparison.Ordinal);
-        }
         foreach (XElement button in ReadPresentationXamlFiles()
                      .Select(XDocument.Parse)
                      .SelectMany(document => document.Descendants())

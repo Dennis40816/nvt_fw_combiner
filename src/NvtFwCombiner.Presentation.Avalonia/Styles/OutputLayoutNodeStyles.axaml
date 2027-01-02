@@ -34,7 +34,7 @@
     <Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
   </Style>
   <Style Selector="TextBlock.layoutNodeFactValue.problem, TextBlock.layoutNodeFactLabel.problem">
-    <Setter Property="Foreground" Value="{DynamicResource NfcCriticalBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcToolCriticalBorderBrush}" />
   </Style>
   <Style Selector="TextBlock.layoutNodeChevron">
     <Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
@@ -175,7 +175,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcTextStrongBrush}" /><Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="Button.layoutNodeSegment.problem /template/ Border#NodeOutline">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcCriticalBorderBrush}" /><Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolCriticalBorderBrush}" /><Setter Property="BorderThickness" Value="2" />
   </Style>
   <Style Selector="Button.layoutNodeSegment:focus-visible /template/ Border#NodeOutline, Button.layoutNodeRow:focus-visible /template/ Border#NodeOutline">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" /><Setter Property="BorderThickness" Value="2" /><Setter Property="Margin" Value="2" />

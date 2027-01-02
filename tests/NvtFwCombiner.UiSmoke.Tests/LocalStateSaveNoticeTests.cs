@@ -596,7 +596,7 @@ public sealed class LocalStateSaveNoticeTests
                 host.BorderThickness.Top - host.BorderThickness.Bottom;
             Assert.Equal(34, contentHeight, tolerance: 1);
             AssertBrush(host, host.Background, "NfcWarningSurfaceBrush");
-            AssertBrush(host, host.BorderBrush, "NfcWarningBorderBrush");
+            AssertBrush(host, host.BorderBrush, "NfcToolWarningBorderBrush");
 
             TextBlock[] texts = [.. host.GetVisualDescendants().OfType<TextBlock>()
                 .Where(block => block.FindAncestorOfType<Button>() is null)];

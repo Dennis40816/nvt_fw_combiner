@@ -20,13 +20,13 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("MaxHeight=\"800\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"BuildSettingsSurface\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CloseButton\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction closeButton\"", modal, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction closeButton actionIconButton\"", modal, StringComparison.Ordinal);
         Assert.Contains("Command=\"{Binding CancelCommand}\"", modal, StringComparison.Ordinal);
         Assert.DoesNotContain("MinWidth=\"980\"", modal, StringComparison.Ordinal);
         Assert.Contains("NfcModalScrimBrush", modal, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{Binding InputRows}\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"SourcesDisclosureToggle\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"inlineDisclosure buildSettingsDisclosure\"", modal, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"inlineDisclosure buildSettingsDisclosure actionGhost flat\"", modal, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding AreSourcesExpanded}\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"SourcesListPanel\"", modal, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding AreSourcesExpanded}\"", modal, StringComparison.Ordinal);
@@ -50,7 +50,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("x:Name=\"CompleteBundleDestinationEditButton\"", modal, StringComparison.Ordinal);
         Assert.Contains("Click=\"CompleteBundleDestinationEditButton_OnClick\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ChooseParentButton\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction folderPickerAction\"", modal, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction folderPickerAction actionIconButton\"", modal, StringComparison.Ordinal);
         Assert.Contains("Click=\"ChooseParentButton_OnClick\"", modal, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Tip=\"{Binding Text.OutputDeliveryChooseParentLabel}\"", modal, StringComparison.Ordinal);
         Assert.DoesNotContain("IsReadOnly=\"True\" Text=\"{Binding ParentDirectory}\"", modal, StringComparison.Ordinal);

@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -60,22 +60,19 @@ public sealed class ShellBarBackButtonStateTests
         Window window = host.Window;
         host.Shell.ShowReplaceCommand.Execute(null);
         host.Render();
-        Color text = Token(window, "NfcTextBrush");
+        Color text = Token(window, "NfcAccentBrush");
         Color accent = Token(window, "NfcAccentStrongBrush");
-        Color hoverFill = Token(window, "NfcAccentSurfaceBrush");
-        Color pressedFill = Token(window, "NfcSecondaryActionPressedBrush");
-        Assert.True(window.TryFindResource("NfcShellBarFocusRingShadow", window.ActualThemeVariant, out object? ringResource));
-        BoxShadows ring = Assert.IsType<BoxShadows>(ringResource);
-        Assert.Equal(accent, ring[0].Color);
-        Assert.Equal(2, ring[0].Spread);
+        Color hoverFill = Token(window, "Nvt.Button.Accent.HoverFillBrush");
+        Color pressedFill = Token(window, "Nvt.Button.Accent.PressedFillBrush");
+        Color ring = Token(window, "Nvt.Focus.RingBrush");
 
         Button back = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
             ReferenceEquals(button.Command, host.Shell.Navigation.GoBackCommand));
         Button home = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
             button.Classes.Contains("breadcrumb") &&
             button.DataContext is ShellNavigationEntryViewModel { Page: ShellPage.Home });
-        Assert.Equal(40, back.Bounds.Width);
-        Assert.Equal(34, back.Bounds.Height);
+        Assert.Equal(32, back.Bounds.Width);
+        Assert.Equal(32, back.Bounds.Height);
         host.Capture($"shellbar-current-{theme}");
 
         foreach (Button button in new[] { back, home })
@@ -119,10 +116,14 @@ public sealed class ShellBarBackButtonStateTests
             Assert.Contains(":focus-visible", button.Classes);
             host.Capture($"shellbar-{name}-focus-{theme}");
             // The ring really reaches the screen outside the box (FluentTheme would clip it to nothing).
-            int ringPixels = CountColorPixelsLeftOf(window, button, accent);
-            Assert.True(ringPixels >= 30, $"ring pixels left of the {name} box: {ringPixels}");
+            int ringPixels = CountColorPixelsAbove(window, button, ring);
+            Assert.True(ringPixels >= 30, $"ring pixels above the {name} box: {ringPixels}");
             AssertState(button, Colors.Transparent, text, ringShown: true);
-            Assert.Equal(ring, Presenter(button).BoxShadow);
+            Assert.Contains(window.GetVisualDescendants().OfType<Control>(), control =>
+                AdornerLayer.GetAdornedElement(control) is { } target &&
+                (ReferenceEquals(target, button) || button.GetVisualDescendants().Contains(target)) &&
+                control.GetVisualDescendants().Prepend(control).OfType<Border>().Any(border =>
+                    border.BorderBrush is ISolidColorBrush brush && brush.Color == ring));
         }
 
         // The chevron sits beside the crumb, so the hover fill never covers it.
@@ -148,15 +149,22 @@ public sealed class ShellBarBackButtonStateTests
         Assert.Equal(Token(window, "NfcTextStrongBrush"), Assert.IsType<ISolidColorBrush>(currentText.Foreground, exactMatch: false).Color);
         host.Capture($"shellbar-current-hover-{theme}");
 
-        void AssertState(Button button, Color fill, Color foreground, bool ringShown)
+        static void AssertState(Button button, Color fill, Color foreground, bool ringShown)
         {
-            ContentPresenter presenter = Presenter(button);
-            Assert.Equal(default, presenter.BorderThickness);
-            Assert.Equal(fill, Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color);
+            Border presenter = Presenter(button);
+            Assert.Equal(new Thickness(1), presenter.BorderThickness);
+            if (fill.A == 0)
+            {
+                Assert.Equal(0, Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color.A);
+            }
+            else
+            {
+                Assert.Equal(fill, Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color);
+            }
             TextBlock label = Assert.Single(button.GetVisualDescendants().OfType<TextBlock>());
             Assert.Equal(foreground, Assert.IsType<ISolidColorBrush>(label.Foreground, exactMatch: false).Color);
-            Assert.Equal(ringShown, presenter.BoxShadow != default);
-            Assert.Equal(Radius(window, "NfcCompactCornerRadius").TopLeft, presenter.CornerRadius.TopLeft);
+            Assert.Equal(ringShown, button.FocusAdorner is not null);
+            Assert.Equal(button.Classes.Contains("actionIconButton") ? 6 : 999, presenter.CornerRadius.TopLeft);
         }
     }
 
@@ -177,19 +185,19 @@ public sealed class ShellBarBackButtonStateTests
         Button back = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button =>
             ReferenceEquals(button.Command, host.Shell.Navigation.GoBackCommand));
         Assert.False(back.IsEffectivelyEnabled);
-        ContentPresenter presenter = Presenter(back);
-        Assert.Equal(default, presenter.BorderThickness);
+        Border presenter = Presenter(back);
+        Assert.Equal(new Thickness(1), presenter.BorderThickness);
         Assert.Equal(0, Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color.A);
         TextBlock arrow = Assert.Single(back.GetVisualDescendants().OfType<TextBlock>());
         Assert.Equal(Token(window, "NfcTextDisabledBrush"), Assert.IsType<ISolidColorBrush>(arrow.Foreground, exactMatch: false).Color);
         host.Capture($"shellbar-back-disabled-{(dark ? "dark" : "light")}");
     }
 
-    /// <summary>Counts pixels of the ring colour in the 2 DIP strip just outside the button's left edge.</summary>
-    private static int CountColorPixelsLeftOf(Window window, Button button, Color target)
+    /// <summary>Counts pixels of the ring colour in the Core ring strip 4 DIP above the button's top edge.</summary>
+    private static int CountColorPixelsAbove(Window window, Button button, Color target)
     {
         Point origin = button.TranslatePoint(default, window)!.Value;
-        var region = new PixelRect((int)origin.X - 2, (int)origin.Y + 6, 2, (int)button.Bounds.Height - 12);
+        var region = new PixelRect((int)origin.X + 6, (int)origin.Y - 4, (int)button.Bounds.Width - 12, 2);
         using Avalonia.Media.Imaging.Bitmap frame = Assert.IsType<Avalonia.Media.Imaging.Bitmap>(
             window.GetLastRenderedFrame(), exactMatch: false);
         Assert.Equal(Avalonia.Platform.PixelFormat.Rgba8888, frame.Format);
@@ -219,20 +227,14 @@ public sealed class ShellBarBackButtonStateTests
         return count;
     }
 
-    private static ContentPresenter Presenter(Button button)
+    private static Border Presenter(Button button)
     {
-        return Assert.Single(button.GetVisualDescendants().OfType<ContentPresenter>(), item => item.Name == "PART_ContentPresenter");
+        return XamlControlStyleContractTests.CoreButtonFrame(button);
     }
 
     private static Color Token(Window window, string key)
     {
         Assert.True(window.TryFindResource(key, window.ActualThemeVariant, out object? resource));
         return Assert.IsType<ISolidColorBrush>(resource, exactMatch: false).Color;
-    }
-
-    private static CornerRadius Radius(Window window, string key)
-    {
-        Assert.True(window.TryFindResource(key, window.ActualThemeVariant, out object? resource));
-        return Assert.IsType<CornerRadius>(resource);
     }
 }

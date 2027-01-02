@@ -35,7 +35,6 @@ public sealed partial class XamlControlStyleContractTests
             ApprovedOutline("Resources/MainWindowReportTemplates.axaml", "Setter", "Selector", "Label.reportBadge"),
             ApprovedOutline("Resources/MainWindowReportPanels.axaml", "Border", "IsVisible", "{Binding LoadedReport.HasPrimaryIssue}"),
             ApprovedOutline("Resources/MainWindowReportPanels.axaml", "Setter", "Selector", "Border.reportResult"),
-            ApprovedOutline("Resources/MainWindowReportAuditTemplates.axaml", "Button", xaml + "Name", "RawReportCopyButton"),
             ApprovedOutline("Views/FirmwareSlotCard.axaml", "Border", "IsVisible", "{Binding !HasIssueCard}"),
             ApprovedOutline("Styles/MessageCenterStyles.axaml", "Setter", "Selector", "Border.messageCenterList"),
             ApprovedOutline("Views/OutputDeliveryConfirmationModal.axaml", "Border", xaml + "Name", "BuildWarningsPanel"),
@@ -55,17 +54,9 @@ public sealed partial class XamlControlStyleContractTests
             approvedOutlines.Select(static outline => outline.ToString()).Order(StringComparer.Ordinal),
             onePixelOutlines.Select(static outline => outline.ToString()).Order(StringComparer.Ordinal));
 
-        string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
-        XElement semanticActionStyle = Assert.Single(
-            XDocument.Parse(buttonStyles).Descendants(),
-            static element =>
-                element.Name.LocalName == "Style" &&
-                (string?)element.Attribute("Selector") == "Button.semanticAction, RadioButton.settingsNavItem");
-        Assert.Contains(
-            semanticActionStyle.Elements(),
-            static element =>
-                (string?)element.Attribute("Property") == "BorderThickness" &&
-                (string?)element.Attribute("Value") == "2");
+        AssertCoreButtonIncludes();
+        AssertCoreRole(Assert.Single(XDocument.Parse(ReadPresentationFile("Resources/MainWindowReportAuditTemplates.axaml")).Descendants(),
+            element => element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" && attribute.Value == "RawReportCopyButton")), "actionIconButton");
         Assert.Contains("BorderThickness=\"0,1,0,0\"", string.Concat(ReadPresentationXamlFiles()), StringComparison.Ordinal);
     }
 

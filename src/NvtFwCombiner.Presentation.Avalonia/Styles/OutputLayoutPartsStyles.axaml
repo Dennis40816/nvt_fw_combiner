@@ -26,7 +26,7 @@
   </Style>
   <Style Selector="Button.layoutPartTarget, RadioButton.layoutPartBank">
     <Setter Property="MinWidth" Value="0" /><Setter Property="MinHeight" Value="0" />
-    <Setter Property="Padding" Value="0" /><Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="{DynamicResource NfcMemoryTrackBrush}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -49,13 +49,15 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="Button.layoutPartTarget">
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
   <Style Selector="Button.layoutPartTarget.selected /template/ Rectangle#PartOutline, Button.layoutPartTarget.highlighted /template/ Rectangle#PartOutline, Button.layoutPartTarget:focus-visible /template/ Rectangle#PartOutline, RadioButton.layoutPartBank:focus-visible /template/ Rectangle#PartOutline">
     <Setter Property="IsVisible" Value="True" />
   </Style>
   <Style Selector="RadioButton.layoutPartBank">
     <Setter Property="ClipToBounds" Value="False" />
-    <Setter Property="Height" Value="32" /><Setter Property="Padding" Value="12,0" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" /><Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" /><Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Height" Value="32" /><Setter Property="Padding" Value="12,0" /><Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" /><Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>

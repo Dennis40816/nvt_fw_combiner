@@ -17,7 +17,7 @@
       AutomationProperties.Name="{Binding AccessibleStatus}"
       Padding="{Binding $parent[ContentControl].Padding}"
       Background="{DynamicResource NfcSurfaceBrush}"
-      BorderBrush="{DynamicResource NfcBorderSoftBrush}"
+      BorderBrush="{DynamicResource NfcToolBorderSoftBrush}"
       BorderThickness="2"
       BoxShadow="{DynamicResource NfcWorkflowCardHoverShadow}"
       CornerRadius="{DynamicResource NfcSurfaceCornerRadius}">
@@ -56,12 +56,12 @@
               Value="{Binding Progress}" />
           <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
             <Button
-                Classes="semanticAction secondary"
+                Classes="semanticAction secondary actionNeutral"
                 Command="{Binding CancelCommand}"
                 Content="{Binding CancelLabel}"
                 IsVisible="{Binding CanCancel}" />
             <Button
-                Classes="semanticAction primary"
+                Classes="semanticAction primary actionPrimary"
                 behaviors:FocusOnRevealBehavior.IsEnabled="True"
                 Command="{Binding RetryCommand}"
                 Content="{Binding RetryLabel}"
@@ -72,13 +72,13 @@
         <Button
             Grid.Column="1"
             VerticalAlignment="Bottom"
-            Classes="semanticAction secondary iconButton"
+            Classes="semanticAction secondary iconButton actionIconButton"
             behaviors:ReportCopyAction.Text="{Binding HiddenDetail}"
             IsVisible="{Binding HiddenDetail, Converter={x:Static ObjectConverters.IsNotNull}}"
             AutomationProperties.AutomationId="ForegroundLoading.CopyDiagnostic"
             AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}"
             ToolTip.Tip="{Binding HiddenDetail}">
-          <Path Data="{StaticResource NfcCopyIconGeometry}" Stroke="{DynamicResource NfcTextBrush}" StrokeThickness="1.5" Width="16" Height="16" />
+          <Path Data="{StaticResource NfcCopyIconGeometry}" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Width="16" Height="16" />
         </Button>
       </Grid>
     </StackPanel>
@@ -103,14 +103,14 @@
         Margin="26,22"
         HorizontalAlignment="Left"
         VerticalAlignment="Bottom"
-        Classes="semanticAction secondary"
+        Classes="semanticAction secondary actionPrimary"
         AutomationProperties.Name="{Binding InspectionStatusCollapseLabel}"
         Command="{Binding CollapseCommand}"
         Content="{Binding InspectionStatusCollapseLabel}"
         IsVisible="{Binding CanCollapse}" />
     <Button
         Width="44"
-        Classes="railAction"
+        Classes="railAction actionNeutral floating"
         Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
         AutomationProperties.Name="{Binding InspectionStatusOpenLabel}"
         AutomationProperties.HelpText="{Binding AccessibleStatus}"
@@ -118,7 +118,7 @@
         Command="{Binding ExpandCommand}"
         IsVisible="{Binding IsCollapsed}"
         ToolTip.Tip="{Binding InspectionStatusOpenLabel}">
-      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!" />
+      <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="!"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
     </Button>
   </Grid>
 </DataTemplate>

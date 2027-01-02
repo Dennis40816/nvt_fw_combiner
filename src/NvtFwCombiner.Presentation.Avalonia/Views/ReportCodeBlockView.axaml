@@ -8,7 +8,7 @@
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource NfcSpace4}">
       <Button
           Grid.Row="0"
-          Classes="semanticAction secondary iconButton codeBlockCopy"
+          Classes="semanticAction secondary iconButton codeBlockCopy actionIconButton"
           HorizontalAlignment="Right"
           VerticalAlignment="Top"
           AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}"
@@ -18,7 +18,7 @@
             Width="14"
             Height="14"
             Data="{StaticResource NfcCopyIconGeometry}"
-            Stroke="{DynamicResource NfcTextBrush}"
+            Stroke="{Binding $parent[Button].Foreground}"
             StrokeJoin="Round"
             StrokeThickness="1.5" />
       </Button>

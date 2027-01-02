@@ -2,7 +2,6 @@ using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagemen
 using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Data;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -132,16 +131,10 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(navigation.Bounds.Width, 295.5, 296.5);
             Assert.Equal(32, close.Bounds.Width);
             Assert.Equal(close.Bounds.Width, close.Bounds.Height);
-            ContentPresenter closePresenter = Assert.Single(
-                close.GetVisualDescendants().OfType<ContentPresenter>(),
-                control => control.Name == "PART_ContentPresenter");
-            Assert.Equal(new CornerRadius(999), closePresenter.CornerRadius);
-            Assert.Equal(
-                Colors.Transparent,
-                Assert.IsType<ISolidColorBrush>(closePresenter.Background, exactMatch: false).Color);
-            Assert.Equal(
-                Colors.Transparent,
-                Assert.IsType<ISolidColorBrush>(closePresenter.BorderBrush, exactMatch: false).Color);
+            Border closePresenter = CoreButtonFrame(close);
+            Assert.Equal(new CornerRadius(6), closePresenter.CornerRadius);
+            Assert.Equal(0, Assert.IsType<ISolidColorBrush>(closePresenter.Background, exactMatch: false).Color.A);
+            Assert.Equal(0, Assert.IsType<ISolidColorBrush>(closePresenter.BorderBrush, exactMatch: false).Color.A);
 
             Point bodyOrigin = Assert.IsType<Point>(body.TranslatePoint(default, surface));
             Point contentOrigin = Assert.IsType<Point>(content.TranslatePoint(new Point(2, 2), body));
@@ -194,7 +187,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(40, selectedNavigation.Bounds.Height);
             Assert.Equal(14, selectedNavigation.FontSize);
             Assert.Equal(150, installUpdate.Bounds.Width);
-            Assert.Equal(40, installUpdate.Bounds.Height);
+            Assert.Equal(32, installUpdate.Bounds.Height);
 
             using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
             Assert.NotNull(frame);
@@ -276,7 +269,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.All(configEntries.Concat(scriptEntries), entry =>
         {
             Assert.Equal("{Binding Settings.SelectSectionCommand}", (string?)entry.Attribute("Command"));
-            Assert.Equal("semanticAction command settingsChildItem", (string?)entry.Attribute("Classes"));
+            AssertLegacyButtonClasses("semanticAction command settingsChildItem actionGhost flat", (string?)entry.Attribute("Classes"));
             Assert.NotNull(entry.Attribute("Classes.selected"));
             Assert.Equal((string?)entry.Attribute("Content"), (string?)entry.Attribute("AutomationProperties.Name"));
         });
@@ -326,11 +319,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("BorderThickness\" Value=\"2", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("NfcCompactCornerRadius", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("MinHeight\" Value=\"64", ExtractStyle(versionStyles, "Border.versionUpdateBanner"), StringComparison.Ordinal);
-        Assert.Contains("Height\" Value=\"40", ExtractStyle(buttonStyles, "Button.settingsNavItem"), StringComparison.Ordinal);
-        Assert.Contains("NfcFontSize14", ExtractStyle(buttonStyles, "Button.settingsNavItem"), StringComparison.Ordinal);
-        Assert.Contains("NfcCompactCornerRadius", ExtractStyle(buttonStyles, "Button.settingsNavItem /template/ ContentPresenter#PART_ContentPresenter"), StringComparison.Ordinal);
-        Assert.Contains("MinWidth\" Value=\"150", ExtractStyle(buttonStyles, "Button.versionInstallAction"), StringComparison.Ordinal);
-        Assert.Contains("MinHeight\" Value=\"40", ExtractStyle(buttonStyles, "Button.versionInstallAction"), StringComparison.Ordinal);
+        Assert.Contains("Height\" Value=\"40", ExtractStyle(buttonStyles, "RadioButton.settingsNavItem"), StringComparison.Ordinal);
+        Assert.Contains("NfcFontSize14", ExtractStyle(buttonStyles, "RadioButton.settingsNavItem"), StringComparison.Ordinal);
     }
 
     /// <summary>The 1.1.4 reference separates source editing from the secondary list refresh action.</summary>
@@ -349,9 +339,9 @@ public sealed partial class XamlControlStyleContractTests
             element => element.Name.LocalName == "Button" &&
                 (string?)element.Attribute("Command") == "{Binding Settings.CheckNowCommand}");
 
-        Assert.Equal("semanticAction secondary", (string?)browse.Attribute("Classes"));
+        AssertLegacyButtonClasses("semanticAction secondary", (string?)browse.Attribute("Classes"));
         Assert.Equal("{Binding Settings.IsUpdateSourceEditing}", (string?)browse.Attribute("IsVisible"));
-        Assert.Equal("semanticAction secondary", (string?)check.Attribute("Classes"));
+        AssertLegacyButtonClasses("semanticAction secondary", (string?)check.Attribute("Classes"));
         Assert.NotNull(Assert.Single(browse.Descendants(), element => element.Name.LocalName == "Path"));
         Assert.NotNull(Assert.Single(check.Descendants(), element => element.Name.LocalName == "Path"));
         Assert.Equal(
@@ -362,11 +352,9 @@ public sealed partial class XamlControlStyleContractTests
             "{Binding Settings.CheckNowLabel}",
             (string?)Assert.Single(check.Descendants(), element => element.Name.LocalName == "TextBlock")
                 .Attribute("Text"));
-        string primarySurface = ExtractStyle(
-            buttonStyles,
-            "Button.versionInstallAction /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains("NfcAccentBrush", primarySurface, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceBrush", primarySurface, StringComparison.Ordinal);
+        AssertCoreButtonIncludes();
+        AssertCoreRole(browse, "actionPrimary");
+        AssertCoreRole(check, "actionPrimary");
     }
 
     /// <summary>The approved self-test adds one secondary heading action without moving source controls.</summary>
@@ -381,7 +369,7 @@ public sealed partial class XamlControlStyleContractTests
                 (string?)element.Attribute("Command") ==
                     "{Binding Settings.RunVersionSelfTestCommand}");
 
-        Assert.Equal("semanticAction secondary", (string?)action.Attribute("Classes"));
+        AssertLegacyButtonClasses("semanticAction secondary", (string?)action.Attribute("Classes"));
         System.Xml.Linq.XElement icon = Assert.Single(
             action.Descendants(), element => element.Name.LocalName == "Path");
         Assert.Equal("{StaticResource NfcClockIconGeometry}", (string?)icon.Attribute("Data"));
@@ -446,7 +434,7 @@ public sealed partial class XamlControlStyleContractTests
             string[] classes = ((string?)close.Attribute("Classes") ?? string.Empty)
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
             Assert.Contains("closeButton", classes);
-            Assert.DoesNotContain("iconButton", classes);
+            Assert.Contains("actionIconButton", classes);
             Assert.False(string.IsNullOrWhiteSpace((string?)close.Attribute("AutomationProperties.Name")));
             System.Xml.Linq.XElement icon = Assert.Single(
                 close.Elements(),
@@ -455,27 +443,8 @@ public sealed partial class XamlControlStyleContractTests
         }
 
         string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
-        string closeStyle = ExtractStyle(styles, "Button.closeButton");
-        Assert.Contains("Width\" Value=\"40", closeStyle, StringComparison.Ordinal);
-        Assert.Contains("Height\" Value=\"40", closeStyle, StringComparison.Ordinal);
-        Assert.Contains(
-            "NfcPillCornerRadius",
-            ExtractStyle(styles, "Button.closeButton /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
-        Assert.Contains("Background\" Value=\"Transparent", closeStyle, StringComparison.Ordinal);
-        Assert.Contains("BorderBrush\" Value=\"Transparent", closeStyle, StringComparison.Ordinal);
-        Assert.Contains(
-            "BorderBrush\" Value=\"Transparent",
-            ExtractStyle(styles, "Button.closeButton:pointerover /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "BorderBrush\" Value=\"Transparent",
-            ExtractStyle(styles, "Button.closeButton:pressed /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "NfcAccentBorderStrongBrush",
-            ExtractStyle(styles, "Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
+        AssertCoreButtonIncludes();
+        Assert.DoesNotContain("Selector=\"Button.closeButton", styles, StringComparison.Ordinal);
     }
 
     /// <summary>The Settings surface owns focus entry, a cycle trap, Escape close and focus return.</summary>
@@ -665,7 +634,7 @@ public sealed partial class XamlControlStyleContractTests
     {
         ThemeVariant theme = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light;
         Assert.True(Avalonia.Application.Current!.TryGetResource("NfcAccentBrush", theme, out object? indicator));
-        Assert.True(Avalonia.Application.Current.TryGetResource("NfcAccentBorderBrush", theme, out object? track));
+        Assert.True(Avalonia.Application.Current.TryGetResource("NfcToolAccentBorderBrush", theme, out object? track));
         var ring = new VersionCheckingIndicator
         {
             Width = 18,

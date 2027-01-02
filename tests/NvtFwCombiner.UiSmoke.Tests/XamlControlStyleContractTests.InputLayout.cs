@@ -2,7 +2,6 @@ using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -129,14 +128,8 @@ public sealed partial class XamlControlStyleContractTests
             "FormatBrowseActionLabel(BrowseLabel, Display.Title)",
             codeBehind,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "<Style Selector=\"Button.danger:disabled:not(.textAction) /template/ ContentPresenter#PART_ContentPresenter\">",
-            buttonStyles,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "<Setter Property=\"TextElement.Foreground\" Value=\"{DynamicResource NfcTextDisabledBrush}\" />",
-            buttonStyles,
-            StringComparison.Ordinal);
+        AssertCoreButtonIncludes();
+        Assert.Contains("actionDanger actionIconButton", ReadPresentationFile("Views/FirmwareSlotCard.axaml"), StringComparison.Ordinal);
     }
 
     /// <summary>The visible, assistive, and picker-title Browse phrase has one language-neutral formatter.</summary>
@@ -244,12 +237,10 @@ public sealed partial class XamlControlStyleContractTests
         Point factsOrigin = Assert.IsType<Point>(factsRegion.TranslatePoint(default, selector));
         Assert.True(factsOrigin.Y + factsRegion.Bounds.Height <= selector.Bounds.Height);
         Assert.Null(browse.FocusAdorner);
-        Assert.NotNull(browse.Theme);
+        Assert.Null(browse.Theme);
         browse.ApplyTemplate();
         // The folder icon is a UserControl with its own presenter, so pick the button's template part.
-        ContentPresenter presenter = Assert.Single(
-            browse.GetVisualDescendants().OfType<ContentPresenter>(),
-            candidate => candidate.Name == "PART_ContentPresenter" && candidate.TemplatedParent == browse);
+        Border presenter = CoreButtonFrame(browse);
         Border slotIcon = Assert.Single(
             card.GetVisualDescendants().OfType<Border>(),
             candidate => candidate.Classes.Contains("slotTypeIcon"));
@@ -408,9 +399,7 @@ public sealed partial class XamlControlStyleContractTests
             StackPanel identity = Assert.IsType<StackPanel>(
                 card.FindControl<Control>("SlotIdentity"));
             browse.ApplyTemplate();
-            ContentPresenter browseSurface = Assert.Single(
-                browse.GetVisualDescendants().OfType<ContentPresenter>(),
-                candidate => candidate.Name == "PART_ContentPresenter" && candidate.TemplatedParent == browse);
+            Border browseSurface = CoreButtonFrame(browse);
             Point factsOrigin = Assert.IsType<Point>(facts.TranslatePoint(default, selector));
             Point browseSurfaceOrigin = Assert.IsType<Point>(
                 browseSurface.TranslatePoint(default, selector));

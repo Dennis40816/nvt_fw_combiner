@@ -239,7 +239,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Command=\"{Binding ApplyRangeEditCommand}\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("Classes=\"hexWriteModeToggle\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding CurrentWriteModeLabel}\"", hexEditor, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction primary hexApplyChange\"", hexEditor, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction primary hexApplyChange actionPrimary\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding ChangedBlockPage}\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("ContentTemplate=\"{StaticResource HexEditorChangedBlockPagerTemplate}\"", hexEditor, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding ChangedBlockPage.HasMultiplePages}\"", hexEditor, StringComparison.Ordinal);

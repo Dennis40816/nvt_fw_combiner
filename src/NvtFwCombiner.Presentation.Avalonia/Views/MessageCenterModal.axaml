@@ -2,6 +2,7 @@
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.MessageCenterModal"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:Nvt.Core.Avalonia.Theme"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     x:DataType="vm:MessageCenterViewModel"
@@ -37,10 +38,10 @@
             <Button
                 x:Name="CloseButton"
                 Grid.Column="1"
-                Classes="semanticAction closeButton compact"
+                Classes="semanticAction closeButton compact actionIconButton"
                 AutomationProperties.Name="{Binding Text.CloseLabel}"
                 Command="{Binding CloseCommand}"
-                ToolTip.Tip="{Binding Text.CloseLabel}">
+                ToolTip.Tip="{Binding Text.CloseLabel}" theme:ButtonTone.Tone="Neutral">
               <Path Width="10" Height="10" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" StrokeThickness="1.35" />
             </Button>
           </Grid>
@@ -80,13 +81,13 @@
               <Grid Height="32" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
                 <TextBlock Classes="pageTitle modalPageTitle" VerticalAlignment="Center" Text="{Binding Text.RunReportsLabel}"
                     ToolTip.Tip="{Binding Reports.ReportHistoryStorageSummary}" AutomationProperties.HelpText="{Binding Reports.ReportHistoryStorageSummary}" />
-                <Button x:Name="LoadRunReportButton" Grid.Column="1" Classes="semanticAction secondary messageCenterAction"
+                <Button x:Name="LoadRunReportButton" Grid.Column="1" Classes="semanticAction secondary messageCenterAction actionPrimary"
                     Click="LoadReportButton_OnClick"
                     AutomationProperties.Name="{Binding Text.LoadRunReportLabel}" ToolTip.Tip="{Binding Text.LoadJsonTooltip}">
                   <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
                     <Path Width="16" Height="16" Data="M8 10.67V2.67 M4.67 6L8 2.67L11.33 6 M2.67 10.67V13.33H13.33V10.67"
                         Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" />
-                    <TextBlock VerticalAlignment="Center" Text="{Binding Text.LoadRunReportLabel}" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding Text.LoadRunReportLabel}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
                   </StackPanel>
                 </Button>
               </Grid>
@@ -140,12 +141,12 @@
                         AutomationProperties.Name="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
                         IsChecked="{Binding IsDebugActivityExpanded, Mode=TwoWay}" />
                   </StackPanel>
-                  <Button x:Name="ExportActivityButton" Classes="semanticAction browseAction" Click="ExportDiagnosticsButton_OnClick"
+                  <Button x:Name="ExportActivityButton" Classes="semanticAction browseAction actionIconButton" Click="ExportDiagnosticsButton_OnClick"
                       AutomationProperties.Name="{Binding Text.ExportActivityLabel}" ToolTip.Tip="{Binding Text.ExportActivityLabel}">
                     <Path Width="18" Height="18" Data="M9 3V12 M5.25 8.25L9 12L12.75 8.25 M3 12V15H15V12"
                         Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" />
                   </Button>
-                  <Button Classes="semanticAction browseAction" Command="{Binding RefreshCommand}"
+                  <Button Classes="semanticAction browseAction actionIconButton" Command="{Binding RefreshCommand}"
                       AutomationProperties.Name="{Binding RefreshActionLabel}" AutomationProperties.LiveSetting="Polite"
                       ToolTip.Tip="{Binding RefreshActionLabel}" ToolTip.ShowOnDisabled="True">
                     <Path Width="18" Height="18" Data="{StaticResource NfcRefreshIconGeometry}"

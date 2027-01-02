@@ -16,7 +16,7 @@
       <Setter Property="Fill" Value="{DynamicResource NfcFolderFrontBrush}" />
     </Style>
     <Style Selector="Path.back:disabled">
-      <Setter Property="Fill" Value="{DynamicResource NfcBorderMutedBrush}" />
+      <Setter Property="Fill" Value="{DynamicResource NfcToolBorderMutedBrush}" />
     </Style>
     <Style Selector="Path.front:disabled">
       <Setter Property="Fill" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
