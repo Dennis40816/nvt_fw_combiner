@@ -29,7 +29,12 @@ release note 24 and the upgrade paragraph. No product source changed. Release
 note 24 names comparison records that nfc#1517 adds, so that pull request merges
 first.
 
-Run locally on Windows, on the merge of that base into this branch:
+Run locally on Windows on commit `0cf1452069fbec63c87f014ce850c7503f312755`, the
+merge of that base into this branch. The commits after it change only this
+report. The logs stay on the build machine, outside the repository. CI on the
+pull request runs the tests again on the head of this branch.
+
+Results:
 
 - `python scripts/verify.py --structure-only`: passed.
 - `python scripts/render_release_notes.py --version 1.3.0 --output <file>`:
@@ -76,7 +81,12 @@ Not run for this candidate, so this section claims nothing about them:
 - The tests and output comparisons that need private data, including the 6
   Bootstrap skips above.
 - The predecessor comparison with v1.2.1 that ADR 0078 requires. It runs on the
-  final head.
+  final head. Release note 24 says that this comparison shows differences only
+  in the listed areas. Until the formal run, that sentence rests on one
+  preliminary diagnostic run: 39 scenarios, 21 identical and 18 different, with
+  every difference in the listed areas. That run came before the last 1.3.x
+  merges and before the differences were declared, so it certifies nothing. The
+  tag waits for a formal run whose gate is `clear`.
 - Release rehearsal, package build, SBOM, provenance and package smoke.
 - Manual GUI acceptance and clean-machine installation.
 
