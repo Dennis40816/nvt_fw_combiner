@@ -37,7 +37,7 @@ public sealed partial class XamlControlStyleContractTests
         }
         var modal = XDocument.Parse(ReadPresentationFile("Views/HexEditorSaveModal.axaml"));
         AssertCoreRole(Assert.Single(modal.Descendants(), button =>
-            (string?)button.Attribute("Click") == "ConfirmHexEditorSaveButton_OnClick"), "actionDanger");
+            (string?)button.Attribute("Click") == "ConfirmHexEditorSaveButton_OnClick"), "actionPrimary");
         foreach (string path in new[] { "Resources/SettingsEventBufferFormatPageTemplate.axaml", "Resources/SettingsToolchainPageTemplate.axaml" })
         {
             XElement[] discards = [.. XDocument.Parse(ReadPresentationFile(path)).Descendants().Where(button =>
@@ -64,7 +64,10 @@ public sealed partial class XamlControlStyleContractTests
 
         string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         AssertCoreButtonIncludes();
-        string[] retained = ["workflowEntry", "reportListRow", "sourceAddAction", "issueListRow"];
+        // The edited-blocks count keeps its caution ring: it marks unsaved edits, not a kind of button.
+        Assert.Contains("NfcToolCautionBorderBrush", ExtractStyle(
+            ReadPresentationFile("Styles/MainWindowControlStyles.axaml"), "Button.hexChangedBlockNavigator"), StringComparison.Ordinal);
+        string[] retained = ["workflowEntry", "reportListRow", "sourceAddAction", "issueListRow", "hexChangedBlockNavigator"];
         foreach (XElement button in ReadPresentationXamlFiles().Select(XDocument.Parse)
                      .SelectMany(document => document.Descendants()).Where(element =>
                          element.Name.LocalName is "Button" or "ToggleButton" or "RepeatButton" or "DropDownButton"))
@@ -90,8 +93,7 @@ public sealed partial class XamlControlStyleContractTests
             string action = string.Join(" ", button.Attributes().Select(attribute => attribute.Value));
             bool danger = classes.Contains("danger") || action.Contains("Discard", StringComparison.Ordinal) ||
                 action.Contains("ConfirmEventBufferFormatClose", StringComparison.Ordinal) || action.Contains("ConfirmToolchainClose", StringComparison.Ordinal) ||
-                action.Contains("RestoreDefaults", StringComparison.Ordinal) || action.Contains("SelectBundledToolchain", StringComparison.Ordinal) ||
-                action.Contains("KeepTp", StringComparison.Ordinal) || action.Contains("ConfirmHexEditorSave", StringComparison.Ordinal);
+                action.Contains("RestoreDefaults", StringComparison.Ordinal) || action.Contains("SelectBundledToolchain", StringComparison.Ordinal);
             bool neutral = action.Contains("Cancel", StringComparison.Ordinal) || action.Contains("CloseLabel", StringComparison.Ordinal) ||
                 action.Contains("KeepEditing", StringComparison.Ordinal) || action.Contains("DismissCommand", StringComparison.Ordinal);
             AssertCoreRole(button, danger ? "actionDanger" : neutral ? "actionNeutral" : "actionPrimary");
@@ -216,7 +218,8 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("Views/FirmwareSlotCard.axaml", "Name", "BrowseButton", "semanticAction browseAction actionIconButton")]
     [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding Settings.ConfirmEventBufferFormatCloseCommand}", "semanticAction secondary actionDanger")]
     [InlineData("Resources/SettingsToolchainPageTemplate.axaml", "Command", "{Binding Settings.ConfirmToolchainCloseCommand}", "semanticAction secondary actionDanger")]
-    [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpBForAbSameTpCommand}", "semanticAction secondary actionDanger")]
+    [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpBForAbSameTpCommand}", "semanticAction secondary actionPrimary")]
+    [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpAForAbSameTpCommand}", "semanticAction primary actionPrimary")]
     [InlineData("Resources/SettingsVersionPageTemplate.axaml", "Command", "{Binding Settings.BeginEditUpdateSourceCommand}", "semanticAction inlineEdit sourceEditButton actionIconButton")]
     [InlineData("MainWindow.axaml", "Name", "LocalStateSaveRetryButton", "semanticAction inlineEdit actionPrimary")]
     [InlineData("Views/ReportCodeBlockView.axaml", "ReportCopyAction.Text", "{Binding Text, ElementName=Root}", "semanticAction secondary iconButton codeBlockCopy actionIconButton")]

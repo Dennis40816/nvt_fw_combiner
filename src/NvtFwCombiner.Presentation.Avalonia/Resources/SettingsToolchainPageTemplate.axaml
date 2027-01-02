@@ -50,7 +50,7 @@
           <ItemsControl ItemsSource="{Binding Settings.ToolchainCandidates}" Margin="0,8,0,0">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="config:ToolchainRuntimeCandidateInspection">
-                <Button Classes="semanticAction secondary actionPrimary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                <Button Classes="semanticAction secondary actionPrimary toolchainCandidate" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6"
                     Command="{Binding $parent[ItemsControl].DataContext.Settings.SelectToolchainCandidateCommand}" CommandParameter="{Binding}"
                     AutomationProperties.Name="{Binding Identity.Path}">
                   <StackPanel>

@@ -605,6 +605,7 @@ public sealed class LocalStateSaveNoticeTests
             TextBlock detail = Assert.Single(texts, block => block.Text == notice.Detail);
             // The strip is as tall as its tallest part: the button, or the two-line detail where the font is taller.
             Assert.Equal(Math.Max(controlHeight, detail.Bounds.Height), contentHeight, tolerance: 1);
+            Assert.True(contentHeight <= 35, $"The strip grew to {contentHeight}; it was 34 on 1.3.x.");
             Assert.All(texts, block => Assert.Equal(13, block.FontSize));
             Assert.Equal(FontWeight.Bold, title.FontWeight);
             // The reference sets the title, separator and detail in one amber warning text colour.

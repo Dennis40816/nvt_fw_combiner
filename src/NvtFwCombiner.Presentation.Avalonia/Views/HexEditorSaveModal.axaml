@@ -20,7 +20,7 @@
       </StackPanel>
       <StackPanel Grid.Row="1" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
         <Button x:Name="CloseButton" Classes="semanticAction secondary actionNeutral" Command="{Binding CancelSaveCommand}" Content="{Binding Text.CloseLabel}" />
-        <Button Classes="semanticAction primary actionDanger" Click="ConfirmHexEditorSaveButton_OnClick" Content="{Binding Text.HexEditorSaveConfirmationActionLabel}" />
+        <Button Classes="semanticAction primary actionPrimary" Click="ConfirmHexEditorSaveButton_OnClick" Content="{Binding Text.HexEditorSaveConfirmationActionLabel}" />
       </StackPanel>
     </Grid>
   </Border>

@@ -715,12 +715,29 @@
   <Style Selector="TextBlock.hexInspectorNotice.error">
     <Setter Property="Foreground" Value="{DynamicResource NfcDangerTextStrongBrush}" />
   </Style>
+  <!-- Not a Core role: the caution ring marks that the file has edits, in the colour of the changed bytes. -->
   <Style Selector="Button.hexChangedBlockNavigator">
     <Setter Property="MinWidth" Value="28" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource NfcCautionSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolCautionBorderBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcCautionTextBrush}" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-
+  <Style Selector="Button.hexChangedBlockNavigator /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
+  </Style>
+  <Style Selector="Button.hexChangedBlockNavigator:disabled">
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
   <Style Selector="Button.hexChangedBlockRow">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />

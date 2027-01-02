@@ -33,6 +33,7 @@
       <SolidColorBrush x:Key="NfcToolWarningBorderBrush" Color="#FED7AA" />
       <SolidColorBrush x:Key="NfcToolWarningBorderStrongBrush" Color="#FDBA74" />
       <SolidColorBrush x:Key="NfcIssueWarningCountBrush" Color="#C2410C" />
+      <SolidColorBrush x:Key="NfcToolCautionBorderBrush" Color="#FCD34D" />
       <SolidColorBrush x:Key="NfcToolCautionBorderSoftBrush" Color="#FDE68A" />
       <SolidColorBrush x:Key="NfcToolDangerBorderBrush" Color="#FECACA" />
       <SolidColorBrush x:Key="NfcToolDangerBorderStrongBrush" Color="#FDA4AF" />
@@ -99,6 +100,7 @@
       <SolidColorBrush x:Key="NfcToolWarningBorderBrush" Color="#92400E" />
       <SolidColorBrush x:Key="NfcToolWarningBorderStrongBrush" Color="#C2410C" />
       <SolidColorBrush x:Key="NfcIssueWarningCountBrush" Color="#FBBF24" />
+      <SolidColorBrush x:Key="NfcToolCautionBorderBrush" Color="#A16207" />
       <SolidColorBrush x:Key="NfcToolCautionBorderSoftBrush" Color="#713F12" />
       <SolidColorBrush x:Key="NfcToolDangerBorderBrush" Color="#991B1B" />
       <SolidColorBrush x:Key="NfcToolDangerBorderStrongBrush" Color="#BE123C" />

@@ -131,4 +131,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
+  <!-- Geometry only, the Core role owns the looks: Details stays on the card's left edge at its 1.3.x height. -->
+  <Style Selector="ToggleButton.quietDisclosure">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0,2" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
+  </Style>
 </Styles>

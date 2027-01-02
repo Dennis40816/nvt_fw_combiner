@@ -79,7 +79,7 @@
                       VerticalAlignment="Top" Margin="12,7,0,0" Click="EditLocation_Click"
                       ToolTip.Tip="Choose install location" AutomationProperties.Name="Choose install location">
                 <Path Data="{DynamicResource NfcEditIconGeometry}" Stroke="{Binding $parent[Button].Foreground}"
-                      Width="18" Height="18" StrokeThickness="1.4" Stretch="Uniform" />
+                      Width="16" Height="16" StrokeThickness="1.4" Stretch="Uniform" />
               </Button>
             </Grid>
 
