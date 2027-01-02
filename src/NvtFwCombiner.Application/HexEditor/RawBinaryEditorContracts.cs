@@ -174,8 +174,4 @@ public sealed record RawBinaryEditorViewport(
     RawBinaryEditorState State,
     long Start,
     long Length,
-    RawBinaryEditorIssue? Issue = null)
-{
-    /// <summary>True when the requested viewport could be read.</summary>
-    public bool Succeeded => Issue is null;
-}
+    RawBinaryEditorIssue? Issue = null);

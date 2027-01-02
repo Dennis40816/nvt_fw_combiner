@@ -26,20 +26,8 @@ public sealed class AuthoringSlotInspectionLease
 
     internal object SessionIdentity { get; }
 
-    /// <summary>Canonical publication identity at inspection start.</summary>
-    public ResolutionToken ResolutionToken => PublicationIdentity.ResolutionToken;
-
     /// <summary>Authoring revision advanced by the explicit selection/reload.</summary>
     public AuthoringRevision AuthoringRevision => PublicationIdentity.AuthoringRevision;
-
-    /// <summary>Exact selected route at inspection start.</summary>
-    public string SelectedRouteId => PublicationIdentity.RouteId;
-
-    /// <summary>Reviewed capability-definition fingerprint at inspection start.</summary>
-    public string CapabilityFingerprint => PublicationIdentity.CapabilityFingerprint;
-
-    /// <summary>Exact compilation active when the selected-file inspection began.</summary>
-    public string? CompilationFingerprint => PublicationIdentity.CompilationFingerprint;
 
     internal CapabilityPublicationIdentity PublicationIdentity { get; }
 

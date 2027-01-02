@@ -154,7 +154,7 @@ internal sealed partial class IcBuiltInFirmwareSource
             IcDisclosureDeclaration? declaration = DisclosureDeclaration(icId);
             HashSet<(string WorkflowId, string ProfileId)> publishedProfiles = [.. _catalog.Value.Require().PublishedRoutes
                 .Where(route => route.Publication.Axes.IcId == icId &&
-                    (route.Publication.Axes.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge))
+                    ExperienceIds.IsCompiledMerge(route.Publication.Axes.WorkflowId))
                 .SelectMany(static route => route.Profiles.Select(profile => (route.Publication.Axes.WorkflowId, profile.ProfileId)))];
             if (declaration?.Summaries is not { } summaries || publishedProfiles.Count == 0 ||
                 summaries.Length != publishedProfiles.Count ||
@@ -194,7 +194,7 @@ internal sealed partial class IcBuiltInFirmwareSource
     {
         if (_catalog.Value.Require().FindPublishedRoute(reference.RouteId) is not { } published ||
             published.Facts.Axes.IcId != icId || published.Facts.Axes.WorkflowId != reference.WorkflowId ||
-            reference.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge) ||
+            !ExperienceIds.IsCompiledMerge(reference.WorkflowId) ||
             !published.Route.Profiles.Any(profile => profile.ProfileId == reference.ProfileId))
         {
             return Missing<CapabilityProfileSummary>("Disclosure.ProfileSummaryDeclarations");

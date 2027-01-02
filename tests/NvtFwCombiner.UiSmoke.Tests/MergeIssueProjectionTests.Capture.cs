@@ -20,7 +20,7 @@ public sealed partial class MergeIssueProjectionTests
             chinese: chinese);
         await host.LoadStandardAsync();
         byte[] bytes = CreateHexPattern(0x1000);
-        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
+        await host.Shell.WorkflowSession.SetSlotFileAsync(Domain.Composition.CompositionSlotIds.MergeDp,
             workspace.Write("short-dp.bin", bytes), TestContext.Current.CancellationToken);
         await host.SettleAsync();
         MergeIssueProjection projection = host.Shell.Merge.Issues.Projection;

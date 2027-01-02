@@ -12,7 +12,7 @@ internal static class CapabilityBlockerText
         ArgumentNullException.ThrowIfNull(blocker);
         string? message = blocker.Code switch
         {
-            "AB_FORMAT_CONFIGURATION_INVALID" => text.Get("BuildBlockerInvalidEventBufferFormat"),
+            CompositionPlanningIssueCodes.AbFormatConfigurationInvalid => text.Get("BuildBlockerInvalidEventBufferFormat"),
             CapabilityActionReadinessIssueCodes.AuthoringUnavailable => text.Get("BuildBlockerAuthoringUnavailable"),
             CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted => text.Get("BuildBlockerExecutionNotAdmitted"),
             CapabilityActionReadinessIssueCodes.InputBlocked => text.Get("BuildBlockerInputBlocked"),

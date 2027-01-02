@@ -54,9 +54,9 @@ internal sealed partial class MergePresentationViewModel
             return false;
         }
         string fileName = Path.GetFileName(fullPath);
-        if (inspection.Issues is [{ Code: "saved-rule.v2.unsupported" }])
+        if (inspection.Issues is [{ Code: SavedRuleIssueCodes.V2Retired }])
         {
-            return RefuseRule("saved-rule.v2.unsupported", text => text.Format("RuleVersionTwo", fileName));
+            return RefuseRule(SavedRuleIssueCodes.V2Retired, text => text.Format("RuleVersionTwo", fileName));
         }
         if (inspection.V3 is not { } rule)
         {
@@ -198,8 +198,8 @@ internal sealed partial class MergePresentationViewModel
     {
         string key = issue.Code switch
         {
-            "saved-rule.destination.input" => "RuleDestinationInput",
-            "saved-rule.write.failed" => "RuleWriteFailed",
+            SavedRuleIssueCodes.DestinationInput => "RuleDestinationInput",
+            SavedRuleIssueCodes.WriteFailed => "RuleWriteFailed",
             _ => "RuleInvalid",
         };
         return RefuseRule(issue.Code, text => text.Format(key, fileName), issue.Path);

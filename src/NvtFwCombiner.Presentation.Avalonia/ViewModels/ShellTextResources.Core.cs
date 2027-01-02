@@ -35,7 +35,6 @@ internal sealed partial class ShellTextResources
     public string LocalStateSaveAccessDeniedReason => Get(nameof(LocalStateSaveAccessDeniedReason));
     public string LocalStateSaveStorageFullReason => Get(nameof(LocalStateSaveStorageFullReason));
     public string LocalStateSaveFileInUseReason => Get(nameof(LocalStateSaveFileInUseReason));
-    public string LocalStateSaveTooLargeReason => Get(nameof(LocalStateSaveTooLargeReason));
     public string LocalStateSaveUnexpectedReason => Get(nameof(LocalStateSaveUnexpectedReason));
     public string LocalStateSaveRedirectedReason => Get(nameof(LocalStateSaveRedirectedReason));
     public string LocalStateReportHistoryLabel => Get("PreloadHistoryTitle");
@@ -84,11 +83,9 @@ internal sealed partial class ShellTextResources
     public string OutputDeliveryEditBundleDestinationLabel => Get(nameof(OutputDeliveryEditBundleDestinationLabel));
     public string OutputDeliveryDoneEditingLabel => Get(nameof(OutputDeliveryDoneEditingLabel));
     public string OutputDeliveryDoneOutputNameLabel => Get(nameof(OutputDeliveryDoneOutputNameLabel));
-    public string OutputDeliveryNameRestored => Get(nameof(OutputDeliveryNameRestored));
     public string OutputDeliveryConfirmLabel => Get("ContinueLabel");
     public string OutputDeliveryCancelLabel => Get("CancelLabel");
     public string OutputDeliveryReadySummary => Get(nameof(OutputDeliveryReadySummary));
-    public string OutputDeliveryDestinationRequired => Get(nameof(OutputDeliveryDestinationRequired));
     public string OutputDeliveryStaleAcceptedSession => Get(nameof(OutputDeliveryStaleAcceptedSession));
 }
 

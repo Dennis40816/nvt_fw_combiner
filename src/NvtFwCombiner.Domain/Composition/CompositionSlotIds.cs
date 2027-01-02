@@ -1,4 +1,4 @@
-namespace NvtFwCombiner.Application.Composition;
+namespace NvtFwCombiner.Domain.Composition;
 
 /// <summary>Stable client slot identifiers retained until every picker uses compiler slot ids directly.</summary>
 public static class CompositionSlotIds

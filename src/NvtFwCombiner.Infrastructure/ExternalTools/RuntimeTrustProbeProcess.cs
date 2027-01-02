@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nvt.Core.Persistence;
 using Nvt.Core.Processes;
+using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
@@ -38,16 +39,16 @@ internal sealed class RuntimeTrustProbeProcess(
         {
             // Keep the existing issue code, but carry the capacity reason and restart guidance to the caller
             // (owner decision 92) so the user is told how to recover rather than seeing a generic failure.
-            return new("runtime.trust.probe-failed", ExternalProcessCleanupText.CapacityMessage(exception));
+            return new(ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed, ExternalProcessCleanupText.CapacityMessage(exception));
         }
         catch (ExternalProcessStartFailedException)
         {
-            return new("runtime.trust.probe-failed");
+            return new(ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed);
         }
         // Timeout keeps priority over an incomplete cleanup: a timed-out probe is always runtime.trust.timeout.
-        if (result.TimedOut) { return new("runtime.trust.timeout"); }
-        if (result.Cleanup != ExternalProcessCleanup.Complete) { return new("runtime.trust.probe-failed"); }
-        if (result.ExitCode != 0) { return new("runtime.trust.probe-failed"); }
+        if (result.TimedOut) { return new(ToolchainRuntimeIssueCodes.RuntimeTrustTimeout); }
+        if (result.Cleanup != ExternalProcessCleanup.Complete) { return new(ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed); }
+        if (result.ExitCode != 0) { return new(ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed); }
         try
         {
             using JsonDocument json = LocalJsonDocument.DeserializeStrict(
@@ -56,12 +57,12 @@ internal sealed class RuntimeTrustProbeProcess(
             return response is null || response.ProtocolVersion != 1 || response.RequestId != requestId ||
                 !string.Equals(response.Sha256, sha256, StringComparison.Ordinal) ||
                 (response.IssueCode is not null && !response.IssueCode.StartsWith("runtime.trust.", StringComparison.Ordinal))
-                ? new("runtime.trust.protocol-invalid")
+                ? new(ExternalToolIssueCodes.RuntimeTrustProtocolInvalid)
                 : response.IssueCode is null ? null : new RuntimeTrustProbeVerdict(response.IssueCode);
         }
         catch (JsonException)
         {
-            return new("runtime.trust.protocol-invalid");
+            return new(ExternalToolIssueCodes.RuntimeTrustProtocolInvalid);
         }
     }
 

@@ -18,7 +18,7 @@ internal static class CoreExperienceTranslation
     internal static C.ProductDescriptor Product { get; } = new(
         "NVT FW Combiner", "win-x64", A.VersionManagementCoreLimits.ProductionRegistryId,
         "NvtFwCombiner.exe", LauncherExecutablePath,
-        FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
+        A.ManagedInstallationFileNames.BootstrapFileName,
         ArchiveRootName, InheritedManagedProcessLifetime.ProtocolNames);
 
     internal const int MaximumBootstrapIdentityCharacters = 128;

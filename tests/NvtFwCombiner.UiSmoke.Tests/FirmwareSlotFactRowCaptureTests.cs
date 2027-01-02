@@ -27,7 +27,7 @@ public sealed class FirmwareSlotFactRowCaptureTests
         await host.LoadStandardAsync();
         FirmwareSlotCard tp = host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>()
             .Single(card => card.IsEffectivelyVisible &&
-                card.DataContext is FirmwareSlotViewModel { SlotId: CompositionSlotIds.MergeTp });
+                card.DataContext is FirmwareSlotViewModel { SlotId: Domain.Composition.CompositionSlotIds.MergeTp });
         Assert.NotEmpty(((FirmwareSlotViewModel)tp.DataContext!).PrimaryFirmwareFacts);
         tp.BringIntoView();
         host.Render();

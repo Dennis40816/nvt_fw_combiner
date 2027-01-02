@@ -152,11 +152,6 @@ internal static partial class MergeIssueText
         };
     }
 
-    internal static string GeneralSentence(string code, ShellTextResources text)
-    {
-        return text.Get(GeneralKey(code));
-    }
-
     private static string GeneralKey(string code)
     {
         return code switch

@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Domain.Firmware;
 
 /// <summary>One profile-declared A/B recognition format, independent of runtime selection.</summary>
@@ -68,7 +70,6 @@ public sealed class FirmwareAbFormatVariant(string memberId, string formatId, st
 /// <summary>Immutable A/B format facts; Application owns terminal format and map selection.</summary>
 public sealed class FirmwareAbFormatPolicy
 {
-    private const string AbMergeModeId = "ab-merge";
     private readonly FirmwareAbFormatDefinition[] _formats;
     private readonly FirmwareAbFormatVariant[] _variants;
 
@@ -134,8 +135,8 @@ public sealed class FirmwareAbFormatPolicy
                 $"A/B format variant member '{variant.MemberId}' is not selected by map '{map.MapId}'.",
                 nameof(Variants));
             DomainInvariant.Reject(
-                !map.Applicability.ModeIds.Contains(AbMergeModeId, StringComparer.Ordinal),
-                $"A/B format variant map '{map.MapId}' does not declare A/B mode '{AbMergeModeId}'.",
+                !map.Applicability.ModeIds.Contains(ExperienceIds.AbMerge, StringComparer.Ordinal),
+                $"A/B format variant map '{map.MapId}' does not declare A/B mode '{ExperienceIds.AbMerge}'.",
                 nameof(Variants));
             DomainInvariant.Reject(
                 map.Applicability.MetadataPredicates.Count != 0,

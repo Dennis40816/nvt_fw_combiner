@@ -52,7 +52,7 @@ internal sealed class ToolchainRuntimeConfigurationSession(
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return new(Current, false, [Issue(exception is ToolchainRuntimeConfigurationFormatException
-                ? "configuration.invalid" : "configuration.save-failed", "Toolchain runtime configuration could not be saved.")]);
+                ? ToolchainRuntimeConfigurationIssueCodes.ConfigurationInvalidSuffix : "configuration.save-failed", "Toolchain runtime configuration could not be saved.")]);
         }
         finally
         {
@@ -83,7 +83,7 @@ internal sealed class ToolchainRuntimeConfigurationSession(
             requested = parsed ?? requested;
             if (document.SchemaVersion != 1 || parsed is null)
             {
-                return Publish(requested, null, [Issue("configuration.invalid", "Toolchain runtime configuration version or source is invalid.")]);
+                return Publish(requested, null, [Issue(ToolchainRuntimeConfigurationIssueCodes.ConfigurationInvalidSuffix, "Toolchain runtime configuration version or source is invalid.")]);
             }
 
             IReadOnlyList<ToolchainRuntimeConfigurationIssue> issues = await AdmitAsync(parsed, cancellationToken).ConfigureAwait(false);
@@ -93,7 +93,7 @@ internal sealed class ToolchainRuntimeConfigurationSession(
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return Publish(requested, null, [Issue(exception is ToolchainRuntimeConfigurationFormatException
-                ? "configuration.invalid" : "configuration.read-failed", "Toolchain runtime configuration could not be loaded.")]);
+                ? ToolchainRuntimeConfigurationIssueCodes.ConfigurationInvalidSuffix : "configuration.read-failed", "Toolchain runtime configuration could not be loaded.")]);
         }
         finally
         {
@@ -107,13 +107,13 @@ internal sealed class ToolchainRuntimeConfigurationSession(
         if (selection.Source == ToolchainRuntimeSource.Bundled)
         {
             return selection.Path is null && selection.Sha256 is null ? [] :
-                [Issue("selection.invalid", "Bundled runtime selection cannot contain a user path or hash.")];
+                [Issue(ToolchainRuntimeConfigurationIssueCodes.SelectionInvalidSuffix, "Bundled runtime selection cannot contain a user path or hash.")];
         }
 
         if (selection.Source != ToolchainRuntimeSource.User || string.IsNullOrWhiteSpace(selection.Path) ||
             !Path.IsPathFullyQualified(selection.Path) || !CanonicalSha256.IsValidIgnoringCase(selection.Sha256))
         {
-            return [Issue("selection.invalid", "User runtime selection requires an absolute path and a SHA-256 pin.")];
+            return [Issue(ToolchainRuntimeConfigurationIssueCodes.SelectionInvalidSuffix, "User runtime selection requires an absolute path and a SHA-256 pin.")];
         }
 
         ToolchainRuntimeCandidateInspection candidate;

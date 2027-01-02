@@ -110,7 +110,7 @@ internal static class CompositionOutputBundleProposer
         {
             Confirmation = confirmation is { } captured
                 ? CompositionOutputConfirmationProjector.Create(session, bindings,
-                    outputPreparation.OutputName.Issues.Any(static issue => issue.Code == "output-naming.dummy-dp"),
+                    outputPreparation.OutputName.Issues.Any(static issue => issue.Code == CompositionPlanningIssueCodes.OutputNamingDummyDp),
                     captured.Format, captured.Issues)
                 : null,
             ConfirmationSession = confirmation is null ? null : session,

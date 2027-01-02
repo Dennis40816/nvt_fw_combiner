@@ -42,7 +42,7 @@ public sealed partial class CompositionRunService
             }
             if (!request.ArtifactBindings.TryGetValue(addressSpaceId, out InputArtifactBinding? binding))
             {
-                issues.Add(new CompositionIssue("input.binding.missing",
+                issues.Add(new CompositionIssue(CompositionRunIssueCodes.InputBindingMissing,
                     $"No artifact binding was supplied for required address space '{addressSpaceId}'."));
                 continue;
             }

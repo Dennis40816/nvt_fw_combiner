@@ -77,14 +77,14 @@ internal sealed class ExternalCombinerToolResolver
         catch (IOException)
         {
             issue = new CompositionIssue(
-                "external-tool.executable.invalid",
+                ExternalToolIssueCodes.ExecutableInvalid,
                 "External combiner executable is not a stable regular file.");
             return false;
         }
         catch (UnauthorizedAccessException)
         {
             issue = new CompositionIssue(
-                "external-tool.executable.invalid",
+                ExternalToolIssueCodes.ExecutableInvalid,
                 "External combiner executable is not a stable regular file.");
             return false;
         }

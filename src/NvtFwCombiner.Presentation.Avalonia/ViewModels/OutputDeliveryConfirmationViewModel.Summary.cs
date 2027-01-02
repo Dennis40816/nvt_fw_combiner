@@ -49,7 +49,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         ? Text.FormatOutputBundleContents(Sources.Count, HasTpFirmware) : Text.OutputDeliveryBundleLabel;
     public string LooseDeliveryHint => HasTpFirmware ? Text.OutputConfirmationLooseTpFirmwareHint : Text.OutputConfirmationLooseHint;
     public bool UsesIssueSnapshot => Confirmation?.IssueSnapshot is not null &&
-        Confirmation.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.GeneralMerge;
+        (ExperienceIds.IsCompiledMerge(Confirmation.WorkflowId) || Confirmation.WorkflowId == ExperienceIds.GeneralMerge);
     internal CompositionIssueSnapshot? IssueSnapshot => UsesIssueSnapshot ? Confirmation!.IssueSnapshot : null;
     public int WarningCount => UsesIssueSnapshot ? Confirmation!.IssueSnapshot!.WarningOccurrenceCount : WarningRows.Count;
     public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => IssueSnapshot is { } snapshot

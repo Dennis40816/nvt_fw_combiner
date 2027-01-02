@@ -105,8 +105,6 @@ internal static partial class WindowsNoFollowPath
         internal const uint DirectoryFile = 0x00000001;
         internal const uint SynchronousIoNonAlert = 0x00000020;
         internal const uint NonDirectoryFile = 0x00000040;
-        internal const uint WriteThrough = 0x00000002;
-        internal const uint DeleteOnClose = 0x00001000;
         internal const uint FileOpen = 1;
         internal const int ErrorFileNotFound = 2;
         internal const int ErrorPathNotFound = 3;

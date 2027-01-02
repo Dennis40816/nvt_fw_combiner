@@ -5,6 +5,63 @@ namespace NvtFwCombiner.Application.Composition;
 /// <summary>Stable authoring, planning, and report issue codes surfaced by typed clients.</summary>
 public static class CompositionPlanningIssueCodes
 {
+    /// <summary>The saved Event Buffer Format configuration is invalid for the selected scope.</summary>
+    public const string AbFormatConfigurationInvalid = "AB_FORMAT_CONFIGURATION_INVALID";
+
+    /// <summary>The selected IC disables the requested AB format feature.</summary>
+    public const string AbFormatFeatureDisabled = "AB_FORMAT_FEATURE_DISABLED";
+
+    /// <summary>The selected inputs do not match the declared AB input mode.</summary>
+    public const string AbFormatInputInvalid = "AB_FORMAT_INPUT_INVALID";
+
+    /// <summary>No unique AB map matches the selected format and topology.</summary>
+    public const string AbFormatMapUnavailable = "AB_FORMAT_MAP_UNAVAILABLE";
+
+    /// <summary>TPA and TPB resolve to different Event Buffer Formats.</summary>
+    public const string AbFormatMismatch = "AB_FORMAT_MISMATCH";
+
+    /// <summary>The selected family or IC has no declared AB format policy or variants.</summary>
+    public const string AbFormatNotDeclared = "AB_FORMAT_NOT_DECLARED";
+
+    /// <summary>An AB input lacks valid primary FWConfig bound to its exact bytes.</summary>
+    public const string AbFormatPrimaryInvalid = "AB_FORMAT_PRIMARY_INVALID";
+
+    /// <summary>The AB profile publication changed during format capture.</summary>
+    public const string AbFormatPublicationStale = "AB_FORMAT_PUBLICATION_STALE";
+
+    /// <summary>The compiled output differs from the admitted AB format.</summary>
+    public const string AbFormatRouteMismatch = "AB_FORMAT_ROUTE_MISMATCH";
+
+    /// <summary>The detected AB format has no unique current output route.</summary>
+    public const string AbFormatRouteUnavailable = "AB_FORMAT_ROUTE_UNAVAILABLE";
+
+    /// <summary>The AB inputs or accepted route must be inspected again.</summary>
+    public const string AbFormatSessionStale = "AB_FORMAT_SESSION_STALE";
+
+    /// <summary>The AB inputs require topology admission before format selection.</summary>
+    public const string AbFormatTopologyRequired = "AB_FORMAT_TOPOLOGY_REQUIRED";
+
+    /// <summary>The selected IC does not accept an AB topology selector.</summary>
+    public const string AbFormatTopologyUnexpected = "AB_FORMAT_TOPOLOGY_UNEXPECTED";
+
+    /// <summary>The AB TP source geometry is invalid.</summary>
+    public const string AbTpSourceGeometryInvalid = "AB_TP_SOURCE_GEOMETRY_INVALID";
+
+    /// <summary>The AB TP inputs declare incompatible IC counts.</summary>
+    public const string AbTpTopologyMismatch = "AB_TP_TOPOLOGY_MISMATCH";
+
+    /// <summary>The selected AB topology conflicts with the TP inputs.</summary>
+    public const string AbTpTopologySelectionMismatch = "AB_TP_TOPOLOGY_SELECTION_MISMATCH";
+
+    /// <summary>Non-TP output regions use the declared fill byte without a DP input.</summary>
+    public const string OutputNamingDummyDp = "output-naming.dummy-dp";
+
+    /// <summary>Output filename metadata is unavailable and a placeholder is used.</summary>
+    public const string OutputNamingMetadataUnknown = "output-naming.metadata-unknown";
+
+    /// <summary>A vendor footer requires host admission for the IC composition.</summary>
+    public const string VendorFooterHostAdmissionRequired = "rule.vendor-footer.host-admission-required";
+
     /// <summary>Unexpected UI-triggered run failure.</summary>
     public const string UiRunFailed = "ui.run.failed";
 

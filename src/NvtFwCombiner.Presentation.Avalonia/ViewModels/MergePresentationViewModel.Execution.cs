@@ -35,7 +35,7 @@ internal sealed partial class MergePresentationViewModel
                 new(ruleSkips: _rulePath is null ? null : _scriptSkips.Skipped), CancellationToken.None);
             if (result is UserScriptRunPreparationResult.Refused refused)
             {
-                refusal = new CompositionRefusal([new CompositionIssue("composition.script.preparation-required",
+                refusal = new CompositionRefusal([new CompositionIssue(CompositionRunIssueCodes.ScriptPreparationRequired,
                     new ScriptTextResources(Text.Language).Failure(refused.Failure))]);
             }
             scripts = result.Prepared;

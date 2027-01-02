@@ -82,7 +82,7 @@ internal static partial class IcRuleCompiler
     {
         if (request.BaseRequest.FirmwareVersionEdit is not null)
         {
-            throw selection.Error(IcFileErrorCode.InvalidCompilation, InvalidVersionEdit);
+            throw selection.Error(IcFileErrorCode.InvalidCompilation, FirmwareVersionLowering.RuntimeReferenceFirmwareVersionEditInvalid);
         }
 
         if (!selection.Plan.Traits.IsCtrlRam || selection.Plan.Initial.Kind != IcInitialKind.Clone ||
@@ -274,7 +274,7 @@ internal static partial class IcRuleCompiler
         ScalarTransform transform = BankDeltaTransform(selection, ScalarTransformWidth.FourBytes, ScalarTransformByteOrder.LittleEndian,
             ScalarTransformAddendSource.RegionInstanceDelta(InstanceId("a-bank"), InstanceId("b-bank")), delta);
         CompositionOperation[] relocation = [.. rebases.Select((item, index) => CompositionOperation.TransformScalar(
-            $"bank-address-{index}", index, "tp-b-work", item.LocalRange, "tp-b-work", item.LocalRange,
+            $"bank-address-{index}", index, CompositionAddressSpaceIds.TpBWork, item.LocalRange, CompositionAddressSpaceIds.TpBWork, item.LocalRange,
             transform, OverlapPolicy.ReplaceExisting, "Declared IC bank-local address rebase."))];
         if (declaration is null)
         {

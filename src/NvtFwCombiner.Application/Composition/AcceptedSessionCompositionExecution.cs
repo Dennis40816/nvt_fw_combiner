@@ -72,7 +72,7 @@ internal static partial class AcceptedSessionCompositionExecution
         VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
     {
         (VendorFooterDefinition? footer, CompositionIssue? issue) = compiler is null
-            ? (null, new CompositionIssue("rule.vendor-footer.host-admission-required", "A vendor footer requires an admitted IC composition."))
+            ? (null, new CompositionIssue(CompositionPlanningIssueCodes.VendorFooterHostAdmissionRequired, "A vendor footer requires an admitted IC composition."))
             : compiler.ResolveVendorFooter(routeId, composition, intent);
         return footer is null ? (null, new CompositionRefusal([issue!])) : (footer, null);
     }

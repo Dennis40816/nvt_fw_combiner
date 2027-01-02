@@ -163,14 +163,4 @@ internal sealed class OutputLayoutNodeViewModel
     {
         return [.. nodes.Select(node => new OutputLayoutNodeViewModel(node, text, inputTitle, regionName, problems, [], null, null, 0, layout, fileFill))];
     }
-
-    /// <summary>Uses existing input-area facts to reuse the canonical shell input-title policy.</summary>
-    internal static IReadOnlyList<OutputLayoutNodeViewModel> Create(IReadOnlyList<MemoryLayoutNode> nodes,
-        ShellTextResources text, IReadOnlyList<MemoryLayoutInputArea> inputs, bool ab,
-        Func<FirmwareRegion, string> regionName,
-        IReadOnlyDictionary<string, IReadOnlyList<MemoryRegionFact>>? problems = null)
-    {
-        return Create(nodes, text, node => OutputLayoutPanelText.InputTitle(
-            inputs.First(input => input.SourceSlotId == node.SourceSlotId), ab), regionName, problems);
-    }
 }
