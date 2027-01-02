@@ -11,10 +11,10 @@
     },
     "sha256": {
       "description": "SHA-256 hashing of bytes",
-      "pattern": "\\bSHA256\\.(?:HashData|HashDataAsync|Create)\\b|HashAlgorithmName\\.SHA256\\b",
+      "pattern": "\\bSHA256\\.(?:HashData|HashDataAsync|Create)\\b|HashAlgorithmName\\.SHA256\\b|\\bCryptographicOperations\\.HashData(?:Async)?\\(",
       "owner": "CanonicalSha256.Compute in NvtFwCombiner.Domain (extend-owner). The owner allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; total counts may only shrink.",
       "files": {
-        "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
+        "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 2,
         "src/NvtFwCombiner.Domain/Firmware/Integrity/VendorFooterCalculator.cs": 1,
         "src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerToolResolver.cs": 1,
         "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs": 1

@@ -24,7 +24,7 @@ The test sees pasted and inline uses. It does not see a second implementation wr
 
 | Concept | Owner today | Inline uses today | What to do |
 |---|---|---|---|
-| SHA-256 of bytes | `CanonicalSha256.Compute` (Domain) | 4 in 4 files, including the shared owner | Reuse `Compute` for exact byte spans, or for a stream from its current position. The three other uses return raw digest bytes or hash incrementally with their own checks. Inline counts may only shrink. |
+| SHA-256 of bytes | `CanonicalSha256.Compute` (Domain) | 5 in 4 files, two of them in the shared owner (exact bytes and stream) | Reuse `Compute` for exact byte spans, or for a stream from its current position. The three other uses return raw digest bytes or hash incrementally with their own checks. Inline counts may only shrink. |
 | Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain); `Nvt.Core.Launcher.Contracts.ContractValidation.IsLowerHex` (VersionManagement) | 2 file allowances: the Domain implementation and the retired catalog codec | Reuse `IsValid` for Domain consumers, including IC-tree receipts, and `ContractValidation.IsLowerHex(value, 64)` for VersionManagement SHA-256. Preserve boundary null handling and failures. |
 | Hex text of bytes | none yet | 9 in 9 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
 | Full path before a guard check | `ProtectedPathGuard` (Infrastructure); `ManagedPathSafety` (version management); `WindowsNoFollowPath` (Platform no-follow custody) | 177 in 86 files | Call a guard. Do not call `Path.GetFullPath` in new code. |

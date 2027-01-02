@@ -7,12 +7,10 @@ namespace NvtFwCombiner.Domain;
 /// <summary>Canonical SHA-256 byte hashing and lowercase text validation.</summary>
 public static partial class CanonicalSha256
 {
-    private static readonly HashAlgorithmName _algorithm = HashAlgorithmName.SHA256;
-
     /// <summary>Computes the canonical lowercase SHA-256 of the exact supplied bytes.</summary>
     public static string Compute(ReadOnlySpan<byte> bytes)
     {
-        return Text(CryptographicOperations.HashData(_algorithm, bytes));
+        return Text(SHA256.HashData(bytes));
     }
 
     /// <summary>
@@ -21,7 +19,7 @@ public static partial class CanonicalSha256
     /// </summary>
     public static string Compute(Stream source)
     {
-        return Text(CryptographicOperations.HashData(_algorithm, source));
+        return Text(SHA256.HashData(source));
     }
 
     private static string Text(byte[] digest)
