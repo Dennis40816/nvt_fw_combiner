@@ -39,6 +39,36 @@ def test_metadata_documents_keep_their_bytes(family):
     assert written == METADATA_SHA256
 
 
+# SHA-256 of two documents a person still writes. The third, the postbuild command table, has its
+# SHA-256 in the NT51950 pins already, and the loader checks it. A build embeds each text as it stands,
+# so a generator that replaces one of the three files has to give exactly these bytes.
+WRITTEN_SHA256 = {
+    "nt51950-ab-merge": "460f2e8f198f5375aefdfedbe5f769a9a99444b5c8790c5ba41ba8d3e2073a98",
+    "nt51950-nt51951-dp-perspective": "9d45f099a5bd0ee7ff6713b8d7bc24c5c5c243236c7a6b8a393e296473b4ae88",
+}
+
+
+def test_documents_written_by_hand_keep_their_bytes():
+    pins = ic_targets.read(ic_targets.ROOT / "pins/nt51950.yaml")["source-content-hash"]
+    pinned = WRITTEN_SHA256 | {"nt51950-diffdlm-policies": pins["disclosure-postbuild"]}
+    stored = {name: hashlib.sha256((ic_targets.ROOT / f"documents/{name}.json").read_bytes()).hexdigest()
+              for name in pinned}
+    assert stored == pinned
+
+    embedded = {}  # every copy in the built IC files, not only the first one
+    for path, document in ic_targets.built_documents(IC_FILES).items():
+        if not path.startswith("ic/"):
+            continue
+        texts = [(Path(entry["source-path"]).stem, entry["document-json"])
+                 for entry in document.get("metadata-families", [])]
+        if "disclosure-postbuild" in document:
+            texts.append(("nt51950-diffdlm-policies", document["disclosure-postbuild"]["document-json"]))
+        for name, text in texts:
+            if name in pinned:
+                embedded.setdefault(name, set()).add(hashlib.sha256(text.encode("utf-8")).hexdigest())
+    assert embedded == {name: {value} for name, value in pinned.items()}
+
+
 def test_fingerprint_script_writes_the_pins(tmp_path, monkeypatch):
     documents = apply.catalog_documents(IC_FILES)[0]
     committed = (ic_targets.ROOT / "pins/nt51929.yaml").read_bytes()
