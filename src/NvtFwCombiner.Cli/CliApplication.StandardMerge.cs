@@ -23,7 +23,8 @@ public static partial class CliApplication
         CancellationToken cancellationToken)
     {
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.StandardMerge, args, [.. InputOptionsByAddressSpace.Values, "--fill"], [], [], output, error).ConfigureAwait(false);
+            ExperienceIds.StandardMerge, args, CliCommands.StandardPreview, CliCommands.StandardBuild, output, error)
+            .ConfigureAwait(false);
         if (options is null)
         {
             return exitCode;
