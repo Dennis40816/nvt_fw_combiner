@@ -529,6 +529,27 @@
       ]
     },
     {
+      "scenarioId": "NT51928:standard-merge:selector-free:nt51928-dual-capacity-256k-512k:nt51928-gen-flash",
+      "origin": "1.3.0-release-comparison",
+      "icId": "NT51928",
+      "workflowId": "standard-merge",
+      "icCountVariant": "selector-free",
+      "mapVariant": "nt51928-dual-capacity-256k-512k",
+      "routeId": "route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k",
+      "binding": "case",
+      "evidenceCaseId": "nt51928-gen-flash",
+      "inputCaseId": "nt51928-gen-flash",
+      "planRouteId": null,
+      "inputRevision": 1,
+      "cli": {"profile": "NT51928", "selectionOption": null, "selectionToken": null},
+      "ctrlRamBase": null,
+      "inputs": [
+        {"order": 0, "slotId": "dp-input", "artifactId": "dp-input", "size": 524288, "sha256": "a77fe6a40e4feebf100b7ef72addb4308f28579e4d8b291e3b555eb4b98886c3"},
+        {"order": 1, "slotId": "tp-input", "artifactId": "tp-input", "size": 217088, "sha256": "01e385aa60dcdbeeea343e8755af76cd0b282555494c8796e9ff687cd254ad6a"},
+        {"order": 2, "slotId": "ldc-input", "artifactId": "ldc-input", "size": 524288, "sha256": "a77fe6a40e4feebf100b7ef72addb4308f28579e4d8b291e3b555eb4b98886c3"}
+      ]
+    },
+    {
       "scenarioId": "NT51929:ab-merge:selector-free:nt51929-ab-merge-512k:nt51929-ab-t05-d06",
       "origin": "1.1.12-alignment",
       "icId": "NT51929",

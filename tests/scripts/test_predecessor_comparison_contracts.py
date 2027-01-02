@@ -317,14 +317,14 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                     MODULE.validate_report_projection_against_compiled_authority(widened, copy.deepcopy(authority))
                 self.assertEqual("PARITY_PROVENANCE_INVALID", captured.exception.code)
 
-    def test_ledger_has_39_scenarios_over_37_routes(self) -> None:
+    def test_ledger_has_40_scenarios_over_38_routes(self) -> None:
         scenarios = self.ledger["scenarios"]
         ids = [row["scenarioId"] for row in scenarios]
-        self.assertEqual(39, len(scenarios))
+        self.assertEqual(40, len(scenarios))
         self.assertEqual(sorted(set(ids)), ids)
-        self.assertEqual(37, len({row["routeId"] for row in scenarios}))
+        self.assertEqual(38, len({row["routeId"] for row in scenarios}))
         origins = sorted(row["origin"] for row in scenarios)
-        self.assertEqual(["1.1.12-alignment"] * 37 + ["decision-64"] * 2, origins)
+        self.assertEqual(["1.1.12-alignment"] * 37 + ["1.3.0-release-comparison"] + ["decision-64"] * 2, origins)
 
     def test_scenarios_bind_current_published_routes_and_declared_selection(self) -> None:
         for row in self.ledger["scenarios"]:
@@ -407,7 +407,7 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         self.assertTrue(retired.isdisjoint(route["routeId"] for route in self.policy["routes"]))
         self.assertEqual(retired | {SUPERSEDED_DEBT_ROUTE}, debt - self.universe)
         self.assertEqual(85, len(self.universe))
-        self.assertEqual(37, len(covered))
+        self.assertEqual(38, len(covered))
         self.assertEqual(25, len(debt & self.universe))
         self.assertEqual(23, len(accepted))
         self.assertEqual(set(), pending)
