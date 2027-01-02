@@ -73,7 +73,8 @@ the intermittent repository test failure recorded in
 Not run for this candidate, so this section claims nothing about them:
 
 - `python scripts/verify.py --all`, including its coverage gates.
-- The Golden comparisons that need private data (the 6 Bootstrap skips above).
+- The tests and output comparisons that need private data, including the 6
+  Bootstrap skips above.
 - The predecessor comparison with v1.2.1 that ADR 0078 requires. It runs on the
   final head.
 - Release rehearsal, package build, SBOM, provenance and package smoke.
