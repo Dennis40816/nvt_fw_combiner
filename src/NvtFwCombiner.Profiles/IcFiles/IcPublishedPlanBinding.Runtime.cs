@@ -89,7 +89,7 @@ internal sealed partial class IcPublishedPlanBinding
             (false, _) => new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.UnsupportedPlan,
                 new SourceMark(1, 1, declaration.SourcePath), route.Publication.Axes.WorkflowId)),
             (true, false) => new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
-                new SourceMark(1, 1, declaration.SourcePath), "capability.compilation.source-mismatch")),
+                new SourceMark(1, 1, declaration.SourcePath), CompositionIssueCodes.CapabilityCompilationSourceMismatch)),
             (true, true) => IcRuleSelector.SelectPublished(catalog, route, declaration, requestFacts ?? []),
         };
     }

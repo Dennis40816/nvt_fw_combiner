@@ -3,6 +3,9 @@ namespace NvtFwCombiner.Domain.Composition;
 /// <summary>Stable issue codes emitted by the shared composition engine.</summary>
 public static class CompositionIssueCodes
 {
+    /// <summary>The compiled artifact and publication cross the firmware source or IC tree boundary.</summary>
+    public const string CapabilityCompilationSourceMismatch = "capability.compilation.source-mismatch";
+
     /// <summary>A footer execution has no captured run instant.</summary>
     public const string ExecutionVendorFooterTimestampRequired = "execution.vendor-footer.timestamp-required";
 

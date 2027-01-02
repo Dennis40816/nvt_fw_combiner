@@ -234,7 +234,7 @@ internal static partial class CompiledOutputNameResolver
             : string.Empty;
         CompositionIssue issue = new(
             hasPlaceholder
-                ? "output-naming.metadata-unknown"
+                ? CompositionPlanningIssueCodes.OutputNamingMetadataUnknown
                 : "output-naming.metadata-required",
             hasPlaceholder
                 ? $"Output filename token '{tokenId}' could not be read from the accepted canonical metadata inspection; the compiled placeholder '{value}' was used."

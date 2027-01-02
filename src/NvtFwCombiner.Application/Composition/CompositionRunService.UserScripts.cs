@@ -31,12 +31,12 @@ public sealed partial class CompositionRunService
             token.ThrowIfCancellationRequested();
             if (preparation is not UserScriptRunPreparationResult.Ready ready)
             {
-                return (RefuseScripts("composition.script.preparation-required"), null, new(preparation, null));
+                return (RefuseScripts(CompositionRunIssueCodes.ScriptPreparationRequired), null, new(preparation, null));
             }
             if (!ready.Preparation.Globals.IsEmpty && intent.ExpectedRevision is null)
             {
                 preparation = new UserScriptRunPreparationResult.Refused(UserScriptStoreFailure.StaleRevision);
-                return (RefuseScripts("composition.script.preparation-required"), null, new(preparation, null));
+                return (RefuseScripts(CompositionRunIssueCodes.ScriptPreparationRequired), null, new(preparation, null));
             }
 
             // Invocation-local callback state is written once, sequentially, by the existing sequence.
@@ -47,7 +47,7 @@ public sealed partial class CompositionRunService
                 cancellation.ThrowIfCancellationRequested();
                 if (preparation is not UserScriptRunPreparationResult.Ready)
                 {
-                    return UserScriptMappingResult.Refused("composition.script.settings-changed");
+                    return UserScriptMappingResult.Refused(CompositionRunIssueCodes.ScriptSettingsChanged);
                 }
                 mapping = await ExecutePlanAsync(request, inputs, commands, progress, cancellation).ConfigureAwait(false);
                 return mapping.Status == CompositionExecutionStatus.Succeeded
@@ -64,7 +64,7 @@ public sealed partial class CompositionRunService
             CompositionExecutionResult execution = result.Code == UserScriptSequenceCode.Complete && mapping is not null
                 ? CompositionExecutionResult.Succeeded(result.OutputBytes.ToArray(), mapping.Mutations, mapping.Issues)
                 : CompositionExecutionResult.Failed([.. mapping?.Issues ?? [],
-                    new CompositionIssue(result.MappingFailureCode ?? "composition.script.sequence-refused",
+                    new CompositionIssue(result.MappingFailureCode ?? CompositionRunIssueCodes.ScriptSequenceRefused,
                         result.Audit.FirstOrDefault(static step => step.Disposition == UserScriptSequenceDisposition.Failed)
                             ?.Detail is { } detail ? $"{failureMessage} {detail}" : failureMessage)]);
             return (execution, mapping, new(preparation, result));

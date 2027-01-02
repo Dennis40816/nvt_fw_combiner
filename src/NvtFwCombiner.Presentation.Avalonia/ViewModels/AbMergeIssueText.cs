@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using NvtFwCombiner.Application.InputInspection;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Shared localized wording for existing AB authoring diagnostics.</summary>
@@ -21,23 +23,23 @@ internal static class AbMergeIssueText
     {
         return code switch
         {
-            "firmware-config.chip-count-required" => "TpChipCountRequired",
-            "firmware-config.chip-count-unreadable" => "TpChipCountUnreadable",
-            "AB_TP_TOPOLOGY_MISMATCH" => "AbTpTopologyMismatch",
-            "AB_TP_TOPOLOGY_SELECTION_MISMATCH" => "AbTpTopologySelectionMismatch",
-            "AB_TP_SOURCE_GEOMETRY_INVALID" => "AbTpSourceGeometryInvalid",
-            "AB_FORMAT_MISMATCH" => "AbFormatMismatch",
-            "AB_FORMAT_NOT_DECLARED" => "AbFormatNotDeclared",
-            "AB_FORMAT_CONFIGURATION_INVALID" => "AbFormatConfigurationInvalid",
-            "AB_FORMAT_PRIMARY_INVALID" => "AbFormatPrimaryInvalid",
-            "AB_FORMAT_TOPOLOGY_REQUIRED" => "AbFormatTopologyRequired",
-            "AB_FORMAT_TOPOLOGY_UNEXPECTED" => "AbFormatTopologyUnexpected",
-            "AB_FORMAT_MAP_UNAVAILABLE" => "AbFormatMapUnavailable",
-            "AB_FORMAT_INPUT_INVALID" => "AbFormatInputInvalid",
-            "AB_FORMAT_ROUTE_UNAVAILABLE" => "AbFormatRouteUnavailable",
-            "AB_FORMAT_ROUTE_MISMATCH" => "AbFormatRouteMismatch",
-            "AB_FORMAT_PUBLICATION_STALE" => "AbFormatPublicationStale",
-            "AB_FORMAT_FEATURE_DISABLED" => "AbFormatFeatureDisabled",
+            InputArtifactInspectionIssueCodes.TpChipCountRequired => "TpChipCountRequired",
+            InputArtifactInspectionIssueCodes.TpChipCountUnreadable => "TpChipCountUnreadable",
+            CompositionPlanningIssueCodes.AbTpTopologyMismatch => "AbTpTopologyMismatch",
+            CompositionPlanningIssueCodes.AbTpTopologySelectionMismatch => "AbTpTopologySelectionMismatch",
+            CompositionPlanningIssueCodes.AbTpSourceGeometryInvalid => "AbTpSourceGeometryInvalid",
+            CompositionPlanningIssueCodes.AbFormatMismatch => "AbFormatMismatch",
+            CompositionPlanningIssueCodes.AbFormatNotDeclared => "AbFormatNotDeclared",
+            CompositionPlanningIssueCodes.AbFormatConfigurationInvalid => "AbFormatConfigurationInvalid",
+            CompositionPlanningIssueCodes.AbFormatPrimaryInvalid => "AbFormatPrimaryInvalid",
+            CompositionPlanningIssueCodes.AbFormatTopologyRequired => "AbFormatTopologyRequired",
+            CompositionPlanningIssueCodes.AbFormatTopologyUnexpected => "AbFormatTopologyUnexpected",
+            CompositionPlanningIssueCodes.AbFormatMapUnavailable => "AbFormatMapUnavailable",
+            CompositionPlanningIssueCodes.AbFormatInputInvalid => "AbFormatInputInvalid",
+            CompositionPlanningIssueCodes.AbFormatRouteUnavailable => "AbFormatRouteUnavailable",
+            CompositionPlanningIssueCodes.AbFormatRouteMismatch => "AbFormatRouteMismatch",
+            CompositionPlanningIssueCodes.AbFormatPublicationStale => "AbFormatPublicationStale",
+            CompositionPlanningIssueCodes.AbFormatFeatureDisabled => "AbFormatFeatureDisabled",
             _ => null,
         };
     }

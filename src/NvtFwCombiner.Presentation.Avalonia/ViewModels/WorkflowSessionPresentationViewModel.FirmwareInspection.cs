@@ -268,12 +268,12 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                                 result.FileStamps.GetValueOrDefault(item.Path) is null &&
                                 result.InspectionsById[item.SlotId].InputSlotStatus is not { IsTerminal: true, BlocksBuild: true }))
                         {
-                            return new(false, "input.artifact.read-failed", FileNames: unreadable);
+                            return new(false, CompositionPlanningIssueCodes.InputArtifactReadFailed, FileNames: unreadable);
                         }
                         (batchAdopted, mergeLayoutPublished) = ApplyFirmwareInspectionBatch(request, result);
                         if (!batchAdopted)
                         {
-                            return new(false, sourceFailed ? "input.artifact.read-failed" : "input.inspection.result-unavailable",
+                            return new(false, sourceFailed ? CompositionPlanningIssueCodes.InputArtifactReadFailed : "input.inspection.result-unavailable",
                                 FileNames: unreadable);
                         }
                         if (request.Context.IsCtrlRamReplace && request.BindsInputs)

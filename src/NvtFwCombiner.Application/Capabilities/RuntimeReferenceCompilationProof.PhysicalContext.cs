@@ -15,7 +15,7 @@ public sealed partial class RuntimeReferenceCompilationProof
                     "A runtime-reference proof requires an exact runtime-reference compilation.", nameof(composition));
         return composition.V2Details.Provenance.IcIdentity is null || context.TopologyRequirement is not null
             ? context
-            : throw new CompilationContextRefusalException("compilation.context.topology-requirement-missing",
+            : throw new CompilationContextRefusalException(CapabilityCatalogIssueCodes.CompilationContextTopologyRequirementMissing,
                 "IC runtime proof requires a declared topology requirement.", nameof(composition));
     }
 }

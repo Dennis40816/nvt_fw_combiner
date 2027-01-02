@@ -166,7 +166,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         if (layout.V2Details.Provenance.IcIdentity is not { } source ||
             source.Receipt.Tree != _capture.Value.Capture?.Identity)
         {
-            return new(false, [new CompositionIssue(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode,
+            return new(false, [new CompositionIssue(CompositionIssueCodes.CapabilityCompilationSourceMismatch,
                 "AB detection requires a bank association from the same firmware source.")]);
         }
         bool hasTrustedShape = false;
