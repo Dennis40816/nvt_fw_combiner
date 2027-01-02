@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Nvt.Core.Persistence;
 using Nvt.Core.Processes;
-using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
@@ -39,16 +39,16 @@ internal sealed class RuntimeTrustProbeProcess(
         {
             // Keep the existing issue code, but carry the capacity reason and restart guidance to the caller
             // (owner decision 92) so the user is told how to recover rather than seeing a generic failure.
-            return new(ExternalProcessorEnvironmentIssueCodes.RuntimeTrustProbeFailed, ExternalProcessCleanupText.CapacityMessage(exception));
+            return new(ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed, ExternalProcessCleanupText.CapacityMessage(exception));
         }
         catch (ExternalProcessStartFailedException)
         {
-            return new(ExternalProcessorEnvironmentIssueCodes.RuntimeTrustProbeFailed);
+            return new(ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed);
         }
         // Timeout keeps priority over an incomplete cleanup: a timed-out probe is always runtime.trust.timeout.
-        if (result.TimedOut) { return new(ExternalProcessorEnvironmentIssueCodes.RuntimeTrustTimeout); }
-        if (result.Cleanup != ExternalProcessCleanup.Complete) { return new(ExternalProcessorEnvironmentIssueCodes.RuntimeTrustProbeFailed); }
-        if (result.ExitCode != 0) { return new(ExternalProcessorEnvironmentIssueCodes.RuntimeTrustProbeFailed); }
+        if (result.TimedOut) { return new(ToolchainRuntimeIssueCodes.RuntimeTrustTimeout); }
+        if (result.Cleanup != ExternalProcessCleanup.Complete) { return new(ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed); }
+        if (result.ExitCode != 0) { return new(ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed); }
         try
         {
             using JsonDocument json = LocalJsonDocument.DeserializeStrict(

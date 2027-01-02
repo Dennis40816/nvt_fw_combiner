@@ -38,7 +38,7 @@ public enum ExternalProcessorEnvironmentLoadOutcome
 /// <summary>Stable external environment issue without private filesystem paths.</summary>
 public sealed record ExternalProcessorEnvironmentIssue(string Code, string Message);
 
-/// <summary>Stable issue codes for bounded external environment discovery and runtime validation.</summary>
+/// <summary>Stable issue codes emitted by bounded external environment discovery.</summary>
 public static class ExternalProcessorEnvironmentIssueCodes
 {
     /// <summary>No immutable external environment has been published.</summary>
@@ -55,30 +55,6 @@ public static class ExternalProcessorEnvironmentIssueCodes
 
     /// <summary>The complete candidate failed executable identity or trust validation.</summary>
     public const string CandidateInvalid = "external-environment.candidate-invalid";
-
-    /// <summary>The bundled runtime is unavailable.</summary>
-    public const string RuntimeBundledMissing = "runtime.bundled.missing";
-
-    /// <summary>The runtime candidate could not be inspected.</summary>
-    public const string RuntimeCandidateInspectFailed = "runtime.candidate.inspect-failed";
-
-    /// <summary>The runtime or tool is not a valid PE image.</summary>
-    public const string RuntimeImageMalformed = "runtime.image.malformed";
-
-    /// <summary>The approved tool required to inspect runtime compatibility is unavailable.</summary>
-    public const string RuntimeToolMissing = "runtime.tool.missing";
-
-    /// <summary>The runtime trust probe could not complete.</summary>
-    public const string RuntimeTrustProbeFailed = "runtime.trust.probe-failed";
-
-    /// <summary>Runtime signature revocation information is unavailable.</summary>
-    public const string RuntimeTrustRevocationUnavailable = "runtime.trust.revocation-unavailable";
-
-    /// <summary>A private runtime trust-probe directory could not be acquired.</summary>
-    public const string RuntimeTrustStagingFailed = "runtime.trust.staging-failed";
-
-    /// <summary>The runtime trust probe exceeded its timeout.</summary>
-    public const string RuntimeTrustTimeout = "runtime.trust.timeout";
 }
 
 /// <summary>Latest immutable state of the one external environment lifecycle.</summary>

@@ -2,7 +2,7 @@ using System.Formats.Asn1;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Files;
 
@@ -89,7 +89,7 @@ internal static partial class WindowsRuntimeTrustProbe
                 int status = WinVerifyTrust(new nint(-1), ref action, ref data);
                 issue = status == 0 ? VerifyPublisher(data.StateData) : unchecked((uint)status) switch
                 {
-                    0x80092012 or 0x80092013 or 0x800B010E => ExternalProcessorEnvironmentIssueCodes.RuntimeTrustRevocationUnavailable,
+                    0x80092012 or 0x80092013 or 0x800B010E => ToolchainRuntimeIssueCodes.RuntimeTrustRevocationUnavailable,
                     0x800B010C => "runtime.trust.revoked",
                     _ => "runtime.trust.signature-invalid",
                 };

@@ -3,7 +3,6 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -45,13 +44,13 @@ internal sealed partial class ShellTextResources
             "toolchain-runtime.configuration.read-failed" => "ToolchainReadFailed",
             "toolchain-runtime.configuration.invalid" => "ToolchainConfigurationInvalid",
             "toolchain-runtime.candidate.identity-changed" => "ToolchainIdentityChanged",
-            ExternalProcessorEnvironmentIssueCodes.RuntimeBundledMissing => "ToolchainBundledMissing",
-            ExternalProcessorEnvironmentIssueCodes.RuntimeToolMissing => "ToolchainToolMissing",
-            ExternalProcessorEnvironmentIssueCodes.RuntimeTrustStagingFailed => "ToolchainVerificationStartFailed",
-            ExternalProcessorEnvironmentIssueCodes.RuntimeTrustProbeFailed or ExternalProcessorEnvironmentIssueCodes.RuntimeTrustTimeout => "ToolchainVerificationIncomplete",
-            ExternalProcessorEnvironmentIssueCodes.RuntimeTrustRevocationUnavailable => "ToolchainRevocationUnavailable",
-            ExternalProcessorEnvironmentIssueCodes.RuntimeCandidateInspectFailed or "toolchain-runtime.candidate.inspect-failed" => "ToolchainInspectFailed",
-            ExternalProcessorEnvironmentIssueCodes.RuntimeImageMalformed => "ToolchainImageInvalid",
+            ToolchainRuntimeIssueCodes.RuntimeBundledMissing => "ToolchainBundledMissing",
+            ToolchainRuntimeIssueCodes.RuntimeToolMissing => "ToolchainToolMissing",
+            ToolchainRuntimeIssueCodes.RuntimeTrustStagingFailed => "ToolchainVerificationStartFailed",
+            ToolchainRuntimeIssueCodes.RuntimeTrustProbeFailed or ToolchainRuntimeIssueCodes.RuntimeTrustTimeout => "ToolchainVerificationIncomplete",
+            ToolchainRuntimeIssueCodes.RuntimeTrustRevocationUnavailable => "ToolchainRevocationUnavailable",
+            ToolchainRuntimeIssueCodes.RuntimeCandidateInspectFailed or "toolchain-runtime.candidate.inspect-failed" => "ToolchainInspectFailed",
+            ToolchainRuntimeIssueCodes.RuntimeImageMalformed => "ToolchainImageInvalid",
             _ => "ToolchainInvalidHint",
         }, item.Path)).Distinct(StringComparer.Ordinal));
     }

@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
-using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.Configuration;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
@@ -13,7 +13,7 @@ internal static class RuntimeCandidateDependencyInspector
 
     internal static string? Check(ImmutableArray<byte> executable, ImmutableArray<byte> runtime)
     {
-        if (executable.IsDefaultOrEmpty || runtime.IsDefaultOrEmpty) { return ExternalProcessorEnvironmentIssueCodes.RuntimeImageMalformed; }
+        if (executable.IsDefaultOrEmpty || runtime.IsDefaultOrEmpty) { return ToolchainRuntimeIssueCodes.RuntimeImageMalformed; }
         try
         {
             using PEReader tool = new(executable);
@@ -22,7 +22,7 @@ internal static class RuntimeCandidateDependencyInspector
             RuntimeCandidateImageFacts? runtimeFacts = RuntimeCandidateImageInspector.Inspect(candidate);
             if (toolFacts is null || runtimeFacts is null)
             {
-                return ExternalProcessorEnvironmentIssueCodes.RuntimeImageMalformed;
+                return ToolchainRuntimeIssueCodes.RuntimeImageMalformed;
             }
             if (toolFacts.Machine != Machine.Amd64 || toolFacts.Magic != PEMagic.PE32Plus ||
                 runtimeFacts.Machine != Machine.Amd64 || runtimeFacts.Magic != PEMagic.PE32Plus ||
@@ -36,7 +36,7 @@ internal static class RuntimeCandidateDependencyInspector
         catch (Exception exception) when (exception is BadImageFormatException or
             ArgumentOutOfRangeException or OverflowException)
         {
-            return ExternalProcessorEnvironmentIssueCodes.RuntimeImageMalformed;
+            return ToolchainRuntimeIssueCodes.RuntimeImageMalformed;
         }
     }
 
