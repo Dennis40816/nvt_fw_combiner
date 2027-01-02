@@ -71,7 +71,9 @@ internal sealed partial class ReportReviewViewModel
         ReportLineViewModel? primary = Issues.FirstOrDefault(IsBlocking) ?? Issues.FirstOrDefault(IsWarning);
         if (primary is null)
         {
-            return CreateCleanOutcomeDetail(CompositionKind, outputDifferences, text.Language);
+            return outputDifferences.Count > 0 && !outputDifferences.HasReviewRequired
+                ? text.Get("ReportCleanExpected")
+                : text.Get(_report?.IsReplace == true ? "ReportCleanUnchanged" : "ReportCleanNoReference");
         }
         string context = text.Format("ReportContextFacts", IcId);
         string facts = primary.Title switch
@@ -99,19 +101,6 @@ internal sealed partial class ReportReviewViewModel
         return !HasPrimaryIssue ? text.FormatInvariant("ReportReviewWarningHint", WarningCount, location)
             : IsOutputNotGenerated || string.IsNullOrWhiteSpace(Output) ? text.Format("ReportNoOutputHint", location)
             : text.FormatInvariant("ReportReviewIssuesHint", BlockingIssueCount, location);
-    }
-
-    private static string CreateCleanOutcomeDetail(
-        string compositionKind,
-        OutputDifferenceProjection outputDifferences,
-        ShellLanguage language)
-    {
-        var text = ShellTextResources.For(language);
-        return outputDifferences.Count > 0 && !outputDifferences.HasReviewRequired
-            ? text.Get("ReportCleanExpected")
-            : IsReplaceComposition(compositionKind)
-                ? text.Get("ReportCleanUnchanged")
-                : text.Get("ReportCleanNoReference");
     }
 
     private static string? CreateNextStepTitle(string code, ShellTextResources text)

@@ -1,5 +1,5 @@
-using System.Globalization;
-using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
+using ScriptDisposition = NvtFwCombiner.Application.UserScripts.UserScriptSequenceDisposition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -12,9 +12,9 @@ internal sealed record ReportReadModel(
     string IcId,
     string ModeId,
     string ExperienceId,
-    string CompositionKind,
+    CompositionKind? Kind,
     string RunId,
-    string StartedAtUtc,
+    DateTimeOffset? StartedAt,
     ReportOutputRead? Output,
     IReadOnlyList<ReportInputRead> Inputs,
     IReadOnlyList<ReportOperationRead> Operations,
@@ -22,9 +22,14 @@ internal sealed record ReportReadModel(
     ReportDifferencesRead Differences,
     IReadOnlyList<ReportIssueRead> Issues,
     CapabilityRunSummary? Capability,
-    IReadOnlyList<(string Disposition, string? Name, long? Before, long? After)> Scripts,
-    bool IsOutcomeUnknown = false)
+    IReadOnlyList<(ScriptDisposition? Disposition, string? Name, long? Before, long? After)> Scripts,
+    bool IsOutcomeUnknown = false,
+    (string Kind, string StartedAtUtc)? RecordedIdentity = null)
 {
+    internal bool IsReplace => Kind is { } kind
+        ? kind == CompositionKind.Replace
+        : string.Equals(RecordedIdentity?.Kind, nameof(CompositionKind.Replace), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Reads a typed report without traversing its durable JSON representation.</summary>
     internal static ReportReadModel FromReport(
         CompositionRunReport report,
@@ -38,9 +43,9 @@ internal sealed record ReportReadModel(
             report.IcId,
             report.ModeId,
             report.ExperienceId,
-            report.CompositionKind.ToString(),
+            report.CompositionKind,
             report.RunId,
-            report.StartedAtUtc.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture),
+            report.StartedAtUtc,
             new(output.FileName, output.Size, output.Committed, output.Sha256),
             Map(report.Inputs, input => new ReportInputRead(input.AddressSpaceId, input.ArtifactId, input.Size, input.OriginalFileName),
                 cancellationToken),
@@ -48,7 +53,7 @@ internal sealed record ReportReadModel(
             Map(report.Mutations, mutation => new ReportMutationRead(
                 mutation.OperationId,
                 mutation.TargetSpaceId,
-                AuthoringByteRangeCodec.FormatRange(mutation.TargetRange),
+                Coordinates(mutation.TargetRange),
                 mutation.ChangedByteCount,
                 mutation.BeforeSha256,
                 mutation.AfterSha256), cancellationToken),
@@ -70,7 +75,7 @@ internal sealed record ReportReadModel(
             }, cancellationToken),
             report.Capability,
             [.. (report.UserScripts?.Audit ?? []).Select(step =>
-                (step.Disposition.ToString(), step.Script.Name, step.OriginalLength, step.ResultLength))]);
+                (step.Disposition, step.Script.Name, step.OriginalLength, step.ResultLength))]);
     }
 
     internal static List<TResult> Map<TSource, TResult>(
@@ -88,11 +93,9 @@ internal sealed record ReportReadModel(
         return results;
     }
 
-    internal static string FormatProvenance(string kind, string? sourceId, string? sourceVersion)
+    internal static ReportRange Coordinates(ByteRange range)
     {
-        return string.IsNullOrWhiteSpace(sourceId)
-            ? kind
-            : string.IsNullOrWhiteSpace(sourceVersion) ? $"{kind}: {sourceId}" : $"{kind}: {sourceId}@{sourceVersion}";
+        return (range.Start, range.EndExclusive, range.Length);
     }
 
     private static ReportOperationRead ReadOperation(OperationRunSummary operation)
@@ -100,19 +103,17 @@ internal sealed record ReportReadModel(
         return new(
             operation.OperationId,
             operation.Sequence,
-            operation.Kind.ToString(),
-            operation.Status.ToString(),
+            (operation.Kind, operation.Status, operation.OverlapPolicy),
             operation.SourceSpaceId,
-            operation.SourceRange is { } sourceRange ? AuthoringByteRangeCodec.FormatRange(sourceRange) : null,
+            operation.SourceRange is { } sourceRange ? Coordinates(sourceRange) : null,
             operation.TargetSpaceId,
-            AuthoringByteRangeCodec.FormatRange(operation.TargetRange),
-            operation.OverlapPolicy.ToString(),
+            Coordinates(operation.TargetRange),
             operation.ProcessorId,
             operation.ToolBindingId,
             operation.Reason,
-            FormatProvenance(operation.Provenance.Kind, operation.Provenance.SourceId, operation.Provenance.SourceVersion),
-            [.. operation.ProcessorAllowedReadRanges.Select(AuthoringByteRangeCodec.FormatRange)],
-            [.. operation.ProcessorAllowedWriteRanges.Select(AuthoringByteRangeCodec.FormatRange)],
+            (operation.Provenance.Kind, operation.Provenance.SourceId, operation.Provenance.SourceVersion),
+            [.. operation.ProcessorAllowedReadRanges.Select(Coordinates)],
+            [.. operation.ProcessorAllowedWriteRanges.Select(Coordinates)],
             [.. operation.ExecutedCommands.Select(command =>
                 new ReportCommandRead(command.ExecutablePath, command.WorkingDirectory, command.Arguments))]);
     }
@@ -122,31 +123,40 @@ internal sealed record ReportOutputRead(string FileName, long Size, bool? Commit
 
 internal sealed record ReportInputRead(string AddressSpaceId, string ArtifactId, long Size, string? FileName);
 
-/// <summary>Ranges are already formatted; a null provenance means the report recorded none.</summary>
+/// <summary>Live operations carry enum values. Imported reports retain their original labels.</summary>
 internal sealed record ReportOperationRead(
     string OperationId,
     long Sequence,
-    string Kind,
-    string Status,
+    (CompositionOperationKind Kind, OperationRunStatus Status, OverlapPolicy OverlapPolicy)? Codes,
     string? SourceSpaceId,
-    string? SourceRange,
+    ReportRange? SourceRange,
     string TargetSpaceId,
-    string? TargetRange,
-    string OverlapPolicy,
+    ReportRange? TargetRange,
     string? ProcessorId,
     string? ToolBindingId,
     string Reason,
-    string? Provenance,
-    IReadOnlyList<string> AllowedReadRanges,
-    IReadOnlyList<string> AllowedWriteRanges,
-    IReadOnlyList<ReportCommandRead> Commands);
+    (string Kind, string? SourceId, string? SourceVersion)? Provenance,
+    IReadOnlyList<ReportRange> AllowedReadRanges,
+    IReadOnlyList<ReportRange> AllowedWriteRanges,
+    IReadOnlyList<ReportCommandRead> Commands,
+    (string Kind, string Status, string OverlapPolicy)? RecordedLabels = null)
+{
+    internal bool IsProcessor => Codes is { } codes
+        ? codes.Kind == CompositionOperationKind.RunExternalProcessor
+        : string.Equals(RecordedLabels?.Kind, nameof(CompositionOperationKind.RunExternalProcessor), StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(RecordedLabels?.Kind, "run-external-processor", StringComparison.OrdinalIgnoreCase);
+
+    internal bool Succeeded => Codes is { } codes
+        ? codes.Status == OperationRunStatus.Succeeded
+        : string.Equals(RecordedLabels?.Status, nameof(OperationRunStatus.Succeeded), StringComparison.OrdinalIgnoreCase);
+}
 
 internal sealed record ReportCommandRead(string ExecutablePath, string WorkingDirectory, IReadOnlyList<string> Arguments);
 
 internal sealed record ReportMutationRead(
     string OperationId,
     string TargetSpaceId,
-    string TargetRange,
+    ReportRange? TargetRange,
     long ChangedByteCount,
     string BeforeSha256,
     string AfterSha256);
@@ -189,7 +199,7 @@ internal sealed record ReportDifferencesRead(
                     difference.Semantic?.Explanation ?? string.Empty,
                     difference.Explanation,
                     difference.Evidence,
-                    AuthoringByteRangeCodec.FormatRange(difference.Range),
+                    ReportReadModel.Coordinates(difference.Range),
                     difference.BeforeSha256,
                     difference.AfterSha256,
                     withReplay ? difference.Replay : null);
@@ -223,7 +233,7 @@ internal sealed record ReportDifferenceDetailRead(
     string SemanticExplanation,
     string? Explanation,
     string Evidence,
-    string Range,
+    ReportRange? Range,
     string BeforeSha256,
     string AfterSha256,
     OutputDifferenceReplaySegment? Replay);

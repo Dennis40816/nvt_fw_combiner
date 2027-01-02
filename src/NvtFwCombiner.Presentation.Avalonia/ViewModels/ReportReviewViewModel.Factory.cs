@@ -19,14 +19,14 @@ internal sealed partial class ReportReviewViewModel
     {
         ArgumentNullException.ThrowIfNull(report);
         cancellationToken.ThrowIfCancellationRequested();
-        return Present(
+        return new(
             ReportReadModel.FromReport(report, cancellationToken),
             sourceName,
+            language,
             reportJsonUtf8ByteCount: null,
             outputArtifactPath,
             inspectionSnapshot,
-            language,
-            cancellationToken);
+            cancellationToken: cancellationToken);
     }
 
     /// <summary>Reads report JSON. Any inspection snapshot belongs to the current session only.</summary>
@@ -47,14 +47,14 @@ internal sealed partial class ReportReviewViewModel
             root.ValueKind == JsonValueKind.Object;
         try
         {
-            return Present(
+            return new(
                 ReadReport(root, json, utf8, unknown, cancellationToken),
                 sourceName,
+                language,
                 utf8.LongLength,
                 outputArtifactPath,
                 inspectionSnapshot,
-                language,
-                cancellationToken);
+                cancellationToken: cancellationToken);
         }
         catch (Exception exception) when (unknown && exception is JsonException or InvalidOperationException or FormatException or OverflowException)
         {
@@ -70,22 +70,16 @@ internal sealed partial class ReportReviewViewModel
         bool unknown,
         CancellationToken cancellationToken)
     {
-        string profileId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ProfileId)));
-        string icId = GetString(root, nameof(IcId));
-        string modeId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ModeId)));
-        string experienceId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ExperienceId)));
-        string compositionKind = GetString(root, nameof(CompositionKind));
-        string runId = GetString(root, nameof(RunId));
         string startedAt = GetString(root, nameof(StartedAtUtc));
         ReportOutputRead? output = ParseOutput(root);
         return new(
-            profileId,
-            icId,
-            modeId,
-            experienceId,
-            compositionKind,
-            runId,
-            startedAt,
+            GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ProfileId))),
+            GetString(root, nameof(IcId)),
+            GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ModeId))),
+            GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ExperienceId))),
+            Kind: null,
+            GetString(root, nameof(RunId)),
+            ReportHistoryEntryViewModel.ParseStartedAt(startedAt),
             output,
             ParseInputs(root, cancellationToken),
             ParseOperations(root, cancellationToken),
@@ -94,21 +88,8 @@ internal sealed partial class ReportReviewViewModel
             ParseIssues(root, cancellationToken),
             CompositionRunReportJson.ReadCapabilitySummary(root),
             ParseScripts(root, cancellationToken),
-            unknown);
-    }
-
-    /// <summary>The only projection of a report, whether it was read from a typed result or from JSON.</summary>
-    private static ReportReviewViewModel Present(
-        ReportReadModel report,
-        string sourceName,
-        long? reportJsonUtf8ByteCount,
-        string? outputArtifactPath,
-        CompositionRunInspectionSnapshot? inspectionSnapshot,
-        ShellLanguage language,
-        CancellationToken cancellationToken)
-    {
-        return new(report, sourceName, language, reportJsonUtf8ByteCount, outputArtifactPath, inspectionSnapshot,
-            cancellationToken: cancellationToken);
+            unknown,
+            (GetString(root, nameof(CompositionKind)), startedAt));
     }
 
     internal IReadOnlyList<string> ProtectedPaths { get; set; } = [];

@@ -21,32 +21,34 @@ internal sealed partial class ReportReviewViewModel
         return new(
             GetString(operation, "OperationId"),
             GetLong(operation, "Sequence"),
-            GetString(operation, "Kind"),
-            GetString(operation, nameof(Status)),
+            Codes: null,
             GetStringOrNull(operation, "SourceSpaceId"),
             GetRangeOrNull(operation, "SourceRange"),
             targetSpace,
             GetRangeOrNull(operation, "TargetRange"),
-            GetString(operation, "OverlapPolicy"),
             GetStringOrNull(operation, "ProcessorId"),
             GetStringOrNull(operation, "ToolBindingId"),
             GetString(operation, "Reason"),
             ParseOperationProvenance(operation),
             ParseProcessorRanges(operation, "ProcessorAllowedReadRanges", targetSpace),
             ParseProcessorRanges(operation, "ProcessorAllowedWriteRanges", targetSpace),
-            ParseRuntimeCommands(operation));
+            ParseRuntimeCommands(operation),
+            (GetString(operation, "Kind"), GetString(operation, nameof(Status)), GetString(operation, "OverlapPolicy")));
     }
 
     private static ReportLineViewModel CreateOperationLine(
         ReportOperationRead operation,
+        string kind,
         string name,
         bool isProcessor,
         ShellTextResources text)
     {
-        bool hasStatus = !string.IsNullOrWhiteSpace(operation.Status);
-        string status = hasStatus ? operation.Status : "unknown";
-        string target = FormatEndpoint(operation.TargetSpaceId, operation.TargetRange);
-        string provenance = operation.Provenance ?? text.Get("ReportSourceUnknown");
+        string status = operation.RecordedLabels?.Status ?? operation.Codes?.Status.ToString() ?? string.Empty;
+        bool hasStatus = !string.IsNullOrWhiteSpace(status);
+        string? overlap = operation.RecordedLabels?.OverlapPolicy ?? operation.Codes?.OverlapPolicy.ToString();
+        (string target, List<ReportRangeTableRowViewModel> ranges) = CreateOperationRangeRows(operation, text);
+        string provenance = operation.Provenance is { } source
+            ? FormatProvenance(source.Kind, source.SourceId, source.SourceVersion) : text.Get("ReportSourceUnknown");
         (string reasonSummary, string commandBlock) = ExtractCombinerCommand(operation.Reason);
         List<ReportLineFactViewModel> facts =
         [
@@ -69,22 +71,28 @@ internal sealed partial class ReportReviewViewModel
             commandBlock,
             [
                 new ReportLineBadgeViewModel(hasStatus ? status : text.Get("ReportStatusUnknown")),
-                new ReportLineBadgeViewModel(string.IsNullOrWhiteSpace(operation.OverlapPolicy)
-                    ? text.Get("ReportOverlapUnknown")
-                    : text.Format("ReportOverlap", operation.OverlapPolicy)),
+                new ReportLineBadgeViewModel(string.IsNullOrWhiteSpace(overlap)
+                    ? text.Get("ReportOverlapUnknown") : text.Format("ReportOverlap", overlap)),
                 new ReportLineBadgeViewModel(string.IsNullOrWhiteSpace(provenance)
                     ? text.Get("ReportSourceUnknown")
                     : provenance),
             ],
             facts,
-            CreateOperationRangeRows(operation, text),
-            operationKind: operation.Kind,
+            ranges,
+            operationKind: kind,
             operationTarget: target,
-            operationStatus: status,
+            operationStatus: hasStatus ? status : "unknown",
             codeBlockLabel: string.IsNullOrWhiteSpace(commandBlock)
                 ? string.Empty
                 : text.Get("ReportCombinerPlan"),
             runtimeCommands: CreateRuntimeCommands(operation.Commands, text));
+    }
+
+    private static string FormatProvenance(string kind, string? sourceId, string? sourceVersion)
+    {
+        return string.IsNullOrWhiteSpace(sourceId)
+            ? kind
+            : string.IsNullOrWhiteSpace(sourceVersion) ? $"{kind}: {sourceId}" : $"{kind}: {sourceId}@{sourceVersion}";
     }
 
     private static IReadOnlyList<ReportCommandRead> ParseRuntimeCommands(JsonElement operation)
@@ -139,65 +147,54 @@ internal sealed partial class ReportReviewViewModel
         return text.Format("ReportUpdatesTarget", tool, processor, target);
     }
 
-    private static List<ReportRangeTableRowViewModel> CreateOperationRangeRows(ReportOperationRead operation, ShellTextResources text)
+    private static (string Target, List<ReportRangeTableRowViewModel> Rows) CreateOperationRangeRows(
+        ReportOperationRead operation, ShellTextResources text)
     {
         List<ReportRangeTableRowViewModel> rows = [];
-        AddRangeRow(rows, text.SourceLabel, operation.SourceSpaceId, operation.SourceRange,
-            text.Get("ReportOperationInput"));
-        AddRangeRow(rows, text.Get("ReportTarget"), operation.TargetSpaceId, operation.TargetRange,
-            text.Get("ReportWorkImage"));
-        foreach (string range in operation.AllowedReadRanges)
+        if (!string.IsNullOrWhiteSpace(operation.SourceSpaceId) && operation.SourceRange is { } sourceRange)
         {
-            AddRangeRow(rows, text.Get("ReportProcessorRead"), operation.TargetSpaceId, range, text.Get("ReportReadPolicy"));
+            rows.Add(new(text.SourceLabel, operation.SourceSpaceId, FormatRange(sourceRange), text.Get("ReportOperationInput")));
         }
-        foreach (string range in operation.AllowedWriteRanges)
+        string target = operation.TargetSpaceId;
+        if (string.IsNullOrWhiteSpace(target))
         {
-            AddRangeRow(rows, text.Get("ReportProcessorWrite"), operation.TargetSpaceId, range, text.Get("ReportWritePolicy"));
+            return ("(none)", rows);
+        }
+        string targetRange = FormatRange(operation.TargetRange);
+        if (operation.TargetRange is not null)
+        {
+            rows.Add(new(text.Get("ReportTarget"), target, targetRange, text.Get("ReportWorkImage")));
+        }
+        foreach (ReportRange range in operation.AllowedReadRanges)
+        {
+            rows.Add(new(text.Get("ReportProcessorRead"), target, FormatRange(range), text.Get("ReportReadPolicy")));
+        }
+        foreach (ReportRange range in operation.AllowedWriteRanges)
+        {
+            rows.Add(new(text.Get("ReportProcessorWrite"), target, FormatRange(range), text.Get("ReportWritePolicy")));
         }
 
-        return rows;
+        return ($"{target} {targetRange}".Trim(), rows);
     }
 
-    private static void AddRangeRow(
-        List<ReportRangeTableRowViewModel> rows,
-        string kind,
-        string? addressSpace,
-        string? range,
-        string source)
-    {
-        if (string.IsNullOrWhiteSpace(addressSpace) || range is null)
-        {
-            return;
-        }
-
-        rows.Add(new ReportRangeTableRowViewModel(kind, addressSpace, range, source));
-    }
-
-    private static List<string> ParseProcessorRanges(JsonElement operation, string propertyName, string targetSpace)
+    private static List<ReportRange> ParseProcessorRanges(JsonElement operation, string propertyName, string targetSpace)
     {
         return string.IsNullOrWhiteSpace(targetSpace) ||
             !operation.TryGetProperty(propertyName, out JsonElement ranges) ||
             ranges.ValueKind != JsonValueKind.Array
             ? []
-            : [.. ranges.EnumerateArray().Select(FormatRange)];
+            : [.. ranges.EnumerateArray().Select(ReadRange)];
     }
 
-    private static string? ParseOperationProvenance(JsonElement operation)
+    private static (string Kind, string? SourceId, string? SourceVersion)? ParseOperationProvenance(JsonElement operation)
     {
         return !operation.TryGetProperty("Provenance", out JsonElement provenance) ||
             provenance.ValueKind != JsonValueKind.Object
             ? null
-            : ReportReadModel.FormatProvenance(
+            : (
                 GetString(provenance, "Kind"),
                 GetStringOrNull(provenance, "SourceId"),
                 GetStringOrNull(provenance, "SourceVersion"));
-    }
-
-    private static string FormatEndpoint(string? addressSpaceId, string? range)
-    {
-        return string.IsNullOrWhiteSpace(addressSpaceId)
-            ? "(none)"
-            : $"{addressSpaceId} {range ?? string.Empty}".Trim();
     }
 
     private static (string ReasonSummary, string CommandBlock) ExtractCombinerCommand(string reason)
