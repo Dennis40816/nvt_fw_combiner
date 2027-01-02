@@ -147,6 +147,7 @@
   </Style>
   <Style Selector="RadioButton.settingsNavItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
   </Style>
   <Style Selector="RadioButton.settingsNavItem TextBlock">
     <Setter Property="VerticalAlignment" Value="Center" />

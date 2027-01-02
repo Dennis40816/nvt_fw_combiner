@@ -319,7 +319,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("BorderThickness\" Value=\"2", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("NfcCompactCornerRadius", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("MinHeight\" Value=\"64", ExtractStyle(versionStyles, "Border.versionUpdateBanner"), StringComparison.Ordinal);
-        var navigationStyles = System.Xml.Linq.XDocument.Parse(buttonStyles).Descendants()
+        IEnumerable<System.Xml.Linq.XElement> navigationStyles = System.Xml.Linq.XDocument.Parse(buttonStyles).Descendants()
             .Where(element => (string?)element.Attribute("Selector") == "RadioButton.settingsNavItem")
             .SelectMany(element => element.Elements())
             .Where(element => element.Name.LocalName == "Setter");

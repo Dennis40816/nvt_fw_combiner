@@ -193,6 +193,10 @@ public sealed partial class ScriptSettingsTests
         // Core flat ghosts show the selected child with their active fill.
         Button selected = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(), item =>
             item.IsEffectivelyVisible && item.Classes.Contains("settingsChildItem") && item.Classes.Contains("selected"));
+        // The active fill arrives through the role's transition; read the settled value.
+        selected.Classes.Add("reducedMotion");
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         Assert.True(selected.TryFindResource("NfcAccentSurfaceBrush", selected.ActualThemeVariant, out object? fill));
         Assert.Equal(Assert.IsType<SolidColorBrush>(fill).Color,
             Assert.IsType<ISolidColorBrush>(XamlControlStyleContractTests.CoreButtonFrame(selected).Background, exactMatch: false).Color);

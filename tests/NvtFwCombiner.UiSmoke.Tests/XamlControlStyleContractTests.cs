@@ -193,7 +193,8 @@ public sealed partial class XamlControlStyleContractTests
             element => element.Name.LocalName == "TextBlock" &&
                 (string?)element.Attribute("Text") == "{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}");
         Assert.Equal("Wrap", (string?)filename.Attribute("TextWrapping"));
-        Assert.Null(filename.Attribute("TextTrimming"));
+        // Stated explicitly so the button role around the filename cannot trim it.
+        Assert.Equal("None", (string?)filename.Attribute("TextTrimming"));
         Assert.Equal("{Binding Display.DisplayDetail, ElementName=Root}", (string?)filename.Parent!.Attributes()
             .Single(attribute => attribute.Name.LocalName == "ToolTip.Tip").Value);
         Assert.Contains("IsVisible=\"{Binding Display.HasFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);

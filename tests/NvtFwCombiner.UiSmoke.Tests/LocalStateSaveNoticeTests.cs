@@ -595,7 +595,6 @@ public sealed class LocalStateSaveNoticeTests
             double contentHeight = strip.Height - host.Padding.Top - host.Padding.Bottom -
                 host.BorderThickness.Top - host.BorderThickness.Bottom;
             double controlHeight = Assert.IsType<double>(retry.FindResource("NfcControlHeight"));
-            Assert.Equal(controlHeight, contentHeight, tolerance: 1);
             AssertBrush(host, host.Background, "NfcWarningSurfaceBrush");
             AssertBrush(host, host.BorderBrush, "NfcToolWarningBorderBrush");
 
@@ -604,6 +603,8 @@ public sealed class LocalStateSaveNoticeTests
             TextBlock title = Assert.Single(texts, block => block.Text == notice.Title);
             TextBlock separator = Assert.Single(texts, block => block.Text == "·");
             TextBlock detail = Assert.Single(texts, block => block.Text == notice.Detail);
+            // The strip is as tall as its tallest part: the button, or the two-line detail where the font is taller.
+            Assert.Equal(Math.Max(controlHeight, detail.Bounds.Height), contentHeight, tolerance: 1);
             Assert.All(texts, block => Assert.Equal(13, block.FontSize));
             Assert.Equal(FontWeight.Bold, title.FontWeight);
             // The reference sets the title, separator and detail in one amber warning text colour.

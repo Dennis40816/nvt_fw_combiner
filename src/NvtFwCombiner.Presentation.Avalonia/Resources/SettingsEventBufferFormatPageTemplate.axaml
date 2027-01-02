@@ -42,7 +42,7 @@
         <Button Grid.Column="2" Classes="semanticAction browseAction actionIconButton" Command="{Binding Settings.ReloadEventBufferFormatCommand}"
             AutomationProperties.Name="{Binding Text.EventBufferFormatReloadLabel}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatReloadHint}"
             ToolTip.Tip="{Binding Text.EventBufferFormatReloadHint}" ToolTip.ShowOnDisabled="True">
-          <Path Width="12" Height="13" Margin="0,0,0,1" Data="{StaticResource NfcRefreshIconGeometry}" Stretch="Uniform"
+          <Path Width="12" Height="13" Data="{StaticResource NfcRefreshIconGeometry}" Stretch="Uniform"
               Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6" />
         </Button>
       </Grid>

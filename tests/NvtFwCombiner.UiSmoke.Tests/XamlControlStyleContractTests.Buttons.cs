@@ -116,7 +116,7 @@ public sealed partial class XamlControlStyleContractTests
 
         string radioOwner = ExtractStyle(styles, "RadioButton.settingsNavItem");
         Assert.Contains("Theme\" Value=\"{StaticResource NfcSemanticButtonTheme}", radioOwner, StringComparison.Ordinal);
-        Assert.Contains("NfcNavFocusRingShadow", radioOwner, StringComparison.Ordinal);
+        Assert.Contains("FocusAdorner\" Value=\"{x:Null}", radioOwner, StringComparison.Ordinal);
         string selectedNavigationStyle = ExtractStyle(
             styles,
             "RadioButton.settingsNavItem.selected /template/ ContentPresenter#PART_ContentPresenter");
@@ -130,6 +130,12 @@ public sealed partial class XamlControlStyleContractTests
             ExtractStyle(styles, "RadioButton.settingsNavItem.selected"),
             StringComparison.Ordinal);
         Assert.DoesNotContain("Property=\"BorderThickness\"", radioOwner, StringComparison.Ordinal);
+        Assert.Contains(
+            "BorderThickness\" Value=\"2",
+            ExtractStyle(
+                styles,
+                "RadioButton.settingsNavItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter"),
+            StringComparison.Ordinal);
 
         var navigationItem = new RadioButton
         {
@@ -153,7 +159,7 @@ public sealed partial class XamlControlStyleContractTests
         styleHost.Arrange(new Rect(0, 0, 188, 100));
 
         Assert.NotNull(navigationItem.Theme);
-        Assert.NotNull(navigationItem.FocusAdorner);
+        Assert.Null(navigationItem.FocusAdorner);
         Assert.Equal(40, navigationItem.MinHeight);
         Assert.Equal(new Thickness(12, 0), navigationItem.Padding);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalAlignment);
@@ -165,7 +171,7 @@ public sealed partial class XamlControlStyleContractTests
         ContentPresenter presenter = Assert.Single(
             navigationItem.GetVisualDescendants().OfType<ContentPresenter>(),
             static candidate => candidate.Name == "PART_ContentPresenter");
-        Assert.Equal(navigationItem.CornerRadius, presenter.CornerRadius);
+        Assert.Equal(new CornerRadius(6), presenter.CornerRadius);
         Assert.True(Avalonia.Application.Current!.TryGetResource(
             "NfcAccentSurfaceBrush",
             ThemeVariant.Light,
