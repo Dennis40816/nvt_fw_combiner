@@ -58,7 +58,7 @@ public sealed class ExternalProcessorRuntimeDependencyInspector :
                 RuntimeDependencyEntry.Blocked(
                     dependency.ProcessorId,
                     dependency.ToolBindingId,
-                    "toolchain-runtime.selection.blocked",
+                    ExternalToolIssueCodes.ToolchainRuntimeSelectionBlocked,
                     "The selected Toolchain runtime is unavailable."))];
             return ValueTask.FromResult(CreateSnapshot(request, generation, blocked));
         }
