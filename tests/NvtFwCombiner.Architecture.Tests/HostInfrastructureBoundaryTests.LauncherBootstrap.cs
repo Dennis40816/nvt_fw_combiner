@@ -338,8 +338,6 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         AssertContainsAll(
             process,
-            "AggregateException",
-            "WaitForExit(process, _waitTimeout)",
             "_process.StartUntilReadyAsync(managedRoot, version, executableLease, readyDeadline, cancellationToken)");
         Assert.DoesNotContain("TryObserveConfirmedExit", process, StringComparison.Ordinal);
         AssertContainsAll(

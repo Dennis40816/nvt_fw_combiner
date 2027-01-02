@@ -37,10 +37,7 @@ internal sealed record OutputLayoutNotice(OutputLayoutNoticeKind Kind, string Ti
 }
 
 /// <summary>A half-open display interval in the published address space.</summary>
-internal sealed record OutputLayoutDisplayRange(string Space, long Start, long EndExclusive)
-{
-    internal long Length => EndExclusive - Start;
-}
+internal sealed record OutputLayoutDisplayRange(string Space, long Start, long EndExclusive);
 
 /// <summary>Projects the tree and panel text together for one accepted or pending display.</summary>
 internal sealed class OutputLayoutPanelModel
