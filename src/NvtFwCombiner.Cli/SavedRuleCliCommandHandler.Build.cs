@@ -16,12 +16,8 @@ internal static partial class SavedRuleCliCommandHandler
             return UsageError;
         }
 
-        if (!CliOptionParser.TryParse(args[1..],
-                ["--slot", "--output", CliBundleOptions.ParentOption, CliBundleOptions.NameOption, "--report", "--inx-footer",
-                    MergeCliCommandHandler.SkipGlobalScriptOption],
-                ["--slot", MergeCliCommandHandler.SkipGlobalScriptOption],
-                [MergeCliCommandHandler.AllowGlobalScriptsOption, MergeCliCommandHandler.AllowScriptLengthChangeOption],
-                error, out ParsedCliOptions options) ||
+        if (!CliOptionParser.TryParse(args[1..], CliCommands.Run.ValueOptions, CliCommands.Run.RepeatableOptions,
+                CliCommands.Run.FlagOptions, error, out ParsedCliOptions options) ||
             !CliBundleOptions.TryValidateCombination("build", options.Values, error))
         {
             return UsageError;

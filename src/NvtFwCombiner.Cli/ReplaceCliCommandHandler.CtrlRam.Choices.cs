@@ -8,13 +8,6 @@ internal static partial class ReplaceCliCommandHandler
     private const string AbBaseVersionOptionsIssueCode = "cli.ctrlram.ab-base-version-options";
     private const string StandardBaseBankOptionsIssueCode = "cli.ctrlram.standard-base-bank-options";
 
-    private static readonly string[] CtrlRamChoiceOptions =
-    [
-        "--bank", "--firmware-version", "--firmware-sub-version",
-        "--a-firmware-version", "--a-firmware-sub-version",
-        "--b-firmware-version", "--b-firmware-sub-version",
-    ];
-
     private static CtrlRamCliChoices? ParseCtrlRamChoices(
         ParsedCliOptions options, TextWriter error)
     {

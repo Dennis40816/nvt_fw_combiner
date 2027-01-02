@@ -22,10 +22,8 @@ internal static partial class MergeCliCommandHandler
     {
         ArgumentNullException.ThrowIfNull(services);
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.GeneralMerge, args, ["--size", "--fill"],
-            args.FirstOrDefault() == "build" ? ["--mapping", SkipGlobalScriptOption] : ["--mapping"],
-            args.FirstOrDefault() == "build" ? [AllowGlobalScriptsOption, AllowScriptLengthChangeOption] : [],
-            output, error).ConfigureAwait(false);
+            ExperienceIds.GeneralMerge, args, CliCommands.GeneralPreview, CliCommands.GeneralBuild, output, error)
+            .ConfigureAwait(false);
         if (options is null)
         {
             return exitCode;
