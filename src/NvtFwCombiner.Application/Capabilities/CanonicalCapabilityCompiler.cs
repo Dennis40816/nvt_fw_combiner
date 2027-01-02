@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -96,7 +97,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
                 [
                     new CompositionIssue(
                         CompositionPlanningIssueCodes.StandardMergeDpLengthUnsupported,
-                        $"Selected DP BIN length 0x{outputCapacity.Value:X} is unsupported; {icId} Standard Merge profile accepts DP input lengths {FormatCapacities(capacities)}."),
+                        $"Selected DP BIN length 0x{outputCapacity.Value:X} is unsupported; {icId} Standard Merge profile accepts DP input lengths {InputLengthText.FormatCapacities(capacities)}."),
                 ];
                 return true;
             }
@@ -393,12 +394,5 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         return captured is { } publication && !IsCurrentPublishedRoute(publication.Snapshot, route)
             ? StaleCapturedCompilation()
             : new(bound, issues);
-    }
-
-    private static string FormatCapacities(IEnumerable<long> capacities)
-    {
-        return string.Join(
-            " / ",
-            capacities.Select(static capacity => $"0x{capacity:X}"));
     }
 }

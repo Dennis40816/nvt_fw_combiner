@@ -17,4 +17,10 @@ public static class ExperienceIds
 
     /// <summary>CtrlRAM replace workflow over a reference image.</summary>
     public const string CtrlRamReplace = "ctrlram-replace";
+
+    /// <summary>Returns whether the workflow is Standard Merge or AB Merge.</summary>
+    public static bool IsCompiledMerge(string? workflowId)
+    {
+        return workflowId is StandardMerge or AbMerge;
+    }
 }

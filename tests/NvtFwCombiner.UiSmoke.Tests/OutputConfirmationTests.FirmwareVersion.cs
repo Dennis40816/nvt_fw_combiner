@@ -34,7 +34,7 @@ public sealed partial class OutputConfirmationTests
             byte[] bytes = File.ReadAllBytes(host.Shell.Replace.ReplaceBaseSlot.FilePath!);
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(bytes, out FirmwareConfigMetadata config));
             bytes[config.StructureStart + FirmwareConfigLayout.FirmwareVersionBarOffset] ^= 1;
-            await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
+            await host.Shell.WorkflowSession.SetSlotFileAsync(Domain.Composition.CompositionSlotIds.ReplaceBase,
                 workspace.Write("base-version-unavailable.bin", bytes), TestContext.Current.CancellationToken);
             await host.SettleAsync();
         }

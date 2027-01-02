@@ -555,7 +555,7 @@ public sealed partial class CompositionOutputNameResolverTests
             Unsigned(FirmwareConfigGeneralParametersContract.CascadeEnable, 22),
         ];
         return new FirmwareMetadataStructure(
-            FirmwareConfigGeneralParametersContract.StructureId,
+            CommonFirmwareVersionMetadata.StructureId,
             ArtifactBindingId,
             lengthBytes: 23,
             new FirmwareAbsoluteRangeLocator(

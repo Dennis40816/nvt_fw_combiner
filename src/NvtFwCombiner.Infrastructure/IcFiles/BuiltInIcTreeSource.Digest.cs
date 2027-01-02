@@ -50,7 +50,7 @@ internal sealed partial class BuiltInIcTreeSource
         }
 
         _ = payload.Append(version).Append('\n');
-        return StrictUtf8.GetBytes(payload.ToString());
+        return Domain.TextEncodings.StrictUtf8.GetBytes(payload.ToString());
     }
 
     private static int CompareH3Paths(string left, string right)

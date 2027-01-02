@@ -90,7 +90,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             FirmwareImageMap map = owner.ImageMaps.First(candidate => candidate.MapId == identity.MapVariant);
             topology ??= HeadlessRouteSelection.CreateTopologySelection(map.Applicability.TopologyRequirement, map.MapId);
         }
-        if (identity.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge &&
+        if (ExperienceIds.IsCompiledMerge(identity.WorkflowId) &&
             MapResolutionAdmission.MapTopologyAdmissionIssue(
             [owner.ImageMaps.First(map => map.MapId == identity.MapVariant)], topology) is { } topologyIssue)
         {

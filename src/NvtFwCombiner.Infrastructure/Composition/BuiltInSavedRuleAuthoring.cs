@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Infrastructure.Files;
@@ -36,7 +35,7 @@ internal sealed class BuiltInSavedRuleAuthoring(IBuiltInFirmwareSource firmwareS
             if (inspection.V3 is not null)
             {
                 // A 3.0 file is UTF-8 only.
-                _ = new UTF8Encoding(false, true).GetString(bytes);
+                _ = Domain.TextEncodings.StrictUtf8.GetString(bytes);
             }
 
             return inspection;
@@ -46,7 +45,7 @@ internal sealed class BuiltInSavedRuleAuthoring(IBuiltInFirmwareSource firmwareS
             return Failed(SavedRuleIssueCodes.SchemaVersionUnsupported,
                 "IC YAML Saved Rules are retired. Supply a Saved Rule 3.0 JSON document.");
         }
-        catch (Exception exception) when (exception is JsonException or DecoderFallbackException)
+        catch (Exception exception) when (exception is JsonException or System.Text.DecoderFallbackException)
         {
             return Failed(SavedRuleIssueCodes.JsonInvalid, $"Saved Rule JSON is invalid: {exception.Message}");
         }

@@ -18,7 +18,6 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
     private const int MaximumDepth = 8;
     private readonly ILocalFileStore _files = files ?? throw new ArgumentNullException(nameof(files));
     private readonly string _path = Path.GetFullPath(path);
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
     private static readonly Lazy<JsonSchema> Schema = new(() => ProfileBundleSchemaValidator.LoadEmbeddedSchema(
         typeof(EventBufferFormatConfigurationStorage),
         "NvtFwCombiner.Infrastructure.Contracts.Schemas.event-buffer-format-configuration-v1.schema.json",
@@ -89,7 +88,7 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
             throw new EventBufferFormatConfigurationFormatException();
         }
 
-        _ = StrictUtf8.GetCharCount(bytes);
+        _ = Domain.TextEncodings.StrictUtf8.GetCharCount(bytes);
         var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { MaxDepth = MaximumDepth });
         while (reader.Read())
         {
@@ -132,7 +131,7 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
         if (value is not null)
         {
             // The default serializer replaces invalid raw UTF-16; never persist a different alias.
-            _ = StrictUtf8.GetByteCount(value);
+            _ = Domain.TextEncodings.StrictUtf8.GetByteCount(value);
         }
     }
 }

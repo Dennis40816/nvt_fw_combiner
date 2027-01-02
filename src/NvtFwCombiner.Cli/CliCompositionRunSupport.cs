@@ -16,10 +16,6 @@ internal static class CliCompositionRunSupport
     /// <summary>Issue printed when a requested report is not written after the Build output committed.</summary>
     internal const string CommittedReportFailedIssueCode = "cli.report.failed";
 
-    private static readonly UTF8Encoding ReportEncoding = new(
-        encoderShouldEmitUTF8Identifier: false,
-        throwOnInvalidBytes: true);
-
     internal static async Task WarnForIcMismatchesAsync(
         ICompositionCapabilityExperience capabilities,
         string icId,
@@ -135,7 +131,7 @@ internal static class CliCompositionRunSupport
 
         async Task<int> CompleteRunAsync()
         {
-            reportPath = (session.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge) && string.IsNullOrWhiteSpace(reportPath)
+            reportPath = ExperienceIds.IsCompiledMerge(session.WorkflowId) && string.IsNullOrWhiteSpace(reportPath)
                 ? null : reportPath;
             if (reportPath is not null && result.CommittedOutputId is null)
             {
@@ -313,7 +309,7 @@ internal static class CliCompositionRunSupport
         }
 
         string stagingPath = ResolveStagingPath(directory, fullPath, stagingFileName);
-        byte[] content = ReportEncoding.GetBytes(reportJson);
+        byte[] content = Domain.TextEncodings.StrictUtf8.GetBytes(reportJson);
         cancellationToken.ThrowIfCancellationRequested();
         _ = Directory.CreateDirectory(directory);
         bool stagingCreated = false;

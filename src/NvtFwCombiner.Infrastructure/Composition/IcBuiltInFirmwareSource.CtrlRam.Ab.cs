@@ -91,7 +91,7 @@ internal sealed partial class IcBuiltInFirmwareSource
             CapabilityRouteIdentity layoutIdentity = new(identity.IcId, ExperienceIds.AbMerge,
                 layoutRow.Publication.Axes.IcCountVariant, layoutRow.Publication.Axes.MapVariant);
             layout = Compilation.CompileMapBoundPublication(layoutIdentity,
-                reference.LengthBytes, [new FirmwareArtifactPayload("dp-ab-input", reference.Bytes)], ["dp-ab-input"],
+                reference.LengthBytes, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.DpAbInput, reference.Bytes)], [CompositionAddressSpaceIds.DpAbInput],
                 identity.MapVariant, canonicalLayoutTopology || layoutRow.Publication.Axes.IcCountVariant == "selector-free" ? null :
                     IcNumberSelectionTokens.NumberSelectorTopology(checked((int)IcRuleSelector.ParseInteger(
                         row.Publication.Selections[0].Facts["ic-count"]))), declarationOnly: true);

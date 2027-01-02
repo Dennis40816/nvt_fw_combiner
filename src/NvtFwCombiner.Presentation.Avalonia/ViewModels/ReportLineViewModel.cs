@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed class ReportLineViewModel(
@@ -32,8 +34,8 @@ internal sealed class ReportLineViewModel(
     public string IssueSummary { get; } = issueSummary;
     public string IssueDescription => IssueSummary.Length > 0 ? IssueSummary : Detail;
 
-    public bool IsWarning => Severity.Equals("warning", StringComparison.OrdinalIgnoreCase);
-    public bool IsInfo => Severity.Equals("info", StringComparison.OrdinalIgnoreCase);
+    public bool IsWarning => Severity.Equals(CompositionIssueSeverity.Warning, StringComparison.OrdinalIgnoreCase);
+    public bool IsInfo => Severity.Equals(CompositionIssueSeverity.Info, StringComparison.OrdinalIgnoreCase);
     public bool IsError => !IsWarning && !IsInfo;
 
     public static ReportLineViewModel Empty { get; } = new(string.Empty, string.Empty, string.Empty);

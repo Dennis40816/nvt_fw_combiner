@@ -23,7 +23,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(refused.Refusal);
         }
         if (_source.Publication.FindDynamicPublication(identity) is not { } published ||
-            identity.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge))
+            !ExperienceIds.IsCompiledMerge(identity.WorkflowId))
         {
             return DynamicFailure<CanonicalCompiledRoute>(CapabilityCatalogIssueCodes.RouteUnavailable);
         }
@@ -202,7 +202,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 
         long? observedTpCount = null;
         if (!declarationOnly && selection.Plan.Traits.IsMapBound &&
-            selection.Facts.ContainsKey("ldc-input") && selection.Plan.Steps.Any(static step =>
+            selection.Facts.ContainsKey(CompositionAddressSpaceIds.LdcInput) && selection.Plan.Steps.Any(static step =>
                 step.When.Conditions.Any(static term => term.FactId == "tp-ic-count")))
         {
             CompositionIssue? issue = LdcTpIcCountAdmission.Assess(selection.Plan.Kind, physical, artifacts, out long count);

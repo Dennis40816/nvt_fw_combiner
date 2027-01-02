@@ -14,3 +14,10 @@ public interface IManagedFirstInstallationExperience
         ManagedFirstInstallationPlan plan, CancellationToken cancellationToken,
         IProgress<ManagedFirstInstallationProgress>? progress = null);
 }
+
+/// <summary>Stable executable names in the managed installation.</summary>
+public static class ManagedInstallationFileNames
+{
+    /// <summary>The immutable Root Bootstrap in the managed root.</summary>
+    public const string BootstrapFileName = "NvtFwCombiner.Bootstrap.exe";
+}

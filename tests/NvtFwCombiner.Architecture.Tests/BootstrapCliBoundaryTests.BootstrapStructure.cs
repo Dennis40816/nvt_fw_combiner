@@ -111,13 +111,13 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("IcNumberSelection", bootstrapSource, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies client slot aliases are Application-owned until compiler ids replace them.</summary>
+    /// <summary>Verifies client slot aliases are Domain-owned until compiler ids replace them.</summary>
     [Fact]
-    public void ApplicationOwnsCompositionSlotIds()
+    public void DomainOwnsCompositionSlotIds()
     {
         string bootstrapSource = ReadBootstrapSources();
         string slotIds = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionSlotIds.cs");
+            "src/NvtFwCombiner.Domain/Composition/CompositionSlotIds.cs");
 
         Assert.Contains("public const string MergeDp = \"merge-dp\"", slotIds, StringComparison.Ordinal);
         Assert.Contains("public const string MergeTp = \"merge-tp\"", slotIds, StringComparison.Ordinal);

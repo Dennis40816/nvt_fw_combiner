@@ -1,4 +1,5 @@
 using System.Reflection;
+using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.DistributionLauncher;
 
@@ -10,7 +11,6 @@ internal static class ReleasePayloadExtraction
     internal const string BootstrapResourceName =
         NvtFwCombiner.Bootstrap.ManagedDistributionLauncherHostServices.BootstrapResourceName;
     internal const string DescriptorFileName = "managed-setup-payload-admission.v1.json";
-    internal const string BootstrapFileName = "NvtFwCombiner.Bootstrap.exe";
 
     internal static int Execute(string[] args)
     {
@@ -38,7 +38,7 @@ internal static class ReleasePayloadExtraction
         try
         {
             WriteResource(openResource, DescriptorResourceName, Path.Combine(outputDirectory, DescriptorFileName));
-            WriteResource(openResource, BootstrapResourceName, Path.Combine(outputDirectory, BootstrapFileName));
+            WriteResource(openResource, BootstrapResourceName, Path.Combine(outputDirectory, ManagedInstallationFileNames.BootstrapFileName));
             return 0;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

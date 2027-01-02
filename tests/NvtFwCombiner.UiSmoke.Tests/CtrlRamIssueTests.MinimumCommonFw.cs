@@ -42,7 +42,7 @@ public sealed partial class CtrlRamIssueTests
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         FirmwareSlotViewModel slot = new("merge-tp", "TP BIN", "Select BIN", FirmwareSlotKind.Tp) { FilePath = @"C:\data\tp.bin" };
         slot.ApplyExperienceText(text);
-        FirmwareInspectionProjection.ApplyAuthoringIssues(slot, [new CompositionIssue(CommonFwVersionText.RequiredCode, "Raw")], text);
+        FirmwareInspectionProjection.ApplyAuthoringIssues(slot, [new CompositionIssue(CompositionIssueCodes.CommonFwVersionRequired, "Raw")], text);
 
         Assert.Equal($"{title}{Environment.NewLine}tp.bin{Environment.NewLine}{action}", slot.SemanticStateText);
     }

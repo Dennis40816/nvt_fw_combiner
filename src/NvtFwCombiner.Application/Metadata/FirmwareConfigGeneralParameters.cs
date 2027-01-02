@@ -10,9 +10,6 @@ namespace NvtFwCombiner.Application.Metadata;
 /// </summary>
 internal static class FirmwareConfigGeneralParametersContract
 {
-    /// <summary>Canonical all-IC metadata structure identity.</summary>
-    public const string StructureId = "firmware-config-general-parameters";
-
     public const string TpFirmwareVersion = "tp-firmware-version";
     public const string TpFirmwareVersionComplement = "tp-firmware-version-complement";
     public const string TpFirmwareVersionComplementRelation = "firmware-version-complement";
@@ -145,7 +142,7 @@ public static class FirmwareConfigGeneralParametersProjector
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         facts = null!;
-        MetadataInspectionResult? result = snapshot.FindSingle(FirmwareConfigGeneralParametersContract.StructureId, bindingId);
+        MetadataInspectionResult? result = snapshot.FindSingle(CommonFirmwareVersionMetadata.StructureId, bindingId);
         return result is { State: MetadataInspectionState.Value } &&
             result.Resolution?.Resolved?.DecodedStructure is { } decoded &&
             TryProjectDecoded(decoded, result.PlanEntry.Definition.StructureDefinition, out facts);
@@ -237,7 +234,7 @@ public static class FirmwareConfigGeneralParametersProjector
         [
             .. plan.Entries.Select(static item => item.Definition)
                 .Where(candidate => StringComparer.Ordinal.Equals(candidate.StructureDefinition.Definition.DefinitionId,
-                    FirmwareConfigGeneralParametersContract.StructureId))
+                    CommonFirmwareVersionMetadata.StructureId))
                 .Take(2),
         ];
         if (entries.Length != 1)
@@ -251,7 +248,7 @@ public static class FirmwareConfigGeneralParametersProjector
             if (image.Length != fullImage.View.ImageMap.CapacityBytes) { return null; }
             MetadataInspectionSnapshot snapshot = FirmwareMetadataInspector.InspectFullImage(plan,
                 new FirmwareArtifactPayload(entry.SpaceId, image.Span));
-            resolved = snapshot.FindSingle(FirmwareConfigGeneralParametersContract.StructureId, entry.BindingId)?.Resolution?.Resolved;
+            resolved = snapshot.FindSingle(CommonFirmwareVersionMetadata.StructureId, entry.BindingId)?.Resolution?.Resolved;
         }
         else
         {
