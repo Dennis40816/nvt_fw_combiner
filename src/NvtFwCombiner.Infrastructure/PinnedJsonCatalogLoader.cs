@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -71,16 +70,12 @@ internal static class PinnedJsonCatalogLoader
 
     internal static string ComputeCanonicalSha256(ReadOnlySpan<byte> bytes)
     {
-        byte[]? normalizedBytes = null;
         ReadOnlySpan<byte> canonicalBytes = bytes;
         if (!Ascii.IsValid(bytes) || bytes.IndexOfAny((byte)'\r', (byte)'\f') >= 0)
         {
-            normalizedBytes = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).ReplaceLineEndings("\n"));
-            canonicalBytes = normalizedBytes;
+            canonicalBytes = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).ReplaceLineEndings("\n"));
         }
 
-        Span<byte> hashBytes = stackalloc byte[SHA256.HashSizeInBytes];
-        _ = SHA256.HashData(canonicalBytes, hashBytes);
-        return Convert.ToHexStringLower(hashBytes);
+        return CanonicalSha256.Compute(canonicalBytes);
     }
 }
