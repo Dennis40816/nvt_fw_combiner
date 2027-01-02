@@ -457,14 +457,18 @@ class PredecessorComparisonContractTests(unittest.TestCase):
     def test_every_change_since_the_baseline_is_declared(self) -> None:
         # The formal run reads the baseline tag's ledger; an all-equal run leaves only the coverage changes.
         baseline_ledger = git_json(DECLARED_BASELINE["tagObject"], rolling.LEDGER)
+        # An outcome entry names what a real run observed. This run observes nothing, so it declares coverage
+        # only; the formal comparison is what reproduces the outcome entries.
+        declaration = {**self.declaration, "entries": [
+            entry for entry in self.declaration["entries"] if entry["kind"] in validation.COVERAGE_ENTRY_KINDS]}
 
         def failures(ledger: dict[str, Any]) -> list[validation.Failure]:
             report = {
                 "scenarios": [{"scenarioId": row["scenarioId"], "outcome": "equal", "declarationEntryId": None}
                               for row in ledger["scenarios"]],
-                "coverage": validation.rolling_coverage(ledger, baseline_ledger, self.policy, self.manifest, self.declaration),
+                "coverage": validation.rolling_coverage(ledger, baseline_ledger, self.policy, self.manifest, declaration),
             }
-            return validation.declared_change_failures(report, self.declaration, {}, ledger=ledger,
+            return validation.declared_change_failures(report, declaration, {}, ledger=ledger,
                                                        baseline_ledger=baseline_ledger, candidate_version=DECLARED_RELEASE)
 
         self.assertEqual([], failures(self.ledger))
@@ -484,6 +488,17 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         scenario["inputRevision"] += 1
         self.assertEqual([("PREDECESSOR_UNDECLARED_CHANGE", scenario["scenarioId"])],
                          [(failure.code, failure.subject) for failure in failures(revised)])
+
+    def test_outcome_entries_name_the_routes_of_their_scenarios(self) -> None:
+        routes = {row["scenarioId"]: row["routeId"] for row in self.ledger["scenarios"]}
+        for entry in self.declaration["entries"]:
+            if entry["kind"] not in validation.OUTCOME_ENTRY_KINDS.values():
+                continue
+            with self.subTest(entry=entry["id"]):
+                self.assertEqual(sorted({routes[scenario] for scenario in entry["scenarioIds"]}), sorted(entry["routeIds"]))
+        subjects = [scenario for entry in self.declaration["entries"]
+                    if entry["kind"] in validation.OUTCOME_ENTRY_KINDS.values() for scenario in entry["scenarioIds"]]
+        self.assertEqual(len(subjects), len(set(subjects)), "a scenario is declared by two outcome entries")
 
     def test_debt_exemption_is_not_inherited_by_successor_routes(self) -> None:
         debt = set(self.ledger["debtSet"]["routeIds"])

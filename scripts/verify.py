@@ -24,7 +24,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from contextvars import ContextVar, copy_context
 from ctypes import wintypes
 from dataclasses import dataclass
@@ -43,6 +43,7 @@ except ModuleNotFoundError as error:
 
 if __package__:
     from .canonical_golden_validation import validate_canonical_golden
+    from .ci_hang_stacks import HangStackSampler
     from .testdata_mirror_check import FOREIGN_MIRROR_ENTRIES
     from .ci_scope import validated_scope
     from .nuget_paths import resolve_nuget_packages_root
@@ -53,6 +54,7 @@ if __package__:
     )
 else:
     from canonical_golden_validation import validate_canonical_golden
+    from ci_hang_stacks import HangStackSampler
     from testdata_mirror_check import FOREIGN_MIRROR_ENTRIES
     from ci_scope import validated_scope
     from nuget_paths import resolve_nuget_packages_root
@@ -6270,12 +6272,13 @@ def report_ci_failed_tests(
     failed_projects: Sequence[tuple[str, CiFailedProjectEvidence]],
     failure_kinds: dict[str, list[str]] | None = None,
     *,
+    failure_locations: dict[str, list[str]] | None = None,
     hang_attachments: Sequence[Path] = (),
 ) -> None:
     """Name failed tests and omitted evidence in the job log and step summary.
 
-    This prints only test method names, exception types and fixed omission
-    reasons. Failure messages are projected separately by
+    This prints only test method names, exception types, source file names with
+    line numbers and fixed omission reasons. Failure messages are projected separately by
     report_ci_test_failure_details, and only on a re-run.
     Bounded hang attachments name only tests that did not finish.
     """
@@ -6315,8 +6318,8 @@ def report_ci_failed_tests(
         methods = list(dict.fromkeys(identity.split("(", 1)[0] for identity in identities))
         shown = []
         for method in methods[:CI_FAILED_TEST_REPORT_LIMIT]:
-            kinds = (failure_kinds or {}).get(method)
-            suffix = f" ({', '.join(kinds)})" if kinds else ""
+            parts = [*(failure_kinds or {}).get(method, []), *(failure_locations or {}).get(method, [])]
+            suffix = f" ({', '.join(parts)})" if parts else ""
             shown.append(ci_report_line(method + suffix))
         if len(methods) > len(shown):
             shown.append(f"... {len(methods) - len(shown)} more in the {source}")
@@ -6711,6 +6714,20 @@ def require_ci_retry_project(project: CiDotnetProject) -> None:
         raise RuntimeError("GoldenRegression tests are never retried")
 
 
+def ci_hang_stack_sampling(dotnet: str, environment: dict[str, str], project_name: str):
+    """Sample the stacks of hung tests, only in the CI job that runs the core tests."""
+
+    if project_name != INFRASTRUCTURE_TEST_PROJECT or os.environ.get("GITHUB_JOB") != "dotnet-test":
+        return nullcontext()
+    return HangStackSampler(
+        dotnet,
+        environment,
+        start=start_owned_process,
+        terminate=terminate_process_tree,
+        release=unregister_active_process,
+    )
+
+
 def verify_ci_dotnet_test_shard(shard: str) -> None:
     """Run every project in one closed shard and retain all ordinary failures."""
 
@@ -6818,22 +6835,25 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                 attempt_log = results_directory / "attempt.log"
                 attempt_log.touch()
                 first_error: subprocess.CalledProcessError | None = None
-                try:
-                    run(
-                        local_dotnet_vstest_command(
-                            dotnet,
-                            test_assembly,
-                            adapter_path,
-                            results_directory,
-                            test_case_filter=test_case_filter,
-                            ci_blame_hang=True,
-                        ),
-                        environment=environment,
-                        log_path=attempt_log,
-                    )
-                except subprocess.CalledProcessError as error:
-                    first_error = error
+                with ci_hang_stack_sampling(dotnet, environment, project.name) as stacks:
+                    try:
+                        run(
+                            local_dotnet_vstest_command(
+                                dotnet,
+                                test_assembly,
+                                adapter_path,
+                                results_directory,
+                                test_case_filter=test_case_filter,
+                                ci_blame_hang=True,
+                            ),
+                            environment=environment,
+                            log_path=attempt_log,
+                        )
+                    except subprocess.CalledProcessError as error:
+                        first_error = error
                 hang_attachments = collect_ci_hang_attachments(results_directory)
+                if stacks is not None:
+                    stacks.print_report(hung=bool(hang_attachments))
                 if hang_attachments:
                     report_ci_failed_tests(
                         shard,
@@ -6892,22 +6912,25 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                     retry_log = retry_directory / "attempt.log"
                     retry_log.touch()
                     retry_error: subprocess.CalledProcessError | None = None
-                    try:
-                        run(
-                            local_dotnet_vstest_command(
-                                dotnet,
-                                test_assembly,
-                                None,
-                                retry_directory,
-                                test_case_filter=test_filter,
-                                ci_blame_hang=True,
-                            ),
-                            environment=environment,
-                            log_path=retry_log,
-                        )
-                    except subprocess.CalledProcessError as error:
-                        retry_error = error
+                    with ci_hang_stack_sampling(dotnet, environment, project.name) as stacks:
+                        try:
+                            run(
+                                local_dotnet_vstest_command(
+                                    dotnet,
+                                    test_assembly,
+                                    None,
+                                    retry_directory,
+                                    test_case_filter=test_filter,
+                                    ci_blame_hang=True,
+                                ),
+                                environment=environment,
+                                log_path=retry_log,
+                            )
+                        except subprocess.CalledProcessError as error:
+                            retry_error = error
                     hang_attachments = collect_ci_hang_attachments(retry_directory)
+                    if stacks is not None:
+                        stacks.print_report(hung=bool(hang_attachments))
                     if hang_attachments:
                         report_ci_failed_tests(
                             shard,
@@ -7061,6 +7084,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
         ci_dotnet_evidence_artifact_name(shard, run_attempt),
         failed_projects,
         failure_kinds,
+        failure_locations=failure_locations,
     )
     report_ci_flaky_tests(f"shard {shard}", flaky_tests, failure_kinds, failure_locations)
     if print_messages:

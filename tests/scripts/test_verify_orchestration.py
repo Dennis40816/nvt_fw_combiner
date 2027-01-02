@@ -9263,6 +9263,24 @@ class VerifyOrchestrationTests(unittest.TestCase):
             )
         self.assertEqual("", quiet.getvalue())
 
+    def test_ci_failed_test_report_names_the_failing_source_line(self) -> None:
+        with (
+            patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}, clear=False),
+            contextlib.redirect_stdout(io.StringIO()) as console,
+        ):
+            MODULE.report_ci_failed_tests(
+                "core",
+                "dotnet-test-core-evidence-attempt-1",
+                (("Probe.Tests", MODULE.CiFailedProjectEvidence((), ("Probe.Tests.Fails", "Probe.Tests.Bare"))),),
+                {"Probe.Tests.Fails": ["System.AggregateException"]},
+                failure_locations={"Probe.Tests.Fails": ["ProbeTests.cs:12"]},
+            )
+        self.assertIn(
+            "- Probe.Tests.Fails (System.AggregateException, ProbeTests.cs:12)",
+            console.getvalue(),
+        )
+        self.assertIn("- Probe.Tests.Bare\n", console.getvalue())
+
     def test_ci_dotnet_shard_continues_after_ordinary_project_failure(self) -> None:
         first = MODULE.CiDotnetProject("tests/First/First.csproj")
         second = MODULE.CiDotnetProject("tests/Second/Second.csproj")

@@ -78,6 +78,1329 @@
         "role": "firmware-owner",
         "date": "2026-12-18"
       }
+    },
+    {
+      "id": "RP-1.3.0-04",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51917:ctrlram-replace:1-ic:nt51927-ctrlram-fw141-single-full-flash:nt51917-fw141-single-nt51927-alias",
+        "NT51927:ctrlram-replace:1-ic:nt51927-ctrlram-fw141-single-full-flash:nt51927-fw141-single-auto-prj-529-20260717"
+      ],
+      "routeIds": [
+        "route-7-nt51917-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash",
+        "route-7-nt51927-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "fdb8fef05bdb375e175091eb75d555c2b1c5ddb216a2815f02e25c6533020ab9"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "fc4d2f9701c626b1c7cddd2b448970611d332295c64f86415af2855f1569c55a"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "52894124c9bf3f34f29374a0817f58da43060737add39e75708e0ed775b7f13c"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "1c7a07c5694ff992dd13080b7366930d163b38f9832316d0d23f3f5522a3e728"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 28672,
+          "rangeCount": 1,
+          "rangeListSha256": "00dfdd3ddd54a525348bb43e8dc076bb81a82b0406441a31ee011a77fca406b6",
+          "ranges": [
+            {
+              "endExclusive": 245760,
+              "start": 217088
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 245760,
+              "start": 217088,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 28672,
+          "rangeCount": 1,
+          "rangeListSha256": "00dfdd3ddd54a525348bb43e8dc076bb81a82b0406441a31ee011a77fca406b6",
+          "ranges": [
+            {
+              "endExclusive": 245760,
+              "start": 217088
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 245760,
+              "start": 217088,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51927/ctrlram-replace/fw1.4.1/single/nt51927-fw141-single-auto-prj-529-20260717/provenance/case.json",
+                "testdata/golden/canonical/NT51927/standard-merge/gen-flash/topology-unscoped/nt51927-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-05",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51917:standard-merge:selector-free:nt51927-standard-merge-256k:nt51917-standard-merge-gen-flash-alias"
+      ],
+      "routeIds": [
+        "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "8e0d362b74ba65dfd8eb2d33a8ae6c1359b99ce2994d64d878bfdb393855cf80"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "55e8f5ba3dc728954506160d52490f0d446cd4b99357da53fd41e76c3405669d"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 28672,
+          "rangeCount": 1,
+          "rangeListSha256": "00dfdd3ddd54a525348bb43e8dc076bb81a82b0406441a31ee011a77fca406b6",
+          "ranges": [
+            {
+              "endExclusive": 245760,
+              "start": 217088
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 245760,
+              "start": 217088,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51917/standard-merge/gen-flash/topology-unscoped/nt51917-standard-merge-gen-flash-alias/provenance/case.json",
+                "testdata/golden/canonical/NT51927/standard-merge/gen-flash/topology-unscoped/nt51927-gen-flash/provenance/case.json",
+                "With --fill 0x00, Standard Merge of 1.3.x@347bb4f16 plus pull request 1514 reproduces the baseline output byte for byte (local run, 2027-01-02)."
+              ]
+            }
+          ]
+        },
+        "precursor": null
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-06",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51919:ctrlram-replace:1-ic:nt51929-ctrlram-fw200-single-full-flash:nt51919-fw200-single-nt51929-alias",
+        "NT51929:ctrlram-replace:1-ic:nt51929-ctrlram-fw200-single-full-flash:nt51929-fw200-single-auto-prj-594-20260717"
+      ],
+      "routeIds": [
+        "route-7-nt51919-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash",
+        "route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "d23f53a13db3c6fc0009ed547e8cfa5f1b54033145825828416c7458b14f198f"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "d3c958d2aac1e29bd1f88b8ac62dc74c36810ab11e707770199d4b34f5ce3910"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "dee714dbeeb7686f4a31a66ad572b7f0d622876bbc81b08ee7366df1624bc4c8"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "e257e734a63d0d8a0e471bc7b541366578b9b56c94dd914197508d5af1127c12"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 4096,
+          "rangeCount": 1,
+          "rangeListSha256": "d41f18146b682116d1ad9af10005b51ac23a7a11eeec9e1d53739798d33836b9",
+          "ranges": [
+            {
+              "endExclusive": 28672,
+              "start": 24576
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 28672,
+              "start": 24576,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 4096,
+          "rangeCount": 1,
+          "rangeListSha256": "d41f18146b682116d1ad9af10005b51ac23a7a11eeec9e1d53739798d33836b9",
+          "ranges": [
+            {
+              "endExclusive": 28672,
+              "start": 24576
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 28672,
+              "start": 24576,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51929/ctrlram-replace/fw2.0.0/single/nt51929-fw200-single-auto-prj-594-20260717/provenance/case.json",
+                "testdata/golden/canonical/NT51929/standard-merge/gen-flash/topology-unscoped/nt51929-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-07",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51919:standard-merge:selector-free:nt51919-standard-merge-256k:nt51919-standard-merge-gen-flash-alias"
+      ],
+      "routeIds": [
+        "route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "fdba72984d662c4d652c56d909cf27756193f3766875b42d55207bccfca6867e"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "333e658f98b9370e9d6c28d2dd46c1bc89a1f49f8a108f322e5778a31415b1f3"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 4096,
+          "rangeCount": 1,
+          "rangeListSha256": "d41f18146b682116d1ad9af10005b51ac23a7a11eeec9e1d53739798d33836b9",
+          "ranges": [
+            {
+              "endExclusive": 28672,
+              "start": 24576
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 28672,
+              "start": 24576,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51919/standard-merge/gen-flash/topology-unscoped/nt51919-standard-merge-gen-flash-alias/provenance/case.json",
+                "testdata/golden/canonical/NT51929/standard-merge/gen-flash/topology-unscoped/nt51929-gen-flash/provenance/case.json",
+                "With --fill 0x00, Standard Merge of 1.3.x@347bb4f16 plus pull request 1514 reproduces the baseline output byte for byte (local run, 2027-01-02)."
+              ]
+            }
+          ]
+        },
+        "precursor": null
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-08",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51923:ctrlram-replace:1-ic:nt51923-ctrlram-fw141-single-full-flash:nt51923-fw141-single-auto-prj-662-20260717"
+      ],
+      "routeIds": [
+        "route-7-nt51923-15-ctrlram-replace-4-1-ic-39-nt51923-ctrlram-fw141-single-full-flash"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "4759a8e87ad7ff8a8e41ae91af6f0d05a847659ffbf06f3864d1ca093453da38"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "a65ae33c9c11091f69d8935422ffc57db32262eb922590364d4bdd9c3af9916f"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "e9a8561e7dceccfe204295ac8a936e22de29ae01502649ebd3c9631e1425e8c5"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "3fb7aaef436c89d6e64c3e218d4c486d0640675cd20572b8baf9728c19dd3c72"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51923/ctrlram-replace/fw1.4.1/single/nt51923-fw141-single-auto-prj-662-20260717/provenance/case.json",
+                "testdata/golden/canonical/NT51923/standard-merge/gen-flash/topology-unscoped/nt51923-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-09",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51923:ctrlram-replace:2-plus-ic:nt51923-ctrlram-fw141-cascade3-full-flash:nt51923-fw141-cascade3-auto-prj-734-20260717"
+      ],
+      "routeIds": [
+        "route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-41-nt51923-ctrlram-fw141-cascade3-full-flash"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "017a157ba2419ff29cfb00c14a88da75a64cfeac9b4dabeecf54d523b1ad115c"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "06dda13a592c151a767d47fff60da993f33d7bda37666794dd9ea5cf92094d18"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "8a1d2ffa966824a336274b5400ef44d9cd5ff54b2b4abedc475937c7bb039f6a"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "d24d04de7e77b67edbf6473aeb4823cb1194dba808d9d4942d6abca3201a20f4"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51923/ctrlram-replace/fw1.4.1/cascade-3/nt51923-fw141-cascade3-auto-prj-734-20260717/provenance/case.json",
+                "testdata/golden/canonical/NT51923/standard-merge/gen-flash/topology-unscoped/nt51923-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-10",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51923:standard-merge:selector-free:nt51923-standard-merge-256k:nt51923-gen-flash"
+      ],
+      "routeIds": [
+        "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "b611bd837991be1ccb8e1dfffa7a9a1e825e71221c27377cf1aca8b37cf5666f"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "135b63483ced5a937e162470d1e416a456fd82fa9cd433a114907c071013ee82"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51923/standard-merge/gen-flash/topology-unscoped/nt51923-gen-flash/provenance/case.json",
+                "With --fill 0x00, Standard Merge of 1.3.x@347bb4f16 plus pull request 1514 reproduces the baseline output byte for byte (local run, 2027-01-02)."
+              ]
+            }
+          ]
+        },
+        "precursor": null
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-11",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51926:ctrlram-replace:1-ic:nt51926-ctrlram-fw141-full-flash-256k:nt51926-fw141-single-auto-prj-747-20260717"
+      ],
+      "routeIds": [
+        "route-7-nt51926-15-ctrlram-replace-4-1-ic-37-nt51926-ctrlram-fw141-full-flash-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "30de4735472950e3e7b22e941cc0ae080f393b2b6e601e82b7b1b767b7c56e7a"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "3a222cbc838192204e8a94b1677b3564fcabfa1983820eebc89e2ef10ec294cd"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "a0265b7befd2ee9e90206b696367038f57465adfc6543dc74382e23afb28550b"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "c1068fe586ae8895dc45b0481cc3a49a497db43466e82a0ac90fafeef01f64f4"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51926/ctrlram-replace/fw1.4.1/single/nt51926-fw141-single-auto-prj-747-20260717/provenance/case.json",
+                "testdata/golden/canonical/NT51926/standard-merge/gen-flash/topology-unscoped/nt51926-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-12",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51926:ctrlram-replace:1-ic:nt51926-ctrlram-fw200-full-flash-256k:nt51926-fw200-single-auto-prj-597-20260718"
+      ],
+      "routeIds": [
+        "route-7-nt51926-15-ctrlram-replace-4-1-ic-37-nt51926-ctrlram-fw200-full-flash-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "5f8913e48784bf0cdb15e64f3f6376dfe741f261ca6465242ec2956bbfe6c450"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "bf4221635b58a33bff6875aacfb29636aa140354cb5ec5256bf2b0c09e9cc81c"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "42f9069fb03e9f56dd309e68246fb23f19ec6a98091b532810c249d6dabb0005"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "458705b4de30cf8797b8ddfa4850eee2b4d3d3e3adb9cd04e5d07b71011b23b1"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51926/ctrlram-replace/fw2.0.0/single/nt51926-fw200-single-auto-prj-597-20260718/provenance/case.json",
+                "testdata/golden/canonical/NT51926/standard-merge/gen-flash/topology-unscoped/nt51926-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-13",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51926:ctrlram-replace:2-plus-ic:nt51926-ctrlram-fw141-full-flash-256k:nt51926-fw141-cascade2-auto-prj-597-20260717"
+      ],
+      "routeIds": [
+        "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw141-full-flash-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "a2169f9fc908207dae0820ebff2b88879fa68795a311337a87c0a4e8a30c8222"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "acdfb0a03c41d6b6e40d1e8f0f6ed72f7b82d5330aa3c13cc6269c930f7d016c"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "aee86a3c21e66fe1061eb7b6408ac3c8cfb380cbce5e1c60b542d04fdc1006f2"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "849a8b795350f5bb0c3a37689e59ec24e43fe543fb62a5227c5b167057199965"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51926/ctrlram-replace/fw1.4.1/cascade-2/nt51926-fw141-cascade2-auto-prj-597-20260717/provenance/case.json",
+                "testdata/golden/canonical/NT51926/standard-merge/gen-flash/topology-unscoped/nt51926-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-14",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51926:ctrlram-replace:2-plus-ic:nt51926-ctrlram-fw200-full-flash-256k:nt51926-fw200-cascade3-auto-prj-597-20260718"
+      ],
+      "routeIds": [
+        "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw200-full-flash-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "b4336e3d935466feb98695eb9f5fe8b10c91c632fc835ffcfa1ed7ffefe0495a"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "2521192e6a846c8beeb49395e98977d243053efd292b094b31272fff70825825"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "2aa08f022b6122b1d5aec3b35d77aaa219caffeb90ee53ea933ca4840e36f148"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "59d3aa80e0eff4241c84a23e7f5423f062e6d2602d07ad9fc736574521ddf37b"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51926/ctrlram-replace/fw2.0.0/cascade-3/nt51926-fw200-cascade3-auto-prj-597-20260718/provenance/case.json",
+                "testdata/golden/canonical/NT51926/standard-merge/gen-flash/topology-unscoped/nt51926-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-15",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51926:standard-merge:selector-free:nt51926-standard-merge-256k:nt51926-gen-flash"
+      ],
+      "routeIds": [
+        "route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "910c302495ef037bad232b6c8e50fca58db643540bf0e5871a34a33ea907c305"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "d8d0bd9e87e699eb7cf4b251246fcabacac1584816a17b3a0c6c70e342cf1654"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 8192,
+          "rangeCount": 1,
+          "rangeListSha256": "ce68f6ca2441798efc74a65d97b488989fffa3ab7717995500e459ce9ec412ae",
+          "ranges": [
+            {
+              "endExclusive": 253952,
+              "start": 245760
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 253952,
+              "start": 245760,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51926/standard-merge/gen-flash/topology-unscoped/nt51926-gen-flash/provenance/case.json",
+                "With --fill 0x00, Standard Merge of 1.3.x@347bb4f16 plus pull request 1514 reproduces the baseline output byte for byte (local run, 2027-01-02)."
+              ]
+            }
+          ]
+        },
+        "precursor": null
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-16",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51927:standard-merge:selector-free:nt51927-standard-merge-256k:nt51927-gen-flash"
+      ],
+      "routeIds": [
+        "route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "8e0d362b74ba65dfd8eb2d33a8ae6c1359b99ce2994d64d878bfdb393855cf80"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "55e8f5ba3dc728954506160d52490f0d446cd4b99357da53fd41e76c3405669d"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 28672,
+          "rangeCount": 1,
+          "rangeListSha256": "00dfdd3ddd54a525348bb43e8dc076bb81a82b0406441a31ee011a77fca406b6",
+          "ranges": [
+            {
+              "endExclusive": 245760,
+              "start": 217088
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 245760,
+              "start": 217088,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51927/standard-merge/gen-flash/topology-unscoped/nt51927-gen-flash/provenance/case.json",
+                "With --fill 0x00, Standard Merge of 1.3.x@347bb4f16 plus pull request 1514 reproduces the baseline output byte for byte (local run, 2027-01-02)."
+              ]
+            }
+          ]
+        },
+        "precursor": null
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-17",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51929:standard-merge:selector-free:nt51929-standard-merge-256k:nt51929-gen-flash"
+      ],
+      "routeIds": [
+        "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "fdba72984d662c4d652c56d909cf27756193f3766875b42d55207bccfca6867e"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "333e658f98b9370e9d6c28d2dd46c1bc89a1f49f8a108f322e5778a31415b1f3"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 4096,
+          "rangeCount": 1,
+          "rangeListSha256": "d41f18146b682116d1ad9af10005b51ac23a7a11eeec9e1d53739798d33836b9",
+          "ranges": [
+            {
+              "endExclusive": 28672,
+              "start": 24576
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 28672,
+              "start": 24576,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51929/standard-merge/gen-flash/topology-unscoped/nt51929-gen-flash/provenance/case.json",
+                "With --fill 0x00, Standard Merge of 1.3.x@347bb4f16 plus pull request 1514 reproduces the baseline output byte for byte (local run, 2027-01-02)."
+              ]
+            }
+          ]
+        },
+        "precursor": null
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-18",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51932:ctrlram-replace:2-8-ic:nt51932-ctrlram-fw200-cascade-full-flash:nt51932-fw200-cascade3-auto-prj-525-20260718"
+      ],
+      "routeIds": [
+        "route-7-nt51932-15-ctrlram-replace-6-2-8-ic-40-nt51932-ctrlram-fw200-cascade-full-flash"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "0e59a2fbaab16979745b3543564b18f49c9d4eb7912bdea2e61383e31e662566"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "3eb556e0a9323dd4fbe4c703be1eb33679df2b1ba839e79ddd7bbffa235008fd"
+          },
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "1c1ff9e23f8dcf60e381ded864abcb1446b9308faa5874f20e6dccaf48b66ae0"
+          },
+          "precursor": {
+            "size": 262144,
+            "sha256": "5d5f67fad0ae5d2a4b6ba1a29928a3302b75f973d6282e195f1d0fd7b0609824"
+          },
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 4096,
+          "rangeCount": 1,
+          "rangeListSha256": "d41f18146b682116d1ad9af10005b51ac23a7a11eeec9e1d53739798d33836b9",
+          "ranges": [
+            {
+              "endExclusive": 28672,
+              "start": 24576
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 28672,
+              "start": 24576,
+              "mechanism": "precursor-carried",
+              "cause": "The Standard Merge precursor differs in the same ranges; CtrlRAM Replace keeps those bytes. Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "The precursor difference of this entry covers the same ranges."
+              ]
+            }
+          ]
+        },
+        "precursor": {
+          "differentByteCount": 4096,
+          "rangeCount": 1,
+          "rangeListSha256": "d41f18146b682116d1ad9af10005b51ac23a7a11eeec9e1d53739798d33836b9",
+          "ranges": [
+            {
+              "endExclusive": 28672,
+              "start": 24576
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 28672,
+              "start": 24576,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51932/ctrlram-replace/fw2.0.0/cascade-3/nt51932-fw200-cascade3-auto-prj-525-20260718/provenance/case.json",
+                "testdata/golden/canonical/NT51932/standard-merge/gen-flash/topology-unscoped/nt51932-gen-flash/provenance/case.json",
+                "The CtrlRAM Replace golden expected output has the same SHA-256 as the baseline precursor and holds only 0x00 in these ranges; setting them to 0xFF gives the candidate precursor SHA-256 (checked 2027-01-02)."
+              ]
+            }
+          ]
+        }
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
+    },
+    {
+      "id": "RP-1.3.0-19",
+      "kind": "byte-difference",
+      "scenarioIds": [
+        "NT51932:standard-merge:selector-free:nt51932-standard-merge-256k:nt51932-gen-flash"
+      ],
+      "routeIds": [
+        "route-7-nt51932-14-standard-merge-13-selector-free-27-nt51932-standard-merge-256k"
+      ],
+      "expected": {
+        "baseline": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "6a0c90b1c314536119dda9aacd1f3dfcccfc8b90aae6e43cdf713100bb308b14"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        },
+        "candidate": {
+          "result": "output",
+          "output": {
+            "size": 262144,
+            "sha256": "ab411b3ff6e0f94389774d24e62e9b3812d21d9401082f0de964a9cd094f7c64"
+          },
+          "precursor": null,
+          "stage": null,
+          "issueCodes": []
+        }
+      },
+      "differences": {
+        "output": {
+          "differentByteCount": 4096,
+          "rangeCount": 1,
+          "rangeListSha256": "d41f18146b682116d1ad9af10005b51ac23a7a11eeec9e1d53739798d33836b9",
+          "ranges": [
+            {
+              "endExclusive": 28672,
+              "start": 24576
+            }
+          ],
+          "attribution": [
+            {
+              "endExclusive": 28672,
+              "start": 24576,
+              "mechanism": "writes-different-bytes",
+              "cause": "Item 45 (#1052): Standard Merge fills unused bytes with 0xFF instead of 0x00.",
+              "causeVerification": "supported-by-cited-evidence",
+              "evidence": [
+                "testdata/golden/canonical/NT51932/standard-merge/gen-flash/topology-unscoped/nt51932-gen-flash/provenance/case.json",
+                "With --fill 0x00, Standard Merge of 1.3.x@347bb4f16 plus pull request 1514 reproduces the baseline output byte for byte (local run, 2027-01-02)."
+              ]
+            }
+          ]
+        },
+        "precursor": null
+      },
+      "knownIssue": null,
+      "routeWithdrawal": false,
+      "approval": {
+        "boardDecision": "1.3.0 board decision 352",
+        "role": "firmware-owner",
+        "date": "2026-12-15"
+      }
     }
   ]
 }
