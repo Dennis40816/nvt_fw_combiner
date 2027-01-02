@@ -449,7 +449,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
                 new
                 {
                     Code = issueCode,
-                    Severity = "error",
+                    Severity = CompositionIssueSeverity.Error,
                     Message = message,
                     OperationId = string.IsNullOrWhiteSpace(number) ? icId : $"{icId} / {number}",
                 },

@@ -142,9 +142,9 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         ];
         foreach (TopologySelection? selection in selections)
         {
-            if (!_compiler.TryCompileAbMergeCapability(icId, selection, ["dp-ab-input"],
+            if (!_compiler.TryCompileAbMergeCapability(icId, selection, [CompositionAddressSpaceIds.DpAbInput],
                     out _, out ResolvedCapability? published, out _) || published is null ||
-                _compiler.CompilePublishedDynamic(new(published.Identity, ["dp-ab-input"], selection,
+                _compiler.CompilePublishedDynamic(new(published.Identity, [CompositionAddressSpaceIds.DpAbInput], selection,
                     MapCapacity: reference.Length,
                     CapturedArtifacts: [dp ??= new(CompositionAddressSpaceIds.DpAbInput, reference.Span)])).Capability
                     is not { } captured ||
@@ -344,7 +344,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         ResolvedMetadataPlan plan = standard.MetadataPlan;
         return bankLength == map.CapacityBytes &&
             plan.Entries.Any(entry => entry.Definition.StructureDefinition.Definition.DefinitionId ==
-                FirmwareConfigGeneralParametersContract.StructureId && entry.Definition.MatchesCompilationContext(map))
+                CommonFirmwareVersionMetadata.StructureId && entry.Definition.MatchesCompilationContext(map))
             ? plan : null;
     }
 }

@@ -195,7 +195,7 @@ public static class CompiledInputArtifactInspectionService
         };
         long ceiling = Math.Min(MaximumContentReadBytes, declaredMaximum);
         string experienceId = composition.V2Details.ExperienceId;
-        return experienceId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge ||
+        return ExperienceIds.IsCompiledMerge(experienceId) ||
             (addressSpaceId == CompositionAddressSpaceIds.ReferenceBase && experienceId == ExperienceIds.CtrlRamReplace)
                 ? Math.Min(MaximumContentReadBytes, checked(ceiling + VendorFooterReader.Length)) : ceiling;
     }

@@ -121,7 +121,7 @@ internal static class CapabilityPublicationCoherence
                 requirement.SourceKind ==
                     CompiledOutputTokenSourceKind.DpcmiVersion
                 ? DpcmiMetadataContract.StructureId
-                : FirmwareConfigGeneralParametersContract.StructureId;
+                : CommonFirmwareVersionMetadata.StructureId;
             if (entry is null ||
                 inputBinding is null ||
                 !entry.Purposes.Contains(MetadataReferencePurpose.OutputNaming) ||

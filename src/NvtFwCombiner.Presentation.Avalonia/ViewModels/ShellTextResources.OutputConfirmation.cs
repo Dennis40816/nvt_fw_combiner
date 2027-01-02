@@ -114,7 +114,7 @@ internal sealed partial class ShellTextResources
         (string Detail, string? Code) FormatWarning(string code)
         {
             // A confirmation row has no title of its own, so it leads with the headline of the input card.
-            if (GetInputIssueHelp(code, "warning", input.Inspection?.DiagnosticEvidence, input.Inspection) is { } help)
+            if (GetInputIssueHelp(code, CompositionIssueSeverity.Warning, input.Inspection?.DiagnosticEvidence, input.Inspection) is { } help)
             {
                 return (help.Title + Environment.NewLine + help.Detail, null);
             }

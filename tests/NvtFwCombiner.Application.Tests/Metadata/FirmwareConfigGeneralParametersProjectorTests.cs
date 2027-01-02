@@ -227,7 +227,7 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
             ]
             : [];
         FirmwareMetadataStructure structure = new(
-            FirmwareConfigGeneralParametersContract.StructureId,
+            CommonFirmwareVersionMetadata.StructureId,
             ArtifactBindingId,
             StructureLengthBytes,
             new FirmwareAbsoluteRangeLocator(

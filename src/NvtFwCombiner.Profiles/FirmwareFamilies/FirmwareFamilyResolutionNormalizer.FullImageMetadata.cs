@@ -27,17 +27,23 @@ internal static partial class FirmwareFamilyResolutionNormalizer
 
                     FirmwareMetadataReferenceTarget[] targets = NormalizeItems(
                         binding.TargetReferences, $"{bindingPath}.targetReferences", (target, targetPath) =>
-                            new FirmwareMetadataReferenceTarget(target.TargetKind switch
-                            {
-                                "span" => FirmwareMetadataReferenceTargetKind.Span,
-                                "field" => FirmwareMetadataReferenceTargetKind.Field,
-                                "series" => FirmwareMetadataReferenceTargetKind.Series,
-                                "group" => FirmwareMetadataReferenceTargetKind.Group,
-                                _ => throw Error($"{targetPath}.targetKind", "Unknown metadata target kind."),
-                            }, target.TargetId));
+                            new FirmwareMetadataReferenceTarget(ParseMetadataTargetKind(target.TargetKind) ??
+                                throw Error($"{targetPath}.targetKind", "Unknown metadata target kind."), target.TargetId));
                     return new FirmwareFullImageMetadataBinding(binding.BindingId, structure, targets, binding.EvidenceRefs);
                 });
             return new FirmwareFullImageMetadataView(document.ViewId, map, document.MemberIds, bindings, document.EvidenceRefs);
         });
+    }
+
+    internal static FirmwareMetadataReferenceTargetKind? ParseMetadataTargetKind(string? kind)
+    {
+        return kind switch
+        {
+            "span" => FirmwareMetadataReferenceTargetKind.Span,
+            "field" => FirmwareMetadataReferenceTargetKind.Field,
+            "series" => FirmwareMetadataReferenceTargetKind.Series,
+            "group" => FirmwareMetadataReferenceTargetKind.Group,
+            _ => null,
+        };
     }
 }

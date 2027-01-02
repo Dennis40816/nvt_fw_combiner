@@ -19,7 +19,7 @@ internal sealed partial class ShellTextResources
     {
         bool error = status.InspectionLifecycle == AuthoringSlotLifecycle.Error;
         string code = status.InspectionIssueCode ?? string.Empty;
-        (string Title, string Detail)? help = GetInputIssueHelp(code, error ? "error" : "warning",
+        (string Title, string Detail)? help = GetInputIssueHelp(code, error ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning,
             status.Inspection?.DiagnosticEvidence, status.Inspection, cardSubject: subject);
         string? trailing = GetIgnoredTrailingInputDescription(status, fileName);
         string summary = trailing ?? help?.Title ?? GetInputSlotInspectionStatus(status, subject);
@@ -87,14 +87,14 @@ internal sealed partial class ShellTextResources
             return null;
         }
 
-        string reason = issue.Arguments is [CommonFwVersionText.RequiredCode or CommonFwVersionText.BelowMinimumCode, ..]
+        string reason = issue.Arguments is [CompositionIssueCodes.CommonFwVersionRequired or CompositionIssueCodes.CommonFwVersionBelowMinimum, ..]
             ? issue.Arguments[0] : issue.Code;
         return reason switch
         {
-            CommonFwVersionText.BelowMinimumCode => new(Get("InputCommonFwTooOld"),
+            CompositionIssueCodes.CommonFwVersionBelowMinimum => new(Get("InputCommonFwTooOld"),
                 FileFacts(slot.FileName, Get("InputCommonFwMinimum")), null, null, null, null,
                 Format("InputCommonFwAction", slot.Title), issue.Code),
-            CommonFwVersionText.RequiredCode => new(Get("InputCommonFwUnreadable"), slot.FileName,
+            CompositionIssueCodes.CommonFwVersionRequired => new(Get("InputCommonFwUnreadable"), slot.FileName,
                 null, null, null, null, Get("InputActionSelectCompatibleInput"), issue.Code),
             InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable
                 when GetInputIssueHelp(reason, issue.Severity, cardSubject: slot.Title) is { } help =>
@@ -149,7 +149,7 @@ internal sealed partial class ShellTextResources
     {
         (string Title, string Detail)? help = severity.ToLowerInvariant() switch
         {
-            "warning" => code switch
+            CompositionIssueSeverity.Warning => code switch
             {
                 "DP_NONSTANDARD_SIZE_WARNING" => DpSizeWarningText.Get(Language,
                     inspection?.ActualLength ?? actualLength ?? evidence?.ActualLength,
@@ -159,7 +159,7 @@ internal sealed partial class ShellTextResources
                 "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC", evidence, rangeLabel, cardSubject is not null),
                 _ => ExclusiveMergeWarningText.Find(Language, code),
             },
-            "error" => code switch
+            CompositionIssueSeverity.Error => code switch
             {
                 "composition.script.output-length-changed" => (
                     Get("ScriptOutputLengthChanged"), Get("ScriptOutputLengthChangedDetail")),
@@ -204,7 +204,7 @@ internal sealed partial class ShellTextResources
             _ => null,
         };
 
-        return severity.Equals("error", StringComparison.OrdinalIgnoreCase) && code == "input.source-view.incomplete" &&
+        return severity.Equals(CompositionIssueSeverity.Error, StringComparison.OrdinalIgnoreCase) && code == "input.source-view.incomplete" &&
             (evidence?.ActualLength ?? inspection?.ActualLength) is { } actual &&
             (evidence?.RequiredEndExclusive ?? inspection?.RequiredEndExclusive) is { } required && actual < required
             ? (InputTooShortStatus, FormatLengthFacts(actual, required, hex: false) +

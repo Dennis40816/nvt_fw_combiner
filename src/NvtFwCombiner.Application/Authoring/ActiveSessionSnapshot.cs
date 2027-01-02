@@ -161,7 +161,7 @@ public sealed class ActiveSessionSnapshot
     {
         get
         {
-            if (WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge)) { return null; }
+            if (!ExperienceIds.IsCompiledMerge(WorkflowId)) { return null; }
             string[] deciders = [CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.DpAbInput,
                 CompositionAddressSpaceIds.TpInput, CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput];
             CompiledInputArtifactInspectionResult? source = deciders
