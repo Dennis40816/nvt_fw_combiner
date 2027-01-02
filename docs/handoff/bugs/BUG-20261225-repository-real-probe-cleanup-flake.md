@@ -86,6 +86,21 @@ the verifier refused a retry. This matches the 2026-12-27 recurrence, except tha
 
 There are at least four: cancelled runs and runs that a re-run turned green were not read.
 
+Recurrence on the merged head (2027-01-02T02:36Z, run `53236765069`, `dotnet / test (core)`, `1.3.x`@`f7dce4bcd`):
+`RealCandidateProcessFailureRollsBackToVerifiedPriorVersion` failed with `System.AggregateException` and the seed exit
+test did not finish.
+
+Durations read on 2027-01-02 from the uploaded TRX files of runs `53069394349` and `53236765069`. In both runs the
+`timeout-candidate` case took 40.6 s and the `exit-candidate` case 80.6 s, and in the first run the upgrade lab took
+82.4 s. Each is the ready deadline of that test (20 s or 60 s) plus about 20 s. A hypothesis, not proven: the start
+worker did not finish within the deadline plus the 10 s cleanup wait, and the test then waited 10 s for the child to
+exit. One local run of the whole Infrastructure project with the CI xUnit settings on four logical CPUs gave 21.6 s,
+2.2 s and 7.2 s for these cases, and nothing hung.
+
+Change for the next occurrence: the CI failure list names the source file and line of a failed test. When a run of
+the core test shard ends with hang or crash evidence, the job log also lists the method names of the latest sampled
+managed stacks (see [Hang diagnostics](../../ci/pull-request-ci.md#hang-diagnostics)). Neither change fixes the cause.
+
 To check the close condition, read two places. A `Flaky test` annotation names a test that a retry turned green. On a
 first run attempt, no annotation names a test that stayed failed, so also read the logs of failed jobs. Take the runs of
 the `ci` workflow for a date range, and check that the number of runs read equals the API `total_count`.
