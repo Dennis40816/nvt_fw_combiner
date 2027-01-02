@@ -70,5 +70,25 @@ In the same job
 did not finish (hang or crash evidence), so the verifier refused a retry. The job log shows no message or stack. The
 pull request changes no version management, Launcher or child process file. The root cause is not proven.
 
+Later recurrences, read on 2027-01-02 from failed job logs. All four heads hold the `ExecutableImageRelease` waits. In
+each job `LocalFolderUpgradeLabSurvivesRelocationAndOfflineSwitching` and
+`RealCandidateProcessFailureRollsBackToVerifiedPriorVersion` failed with `System.AggregateException`, and
+`BootstrapProgramSeedExitTests.MissingOrMalformedStateAndSeedExitInvalidStateWithoutChangingFiles` did not finish, so
+the verifier refused a retry. This matches the 2026-12-27 recurrence, except that
+`RealCrashAfterReadyDoesNotTriggerAutomaticRollback` did not fail in these four. It does not show a root cause.
+
+| Job start (UTC) | Run / job | Head | Holds `0c544a9c5` (longer deadlines) |
+|---|---|---|---|
+| 2026-12-29 19:38 | `52598277260` / `162757496290` `dotnet / test (core)` | `1e255558b` | no |
+| 2026-12-31 18:13 | `53014755363` / `164153695762` `testdata / nvt-testdata mirror (core)` | `82a3915d9` (`1.3.x`) | no |
+| 2027-01-01 01:13 | `53067518169` / `164327226086` `dotnet / test (core)` | `4954d66ea` | yes |
+| 2027-01-01 01:31 | `53069394349` / `164333293253` `dotnet / test (core)` | `330de80e4` (`1.3.x`) | yes |
+
+There are at least four: cancelled runs and runs that a re-run turned green were not read.
+
+To check the close condition, read two places. A `Flaky test` annotation names a test that a retry turned green. On a
+first run attempt, no annotation names a test that stayed failed, so also read the logs of failed jobs. Take the runs of
+the `ci` workflow for a date range, and check that the number of runs read equals the API `total_count`.
+
 Owner: Claude Code PC-NFC, `feature/1.3.x/test-file-release`
-Resolution: none yet. Close only after later CI runs show no recurrence.
+Resolution: none yet. The failure recurred after the change; close only after later CI runs show no recurrence.
