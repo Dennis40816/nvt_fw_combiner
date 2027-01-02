@@ -18,7 +18,79 @@ verification evidence is produced by the canonical
 `python scripts/verify.py --structure-only` and `python scripts/verify.py --all`
 commands.
 
-Specification package version: `1.3.0-g.5`
+Specification package version: `1.3.0`
+
+## 1.3.0 candidate identity - 2027-01-02
+
+Source base: `f7dce4bcd4a08169c62fcaac4a6df081fbd53a4f` (`1.3.x`), plus the
+version change on this branch: `VERSION`, the `SPEC.md` header, this report and,
+in `CHANGELOG.md`, the section heading, the `0xFF` sentence in the summary,
+release note 24 and the upgrade paragraph. No product source changed. Release
+note 24 names comparison records that nfc#1517 adds, so that pull request merges
+first.
+
+Run locally on Windows on local commit
+`e97488634239bee03aebddcd4e381146fba8d626`, the merge of that base into this
+branch. The push rewrote it as `0cf1452069fbec63c87f014ce850c7503f312755`,
+which has the same tree. The commits after it change only this report. The
+logs stay on the build machine, outside the repository. CI on the pull request
+runs the tests again on the head of this branch.
+
+Results:
+
+- `python scripts/verify.py --structure-only`: passed.
+- `python scripts/render_release_notes.py --version 1.3.0 --output <file>`:
+  rendered.
+- `python -m unittest` over the five `tests/scripts/test_*release*.py` files,
+  `tests/scripts/test_build_version_identity.py` and
+  `tests/scripts/test_locked_components.py`: 165 passed. Three modules did not
+  load because `pytest` or `jsonschema` is not installed on this machine:
+  `test_release_manifest_compatibility`, `test_release_smoke_policy` and
+  `test_locked_components`.
+- Solution build, Release: passed.
+- .NET test projects, 14,218 tests: 14,183 passed, 14 skipped, 21 failed.
+
+| Project | Passed | Skipped | Failed |
+| --- | ---: | ---: | ---: |
+| Domain | 991 | 0 | 0 |
+| Application | 2,249 | 0 | 0 |
+| ProfileContract | 1,133 | 0 | 0 |
+| Architecture | 574 | 0 | 0 |
+| GoldenRegression | 27 | 0 | 0 |
+| Bootstrap | 3,618 | 6 | 4 |
+| Infrastructure | 1,831 | 8 | 14 |
+| UiSmoke | 3,760 | 0 | 3 |
+
+All 21 failures are tests that create a symbolic link. The account on this
+machine is not allowed to create one, and each failure reports that missing
+privilege.
+
+The 14 skips:
+
+- Infrastructure, 8: linked-file tests of the script host and the script store.
+- Bootstrap, 6: tests that need private data that is not on this machine. Three
+  are in `Nt51925CanonicalGoldenTests`, including the complete owner output for
+  Standard Merge. The other three are the NT51929 footer Golden case, the held
+  canonical provenance check and the NT51932 postbuild reference check.
+
+CI on the base commit (run `53236765069`) failed in `dotnet / test (core)` on
+the intermittent repository test failure recorded in
+`docs/handoff/bugs/BUG-20261225-repository-real-probe-cleanup-flake.md`.
+
+Not run for this candidate, so this section claims nothing about them:
+
+- `python scripts/verify.py --all`, including its coverage gates.
+- The tests and output comparisons that need private data, including the 6
+  Bootstrap skips above.
+- The predecessor comparison with v1.2.1 that ADR 0078 requires. It runs on the
+  final head. Release note 24 says that this comparison shows differences only
+  in the listed areas. Until the formal run, that sentence rests on one
+  preliminary diagnostic run: 39 scenarios, 21 identical and 18 different, with
+  every difference in the listed areas. That run came before the last 1.3.x
+  merges and before the differences were declared, so it certifies nothing. The
+  tag waits for a formal run whose gate is `clear`.
+- Release rehearsal, package build, SBOM, provenance and package smoke.
+- Manual GUI acceptance and clean-machine installation.
 
 ## 1.1.8 clean-Windows runtime correction — 2026-09-16
 

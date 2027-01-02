@@ -5,7 +5,7 @@ All notable changes to NVT FW Combiner are documented here. The project follows 
 Released entries describe the state at publication. For current future-version
 assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
-## [1.3.0] - Unreleased
+## [1.3.0]
 
 ### Summary
 
