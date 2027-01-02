@@ -33,7 +33,6 @@
       <SolidColorBrush x:Key="NfcToolWarningBorderBrush" Color="#FED7AA" />
       <SolidColorBrush x:Key="NfcToolWarningBorderStrongBrush" Color="#FDBA74" />
       <SolidColorBrush x:Key="NfcIssueWarningCountBrush" Color="#C2410C" />
-      <SolidColorBrush x:Key="NfcToolCautionBorderBrush" Color="#FCD34D" />
       <SolidColorBrush x:Key="NfcToolCautionBorderSoftBrush" Color="#FDE68A" />
       <SolidColorBrush x:Key="NfcToolDangerBorderBrush" Color="#FECACA" />
       <SolidColorBrush x:Key="NfcToolDangerBorderStrongBrush" Color="#FDA4AF" />
@@ -66,7 +65,6 @@
       <BoxShadows x:Key="NfcWorkflowCardHoverShadow">0 6 14 0 #143B821A</BoxShadows>
       <BoxShadows x:Key="NfcWorkflowCardPressedShadow">0 1 4 0 #143B8214</BoxShadows>
       <BoxShadows x:Key="NfcNavFocusRingShadow">0 0 0 2 #60A5FA</BoxShadows>
-      <BoxShadows x:Key="NfcShellBarFocusRingShadow">0 0 0 2 #1148BE</BoxShadows>
       <SolidColorBrush x:Key="NfcReportModalScrimBrush" Color="#990F172A" />
       <SolidColorBrush x:Key="NfcHexEditorAccentBrush" Color="#6366F1" />
     </ResourceDictionary>
@@ -101,7 +99,6 @@
       <SolidColorBrush x:Key="NfcToolWarningBorderBrush" Color="#92400E" />
       <SolidColorBrush x:Key="NfcToolWarningBorderStrongBrush" Color="#C2410C" />
       <SolidColorBrush x:Key="NfcIssueWarningCountBrush" Color="#FBBF24" />
-      <SolidColorBrush x:Key="NfcToolCautionBorderBrush" Color="#A16207" />
       <SolidColorBrush x:Key="NfcToolCautionBorderSoftBrush" Color="#713F12" />
       <SolidColorBrush x:Key="NfcToolDangerBorderBrush" Color="#991B1B" />
       <SolidColorBrush x:Key="NfcToolDangerBorderStrongBrush" Color="#BE123C" />
@@ -134,7 +131,6 @@
       <BoxShadows x:Key="NfcWorkflowCardHoverShadow">0 10 24 0 #66000000</BoxShadows>
       <BoxShadows x:Key="NfcWorkflowCardPressedShadow">0 2 6 0 #52000000</BoxShadows>
       <BoxShadows x:Key="NfcNavFocusRingShadow">0 0 0 2 #60A5FA</BoxShadows>
-      <BoxShadows x:Key="NfcShellBarFocusRingShadow">0 0 0 2 #8FBFFB</BoxShadows>
       <SolidColorBrush x:Key="NfcReportModalScrimBrush" Color="#D9000000" />
       <SolidColorBrush x:Key="NfcHexEditorAccentBrush" Color="#818CF8" />
     </ResourceDictionary>

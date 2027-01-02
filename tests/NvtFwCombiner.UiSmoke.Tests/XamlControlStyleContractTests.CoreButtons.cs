@@ -65,7 +65,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("notApplicable", "NfcTextSecondaryBrush", false)]
     public void SlotStatusKeepsItsMeaningColourOnTheCoreRole(string state, string brush, bool dark)
     {
-        ToggleButton button = new() { Content = "Status" };
+        ToggleButton button = new() { Content = "Status", Classes = { "reducedMotion" } };
         foreach (string item in new[] { "slotStateAction", "actionGhost", "flat", state })
         {
             button.Classes.Add(item);
@@ -104,7 +104,7 @@ public sealed partial class XamlControlStyleContractTests
     {
         foreach (string role in new[] { "actionPrimary", "actionNeutral", "actionDanger", "actionIconButton", "actionDanger actionIconButton", "actionIconButton neutral" })
         {
-            Button button = new() { Content = "Action" };
+            Button button = new() { Content = "Action", Classes = { "reducedMotion" } };
             foreach (string item in role.Split(' '))
             {
                 if (item == "neutral")

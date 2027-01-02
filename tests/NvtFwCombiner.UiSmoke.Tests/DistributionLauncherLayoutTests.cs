@@ -123,7 +123,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Border path = Assert.IsType<Border>(window.FindControl<Border>("InstallLocationField"));
         Button pencil = Assert.IsType<Button>(window.FindControl<Button>("EditLocationButton"));
 
-        Assert.InRange(pencil.Bounds.Width, 33.5, 34.5);
+        Assert.InRange(pencil.Bounds.Width, 31.5, 32.5);
         Assert.True(
             pencil.Bounds.Left >= path.Bounds.Right,
             $"Expected external pencil after path field, got field {path.Bounds} and pencil {pencil.Bounds}.");

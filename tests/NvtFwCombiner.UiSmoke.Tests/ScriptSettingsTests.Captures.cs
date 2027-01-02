@@ -69,7 +69,7 @@ public sealed partial class ScriptSettingsTests
             Button handle = Handle(host, row);
             Assert.Equal(6, handle.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Count());
             Assert.Equal(row.DragName, AutomationProperties.GetName(handle));
-            Assert.Equal(34, handle.Bounds.Height);
+            Assert.Equal(32, handle.Bounds.Height);
             Button remove = Assert.Single(page.GetVisualDescendants().OfType<Button>(),
                 button => AutomationProperties.GetName(button) == row.RemoveName);
             Assert.NotNull(Assert.IsType<Avalonia.Controls.Shapes.Path>(remove.Content).Stroke);
@@ -190,11 +190,12 @@ public sealed partial class ScriptSettingsTests
         await host.Shell.Settings.EventBufferFormatLoadTask;
         CaptureSettings(host, $"settings-config-no-catalog-1440x900-{(darkChinese ? "zh-TW-dark" : "en-light")}", darkChinese);
 
-        // The base has no shared child role, so it cannot show a flat selected row with only a left bar.
+        // Core flat ghosts show the selected child with their active fill.
         Button selected = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(), item =>
             item.IsEffectivelyVisible && item.Classes.Contains("settingsChildItem") && item.Classes.Contains("selected"));
-        Assert.True(Assert.Single(selected.GetVisualDescendants().OfType<Border>(),
-            bar => bar.Name == "PART_SelectionBar").IsVisible);
+        Assert.True(selected.TryFindResource("NfcAccentSurfaceBrush", selected.ActualThemeVariant, out object? fill));
+        Assert.Equal(Assert.IsType<SolidColorBrush>(fill).Color,
+            Assert.IsType<ISolidColorBrush>(XamlControlStyleContractTests.CoreButtonFrame(selected).Background, exactMatch: false).Color);
     }
 
     private static void CaptureSettings(MergeOutputLayoutTestHost host, string name, bool dark)

@@ -3,7 +3,6 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -533,7 +532,7 @@ public sealed class LocalStateSaveNoticeTests
 
     /// <summary>
     /// The notice keeps the approved reference hierarchy in the Merge page status row: warning strip aligned
-    /// with the content, icon, bold title, separator, one-line detail and a round icon-only Retry with the
+    /// with the content, icon, bold title, separator, readable detail and a Core text Retry with the
     /// reference refresh glyph and hover state, with the startup status row's geometry and 13 px text; both
     /// status rows stack without overlap.
     /// </summary>
@@ -578,6 +577,7 @@ public sealed class LocalStateSaveNoticeTests
 
             Border host = window.FindControl<Border>(NoticeHostName)!;
             Button retry = window.FindControl<Button>(RetryButtonName)!;
+            retry.Classes.Add("reducedMotion");
             Rect strip = Bounds(host, window);
             ContentControl page = window.FindControl<ContentControl>("MergePageHost")!;
             Assert.True(page.IsEffectivelyVisible);
@@ -594,7 +594,8 @@ public sealed class LocalStateSaveNoticeTests
             Assert.True(content.Bottom <= strip.Top + 0.5, $"{content} overlaps {strip}");
             double contentHeight = strip.Height - host.Padding.Top - host.Padding.Bottom -
                 host.BorderThickness.Top - host.BorderThickness.Bottom;
-            Assert.Equal(34, contentHeight, tolerance: 1);
+            double controlHeight = Assert.IsType<double>(retry.FindResource("NfcControlHeight"));
+            Assert.Equal(controlHeight, contentHeight, tolerance: 1);
             AssertBrush(host, host.Background, "NfcWarningSurfaceBrush");
             AssertBrush(host, host.BorderBrush, "NfcToolWarningBorderBrush");
 
@@ -628,9 +629,9 @@ public sealed class LocalStateSaveNoticeTests
             }
             Assert.Equal(strip.Right - host.BorderThickness.Right - host.Padding.Right, Bounds(retry, window).Right, tolerance: 1);
             Assert.True(retry.Bounds.Width > 34);
-            Assert.Equal(34, retry.Bounds.Height, tolerance: 1);
-            ContentPresenter retryPresenter = Assert.Single(retry.GetVisualDescendants().OfType<ContentPresenter>());
-            Assert.Equal(new CornerRadius(6), retryPresenter.CornerRadius);
+            Assert.Equal(controlHeight, retry.Bounds.Height, tolerance: 1);
+            Border retryPresenter = XamlControlStyleContractTests.CoreButtonFrame(retry);
+            Assert.Equal(Assert.IsType<CornerRadius>(retry.FindResource("NfcPillCornerRadius")), retryPresenter.CornerRadius);
             TextBlock retryText = Assert.Single(retry.GetVisualDescendants().OfType<TextBlock>());
             Assert.Equal(notice.RetryLabel, retryText.Text);
             ShapePath refresh = Assert.Single(retry.GetVisualDescendants().OfType<ShapePath>());
@@ -645,16 +646,15 @@ public sealed class LocalStateSaveNoticeTests
             Assert.True(CountInkPixels(window, icon, inset: 1) >= 20, "The warning icon did not render.");
             Save(chinese ? "zh" : "en", dark ? "dark" : "light", "single");
 
-            // The inline role keeps an accent hover surface, a transparent border, an accent
-            // refresh icon and the bilingual tooltip beside the button (owner decision 42), clear of the button so
-            // the hover state persists while the tooltip is open; leaving restores the resting icon.
+            // Core's text role retains the full Retry label, accent hover frame and icon.
+            // The bilingual tooltip stays beside the button so hover persists while it is open.
             window.MouseMove(new Point(4, 4), RawInputModifiers.None);
             window.MouseMove(Bounds(retry, window).Center, RawInputModifiers.None);
             await WaitUntilAsync(() => ToolTip.GetIsOpen(retry), TimeSpan.FromSeconds(5));
             Render(window);
             Assert.True(retry.IsPointerOver);
-            AssertBrush(retry, retryPresenter.Background, "NfcAccentSurfaceBrush");
-            Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(retryPresenter.BorderBrush, exactMatch: false).Color);
+            AssertBrush(retry, retryPresenter.Background, "Nvt.Button.Accent.HoverFillBrush");
+            AssertBrush(retry, retryPresenter.BorderBrush, "Nvt.Button.Accent.HoverBorderBrush");
             AssertBrush(retry, refresh.Stroke, "NfcAccentStrongBrush");
             Assert.Equal(chinese ? "重試" : "Retry", ToolTip.GetTip(retry));
             Assert.Equal(chinese ? "重試" : "Retry", Assert.Single(retry.GetVisualDescendants().OfType<TextBlock>()).Text);
@@ -668,7 +668,7 @@ public sealed class LocalStateSaveNoticeTests
             Save(chinese ? "zh" : "en", dark ? "dark" : "light", "hover");
             window.MouseMove(new Point(4, 4), RawInputModifiers.None);
             await WaitUntilAsync(() => !retry.IsPointerOver);
-            AssertBrush(retry, refresh.Stroke, "NfcTextBrush");
+            AssertBrush(retry, refresh.Stroke, "NfcAccentBrush");
 
             // With the startup status also present, both rows stack in the same status area without overlap.
             preloadHost.IsVisible = true;

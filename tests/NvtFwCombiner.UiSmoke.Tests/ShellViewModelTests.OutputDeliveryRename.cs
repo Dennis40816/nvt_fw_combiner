@@ -2,7 +2,6 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Presenters;
 using Avalonia.Media;
 using Avalonia.Input;
 using Avalonia.Styling;
@@ -142,6 +141,7 @@ public sealed partial class FirmwareInspectionSlotTests
             Dispatcher.UIThread.RunJobs();
             OutputDeliveryConfirmationModal modal = window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>().Single();
             ToggleButton disclosure = modal.FindControl<ToggleButton>("SourcesDisclosureToggle")!;
+            disclosure.Classes.Add("reducedMotion");
             Assert.Contains("inlineDisclosure", disclosure.Classes);
             Assert.DoesNotContain("quietDisclosure", disclosure.Classes);
             Assert.Equal(chinese ? "檢視來源檔案" : "View source files", viewModel.Text.OutputDeliverySourcesLabel);
@@ -150,12 +150,15 @@ public sealed partial class FirmwareInspectionSlotTests
             window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
             Dispatcher.UIThread.RunJobs();
             Assert.True(viewModel.OutputDelivery.AreSourcesExpanded);
-            ContentPresenter disclosureSurface = disclosure.GetVisualDescendants().OfType<ContentPresenter>()
-                .Single(static presenter => presenter.Name == "PART_ContentPresenter");
-            Assert.Equal(0, Assert.IsType<ISolidColorBrush>(disclosureSurface.Background, exactMatch: false).Color.A);
+            Border disclosureSurface = XamlControlStyleContractTests.CoreButtonFrame(disclosure);
+            Assert.True(disclosure.TryFindResource("NfcAccentSurfaceBrush", disclosure.ActualThemeVariant, out object? selectedFill));
+            Assert.Equal(Assert.IsType<SolidColorBrush>(selectedFill).Color,
+                Assert.IsType<ISolidColorBrush>(disclosureSurface.Background, exactMatch: false).Color);
             window.MouseMove(disclosure.TranslatePoint(new Point(17, 17), window)!.Value, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(0, Assert.IsType<ISolidColorBrush>(disclosureSurface.Background, exactMatch: false).Color.A);
+            Assert.True(disclosure.TryFindResource("NfcSelectionSurfaceBrush", disclosure.ActualThemeVariant, out object? hoverFill));
+            Assert.Equal(Assert.IsType<SolidColorBrush>(hoverFill).Color,
+                Assert.IsType<ISolidColorBrush>(disclosureSurface.Background, exactMatch: false).Color);
             Assert.Null(modal.FindControl<Control>("SourcesExpandedChevron")!.RenderTransform);
             Assert.Null(modal.FindControl<Control>("SourcesCollapsedChevron")!.RenderTransform);
             window.MouseMove(new Point(5, 5), RawInputModifiers.None);

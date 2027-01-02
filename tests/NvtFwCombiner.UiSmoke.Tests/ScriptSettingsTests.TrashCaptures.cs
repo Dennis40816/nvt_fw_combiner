@@ -20,6 +20,7 @@ public sealed partial class ScriptSettingsTests
         await using (MergeOutputLayoutTestHost settings = await HostAsync(workspace, new RecordingCatalog(),
             dark: dark, interpreterSettings: new RecordingInterpreterSettings()))
         {
+            settings.Window.Classes.Add("reducedMotion");
             ScriptSettingsViewModel scripts = await SelectScriptsAsync(settings);
             settings.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Interpreters);
             await scripts.InterpreterEditor.LoadCommand.ExecutionTask!;
@@ -41,6 +42,7 @@ public sealed partial class ScriptSettingsTests
         }
 
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, dark: dark);
+        host.Window.Classes.Add("reducedMotion");
         FirmwareSlotViewModel slot = host.Shell.Merge.MergeSlots.First();
         await host.Shell.WorkflowSession.SetSlotFileAsync(slot.SlotId,
             workspace.Write("synthetic.bin", new byte[0x40000]), TestContext.Current.CancellationToken);

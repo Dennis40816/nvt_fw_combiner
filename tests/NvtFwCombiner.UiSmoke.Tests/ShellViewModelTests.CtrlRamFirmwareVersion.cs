@@ -118,7 +118,7 @@ public sealed class OutputDeliveryReferenceTests(ShellViewModelTestHostFixture f
 
             Assert.InRange(surface.Bounds.Width, 759.5, 760.5);
             Assert.True(surface.Bounds.Height <= 720);
-            Assert.Equal(40, close.Bounds.Width);
+            Assert.Equal(32, close.Bounds.Width);
             Assert.Equal(close.Bounds.Width, close.Bounds.Height);
             Assert.True(mode.IsVisible);
             Assert.True(fields.IsVisible);
@@ -134,8 +134,8 @@ public sealed class OutputDeliveryReferenceTests(ShellViewModelTestHostFixture f
             Assert.Equal(uiFont, firmwareVersion.FontFamily);
             Assert.Equal(uiFont, firmwareSubVersion.FontFamily);
             Assert.Equal(FontWeight.Medium, baseVersion.FontWeight);
-            Assert.Equal(FontWeight.Medium, keepVersion.FontWeight);
-            Assert.Equal(FontWeight.Medium, editVersion.FontWeight);
+            Assert.Equal(FontWeight.Normal, keepVersion.FontWeight);
+            Assert.Equal(FontWeight.Normal, editVersion.FontWeight);
             Assert.Equal(FontWeight.Medium, firmwareVersion.FontWeight);
             Assert.Equal(FontWeight.Medium, firmwareSubVersion.FontWeight);
             Point modeOrigin = Assert.IsType<Point>(mode.TranslatePoint(new Point(), surface));

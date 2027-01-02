@@ -139,7 +139,7 @@
                       HorizontalAlignment="Center"
                       VerticalAlignment="Center"
                       FontSize="9"
-                      Foreground="{Binding $parent[Button].Foreground}"
+                      Foreground="{DynamicResource Nvt.Button.PrimaryLabelBrush}"
                       Text="{Binding MessageCenter.ActiveBadgeCount}"  FontWeight="{Binding $parent[Button].FontWeight}" />
                 </Border>
               </Grid>
@@ -331,7 +331,7 @@
             Grid.Column="4"
             MinWidth="34"
             VerticalAlignment="Center"
-            Classes="semanticAction inlineEdit iconButton actionIconButton"
+            Classes="semanticAction inlineEdit actionPrimary"
             AutomationProperties.Name="{ReflectionBinding RetryLabel}"
             Command="{ReflectionBinding RetryCommand}"
             IsVisible="{ReflectionBinding IsRetryAvailable}"

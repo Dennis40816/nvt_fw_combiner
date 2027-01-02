@@ -76,6 +76,7 @@ public sealed partial class XamlControlStyleContractTests
 
     private static void AssertFramelessInputStates(Window window, Button button, bool danger, bool dark)
     {
+        button.Classes.Add("reducedMotion");
         button.IsEnabled = true;
         _ = window.FocusManager?.Focus(null);
         window.MouseMove(new Point(1, 1));

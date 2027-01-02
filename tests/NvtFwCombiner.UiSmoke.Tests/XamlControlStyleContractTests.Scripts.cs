@@ -64,7 +64,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.All(icons, icon =>
         {
             Assert.Equal("32", (string?)icon.Attribute("Width"));
-            Assert.Equal("32", (string?)icon.Attribute("Height"));
+            Assert.Null(icon.Attribute("Height"));
+            Assert.Contains("actionIconButton", ((string?)icon.Attribute("Classes") ?? "").Split(' '));
             Assert.NotNull(icon.Attribute("ToolTip.Tip"));
         });
         _ = Assert.Single(page.Descendants(), element => (string?)element.Attribute("Classes") == "statusNotice info");

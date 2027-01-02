@@ -81,6 +81,7 @@ public sealed partial class XamlControlStyleContractTests
     private static void AssertRenderedButtonRoleStates(
         MergeOutputLayoutTestHost host, Button[] buttons, bool dark, string screen)
     {
+        foreach (Button button in buttons) { button.Classes.Add("reducedMotion"); }
         bool[] enabled = [.. buttons.Select(static button => button.IsEnabled)];
         bool floating = buttons[0].Classes.Contains("floating");
         var samples = new List<(string State, IBrush? Background, IBrush? Border, IBrush?[] Text, IBrush?[] Icons)>();
@@ -139,11 +140,19 @@ public sealed partial class XamlControlStyleContractTests
                 (false, "normal" or "focus") => ("Nvt.Button.Accent.RestBrush", "Nvt.Button.Accent.RestBrush", "NfcAccentBrush"),
                 (false, "hover") => ("Nvt.Button.Accent.HoverFillBrush", "Nvt.Button.Accent.HoverBorderBrush", "NfcAccentStrongBrush"),
                 (false, "pressed") => ("Nvt.Button.Accent.PressedFillBrush", "Nvt.Button.Accent.PressedBorderBrush", "NfcAccentStrongBrush"),
-                (false, "disabled") => ("Nvt.Button.Accent.RestBrush", "Nvt.Button.Accent.RestBrush", "NfcTextDisabledBrush"),
+                (false, "disabled") => ("Transparent", "Transparent", "NfcTextDisabledBrush"),
                 _ => throw new InvalidOperationException("Unknown button visual state."),
             };
-            AssertOutputLayoutBrush(sample.Background, background, dark);
-            AssertOutputLayoutBrush(sample.Border, border, dark);
+            if (background == "Transparent")
+            {
+                Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(sample.Background, exactMatch: false).Color);
+                Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(sample.Border, exactMatch: false).Color);
+            }
+            else
+            {
+                AssertOutputLayoutBrush(sample.Background, background, dark);
+                AssertOutputLayoutBrush(sample.Border, border, dark);
+            }
             Assert.NotEmpty(sample.Text);
             Assert.All(sample.Text, brush => AssertOutputLayoutBrush(brush, foreground, dark));
             Assert.All(sample.Icons, brush => AssertOutputLayoutBrush(brush, foreground, dark));

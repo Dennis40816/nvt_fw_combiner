@@ -17,8 +17,7 @@ internal static class TrashIconTestAssertions
         Assert.False(icon.Focusable);
         Assert.Equal("\uE74D", glyph.Text);
         Assert.Equal(new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), glyph.FontFamily);
-        string role = button.IsEffectivelyEnabled ? "NfcDangerTextBrush" : "NfcTextDisabledBrush";
-        Assert.True(glyph.TryFindResource(role, glyph.ActualThemeVariant, out object? expected));
+        button.Classes.Add("reducedMotion");
         IPseudoClasses states = button.Classes;
         try
         {
@@ -26,6 +25,9 @@ internal static class TrashIconTestAssertions
             {
                 if (state != "rest") { states.Set(state, true); }
                 render();
+                string role = !button.IsEffectivelyEnabled ? "NfcTextDisabledBrush" :
+                    state is ":pointerover" or ":pressed" ? "NfcDangerTextStrongBrush" : "NfcDangerTextBrush";
+                Assert.True(glyph.TryFindResource(role, glyph.ActualThemeVariant, out object? expected));
                 Assert.Equal(button.IsEffectivelyEnabled, glyph.IsEffectivelyEnabled);
                 Assert.Same(expected, glyph.Foreground);
                 if (state != "rest") { states.Set(state, false); }

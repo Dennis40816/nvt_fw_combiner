@@ -212,7 +212,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData("Resources/SettingsToolchainPageTemplate.axaml", "Command", "{Binding Settings.ConfirmToolchainCloseCommand}", "semanticAction secondary actionDanger")]
     [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpBForAbSameTpCommand}", "semanticAction secondary actionDanger")]
     [InlineData("Resources/SettingsVersionPageTemplate.axaml", "Command", "{Binding Settings.BeginEditUpdateSourceCommand}", "semanticAction inlineEdit sourceEditButton actionIconButton")]
-    [InlineData("MainWindow.axaml", "Name", "LocalStateSaveRetryButton", "semanticAction inlineEdit iconButton actionIconButton")]
+    [InlineData("MainWindow.axaml", "Name", "LocalStateSaveRetryButton", "semanticAction inlineEdit actionPrimary")]
     [InlineData("Views/ReportCodeBlockView.axaml", "ReportCopyAction.Text", "{Binding Text, ElementName=Root}", "semanticAction secondary iconButton codeBlockCopy actionIconButton")]
     [InlineData("Resources/MainWindowReportAuditTemplates.axaml", "Name", "RawReportCopyButton", "semanticAction secondary iconButton codeBlockCopy actionIconButton")]
     [InlineData("Resources/MainWindowShellPanels.axaml", "Command", "{Binding GoBackCommand}", "semanticAction iconButton shellBack actionIconButton")]

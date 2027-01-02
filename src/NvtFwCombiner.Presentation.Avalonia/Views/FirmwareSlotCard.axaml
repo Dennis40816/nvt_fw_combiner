@@ -97,7 +97,7 @@
                   CommandParameter="{Binding Display.FilePath, ElementName=Root}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                   IsVisible="{Binding Display.HasFile, ElementName=Root}" ToolTip.BetweenShowDelay="-1" ToolTip.Placement="BottomEdgeAlignedLeft"
                   ToolTip.ShowDelay="300" ToolTip.Tip="{Binding Display.DisplayDetail, ElementName=Root}" ToolTip.VerticalOffset="8">
-            <TextBlock Text="{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}" TextWrapping="Wrap"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
+            <TextBlock Text="{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}" TextWrapping="Wrap" TextTrimming="None" MaxLines="0"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
           </Button>
           <TextBlock DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="SlotSubtitle" Classes="mutedText" IsVisible="{Binding HasSubtitle, FallbackValue=False}"
                      Text="{Binding Subtitle}" TextWrapping="Wrap" />

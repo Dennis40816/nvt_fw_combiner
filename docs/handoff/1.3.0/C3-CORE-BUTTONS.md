@@ -264,3 +264,99 @@ Locations below refer to the owner's original diagnostics, before the edits shif
 | Xaml.SettingsVersionInteractions.cs(7,1) | IDE0005 | Remove the unused Presenters import. |
 | PresentationBoundaryTests.ShellSurface.cs(103) | Architecture failure | Update all affected Core-role markup expectations and the retired local-style contract; retain page isolation, commands and breadcrumb ordering. |
 | HostInfrastructureBoundaryTests.LauncherBootstrap.cs(164) | Architecture failure | Expect launcher-icon plus actionIconButton; retain the Bootstrap-owned composition graph assertions. |
+
+
+### 2027-01-02 UiSmoke failure correction admission
+
+State: local; source pinned to 885427eb3 on feature/1.3.x/c3-core-buttons.
+Implementation owner: Codex primary agent (GPT-6); no delegation.
+Risk: R1 presentation and test correction. No firmware, byte, range, order,
+integrity, profile, support, package, API or schema change.
+Outcome: classify the supplied 103 failing cases / 36 methods against the Core
+button roles; retain exact assertions and repair lost readability/reachability.
+Non-goals: redesign, Core changes, firmware changes, integration or publication.
+Owned mutable surfaces: affected Presentation XAML/styles, UiSmoke assertions,
+this checkpoint and scoped bug-ledger records. Launcher source remains read-only.
+Owner search: inspected Core Theme/ButtonStyles.axaml, ButtonToneTokens.axaml,
+ThemeTokens.axaml and NFC MainWindowButtonStyles, FirmwareSlotCard,
+MainWindow, OutputDeliveryConfirmationModal, MessageCenterStyles and their
+UiSmoke callers. Concept-owner index contains no button/layout owner.
+Semantic owners/disposition: reuse Core for role geometry, tones, transitions,
+focus and active states; extend-owner NFC fileRevealAction for multiline file
+content, NFC local-save Retry for its text action, NFC radio navigation for its
+existing focus frame, NFC notification badge for its contrasting caption, and
+NFC Build Settings for fitting Vendor above consent. No second role theme or
+new application/firmware decision path is introduced.
+Acceptance: all 36 methods accounted for; Core expectations exact and sourced
+from existing resources where used; B regressions keep their assertions; no
+assertion deletion, tolerance increase, skip, or weakened exact type check.
+Evidence: supplied c3-failures.md and c3-test3-full.log plus static source review.
+Narrow gate: affected UiSmoke methods; final gate: UiSmoke and owner before/after
+screen review. Neither is run here: the owner explicitly prohibits builds,
+tests, dotnet, network, commits, pushes and branch changes. No passing execution
+or screenshot claim is authorized. Changes stay in the current working tree.
+
+#### Method dispositions (static, not execution results)
+
+30 A, 6 B, 0 C. The supplied failing cases remain the red evidence.
+
+| Method | Class | Cause | Local correction |
+| --- | --- | --- | --- |
+| ThemeTokensResolveFromTheApplicationResourceTree | A | Core and NFC now use separate control/tool border names. | Assert no overlap; retain resource resolution and instance identity checks. |
+| RowLayoutIsStableInBothThemes | A | The Core icon is 32 high; the adjacent input stays 34. | Assert each exact height independently; observe the disabled endpoint without motion. |
+| ThreeExpandedScriptsKeepVendorAboveConsent | B | 32-high disclosures increase consent space and overflow Vendor by 5 DIP. | Cap expanded consent details at 128 instead of 160; keep the viewport test unchanged. |
+| SetupPathPencilIsCompactAndOutsideThePathField | A | Core icon width is 32 instead of 34. | Shift the same 0.5 DIP interval to 32; retain the external-field check. |
+| BundlePrimaryNameRemainsEditableAndIndependent | A | The Core frame is RoleBorder and a checked flat disclosure has a selected fill. | Inspect RoleBorder and exact selected/hover resources; retain rename and keyboard behavior. |
+| OutputDeliveryModalRemainsEnabledInProductionHost | A | Core has no named PART_ContentPresenter frame. | Inspect RoleBorder and retain the rendered hover-change assertion without animation. |
+| LdcStatesKeepOptionalGuidanceAndExistingSemanticCards | A | The reported grey is an enabled danger transition intermediate, not the danger endpoint. | Select reducedMotion before state changes; keep the danger-red and semantic assertions. |
+| NoticeMatchesApprovedStatusRowGeometry | B | Retry text is clipped by a fixed icon role; its height/radius also use retired values. | Use a Core text action; retain content-fit/glyph/tooltip tests and adapt exact role expectations. |
+| CtrlRamBuildSettingsMatchesApprovedA3T2Reference | A | Core closes at 32 and no longer forces Medium weight on version choices. | Expect 32 and Normal for the two choice controls; retain input weights and geometry checks. |
+| HistoryTrashDeletesOnlyTargetAndPersists | A | Core trash bounds are 32 square instead of 36. | Expect 32 square and compute the measured center at 16; retain deletion/persistence checks. |
+| RunReportsShowsDirectListAndFullWidthNavigation | A | Core horizontal padding and regular weight make the English import action 126 wide. | Expect 126 with the original tolerance; keep table and navigation fit assertions. |
+| SettingsConfigWithoutCatalogCaptureShowsFlatSelectedChild | A | Core active flat selection replaces the old template selection bar. | Assert the actual RoleBorder selected-fill color. |
+| SettingsParentsShareExpansionAndChildrenKeepKeyboardNavigation | A | Core flat children use fill, no internal border, and an external focus ring. | Assert actual fills and attached focus ring; expect the borderless 28 DIP text offset. |
+| SettingsScriptsCaptureUsesCatalogDataAndApprovedRoles | A | Core drag-handle height is 32 instead of 34. | Expect 32; retain row height, metadata, alignment and viewport checks. |
+| TrashContextsCapture | B | A local enabled glyph brush masks the Core danger hover/press colors; disabled reads also race motion. | Bind TrashIcon to its parent foreground; retain exact resource identities for every state. |
+| BackButtonAndHomeCrumbHaveNoFrameAndFillOnHover | A | Exact color assertions read the 120 ms Core transition. | Select Core reducedMotion; keep every color, frame and focus-pixel assertion. |
+| DisabledBackButtonOnlyChangesTheArrowColour | A | The arrow is sampled before its disabled foreground transition finishes. | Select Core reducedMotion; keep the exact disabled arrow color. |
+| SystemActivitySelectionsPreserveNavigationAndHistory | B | Unsupported radio navigation gained a redundant focus adorner and lost its frame. | Restore the NFC radio focus/frame contract; keep this test unchanged. |
+| VersionChangeShowsProgressUntilCompletion | A | The named local presenter and opaque disabled fill were retired. | Inspect RoleBorder, exact transparent fill and disabled foreground identity without motion. |
+| CoreTextAndIconRolesOwnAllInteractionStatesAndDefaultWeight | A | The role state test samples transition starts. | Select Core reducedMotion; retain all endpoint, focus and default-weight checks. |
+| EventBufferFormatReferenceGeometryRendersInBothThemes | A | The explicit 24-wide remove action now has Core height 32. | Expect 24 by 32; retain chip visibility/fit and danger-color checks. |
+| FirmwareSlotBrowseSelectorUsesSharedOpticalCenterAcrossThemesAndBreakpoints | A | The brush transition produces an immutable intermediate. | Select reducedMotion before changing enabled state; retain exact SolidColorBrush checks. |
+| FirmwareSlotCardKeepsApprovedResponsiveFactGeometry | A | Core fixes Height and MinHeight, rather than MaxHeight. | Assert exact Height=32; retain both measured bounds and layout checks. |
+| FolderActionsStayFramelessAcrossPagesAndInputStates | A | Hover reads an intermediate fill alpha. | Use reducedMotion in the shared endpoint helper; retain exact Core state resources. |
+| FolderButtonsShareIconSizeAndLocalizedTooltips | A | Danger hover/disabled checks run during Core transitions. | Use reducedMotion on the test host/helper; keep exact resource and localization checks. |
+| MessageCenterActivityReferenceGeometryMatchesInBothThemes | B | Removing the non-Core radio frame moves its content left by 2 DIP. | Restore the 2 DIP radio frame; keep the approved axes test unchanged. |
+| OutputDeliveryConfirmationUsesOneAccessibleSharedModal | A | The exact class string now includes actionPrimary. | Update the complete expected class string. |
+| PrimaryActionsRenderSharedRoleStates | A | Exact fill assertions sample transition starts; disabled text-role fill is Transparent. | Use reducedMotion and exact Core transparent disabled fill; keep all states. |
+| ScriptInterpretersStructureRetainsMetadataAndAddsPathRecovery | A | Core owns height, so there is no local Height attribute. | Assert absent local Height and present icon role; retain exact local width. |
+| SelectorWrappedTitleAndFilenameKeepReadableGaps | B | Core MaxLines=1 plus fixed height truncates long file content. | Allow automatic file-action height and unlimited untrimmed wrapped content; keep the test unchanged. |
+| SettingsReferenceTokensAndInternalColumnsAreLocked | A | The helper only reads the first of several matching radio styles. | Read the last effective Height and FontSize setters across all exact matching styles. |
+| SettingsVersionReferenceGeometryMatchesInBothThemes | A | The top Core action is 4 DIP shorter. | Move downstream exact Y anchors up 4 DIP; preserve dimensions and tolerances. |
+| SettingsVersionSourceAndNotesRespectTransactionsAndViewport | A | The checked fill is sampled during release from the pressed state. | Observe the exact selected endpoint without motion and with the pointer away; retain transactions and viewport checks. |
+| SharedThemeTokensHaveUniqueDefinitionsAndOwnMigratedViews | A | Two NFC definitions lost their final consumers. | Remove only the two unused definitions in both themes; keep the unused-token assertion unchanged. |
+| SlotStatusKeepsItsMeaningColourOnTheCoreRole | A | All seven failures reach the disabled foreground assertion while transitioning. | Use reducedMotion; keep all seven semantic colors and checked/disabled assertions unchanged. |
+| VersionRowsRenderSharedSecondaryStates | A | Transparent disabled fill differs exactly from the alpha-zero accent rest brush. | Expect Core Transparent and stable endpoint states; retain exact text and frame checks. |
+
+Additional visible regression found outside the 36 methods: the active diagnostic
+count inherited its action foreground on the danger-red badge. Its caption now
+uses Core PrimaryLabelBrush. No rendered badge-color assertion was available in
+the supplied failures; before/after inspection remains required.
+
+Bug ledger: BUG-20270102-core-button-transition-observations,
+BUG-20270102-core-button-vendor-viewport, BUG-20270102-core-button-file-wrap,
+BUG-20270102-core-button-retry-content, BUG-20270102-core-button-radio-frame,
+BUG-20270102-core-button-trash-hover, BUG-20270102-core-button-diagnostic-badge,
+BUG-20270102-core-button-stale-smoke-contracts.
+
+Changed styles/animations: no production motion removed. Core brush transitions
+remain 120 ms; endpoint tests use Core's existing reducedMotion selector. Removed
+only the TrashIcon enabled brush override and the redundant radio adorner;
+restored the non-Core radio frame/radius. No copy of Core's button theme was added.
+The filename exception extends the existing fileRevealAction because full file
+content must be readable; Core still owns its tones, frame and focus states.
+
+Prior visual audit statements above describe their original patch. This local
+correction supersedes the removed-radio-frame and file-content statements only;
+the earlier no-IsDefault/default-weight limitation remains open.

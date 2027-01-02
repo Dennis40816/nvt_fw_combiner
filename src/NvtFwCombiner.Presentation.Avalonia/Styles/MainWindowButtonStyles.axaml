@@ -46,12 +46,7 @@
   </Style>
   <Style Selector="RadioButton.settingsNavItem">
     <Setter Property="Theme" Value="{StaticResource NfcSemanticButtonTheme}" />
-    <Setter Property="FocusAdorner">
-      <FocusAdornerTemplate>
-        <Border Margin="-2" AdornerLayer.IsClipEnabled="False" IsHitTestVisible="False"
-                BoxShadow="{DynamicResource NfcNavFocusRingShadow}" />
-      </FocusAdornerTemplate>
-    </Setter>
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
   </Style>
   <Style Selector="RadioButton.settingsNavItem">
     <Setter Property="MinHeight" Value="34" />
@@ -65,6 +60,7 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="RadioButton.settingsNavItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
   </Style>
   <Style Selector="RadioButton.settingsNavItem:disabled">
     <Setter Property="Opacity" Value="1" />
@@ -114,6 +110,7 @@
   <Style Selector="RadioButton.settingsNavItem">
     <Setter Property="Height" Value="40" />
     <Setter Property="MinHeight" Value="40" />
+    <Setter Property="BorderThickness" Value="2" />
     <Setter Property="Margin" Value="0" />
     <Setter Property="Padding" Value="12,0" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
@@ -194,6 +191,11 @@
   </Style>
   <Style Selector="Button.sourceAddAction:pressed Rectangle">
     <Setter Property="Fill" Value="{DynamicResource NfcSecondaryActionPressedBrush}" />
+  </Style>
+  <!-- File content must keep every wrapped line inside the Core role's frame. -->
+  <Style Selector="Button.fileRevealAction">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="Padding" Value="0" />
   </Style>
   <Style Selector="Button.fileRevealAction /template/ ContentPresenter">
     <Setter Property="RecognizesAccessKey" Value="False" />

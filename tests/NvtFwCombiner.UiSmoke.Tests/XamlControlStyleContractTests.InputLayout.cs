@@ -225,7 +225,7 @@ public sealed partial class XamlControlStyleContractTests
             2);
         Assert.Equal(32, browse.MinWidth);
         Assert.Equal(32, browse.MinHeight);
-        Assert.Equal(32, browse.MaxHeight);
+        Assert.Equal(32, browse.Height);
         Assert.Equal(Avalonia.Layout.HorizontalAlignment.Center, browse.HorizontalContentAlignment);
         Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, browse.VerticalContentAlignment);
         Assert.Equal(32, browse.Bounds.Width, precision: 3);
@@ -419,6 +419,7 @@ public sealed partial class XamlControlStyleContractTests
 
             double selectedBrowseX = browseSurfaceOrigin.X;
             double selectedActionsWidth = actions.Bounds.Width;
+            clear.Classes.Add("reducedMotion");
             slot.FilePath = null;
             Dispatcher.UIThread.RunJobs();
             host.Measure(new Size(width, 220));

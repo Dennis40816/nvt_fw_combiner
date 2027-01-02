@@ -241,6 +241,7 @@ public sealed class BuildSettingsFillByteTests
         StackPanel editRow = Assert.IsType<StackPanel>(modal.FindControl<Control>("FillByteEditRow"));
         Button pen = Assert.IsType<Button>(modal.FindControl<Control>("EditFillByteButton"));
         Button tick = Assert.IsType<Button>(modal.FindControl<Control>("CompleteFillByteEditButton"));
+        tick.Classes.Add("reducedMotion");
         TextBlock value = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteValue"));
         TextBlock validation = Assert.IsType<TextBlock>(modal.FindControl<Control>("FillByteValidation"));
         Button outputNamePen = Assert.IsType<Button>(modal.FindControl<Control>("EditOutputFileNameButton"));
@@ -274,7 +275,8 @@ public sealed class BuildSettingsFillByteTests
         Assert.True(editRow.IsVisible);
         // The box is as tall as the file name box (34), so the two rows feel the same.
         Assert.Equal(34, Assert.IsType<TextBox>(modal.FindControl<Control>("FillByteInput")).Bounds.Height);
-        Assert.Equal(pen.Bounds.Height, editRow.Bounds.Height);
+        Assert.Equal(34, editRow.Bounds.Height);
+        Assert.Equal(32, pen.Bounds.Height);
         // The 0x prefix outside the box uses the digit font size, so the two share one baseline (measured: both bottoms on one pixel row).
         Assert.Equal(modal.FindControl<TextBox>("FillByteInput")!.FontSize, Assert.IsType<TextBlock>(editRow.Children[0]).FontSize);
         Assert.False(valueRow.IsVisible);

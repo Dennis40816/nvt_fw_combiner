@@ -8,9 +8,9 @@ using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDelete
 using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia;
@@ -410,6 +410,7 @@ public sealed partial class VersionManagementSettingsTests
         };
         using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
             PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default with { Language = language });
+        window.Classes.Add("reducedMotion");
         window.Show();
         await window.StartupWork;
         MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
@@ -440,10 +441,12 @@ public sealed partial class VersionManagementSettingsTests
             Assert.All(actions, button => Assert.False(button.IsEffectivelyEnabled));
             Assert.Contains(window.GetVisualDescendants().OfType<ToggleButton>(),
                 toggle => toggle.Name == "VersionNotesToggle" && toggle.IsEffectivelyVisible && toggle.IsEffectivelyEnabled);
-            ContentPresenter install = Assert.Single(actions, button => button.Classes.Contains("versionInstallAction"))
-                .GetVisualDescendants().OfType<ContentPresenter>().First(presenter => presenter.Name == "PART_ContentPresenter");
-            Assert.True(install.TryFindResource("NfcToolBorderMutedBrush", install.ActualThemeVariant, out object? disabledSurface));
-            Assert.Same(disabledSurface, install.Background);
+            Button installButton = Assert.Single(actions, button => button.Classes.Contains("versionInstallAction"));
+            installButton.Classes.Add("reducedMotion");
+            Border install = XamlControlStyleContractTests.CoreButtonFrame(installButton);
+            Assert.True(install.TryFindResource("NfcTextDisabledBrush", install.ActualThemeVariant, out object? disabledText));
+            Assert.Same(disabledText, installButton.Foreground);
+            Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(install.Background, exactMatch: false).Color);
             AssertDeleteIconStroke(actions.Where(button => button.Command == settings.RequestDeleteVersionCommand),
                 "NfcTextDisabledBrush");
         }

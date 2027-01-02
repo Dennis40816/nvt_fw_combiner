@@ -58,6 +58,7 @@ public sealed class ShellBarBackButtonStateTests
         using var workspace = TempWorkspace.Create("shell-bar-back");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1280, 800, dark);
         Window window = host.Window;
+        window.Classes.Add("reducedMotion");
         host.Shell.ShowReplaceCommand.Execute(null);
         host.Render();
         Color text = Token(window, "NfcAccentBrush");
@@ -177,6 +178,7 @@ public sealed class ShellBarBackButtonStateTests
         using var workspace = TempWorkspace.Create("shell-bar-back-disabled");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1280, 800, dark);
         Window window = host.Window;
+        window.Classes.Add("reducedMotion");
         for (int i = 0; i < 6 && host.Shell.Navigation.GoBackCommand.CanExecute(null); i++)
         {
             host.Shell.Navigation.GoBackCommand.Execute(null);

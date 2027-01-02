@@ -167,7 +167,9 @@ public sealed partial class XamlControlStyleContractTests
                 AutomationProperties.GetName(toggle), StringComparison.Ordinal));
             Assert.All(toggles, toggle => Assert.Contains(vm.Settings.ViewReleaseNotesLabel,
                 AutomationProperties.GetName(toggle), StringComparison.Ordinal));
+            foreach (ToggleButton toggle in toggles) { toggle.Classes.Add("reducedMotion"); }
             PressSettingsControl(window, toggles[0]);
+            window.MouseMove(new Point(1, 1));
             RenderSettingsVersion(window);
             Assert.True(toggles[0].IsChecked);
             Assert.False(toggles[1].IsChecked);

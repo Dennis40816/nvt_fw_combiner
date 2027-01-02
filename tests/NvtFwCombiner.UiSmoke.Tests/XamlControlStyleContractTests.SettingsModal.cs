@@ -150,9 +150,9 @@ public sealed partial class XamlControlStyleContractTests
             Point bannerOrigin = Assert.IsType<Point>(updateBanner.TranslatePoint(new Point(2, 2), body));
             Point sourceOrigin = Assert.IsType<Point>(sourceSection.TranslatePoint(new Point(2, 2), body));
             Point tableOrigin = Assert.IsType<Point>(versionTable.TranslatePoint(new Point(2, 2), body));
-            AssertControlGeometry(currentOrigin, currentSection.Bounds.Size, 330, 119, 880, 74);
-            AssertControlGeometry(bannerOrigin, updateBanner.Bounds.Size, 330, 221, 880, 64);
-            AssertControlGeometry(sourceOrigin, sourceSection.Bounds.Size, 330, 313, 880, 110);
+            AssertControlGeometry(currentOrigin, currentSection.Bounds.Size, 330, 115, 880, 74);
+            AssertControlGeometry(bannerOrigin, updateBanner.Bounds.Size, 330, 217, 880, 64);
+            AssertControlGeometry(sourceOrigin, sourceSection.Bounds.Size, 330, 309, 880, 110);
             Assert.InRange(Math.Abs(sourceEditor.Bounds.Width - versionTable.Bounds.Width), 0, 0.5);
             StackPanel tableSection = versionTable.GetVisualAncestors().OfType<StackPanel>().First();
             Grid tableHeading = tableSection.Children.OfType<Grid>().First();
@@ -169,10 +169,10 @@ public sealed partial class XamlControlStyleContractTests
             Assert.All(tableHeading.GetVisualDescendants().OfType<TextBlock>(),
                 static text => Assert.InRange(text.TextLayout.Height, 0, text.Bounds.Height));
             Point headingOrigin = Assert.IsType<Point>(tableHeading.TranslatePoint(new Point(2, 2), body));
-            AssertControlGeometry(headingOrigin, tableHeading.Bounds.Size, 330, 451, 880, headingHeight);
+            AssertControlGeometry(headingOrigin, tableHeading.Bounds.Size, 330, 447, 880, headingHeight);
             // The approved 1.1.4 reference keeps the modal/rail/current-version
             // anchors and gives the list heading its own secondary check action.
-            double tableY = 313 + 110 + 28 + headingHeight + 12;
+            double tableY = 309 + 110 + 28 + headingHeight + 12;
             AssertControlGeometry(tableOrigin, versionTable.Bounds.Size, 330, tableY, 880, 225);
             Assert.Equal(16, pageTitle.FontSize);
             Assert.Equal(FontWeight.Bold, pageTitle.FontWeight);
@@ -319,8 +319,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("BorderThickness\" Value=\"2", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("NfcCompactCornerRadius", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("MinHeight\" Value=\"64", ExtractStyle(versionStyles, "Border.versionUpdateBanner"), StringComparison.Ordinal);
-        Assert.Contains("Height\" Value=\"40", ExtractStyle(buttonStyles, "RadioButton.settingsNavItem"), StringComparison.Ordinal);
-        Assert.Contains("NfcFontSize14", ExtractStyle(buttonStyles, "RadioButton.settingsNavItem"), StringComparison.Ordinal);
+        var navigationStyles = System.Xml.Linq.XDocument.Parse(buttonStyles).Descendants()
+            .Where(element => (string?)element.Attribute("Selector") == "RadioButton.settingsNavItem")
+            .SelectMany(element => element.Elements())
+            .Where(element => element.Name.LocalName == "Setter");
+        Assert.Equal("40", (string?)navigationStyles.Last(setter => (string?)setter.Attribute("Property") == "Height").Attribute("Value"));
+        Assert.Equal("{DynamicResource NfcFontSize14}", (string?)navigationStyles.Last(setter => (string?)setter.Attribute("Property") == "FontSize").Attribute("Value"));
     }
 
     /// <summary>The 1.1.4 reference separates source editing from the secondary list refresh action.</summary>

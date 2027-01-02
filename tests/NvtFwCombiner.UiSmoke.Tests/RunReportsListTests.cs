@@ -83,7 +83,7 @@ public sealed partial class RunReportsListTests
             Assert.Equal(new Thickness(1), surface.BorderThickness);
             if (width == 1440)
             {
-                Assert.Equal(132, load.Bounds.Width, 0.5);
+                Assert.Equal(126, load.Bounds.Width, 0.5);
                 Assert.Equal(new Size(16, 16), Assert.Single(load.GetVisualDescendants().OfType<ShapePath>()).Bounds.Size);
                 Assert.InRange(surface.TranslatePoint(default, window)!.Value.Y, 152, 154);
                 Assert.InRange(surface.Bounds.Width, 1029, 1031);

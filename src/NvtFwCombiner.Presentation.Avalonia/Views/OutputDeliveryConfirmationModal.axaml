@@ -480,7 +480,7 @@
                   Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.5" Stretch="Uniform" />
           </StackPanel>
         </ToggleButton>
-        <ScrollViewer x:Name="ScriptConsentDetails" Grid.Row="1" Grid.ColumnSpan="2" MaxHeight="160" Margin="0,4,0,0"
+        <ScrollViewer x:Name="ScriptConsentDetails" Grid.Row="1" Grid.ColumnSpan="2" MaxHeight="128" Margin="0,4,0,0"
                       IsVisible="{Binding AreScriptDetailsExpanded}" Classes="contentScrollSurface"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <StackPanel Spacing="{DynamicResource NfcSpace8}">

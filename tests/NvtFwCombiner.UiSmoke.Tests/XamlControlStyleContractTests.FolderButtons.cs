@@ -51,6 +51,7 @@ public sealed partial class XamlControlStyleContractTests
             Source = ProductionSharedTemplatesUri,
         });
         host.Styles.Add(new StyleInclude(ProductionButtonStylesUri) { Source = ProductionButtonStylesUri });
+        host.Classes.Add("reducedMotion");
         host.Measure(new Size(1100, 1600));
         host.Arrange(new Rect(0, 0, 1100, 1600));
 
