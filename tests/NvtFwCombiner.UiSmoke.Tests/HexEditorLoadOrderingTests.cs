@@ -11,7 +11,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Late file-session results cannot replace the latest Hex presentation.</summary>
 [Collection(UiAvaloniaRuntimeCollection.Name)]
-public sealed class HexEditorLoadOrderingTests
+public sealed partial class HexEditorLoadOrderingTests
 {
     /// <summary>A Save As picker opened for an earlier dialog cannot export after cancel and reopen.</summary>
     [AvaloniaFact]
@@ -284,6 +284,7 @@ public sealed class HexEditorLoadOrderingTests
         internal string? DelayedPath { get; set; }
         internal bool ThrowAfterCommit { get; set; }
         internal bool DelaySaveResult { get; set; }
+        internal bool DelaySaveWrite { get; set; }
         internal TaskCompletionSource Committed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource SaveCommitted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -313,6 +314,11 @@ public sealed class HexEditorLoadOrderingTests
         }
         public async Task<RawBinaryEditorFileResult> SaveAsAsync(string outputPath, CancellationToken cancellationToken = default)
         {
+            if (DelaySaveWrite)
+            {
+                SaveCommitted.SetResult();
+                await ReleaseSave.Task;
+            }
             RawBinaryEditorFileResult result = await _inner.SaveAsAsync(outputPath, cancellationToken);
             if (DelaySaveResult)
             {
