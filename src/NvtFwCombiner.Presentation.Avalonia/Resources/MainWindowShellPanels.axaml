@@ -14,7 +14,7 @@
         Spacing="{DynamicResource NfcSpace8}">
       <Button Classes="semanticAction iconButton shellBack actionIconButton" Command="{Binding GoBackCommand}"
               ToolTip.Tip="{Binding Text.BackTooltip}">
-        <TextBlock Text="←"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
+        <TextBlock Text="←" FontSize="18" Foreground="{Binding $parent[Button].Foreground}" FontWeight="{Binding $parent[Button].FontWeight}" />
       </Button>
       <ItemsControl Classes="shellTrail" ItemsSource="{Binding NavigationTrail}">
         <ItemsControl.ItemsPanel>

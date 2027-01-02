@@ -35,7 +35,7 @@
           <Button Grid.Column="2" Classes="launcher-close actionIconButton" Click="Close_Click"
                   ToolTip.Tip="Close" AutomationProperties.Name="Close setup" theme:ButtonTone.Tone="Neutral">
             <Path Data="{DynamicResource NfcCloseIconGeometry}" Stroke="{Binding $parent[Button].Foreground}"
-                  StrokeThickness="1.6" Stretch="Uniform" />
+                  Width="18" Height="18" StrokeThickness="1.6" Stretch="Uniform" />
           </Button>
         </Grid>
       </Border>
@@ -79,7 +79,7 @@
                       VerticalAlignment="Top" Margin="12,7,0,0" Click="EditLocation_Click"
                       ToolTip.Tip="Choose install location" AutomationProperties.Name="Choose install location">
                 <Path Data="{DynamicResource NfcEditIconGeometry}" Stroke="{Binding $parent[Button].Foreground}"
-                      StrokeThickness="1.4" Stretch="Uniform" />
+                      Width="18" Height="18" StrokeThickness="1.4" Stretch="Uniform" />
               </Button>
             </Grid>
 

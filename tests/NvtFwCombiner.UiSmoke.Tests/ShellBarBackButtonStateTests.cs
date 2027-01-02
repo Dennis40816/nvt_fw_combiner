@@ -74,6 +74,7 @@ public sealed class ShellBarBackButtonStateTests
             button.DataContext is ShellNavigationEntryViewModel { Page: ShellPage.Home });
         Assert.Equal(32, back.Bounds.Width);
         Assert.Equal(32, back.Bounds.Height);
+        Assert.Equal(18, Assert.IsType<TextBlock>(back.Content).FontSize);
         host.Capture($"shellbar-current-{theme}");
 
         foreach (Button button in new[] { back, home })
