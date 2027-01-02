@@ -242,8 +242,8 @@ public sealed partial class ReportHistoryControlTests
             Dispatcher.UIThread.RunJobs();
             Button trash = EntryButton(window, removed, delete: true);
             Button card = EntryButton(window, removed, delete: false);
-            Assert.Equal(new Size(36, 36), trash.Bounds.Size);
-            Point trashCenter = trash.TranslatePoint(new Point(18, 18), card)!.Value;
+            Assert.Equal(new Size(32, 32), trash.Bounds.Size);
+            Point trashCenter = trash.TranslatePoint(new Point(16, 16), card)!.Value;
             Assert.InRange(Math.Abs(trashCenter.Y - (card.Bounds.Height / 2)), 0, 0.5);
             TextBlock issueSummary = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == removed.Issues);
             Point issueCenter = issueSummary.TranslatePoint(new Point(0, issueSummary.Bounds.Height / 2), card)!.Value;

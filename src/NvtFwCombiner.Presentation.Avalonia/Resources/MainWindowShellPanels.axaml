@@ -12,9 +12,9 @@
         VerticalAlignment="Center"
         Orientation="Horizontal"
         Spacing="{DynamicResource NfcSpace8}">
-      <Button Classes="semanticAction iconButton shellBack" Command="{Binding GoBackCommand}"
+      <Button Classes="semanticAction iconButton shellBack actionIconButton" Command="{Binding GoBackCommand}"
               ToolTip.Tip="{Binding Text.BackTooltip}">
-        <TextBlock Text="←" />
+        <TextBlock Text="←" FontSize="18" Foreground="{Binding $parent[Button].Foreground}" FontWeight="{Binding $parent[Button].FontWeight}" />
       </Button>
       <ItemsControl Classes="shellTrail" ItemsSource="{Binding NavigationTrail}">
         <ItemsControl.ItemsPanel>
@@ -25,9 +25,9 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:ShellNavigationEntryViewModel">
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-              <Button Classes="breadcrumb shellCrumb" Command="{Binding NavigateCommand}" CommandParameter="{Binding Page}"
+              <Button Classes="breadcrumb shellCrumb actionPrimary" Command="{Binding NavigateCommand}" CommandParameter="{Binding Page}"
                       IsVisible="{Binding !IsCurrent}">
-                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Label}" />
+                <TextBlock VerticalAlignment="Center" FontWeight="{Binding $parent[Button].FontWeight}" Text="{Binding Label}"  Foreground="{Binding $parent[Button].Foreground}" />
               </Button>
               <TextBlock Classes="shellCrumbCurrent" IsVisible="{Binding IsCurrent}" Text="{Binding Label}" />
               <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource NfcFontSize13}" Foreground="{DynamicResource NfcTextDisabledBrush}" IsVisible="{Binding IsChevronVisible}" Text=">" />
@@ -80,7 +80,7 @@
                       <TextBlock Classes="technicalValue" Text="{Binding WorkflowSession.SelectedIc, Converter={x:Static converters:IcDisplayConverters.DisplayName}}" />
                     </StackPanel>
                   </Grid>
-                  <Border Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
+                  <Border Height="1" Background="{DynamicResource NfcToolBorderMutedBrush}" />
                   <Grid ColumnDefinitions="18,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace8}" RowSpacing="{DynamicResource NfcSpace8}">
                     <Path
                         Classes="icDetailRowIcon"

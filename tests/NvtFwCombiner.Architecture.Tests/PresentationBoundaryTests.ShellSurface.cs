@@ -100,11 +100,11 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("NumberSelectionChoices", shellPanels, StringComparison.Ordinal);
         Assert.Contains("SelectedNumber", shellPanels, StringComparison.Ordinal);
         Assert.Contains("ToggleButton", shell, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"nav\"", shell, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"command\"", shellSurface, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction iconButton shellBack\"", shellSurface, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"breadcrumb shellCrumb\"", shellPanels, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction primary\"", shellSurface, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"nav actionGhost flat\"", shell, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"command workflowEntry\"", shellSurface, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction iconButton shellBack actionIconButton\"", shellSurface, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"breadcrumb shellCrumb actionPrimary\"", shellPanels, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction primary actionPrimary\"", shellSurface, StringComparison.Ordinal);
         Assert.Contains("MainWindowStyles.axaml", shell, StringComparison.Ordinal);
         Assert.Contains("MainWindowButtonStyles.axaml", shell, StringComparison.Ordinal);
         Assert.Contains("MainWindowVisualStyles.axaml", shell, StringComparison.Ordinal);
@@ -140,11 +140,14 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("DataTemplate x:Key=\"HexEditorPageTemplate\"", pageTemplates, StringComparison.Ordinal);
         Assert.Contains("<views:HexEditorPanel", pageTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("HexEditorPanel", workflowTemplates, StringComparison.Ordinal);
-        Assert.Contains("<Setter Property=\"MinHeight\" Value=\"44\" />", shellStyles, StringComparison.Ordinal);
-        Assert.Contains(
-            "<Setter Property=\"CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}\" />",
-            shellStyles,
-            StringComparison.Ordinal);
+        // Core owns the migrated button geometry; shell navigation retains its independent selection indicator.
+        XElement segmentStyle = Assert.Single(XDocument.Parse(shellStyles).Descendants(), element =>
+            (string?)element.Attribute("Selector") == "ToggleButton.segment");
+        Assert.All(segmentStyle.Elements(), setter => Assert.Contains(
+            "Alignment",
+            (string?)setter.Attribute("Property"),
+            StringComparison.Ordinal));
+        Assert.Contains("Selector=\"Border.navSelectedUnderline\"", shellStyles, StringComparison.Ordinal);
         Assert.Contains("ColumnDefinitions=\"1.15*,430\"", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding Text.OutputLayoutTitle}\"", workflowTemplates, StringComparison.Ordinal);
         Assert.Contains("Model=\"{Binding OutputLayout.Current.Panel}\"", shell, StringComparison.Ordinal);
@@ -255,10 +258,10 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("Gesture=\"Ctrl+H\" Command=\"{Binding Reports.ShowReportHistoryCommand}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Gesture=\"Ctrl+Shift+Delete\" Command=\"{Binding Reports.ClearReportHistoryCommand}\"", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("OpenReportHistoryAutomationName", reportPanels, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"breadcrumb reportBackLink\"", reportPanels, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"breadcrumb reportBackLink actionPrimary\"", reportPanels, StringComparison.Ordinal);
         int reportHeaderIndex = reportPanels.IndexOf("Text=\"{Binding LoadedReport.Title}\"", StringComparison.Ordinal);
         bool hasAuditDetailsTemplate = reportAuditTemplates.Contains("ReportAuditDetailsPanelTemplate", StringComparison.Ordinal);
-        int backActionIndex = reportPanels.IndexOf("Classes=\"breadcrumb reportBackLink\"", StringComparison.Ordinal);
+        int backActionIndex = reportPanels.IndexOf("Classes=\"breadcrumb reportBackLink actionPrimary\"", StringComparison.Ordinal);
         Assert.True(
             backActionIndex >= 0 && reportHeaderIndex > backActionIndex && hasAuditDetailsTemplate,
             "Report detail should return through one breadcrumb before the report title.");
@@ -329,6 +332,8 @@ public sealed partial class PresentationBoundaryTests
         {
             var app = XDocument.Parse(ReadText($"src/{host}/App.axaml"));
             XNamespace avalonia = "https://github.com/avaloniaui";
+            Assert.Contains(app.Descendants(avalonia + "StyleInclude"), include =>
+                (string?)include.Attribute("Source") == "avares://Nvt.Core.Avalonia/Theme/ButtonStyles.axaml");
             Assert.Equal(
                 ["avares://Nvt.Core.Avalonia/Theme/ThemeTokens.axaml", $"avares://{host}/Styles/ThemeTokens.axaml"],
                 app.Descendants(avalonia + "ResourceInclude")

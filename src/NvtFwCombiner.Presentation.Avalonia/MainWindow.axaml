@@ -7,6 +7,7 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Name="RootWindow"
     x:DataType="vm:MainWindowViewModel"
+    Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
     Width="1180"
     Height="760"
     WindowState="Maximized"
@@ -70,30 +71,30 @@
           <Grid>
             <ToggleButton
                 x:Name="HomeNavigationButton"
-                Classes="nav"
+                Classes="nav actionGhost flat"
                 Command="{Binding ShowHomeCommand}"
                 IsChecked="{Binding IsHomeVisible, Mode=OneWay}">
-              <TextBlock Text="{Binding Text.HomeLabel}" />
+              <TextBlock Text="{Binding Text.HomeLabel}"  Foreground="{Binding $parent[ToggleButton].Foreground}"  FontWeight="{Binding $parent[ToggleButton].FontWeight}" />
             </ToggleButton>
             <Border Classes="navSelectedUnderline" IsVisible="{Binding IsHomeVisible}" />
           </Grid>
           <Grid>
             <ToggleButton
                 x:Name="ReplaceNavigationButton"
-                Classes="nav"
+                Classes="nav actionGhost flat"
                 Command="{Binding ShowReplaceCommand}"
                 IsChecked="{Binding IsReplaceVisible, Mode=OneWay}">
-              <TextBlock Text="{Binding Replace.ReplacePreview.Title}" />
+              <TextBlock Text="{Binding Replace.ReplacePreview.Title}"  Foreground="{Binding $parent[ToggleButton].Foreground}"  FontWeight="{Binding $parent[ToggleButton].FontWeight}" />
             </ToggleButton>
             <Border Classes="navSelectedUnderline" IsVisible="{Binding IsReplaceVisible}" />
           </Grid>
           <Grid>
             <ToggleButton
                 x:Name="MergeNavigationButton"
-                Classes="nav"
+                Classes="nav actionGhost flat"
                 Command="{Binding ShowMergeCommand}"
                 IsChecked="{Binding IsMergeVisible, Mode=OneWay}">
-              <TextBlock Text="{Binding Merge.MergePreview.Title}" />
+              <TextBlock Text="{Binding Merge.MergePreview.Title}"  Foreground="{Binding $parent[ToggleButton].Foreground}"  FontWeight="{Binding $parent[ToggleButton].FontWeight}" />
             </ToggleButton>
             <Border Classes="navSelectedUnderline" IsVisible="{Binding IsMergeVisible}" />
           </Grid>
@@ -106,15 +107,15 @@
             Spacing="{DynamicResource NfcSpace8}">
           <Button
               x:Name="SettingsUtilityButton"
-              Classes="semanticAction secondary"
+              Classes="semanticAction secondary actionPrimary"
               AutomationProperties.Name="{Binding SettingsPreview.Title}" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="{Binding SettingsPreview.Subtitle}">
             <StackPanel Orientation="Horizontal" Spacing="7">
-              <TextBlock VerticalAlignment="Center" FontSize="16" Text="⚙" />
-              <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource NfcFontSize12}" FontWeight="SemiBold" Text="{Binding SettingsPreview.Title}" />
+              <TextBlock VerticalAlignment="Center" FontSize="16" Text="⚙"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
+              <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource NfcFontSize12}" FontWeight="{Binding $parent[Button].FontWeight}" Text="{Binding SettingsPreview.Title}"  Foreground="{Binding $parent[Button].Foreground}" />
             </StackPanel>
           </Button>
           <Button
-              Classes="semanticAction secondary"
+              Classes="semanticAction secondary actionPrimary"
               AutomationProperties.LiveSetting="Polite"
               AutomationProperties.Name="{Binding MessageCenter.MessageCenterAccessibleName}"
               Command="{Binding MessageCenter.OpenCommand}"
@@ -125,7 +126,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     FontSize="17"
-                    Text="▤" />
+                    Text="▤"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
                 <Border
                     MinWidth="16"
                     Height="16"
@@ -139,15 +140,15 @@
                       HorizontalAlignment="Center"
                       VerticalAlignment="Center"
                       FontSize="9"
-                      Foreground="White"
-                      Text="{Binding MessageCenter.ActiveBadgeCount}" />
+                      Foreground="{DynamicResource Nvt.Button.PrimaryLabelBrush}"
+                      Text="{Binding MessageCenter.ActiveBadgeCount}"  FontWeight="{Binding $parent[Button].FontWeight}" />
                 </Border>
               </Grid>
               <TextBlock
                   VerticalAlignment="Center"
                   FontSize="{DynamicResource NfcFontSize12}"
-                  FontWeight="SemiBold"
-                  Text="{Binding Text.MessageCenterTitle}" />
+                  FontWeight="{Binding $parent[Button].FontWeight}"
+                  Text="{Binding Text.MessageCenterTitle}"  Foreground="{Binding $parent[Button].Foreground}" />
             </StackPanel>
           </Button>
         </StackPanel>
@@ -196,11 +197,11 @@
             <views:WorkflowPageHeader.Actions>
               <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
                 <TextBlock Classes="fieldLabel" Text="{Binding Text.TargetsLabel}" />
-                <Button Classes="summaryChip" Command="{Binding ShowReplaceSelectionCommand}"
+                <Button Classes="summaryChip actionPrimary" Command="{Binding ShowReplaceSelectionCommand}"
                     ToolTip.Tip="{Binding Text.ReviewReplacementInputsTooltip}">
                   <Grid VerticalAlignment="Center" ColumnDefinitions="Auto,Auto" ColumnSpacing="6">
-                    <TextBlock VerticalAlignment="Center" Classes="bodyEmphasisText" Text="{Binding ReplaceSelectionCountLabel}" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="captionText" Text="▾" />
+                    <TextBlock VerticalAlignment="Center" Classes="bodyEmphasisText" Text="{Binding ReplaceSelectionCountLabel}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="captionText" Text="▾"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
                   </Grid>
                 </Button>
               </StackPanel>
@@ -329,11 +330,9 @@
         <Button
             x:Name="LocalStateSaveRetryButton"
             Grid.Column="4"
-            Padding="8,0"
-            Height="34"
             MinWidth="34"
             VerticalAlignment="Center"
-            Classes="semanticAction inlineEdit iconButton"
+            Classes="semanticAction inlineEdit actionPrimary"
             AutomationProperties.Name="{ReflectionBinding RetryLabel}"
             Command="{ReflectionBinding RetryCommand}"
             IsVisible="{ReflectionBinding IsRetryAvailable}"
@@ -350,7 +349,7 @@
                 StrokeJoin="Round"
                 StrokeLineCap="Round"
                 StrokeThickness="1.8" />
-            <TextBlock Text="{ReflectionBinding RetryLabel}" FontSize="{DynamicResource NfcFontSize13}" />
+            <TextBlock Text="{ReflectionBinding RetryLabel}" FontSize="{DynamicResource NfcFontSize13}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
           </StackPanel>
         </Button>
       </Grid>
@@ -361,7 +360,7 @@
         Margin="28,0,28,12"
         Padding="14,10"
         Background="{DynamicResource NfcSurfaceBrush}"
-        BorderBrush="{DynamicResource NfcBorderSoftBrush}"
+        BorderBrush="{DynamicResource NfcToolBorderSoftBrush}"
         BorderThickness="2"
         CornerRadius="{DynamicResource NfcCompactCornerRadius}"
         IsVisible="{ReflectionBinding HasOptionalStatus}">
@@ -405,7 +404,7 @@
                       TextAlignment="Right" />
                   <Button
                       Grid.Column="4"
-                      Classes="semanticAction secondary"
+                      Classes="semanticAction secondary actionNeutral"
                       Click="OptionalPreloadCancelButton_OnClick"
                       Content="{ReflectionBinding $parent[Window].DataContext.Text.CancelPreloadLabel}"
                       IsVisible="{ReflectionBinding CanCancelOptionals}" />
@@ -451,7 +450,7 @@
                       </StackPanel>
                       <Button
                           Grid.Column="4"
-                          Classes="semanticAction secondary"
+                          Classes="semanticAction secondary actionPrimary"
                           AutomationProperties.Name="{ReflectionBinding RetryAccessibleLabel}"
                           Click="OptionalPreloadRetryButton_OnClick"
                           Content="{ReflectionBinding $parent[Window].DataContext.Text.RetryLabel}"
@@ -459,7 +458,7 @@
                           Tag="{ReflectionBinding Id}" />
                       <Button
                           Grid.Column="5"
-                          Classes="semanticAction secondary"
+                          Classes="semanticAction secondary actionPrimary"
                           AutomationProperties.Name="{ReflectionBinding SkipAccessibleLabel}"
                           Click="OptionalPreloadSkipButton_OnClick"
                           Content="{ReflectionBinding $parent[Window].DataContext.Text.SkipPreloadLabel}"

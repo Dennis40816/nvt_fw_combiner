@@ -23,7 +23,7 @@
   </Style>
   <Style Selector="Border.slotTypeIcon.bin">
     <Setter Property="Background" Value="{DynamicResource NfcCautionSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcCautionBorderSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolCautionBorderSoftBrush}" />
   </Style>
   <Style Selector="Border.slotTypeIcon.bin Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcCautionTextBrush}" />
@@ -37,14 +37,14 @@
   </Style>
   <Style Selector="Border.slotTypeIcon.dp">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolAccentBorderLightBrush}" />
   </Style>
   <Style Selector="Border.slotTypeIcon.dp Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
   <Style Selector="Border.slotTypeIcon.tp">
     <Setter Property="Background" Value="{DynamicResource NfcSuccessSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcSuccessBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolSuccessBorderBrush}" />
   </Style>
   <Style Selector="Border.slotTypeIcon.tp Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcSuccessEmphasisBrush}" />
@@ -61,7 +61,7 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolBorderSoftBrush}" />
     <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
     <Setter Property="Transitions">
       <Transitions>
@@ -75,7 +75,7 @@
   </Style>
   <Style Selector="Button.command:pointerover Border.workflowCard">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolAccentBorderStrongBrush}" />
     <Setter Property="BoxShadow" Value="{DynamicResource NfcWorkflowCardHoverShadow}" />
   </Style>
   <Style Selector="Button.command:pressed Border.workflowCard">
@@ -88,7 +88,7 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolAccentBorderLightBrush}" />
     <Setter Property="Transitions">
       <Transitions>
         <BrushTransition Property="Background" Duration="0:0:0.12" />
@@ -110,7 +110,7 @@
     <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}" />
   </Style>
   <Style Selector="TextBlock.hexGridHeader.selected">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentBorderLightBrush}" />
+    <Setter Property="Background" Value="{DynamicResource NfcToolAccentBorderLightBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
   <Style Selector="Button.command:pointerover Border.workflowOpenPill">

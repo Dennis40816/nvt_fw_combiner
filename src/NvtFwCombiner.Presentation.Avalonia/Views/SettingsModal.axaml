@@ -2,6 +2,7 @@
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.SettingsModal"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:Nvt.Core.Avalonia.Theme"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:DataType="vm:MainWindowViewModel"
     AutomationProperties.Name="{Binding SettingsPreview.Title}"
@@ -22,7 +23,7 @@
     <!-- Keeps the header and rail fills inside the surface's 2px rounded border. -->
     <Border CornerRadius="{DynamicResource NfcCompactCornerRadius}" ClipToBounds="True">
       <Grid RowDefinitions="64,*">
-        <Border x:Name="SettingsHeader" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,0,0,2">
+        <Border x:Name="SettingsHeader" BorderBrush="{DynamicResource NfcToolDividerBrush}" BorderThickness="0,0,0,2">
           <Grid
               Margin="28,0,20,0"
               ColumnDefinitions="*,Auto">
@@ -35,10 +36,10 @@
             <Button
                 x:Name="CloseButton"
                 Grid.Column="1"
-                Classes="semanticAction closeButton compact"
+                Classes="semanticAction closeButton compact actionIconButton"
                 AutomationProperties.Name="{Binding Text.CloseLabel}"
                 Command="{Binding CloseSettingsCommand}"
-                ToolTip.Tip="{Binding Text.CloseLabel}">
+                ToolTip.Tip="{Binding Text.CloseLabel}" theme:ButtonTone.Tone="Neutral">
               <Path Width="12" Height="12" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
             </Button>
           </Grid>

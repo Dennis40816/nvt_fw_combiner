@@ -22,128 +22,29 @@ public sealed partial class XamlControlStyleContractTests
     [Fact]
     public void SemanticButtonsShareOpenPillsAndKeepExplicitStructuralGeometry()
     {
-        string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
-        var document = XDocument.Parse(styles);
-        XElement theme = Assert.Single(document.Descendants(), element =>
-            element.Name.LocalName == "ControlTheme" &&
-            element.Attributes().Any(attribute =>
-                attribute.Name.LocalName == "Key" &&
-                attribute.Value == "NfcSemanticButtonTheme"));
-        XElement presenter = Assert.Single(theme.Descendants(), element =>
-            element.Name.LocalName == "ContentPresenter" &&
-            element.Attributes().Any(attribute =>
-                attribute.Name.LocalName == "Name" &&
-                attribute.Value == "PART_ContentPresenter"));
-
-        Assert.Equal(
-            "{DynamicResource NfcCompactCornerRadius}",
-            (string?)presenter.Attribute("CornerRadius"));
-        Assert.Contains(
-            "<Style Selector=\"Button.semanticAction /template/ ContentPresenter#PART_ContentPresenter, RadioButton.settingsNavItem /template/ ContentPresenter#PART_ContentPresenter\">",
-            styles,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcCompactCornerRadius}",
-            ExtractStyle(styles, "Button.browseAction /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
-        string browseHover = ExtractStyle(
-            styles,
-            "Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains(
-            "Background\" Value=\"{DynamicResource NfcAccentBrush}",
-            browseHover,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "Button.browseAction:pointerover",
-            styles,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "TextElement.Foreground\" Value=\"{DynamicResource NfcSurfaceBrush}",
-            browseHover,
-            StringComparison.Ordinal);
-        string primary = ExtractStyle(styles, "Button.primary");
-        string primaryHover = ExtractStyle(
-            styles,
-            "Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter");
-        string primaryPressed = ExtractStyle(
-            styles,
-            "Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains("NfcAccentSurfaceBrush", primary, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentBorderLightBrush", primary, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", primary, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentBrush", primaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceBrush", primaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", primaryPressed, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceBrush", primaryPressed, StringComparison.Ordinal);
-
-        string secondary = ExtractStyle(styles, "Button.secondary");
-        string secondaryHover = ExtractStyle(
-            styles,
-            "Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter");
-        string secondaryPressed = ExtractStyle(
-            styles,
-            "Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains("NfcSurfaceBrush", secondary, StringComparison.Ordinal);
-        Assert.Contains("NfcBorderBrush", secondary, StringComparison.Ordinal);
-        Assert.Contains("NfcTextBrush", secondary, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentSurfaceBrush", secondaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcSecondaryActionPressedBrush", secondaryPressed, StringComparison.Ordinal);
-
-        var messageCenter = XDocument.Parse(ReadPresentationFile("Views/MessageCenterModal.axaml"));
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        XElement closeButton = Assert.Single(messageCenter.Descendants(), element =>
-            element.Name.LocalName == "Button" &&
-            (string?)element.Attribute(x + "Name") == "CloseButton");
-        string[] closeClasses = ((string?)closeButton.Attribute("Classes") ?? string.Empty)
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        Assert.Contains("closeButton", closeClasses);
-        Assert.DoesNotContain("primary", closeClasses);
-        Assert.DoesNotContain(messageCenter.Descendants(), element =>
-            element.Name.LocalName == "Button" &&
-            (string?)element.Attribute("Content") == "{Binding Text.CloseLabel}");
-
-        XElement[] textualDismissActions =
-        [
-            .. ReadPresentationXamlFiles()
-                .Select(XDocument.Parse)
-                .SelectMany(document => document.Descendants())
-                .Where(element => element.Name.LocalName == "Button")
-                .Where(element =>
-                {
-                    string content = (string?)element.Attribute("Content") ?? string.Empty;
-                    return content.Contains("CloseLabel", StringComparison.Ordinal) ||
-                           content.Contains("CancelLabel", StringComparison.Ordinal);
-                }),
-        ];
-        Assert.NotEmpty(textualDismissActions);
-        Assert.All(textualDismissActions, static action =>
+        AssertCoreButtonIncludes();
+        foreach (XElement button in ReadPresentationXamlFiles().Select(XDocument.Parse)
+                     .SelectMany(document => document.Descendants()).Where(element => element.Name.LocalName == "Button"))
         {
-            string[] classes = ((string?)action.Attribute("Classes") ?? string.Empty)
-                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            Assert.Contains(classes.Contains("textAction") ? "neutral" : "secondary", classes);
-            Assert.DoesNotContain("primary", classes);
-        });
-        Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}",
-            ExtractStyle(styles, "Button.railAction /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}",
-            ExtractStyle(styles, "Button.summaryChip /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
-        string controlStyles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
-        Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}",
-            ExtractStyle(
-                controlStyles,
-                "Button.hexChangedBlockNavigator /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "CornerRadius\" Value=\"0",
-            ExtractStyle(
-                controlStyles,
-                "Button.hexChangedBlockRow /template/ ContentPresenter#PART_ContentPresenter"),
-            StringComparison.Ordinal);
+            string[] classes = ((string?)button.Attribute("Classes") ?? "").Split(' ');
+            if (!classes.Any(CoreButtonRoles.Contains)) { continue; }
+            Assert.Null(button.Attribute("CornerRadius"));
+            Assert.Null(button.Attribute("BorderThickness"));
+            Assert.Null(button.Attribute("Background"));
+            Assert.Null(button.Attribute("BorderBrush"));
+            Assert.Null(button.Attribute("FontWeight"));
+            if (classes.Contains("railAction")) { Assert.Contains("floating", classes); }
+        }
+        var modal = XDocument.Parse(ReadPresentationFile("Views/HexEditorSaveModal.axaml"));
+        AssertCoreRole(Assert.Single(modal.Descendants(), button =>
+            (string?)button.Attribute("Click") == "ConfirmHexEditorSaveButton_OnClick"), "actionPrimary");
+        foreach (string path in new[] { "Resources/SettingsEventBufferFormatPageTemplate.axaml", "Resources/SettingsToolchainPageTemplate.axaml" })
+        {
+            XElement[] discards = [.. XDocument.Parse(ReadPresentationFile(path)).Descendants().Where(button =>
+                button.Name.LocalName == "Button" && ((string?)button.Attribute("Content"))?.Contains("DiscardChangesLabel", StringComparison.Ordinal) == true)];
+            Assert.NotEmpty(discards);
+            Assert.All(discards, button => AssertCoreRole(button, "actionDanger"));
+        }
     }
 
     /// <summary>Every production button declares a project-owned visual role instead of silently using a raw default.</summary>
@@ -162,32 +63,40 @@ public sealed partial class XamlControlStyleContractTests
             (string?)buttonStyleInclude.Attribute("Source"));
 
         string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
-        AssertGlobalButtonThemeAndFocusContract(styles);
-        string[] ownedRoles =
-        [
-            "semanticAction",
-            "textAction",
-            "command",
-            "fileRevealAction",
-            "railAction",
-            "breadcrumb",
-            "summaryChip",
-            "hexChangedBlockNavigator",
-            "hexChangedBlockRow",
-        ];
-
-        foreach (XElement button in ReadPresentationXamlFiles()
-                     .Select(XDocument.Parse)
-                     .SelectMany(document => document.Descendants())
-                     .Where(element => element.Name.LocalName == "Button"))
+        AssertCoreButtonIncludes();
+        // The edited-blocks count keeps its caution ring: it marks unsaved edits, not a kind of button.
+        Assert.Contains("NfcToolCautionBorderBrush", ExtractStyle(
+            ReadPresentationFile("Styles/MainWindowControlStyles.axaml"), "Button.hexChangedBlockNavigator"), StringComparison.Ordinal);
+        string[] retained = ["workflowEntry", "reportListRow", "sourceAddAction", "issueListRow", "hexChangedBlockNavigator"];
+        foreach (XElement button in ReadPresentationXamlFiles().Select(XDocument.Parse)
+                     .SelectMany(document => document.Descendants()).Where(element =>
+                         element.Name.LocalName is "Button" or "ToggleButton" or "RepeatButton" or "DropDownButton" or "MergeIssueToggleButton"))
         {
             Assert.Null(button.Attribute("Theme"));
             Assert.Null(button.Attribute("FocusAdorner"));
-            string[] classes = ((string?)button.Attribute("Classes") ?? string.Empty)
-                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            Assert.True(
-                classes.Any(ownedRoles.Contains),
-                $"Every Button must declare an owned visual role: {button}");
+            string[] classes = ((string?)button.Attribute("Classes") ?? "").Split(' ');
+            bool conditionalRole = button.Attribute("Classes.actionPrimary") is not null &&
+                button.Attribute("Classes.actionDanger") is not null;
+            if (button.Name.LocalName == "DropDownButton")
+            {
+                Assert.Contains("bankScope", classes);
+                continue;
+            }
+            Assert.True(classes.Any(CoreButtonRoles.Contains) || classes.Any(retained.Contains) || conditionalRole,
+                $"Every action needs a Core role or a named unsupported composite: {button}");
+            if (!classes.Any(CoreButtonRoles.Contains)) { continue; }
+            Assert.Null(button.Attribute("CornerRadius"));
+            Assert.Null(button.Attribute("BorderThickness"));
+            Assert.Null(button.Attribute("FontWeight"));
+            if (classes.Contains("actionGhost")) { Assert.Contains("flat", classes); }
+            if (classes.Contains("actionIconButton") || classes.Contains("actionGhost") || classes.Contains("floating")) { continue; }
+            string action = string.Join(" ", button.Attributes().Select(attribute => attribute.Value));
+            bool danger = classes.Contains("danger") || action.Contains("Discard", StringComparison.Ordinal) ||
+                action.Contains("ConfirmEventBufferFormatClose", StringComparison.Ordinal) || action.Contains("ConfirmToolchainClose", StringComparison.Ordinal) ||
+                action.Contains("RestoreDefaults", StringComparison.Ordinal) || action.Contains("SelectBundledToolchain", StringComparison.Ordinal);
+            bool neutral = action.Contains("Cancel", StringComparison.Ordinal) || action.Contains("CloseLabel", StringComparison.Ordinal) ||
+                action.Contains("KeepEditing", StringComparison.Ordinal) || action.Contains("DismissCommand", StringComparison.Ordinal);
+            AssertCoreRole(button, danger ? "actionDanger" : neutral ? "actionNeutral" : "actionPrimary");
         }
 
         XElement[] settingsNavigationItems =
@@ -222,6 +131,7 @@ public sealed partial class XamlControlStyleContractTests
             "NfcAccentStrongBrush",
             ExtractStyle(styles, "RadioButton.settingsNavItem.selected"),
             StringComparison.Ordinal);
+        Assert.DoesNotContain("Property=\"BorderThickness\"", radioOwner, StringComparison.Ordinal);
         Assert.Contains(
             "BorderThickness\" Value=\"2",
             ExtractStyle(
@@ -280,6 +190,7 @@ public sealed partial class XamlControlStyleContractTests
         var ordinaryAction = new Button { Content = "Browse" };
         ordinaryAction.Classes.Add("semanticAction");
         ordinaryAction.Classes.Add("secondary");
+        ordinaryAction.Classes.Add("actionPrimary");
         var ordinaryHost = new Window
         {
             RequestedThemeVariant = ThemeVariant.Light,
@@ -291,49 +202,36 @@ public sealed partial class XamlControlStyleContractTests
         });
         ordinaryHost.Measure(new Size(188, 100));
         ordinaryHost.Arrange(new Rect(0, 0, 188, 100));
-        ContentPresenter ordinaryPresenter = Assert.Single(
-            ordinaryAction.GetVisualDescendants().OfType<ContentPresenter>(),
-            static candidate => candidate.Name == "PART_ContentPresenter");
-        Assert.False(Assert.Single(ordinaryAction.GetVisualDescendants().OfType<Border>(),
-            static candidate => candidate.Name == "PART_SelectionBar").IsVisible);
-        Assert.Equal(new Thickness(2), ordinaryAction.BorderThickness);
-        Assert.Equal(new Thickness(2), ordinaryPresenter.BorderThickness);
-        Assert.Equal(new CornerRadius(999), ordinaryPresenter.CornerRadius);
-        Assert.True(Avalonia.Application.Current.TryGetResource(
-            "NfcSurfaceBrush",
-            ThemeVariant.Light,
-            out object? openSurface));
-        Assert.Equal(
-            Assert.IsType<SolidColorBrush>(openSurface).Color,
-            Assert.IsType<ISolidColorBrush>(ordinaryPresenter.Background, exactMatch: false).Color);
-        Assert.True(Avalonia.Application.Current.TryGetResource(
-            "NfcBorderBrush",
-            ThemeVariant.Light,
-            out object? openBorder));
-        Assert.Equal(
-            Assert.IsType<SolidColorBrush>(openBorder).Color,
-            Assert.IsType<ISolidColorBrush>(ordinaryPresenter.BorderBrush, exactMatch: false).Color);
+        Border ordinaryPresenter = CoreButtonFrame(ordinaryAction);
+        Assert.DoesNotContain(ordinaryAction.GetVisualDescendants().OfType<Border>(),
+            candidate => candidate.Name == "PART_SelectionBar");
+        Assert.Equal(new Thickness(1), ordinaryAction.BorderThickness);
+        Assert.Equal(new Thickness(1), ordinaryPresenter.BorderThickness);
+        Assert.Equal(new CornerRadius(999), ordinaryAction.CornerRadius);
+        Assert.Equal(0, Assert.IsType<ISolidColorBrush>(ordinaryPresenter.Background, exactMatch: false).Color.A);
+        Assert.Equal(0, Assert.IsType<ISolidColorBrush>(ordinaryPresenter.BorderBrush, exactMatch: false).Color.A);
     }
 
     /// <summary>Each button keeps its role, including the two states that share the Hex Editor picker.</summary>
     [Theory]
-    [InlineData("Views/HexEditorPanel.axaml", "Click", "OpenHexEditorSourceButton_OnClick", "semanticAction secondary", "semanticAction sourceAddAction")]
-    [InlineData("Views/FirmwareSlotCard.axaml", "Name", "BrowseButton", "semanticAction browseAction")]
-    [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding Settings.ConfirmEventBufferFormatCloseCommand}", "semanticAction secondary")]
-    [InlineData("Resources/SettingsToolchainPageTemplate.axaml", "Command", "{Binding Settings.ConfirmToolchainCloseCommand}", "semanticAction secondary")]
-    [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpBForAbSameTpCommand}", "semanticAction secondary")]
-    [InlineData("Resources/SettingsVersionPageTemplate.axaml", "Command", "{Binding Settings.BeginEditUpdateSourceCommand}", "semanticAction inlineEdit sourceEditButton")]
-    [InlineData("MainWindow.axaml", "Name", "LocalStateSaveRetryButton", "semanticAction inlineEdit iconButton")]
-    [InlineData("Views/ReportCodeBlockView.axaml", "ReportCopyAction.Text", "{Binding Text, ElementName=Root}", "semanticAction secondary iconButton codeBlockCopy")]
-    [InlineData("Resources/MainWindowReportAuditTemplates.axaml", "Name", "RawReportCopyButton", "semanticAction secondary iconButton codeBlockCopy")]
-    [InlineData("Resources/MainWindowShellPanels.axaml", "Command", "{Binding GoBackCommand}", "semanticAction iconButton shellBack")]
-    [InlineData("Resources/MainWindowPageTemplates.axaml", "Command", "{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}", "semanticAction secondary")]
-    [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}", "textAction danger")]
-    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding GoToCommand}", "semanticAction inlineEdit iconButton hexGoToAddress")]
-    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding FindAsciiCommand}", "semanticAction inlineEdit iconButton hexAsciiSearch")]
-    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding UndoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
-    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding RedoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
-    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding RequestSaveCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
+    [InlineData("Views/HexEditorPanel.axaml", "Click", "OpenHexEditorSourceButton_OnClick", "semanticAction secondary actionPrimary", "semanticAction sourceAddAction")]
+    [InlineData("Views/FirmwareSlotCard.axaml", "Name", "BrowseButton", "semanticAction browseAction actionIconButton")]
+    [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding Settings.ConfirmEventBufferFormatCloseCommand}", "semanticAction secondary actionDanger")]
+    [InlineData("Resources/SettingsToolchainPageTemplate.axaml", "Command", "{Binding Settings.ConfirmToolchainCloseCommand}", "semanticAction secondary actionDanger")]
+    [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpBForAbSameTpCommand}", "semanticAction secondary actionPrimary")]
+    [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpAForAbSameTpCommand}", "semanticAction primary actionPrimary")]
+    [InlineData("Resources/SettingsVersionPageTemplate.axaml", "Command", "{Binding Settings.BeginEditUpdateSourceCommand}", "semanticAction inlineEdit sourceEditButton actionIconButton")]
+    [InlineData("MainWindow.axaml", "Name", "LocalStateSaveRetryButton", "semanticAction inlineEdit actionPrimary")]
+    [InlineData("Views/ReportCodeBlockView.axaml", "ReportCopyAction.Text", "{Binding Text, ElementName=Root}", "semanticAction secondary iconButton codeBlockCopy actionIconButton")]
+    [InlineData("Resources/MainWindowReportAuditTemplates.axaml", "Name", "RawReportCopyButton", "semanticAction secondary iconButton codeBlockCopy actionIconButton")]
+    [InlineData("Resources/MainWindowShellPanels.axaml", "Command", "{Binding GoBackCommand}", "semanticAction iconButton shellBack actionIconButton")]
+    [InlineData("Resources/MainWindowPageTemplates.axaml", "Command", "{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}", "semanticAction secondary actionPrimary")]
+    [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}", "textAction danger actionDanger actionIconButton")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding GoToCommand}", "semanticAction inlineEdit iconButton hexGoToAddress actionIconButton")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding FindAsciiCommand}", "semanticAction inlineEdit iconButton hexAsciiSearch actionIconButton")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding UndoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction actionIconButton")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding RedoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction actionIconButton")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding RequestSaveCommand}", "semanticAction inlineEdit iconButton hexInspectorAction actionIconButton")]
     public void ButtonActionsDeclareTheirExistingRole(string path, string attribute, string value, params string[] expectedClasses)
     {
         var document = XDocument.Parse(ReadPresentationFile(path));
@@ -382,20 +280,20 @@ public sealed partial class XamlControlStyleContractTests
         Button navigate = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
             button => button.Command == shell.Navigation.ConfirmNavigationAndClearCommand);
         Assert.True(navigate.IsEffectivelyVisible);
-        string[] navigationRoles = [.. navigate.Classes.Where(role => role is "primary" or "danger")];
-        Assert.Equal(["danger"], navigationRoles);
+        string[] navigationRoles = [.. navigate.Classes.Where(role => role is "actionPrimary" or "actionDanger")];
+        Assert.Equal(["actionDanger"], navigationRoles);
         shell.Navigation.CancelNavigationClearCommand.Execute(null);
         foreach ((ShellPage Target, string Role, string State) transition in new[]
         {
-            (ShellPage.Merge, "primary", "leave-editor"),
-            (ShellPage.Home, "danger", "clear"),
+            (ShellPage.Merge, "actionPrimary", "leave-editor"),
+            (ShellPage.Home, "actionDanger", "clear"),
         })
         {
             if (transition.Target == ShellPage.Home) { await host.LoadGeneralAsync(workspace); }
             shell.Navigation.NavigateToPage(transition.Target);
             host.Render();
             Assert.True(navigate.IsEffectivelyVisible);
-            navigationRoles = [.. navigate.Classes.Where(role => role is "primary" or "danger")];
+            navigationRoles = [.. navigate.Classes.Where(role => role is "actionPrimary" or "actionDanger")];
             Assert.Equal([transition.Role], navigationRoles);
             host.Capture($"button-roles-navigation-{transition.State}-{theme}");
             shell.Navigation.ConfirmNavigationAndClearCommand.Execute(null);
@@ -434,8 +332,8 @@ public sealed partial class XamlControlStyleContractTests
             Button confirm = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
                 button => button.Command == shell.Settings.ConfirmVersionActionCommand);
             Assert.True(confirm.IsEffectivelyVisible);
-            string[] confirmRoles = [.. confirm.Classes.Where(role => role is "primary" or "danger")];
-            Assert.Equal([destructive ? "danger" : "primary"], confirmRoles);
+            string[] confirmRoles = [.. confirm.Classes.Where(role => role is "actionPrimary" or "actionDanger")];
+            Assert.Equal([destructive ? "actionDanger" : "actionPrimary"], confirmRoles);
             if (destructive)
             {
                 // Opening Settings applies the saved theme preference, so set the captured theme again.
@@ -453,6 +351,7 @@ public sealed partial class XamlControlStyleContractTests
     {
         var reveal = new Button { Content = "dp_table.bin" };
         reveal.Classes.Add("fileRevealAction");
+        reveal.Classes.Add("actionPrimary");
         var host = new Window { Content = reveal };
         host.Styles.Add(new StyleInclude(ProductionButtonStylesUri)
         {
@@ -463,7 +362,7 @@ public sealed partial class XamlControlStyleContractTests
 
         ContentPresenter presenter = Assert.Single(
             reveal.GetVisualDescendants().OfType<ContentPresenter>(),
-            static candidate => candidate.Name == "PART_ContentPresenter");
+            candidate => candidate.TemplatedParent == reveal);
         // An AccessText child would hide the underscore, so the child must be a plain TextBlock.
         TextBlock name = Assert.IsType<TextBlock>(presenter.Child);
         Assert.Equal("dp_table.bin", name.Text);
@@ -490,64 +389,14 @@ public sealed partial class XamlControlStyleContractTests
     [Fact]
     public void SemanticButtonFocusUsesFocusVisibleWithoutAPlainFocusSelector()
     {
-        string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
-        string globalButton = ExtractStyle(styles, "Button");
-        string focusVisible = ExtractStyle(
-            styles,
-            "Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter");
-        string[] focusSelectors =
-        [
-            .. ReadPresentationXamlFiles()
-                .Select(XDocument.Parse)
-                .SelectMany(document => document.Descendants())
-                .Where(element => element.Name.LocalName == "Style")
-                .Select(element => (string?)element.Attribute("Selector"))
-                .OfType<string>()
-                .Where(selector =>
-                    selector.Contains("Button", StringComparison.Ordinal) &&
-                    selector.Contains(":focus", StringComparison.Ordinal)),
-        ];
-
-        Assert.Contains("FocusAdorner\" Value=\"{x:Null}", globalButton, StringComparison.Ordinal);
-        Assert.True(focusSelectors.Length > 0);
-        Assert.All(
-            focusSelectors,
-            selector => Assert.Contains(":focus-visible", selector, StringComparison.Ordinal));
-        Assert.Contains("BorderThickness\" Value=\"2", focusVisible, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentBorderStrongBrush", focusVisible, StringComparison.Ordinal);
-        Assert.Contains("NfcNavFocusRingShadow", ExtractStyle(styles, "RadioButton.activityFilter"), StringComparison.Ordinal);
-    }
-
-    private static void AssertGlobalButtonThemeAndFocusContract(string styles)
-    {
-        var document = XDocument.Parse(styles);
-        XElement globalButtonStyle = Assert.Single(document.Descendants(), element =>
-            element.Name.LocalName == "Style" &&
-            (string?)element.Attribute("Selector") == "Button");
-        XElement themeSetter = Assert.Single(globalButtonStyle.Elements(), element =>
-            element.Name.LocalName == "Setter" &&
-            (string?)element.Attribute("Property") == "Theme");
-        XElement focusAdornerSetter = Assert.Single(globalButtonStyle.Elements(), element =>
-            element.Name.LocalName == "Setter" &&
-            (string?)element.Attribute("Property") == "FocusAdorner");
-        Assert.Equal(
-            "Button",
-            (string?)themeSetter.Parent?.Attribute("Selector"));
-        Assert.Equal(
-            "Button",
-            (string?)focusAdornerSetter.Parent?.Attribute("Selector"));
-        Assert.Equal(
-            "{StaticResource NfcSemanticButtonTheme}",
-            (string?)themeSetter.Attribute("Value"));
-        Assert.Equal("{x:Null}", (string?)focusAdornerSetter.Attribute("Value"));
-        string globalButton = ExtractStyle(styles, "Button");
-        Assert.Contains(
-            "Theme\" Value=\"{StaticResource NfcSemanticButtonTheme}",
-            globalButton,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "FocusAdorner\" Value=\"{x:Null}",
-            globalButton,
-            StringComparison.Ordinal);
+        AssertCoreButtonIncludes();
+        string[] focusSelectors = [.. ReadPresentationXamlFiles().Select(XDocument.Parse)
+            .SelectMany(document => document.Descendants())
+            .Where(element => element.Name.LocalName == "Style")
+            .Select(element => (string?)element.Attribute("Selector")).OfType<string>()
+            .Where(selector => selector.Contains("Button", StringComparison.Ordinal) && selector.Contains(":focus", StringComparison.Ordinal))];
+        Assert.NotEmpty(focusSelectors);
+        Assert.All(focusSelectors, selector => Assert.Contains(":focus-visible", selector, StringComparison.Ordinal));
+        Assert.Contains("NfcNavFocusRingShadow", ExtractStyle(ReadPresentationFile("Styles/MainWindowButtonStyles.axaml"), "RadioButton.activityFilter"), StringComparison.Ordinal);
     }
 }

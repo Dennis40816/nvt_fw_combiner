@@ -40,10 +40,10 @@
                 </WrapPanel>
               </Grid>
               <WrapPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                <Button x:Name="SafeButton" Margin="0,0,8,0" Classes="semanticAction secondary"
+                <Button x:Name="SafeButton" Margin="0,0,8,0" Classes="semanticAction secondary actionNeutral"
                     Command="{Binding DismissCommand}" Content="{Binding SafeLabel}"
                     AutomationProperties.Name="{Binding SafeLabel}" />
-                <Button x:Name="AcceptButton" Classes="semanticAction primary"
+                <Button x:Name="AcceptButton" Classes="semanticAction primary actionPrimary"
                     Command="{Binding AcceptCommand}" Content="{Binding AcceptLabel}"
                     AutomationProperties.Name="{Binding AcceptLabel}" />
               </WrapPanel>

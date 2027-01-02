@@ -37,7 +37,7 @@
     <Setter Property="Foreground" Value="{DynamicResource NfcWarningAccentStrongBrush}" />
   </Style>
   <Style Selector="TextBlock.outputLayoutIssues.error, TextBlock.outputLayoutBadge.error">
-    <Setter Property="Foreground" Value="{DynamicResource NfcCriticalBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcToolCriticalBorderBrush}" />
   </Style>
   <Style Selector="TextBlock.outputLayoutBadge">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />

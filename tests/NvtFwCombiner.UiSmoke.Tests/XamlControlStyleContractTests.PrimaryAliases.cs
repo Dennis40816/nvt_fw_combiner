@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -14,7 +13,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Build and output confirmation render the primary palette without alias state overrides.</summary>
+    /// <summary>Output confirmation renders the accent text role; Build renders the neutral floating frame with an accent arrow.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -35,15 +34,14 @@ public sealed partial class XamlControlStyleContractTests
             action = modal.FindControl<Button>("ConfirmButton")!;
         }
 
-        // On the base, both disabled surfaces use the action/rail palette and the Build label keeps its accent text.
-        // The remaining states guard the unchanged primary text, icon and surface colours during alias removal.
-        AssertRenderedButtonRoleStates(host, [action], primary: true, dark,
+        // Observe the exact Core text or floating role endpoints in all five states.
+        AssertRenderedButtonRoleStates(host, [action], dark,
             confirmation ? "confirm-output" : "build");
         Assert.True(action.IsEffectivelyEnabled);
         if (confirmation)
         {
             Assert.Equal(72, action.MinWidth);
-            Assert.Equal(new Thickness(13, 8), action.Padding);
+            Assert.Equal(new Thickness(14, 0), action.Padding);
         }
         else
         {
@@ -70,19 +68,32 @@ public sealed partial class XamlControlStyleContractTests
             button.DataContext is SettingsVersionRowViewModel &&
             button.Command == shell.Settings.RequestVersionPrimaryActionCommand)];
 
-        // On the base, enabled rows have an accent border/text at rest and accent text at focus.
-        // Hover, pressed and disabled already match secondary; those checks prevent state regressions.
-        // The update banner is captured unchanged: its approved solid-primary reference remains authoritative.
-        AssertRenderedButtonRoleStates(host, rows, primary: false, dark, "versions");
+        // Version rows use the Core accent text role, including its transparent disabled frame.
+        AssertRenderedButtonRoleStates(host, rows, dark, "versions");
         Assert.Equal(3, rows.Length);
         Assert.Equal(2, rows.Count(button => button.IsEffectivelyEnabled));
         Assert.All(rows, static button => Assert.Equal(88, button.MinWidth));
     }
 
-    private static void AssertRenderedButtonRoleStates(
-        MergeOutputLayoutTestHost host, Button[] buttons, bool primary, bool dark, string screen)
+    private static Color Over(ISolidColorBrush brush, bool dark)
     {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Assert.True(Avalonia.Application.Current!.TryGetResource("NfcSurfaceBrush", theme, out object? resource));
+        Color under = Assert.IsType<ISolidColorBrush>(resource, exactMatch: false).Color;
+        double alpha = brush.Color.A / 255.0 * brush.Opacity;
+        byte Mix(byte top, byte bottom)
+        {
+            return (byte)Math.Round((top * alpha) + (bottom * (1 - alpha)));
+        }
+        return Color.FromRgb(Mix(brush.Color.R, under.R), Mix(brush.Color.G, under.G), Mix(brush.Color.B, under.B));
+    }
+
+    private static void AssertRenderedButtonRoleStates(
+        MergeOutputLayoutTestHost host, Button[] buttons, bool dark, string screen)
+    {
+        foreach (Button button in buttons) { button.Classes.Add("reducedMotion"); }
         bool[] enabled = [.. buttons.Select(static button => button.IsEnabled)];
+        bool floating = buttons[0].Classes.Contains("floating");
         var samples = new List<(string State, IBrush? Background, IBrush? Border, IBrush?[] Text, IBrush?[] Icons)>();
         foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
         {
@@ -105,8 +116,7 @@ public sealed partial class XamlControlStyleContractTests
             host.Capture($"button-aliases-{screen}-{state}-{(dark ? "dark" : "light")}");
             foreach (Button button in buttons)
             {
-                ContentPresenter presenter = button.GetVisualDescendants().OfType<ContentPresenter>()
-                    .Single(control => control.Name == "PART_ContentPresenter");
+                Border presenter = CoreButtonFrame(button);
                 samples.Add((
                     button.IsEffectivelyEnabled ? state : "disabled",
                     presenter.Background,
@@ -128,29 +138,44 @@ public sealed partial class XamlControlStyleContractTests
         }
         host.Render();
 
-        // Keep every capture above the new assertions so the host can also obtain all before frames on the base.
+        // Capture every state before comparing its exact frame, text and icon colors.
         Assert.NotEmpty(samples);
         foreach ((string State, IBrush? Background, IBrush? Border, IBrush?[] Text, IBrush?[] Icons) sample in samples)
         {
-            (string background, string border, string foreground) = (primary, sample.State) switch
+            (string background, string border, string foreground) = (floating, sample.State) switch
             {
-                (true, "normal") => ("NfcAccentSurfaceBrush", "NfcAccentBorderLightBrush", "NfcAccentStrongBrush"),
-                (true, "hover") => ("NfcAccentBrush", "NfcAccentBrush", "NfcSurfaceBrush"),
-                (true, "pressed") => ("NfcAccentStrongBrush", "NfcAccentStrongBrush", "NfcSurfaceBrush"),
-                (true, "focus") => ("NfcAccentSurfaceBrush", "NfcAccentBorderStrongBrush", "NfcAccentStrongBrush"),
-                (true, "disabled") => ("NfcBorderMutedBrush", "NfcBorderBrush", "NfcTextDisabledBrush"),
-                (false, "normal") => ("NfcSurfaceBrush", "NfcBorderBrush", "NfcTextBrush"),
-                (false, "hover") => ("NfcAccentSurfaceBrush", "NfcAccentBorderBrush", "NfcAccentStrongBrush"),
-                (false, "pressed") => ("NfcSecondaryActionPressedBrush", "NfcAccentBorderStrongBrush", "NfcAccentStrongBrush"),
-                (false, "focus") => ("NfcSurfaceBrush", "NfcAccentBorderStrongBrush", "NfcTextBrush"),
-                (false, "disabled") => ("NfcSurfaceSubtleBrush", "NfcBorderMutedBrush", "NfcTextDisabledBrush"),
+                (true, "normal" or "focus") => ("NfcSurfaceBrush", "NfcBorderBrush", "NfcTextBrush"),
+                (true, "hover") => ("Nvt.Interaction.HoverFillBrush", "NfcBorderBrush", "NfcTextBrush"),
+                (true, "pressed") => ("Nvt.Interaction.PressedFillBrush", "NfcBorderBrush", "NfcTextBrush"),
+                (true, "disabled") => ("NfcSurfaceSubtleBrush", "NfcBorderMutedBrush", "NfcTextDisabledBrush"),
+                (false, "normal" or "focus") => ("Nvt.Button.Accent.RestBrush", "Nvt.Button.Accent.RestBrush", "NfcAccentBrush"),
+                (false, "hover") => ("Nvt.Button.Accent.HoverFillBrush", "Nvt.Button.Accent.HoverBorderBrush", "NfcAccentStrongBrush"),
+                (false, "pressed") => ("Nvt.Button.Accent.PressedFillBrush", "Nvt.Button.Accent.PressedBorderBrush", "NfcAccentStrongBrush"),
+                (false, "disabled") => ("Transparent", "Transparent", "NfcTextDisabledBrush"),
                 _ => throw new InvalidOperationException("Unknown button visual state."),
             };
-            AssertOutputLayoutBrush(sample.Background, background, dark);
-            AssertOutputLayoutBrush(sample.Border, border, dark);
+            if (background == "Transparent")
+            {
+                Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(sample.Background, exactMatch: false).Color);
+                Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(sample.Border, exactMatch: false).Color);
+            }
+            else
+            {
+                AssertOutputLayoutBrush(sample.Background, background, dark);
+                AssertOutputLayoutBrush(sample.Border, border, dark);
+            }
             Assert.NotEmpty(sample.Text);
             Assert.All(sample.Text, brush => AssertOutputLayoutBrush(brush, foreground, dark));
-            Assert.All(sample.Icons, brush => AssertOutputLayoutBrush(brush, foreground, dark));
+            string arrow = floating && sample.State != "disabled" ? "NfcAccentStrongBrush" : foreground;
+            Assert.All(sample.Icons, brush => AssertOutputLayoutBrush(brush, arrow, dark));
+            if (floating && sample.State != "disabled")
+            {
+                // The arrow is the only mark of the main action, so it has to read on every fill the frame takes.
+                Color fill = Over(Assert.IsType<ISolidColorBrush>(sample.Background, exactMatch: false), dark);
+                Assert.All(sample.Icons, brush => AssertContrast(
+                    Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color, fill, 3,
+                    $"{(dark ? "Dark" : "Light")} Build arrow, {sample.State}"));
+            }
         }
     }
 }

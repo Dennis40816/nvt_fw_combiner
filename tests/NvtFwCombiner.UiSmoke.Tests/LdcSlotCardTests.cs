@@ -119,6 +119,7 @@ public sealed class LdcSlotCardTests
         using var workspace = TempWorkspace.Create("ldc-card-states");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
             workspace, width: 1280, height: 800, dark: dark, chinese: chinese);
+        host.Window.Classes.Add("reducedMotion");
         host.Shell.WorkflowSession.SelectedIc = "NT51928";
         FirmwareSlotViewModel ldc = Assert.Single(host.Shell.Merge.MergeSlots, slot => slot.IsOptional);
         ldc.ClearSelectionReadiness();

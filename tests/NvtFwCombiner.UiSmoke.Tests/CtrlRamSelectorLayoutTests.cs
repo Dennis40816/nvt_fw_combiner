@@ -125,6 +125,10 @@ public sealed class CtrlRamSelectorLayoutTests
                 ToggleButton details = Assert.Single(baseCard.GetVisualDescendants().OfType<ToggleButton>(), button => button.Classes.Contains("quietDisclosure"));
                 Assert.True(details.IsEffectivelyVisible);
                 Assert.InRange(Math.Abs(BoundsInWindow(details, window).Left - BoundsInWindow(content, window).Left), 0, 0.5);
+                // The Core role pads 14 px and is 32 px high; Details keeps the card's left edge and its compact height.
+                Control detailsLabel = Assert.IsType<StackPanel>(details.Content);
+                Assert.InRange(Math.Abs(BoundsInWindow(detailsLabel, window).Left - BoundsInWindow(content, window).Left), 0, 0.5);
+                Assert.True(details.Bounds.Height <= 22, $"Details is {details.Bounds.Height} high.");
                 Rect filenameBounds = BoundsInWindow(filename, window);
                 Rect contentBounds = BoundsInWindow(content, window);
                 Grid header = baseCard.FindControl<Grid>("SlotHeaderContent")!;
@@ -140,6 +144,7 @@ public sealed class CtrlRamSelectorLayoutTests
                 if (width == 1440)
                 {
                     _ = Assert.Single(text.TextLayout.TextLines);
+                    Assert.Equal(22, filename.Bounds.Height, tolerance: 0.5);
                 }
             }
             // The display-only cards sit under the base card; the CtrlRAM heading introduces the groups.

@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -260,17 +259,15 @@ public sealed partial class XamlControlStyleContractTests
             Assert.True(badge.Focus(NavigationMethod.Tab));
             Dispatcher.UIThread.RunJobs();
             Assert.True(ToolTip.GetIsOpen(badge));
-            Assert.Null(badge.FocusAdorner);
-            ContentPresenter badgeSurface = Assert.Single(badge.GetVisualDescendants().OfType<ContentPresenter>(),
-                control => control.Name == "PART_ContentPresenter");
-            Assert.DoesNotContain(host.GetVisualDescendants().OfType<Control>(), control =>
+            Assert.NotNull(badge.FocusAdorner);
+            Border badgeSurface = CoreButtonFrame(badge);
+            Assert.Contains(host.GetVisualDescendants().OfType<Control>(), control =>
                 AdornerLayer.GetAdornedElement(control) is { } target &&
                 (ReferenceEquals(target, badge) || badge.GetVisualDescendants().Contains(target)));
             Assert.Contains(":focus-visible", badge.Classes);
-            Assert.Equal(new Thickness(2), badgeSurface.BorderThickness);
-            Assert.True(badgeSurface.CornerRadius.TopLeft >= badgeSurface.Bounds.Height / 2,
-                "Keyboard focus must retain the existing pill-shaped border.");
-            AssertBrushMatchesThemeToken(badgeSurface.BorderBrush, "NfcAccentStrongBrush", dark);
+            Assert.Equal(default, badgeSurface.BorderThickness);
+            Assert.Equal(default, badgeSurface.CornerRadius);
+            Assert.Equal(0, Assert.IsType<Avalonia.Media.ISolidColorBrush>(badgeSurface.BorderBrush, exactMatch: false).Color.A);
             ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(badge));
             Assert.False(tooltip.IsHitTestVisible);
             Assert.Equal(default, tooltip.Padding);

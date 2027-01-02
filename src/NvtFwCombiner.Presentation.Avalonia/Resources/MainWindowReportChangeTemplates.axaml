@@ -10,7 +10,7 @@
   <Setter Property="VerticalContentAlignment" Value="Stretch" />
   <Setter Property="Padding" Value="14,8" />
   <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-  <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />
+  <Setter Property="BorderBrush" Value="{DynamicResource NfcToolBorderBrush}" />
   <Setter Property="BorderThickness" Value="1" />
   <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
   <Setter Property="Margin" Value="0,0,6,8" />
@@ -46,7 +46,7 @@
   </Style>
   <Style Selector="^:selected /template/ Border#PART_RangeCard">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolAccentBorderStrongBrush}" />
   </Style>
   <Style Selector="^:selected /template/ Border#PART_SelectedRail">
     <Setter Property="Background" Value="{DynamicResource NfcAccentStrongBrush}" />
@@ -112,7 +112,7 @@
     <TextBlock Classes="technicalDetail" Text="{Binding DisplayRange}" TextWrapping="WrapWithOverflow" />
     <Border
         Padding="0,8,0,0"
-        BorderBrush="{DynamicResource NfcBorderBrush}"
+        BorderBrush="{DynamicResource NfcToolBorderBrush}"
         BorderThickness="0,1,0,0"
         IsVisible="{Binding IsSelected}">
       <StackPanel Spacing="{DynamicResource NfcSpace8}">

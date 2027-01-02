@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -37,7 +38,7 @@ public sealed partial class XamlControlStyleContractTests
             slotCard,
             StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding Display.IsRequirementLabelVisible, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"slotStateAction\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"slotStateAction actionGhost flat\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding Display.HasSemanticState, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding Display.Slot.IsSemanticStateDetailExpanded, ElementName=Root, Mode=TwoWay}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Focusable=\"{Binding !Display.IsSource, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
@@ -52,23 +53,9 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Classes.pendingInput=\"{Binding Display.IsSemanticStatePendingInput, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("IsEnabled=\"{Binding Display.CanSelectFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("DragDrop.AllowDrop=\"{Binding Display.CanSelectFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
-        string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
-        string browse = ExtractStyle(buttonStyles, "Button.browseAction");
-        string browsePresenter = ExtractStyle(
-            buttonStyles,
-            "Button.browseAction /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains("Property=\"MinWidth\" Value=\"32\"", browse, StringComparison.Ordinal);
-        Assert.Contains("Property=\"MaxHeight\" Value=\"32\"", browse, StringComparison.Ordinal);
-        Assert.Contains("Property=\"HorizontalContentAlignment\" Value=\"Center\"", browse, StringComparison.Ordinal);
-        Assert.Contains("Property=\"VerticalContentAlignment\" Value=\"Center\"", browse, StringComparison.Ordinal);
         Assert.Contains("VerticalAlignment=\"Center\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction browseAction\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Property=\"Background\" Value=\"Transparent\"", browse, StringComparison.Ordinal);
-        Assert.Contains("CornerRadius=\"{DynamicResource NfcCompactCornerRadius}\"", buttonStyles, StringComparison.Ordinal);
-        Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcCompactCornerRadius}",
-            browsePresenter,
-            StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction browseAction actionIconButton\"", slotCard, StringComparison.Ordinal);
+        AssertCoreButtonIncludes();
         Assert.DoesNotContain("UsesSharedSlotPresentation", slotCard, StringComparison.Ordinal);
         Assert.DoesNotContain("UsesLegacySlotPresentation", slotCard, StringComparison.Ordinal);
     }
@@ -108,18 +95,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Focusable=\"True\"", factTemplate, StringComparison.Ordinal);
         Assert.DoesNotContain("MaxWidth=\"430\"", slotCard, StringComparison.Ordinal);
 
+        AssertCoreButtonIncludes();
         string styles = ReadPresentationFile("Styles/FirmwareSlotExperienceStyles.axaml");
-        string quietDisclosure = ExtractStyle(styles, "ToggleButton.quietDisclosure");
-        string quietDisclosurePresenter = ExtractStyle(
-            styles,
-            "ToggleButton.quietDisclosure /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains("NfcAccentStrongBrush", quietDisclosure, StringComparison.Ordinal);
-        Assert.Contains("TextElement.Foreground", quietDisclosurePresenter, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", quietDisclosurePresenter, StringComparison.Ordinal);
-        Assert.Contains("ToggleButton.quietDisclosure:pointerover", styles, StringComparison.Ordinal);
-        Assert.Contains("ToggleButton.quietDisclosure:pressed", styles, StringComparison.Ordinal);
-        Assert.Contains("ToggleButton.quietDisclosure:focus-visible /template/ ContentPresenter#PART_ContentPresenter", styles, StringComparison.Ordinal);
-        Assert.Contains("ToggleButton.quietDisclosure:disabled", styles, StringComparison.Ordinal);
         string factFocus = ExtractStyle(styles, "Path.firmwareSlotFactStateIcon:focus-visible");
         Assert.Contains("NfcAccentStrongBrush", factFocus, StringComparison.Ordinal);
         Assert.Contains("2.8", factFocus, StringComparison.Ordinal);
@@ -129,62 +106,19 @@ public sealed partial class XamlControlStyleContractTests
     [Fact]
     public void FirmwareSlotSemanticActionOwnsEveryInteractiveVisualState()
     {
+        AssertCoreButtonIncludes();
+        XDocument card = XDocument.Parse(ReadPresentationFile("Views/FirmwareSlotCard.axaml"));
+        XElement state = Assert.Single(card.Descendants(), element => element.Name.LocalName == "ToggleButton" &&
+            ((string?)element.Attribute("Classes"))?.Split(' ').Contains("slotStateAction") == true);
+        AssertCoreRole(state, "actionGhost");
+        Assert.Contains("flat", ((string?)state.Attribute("Classes") ?? "").Split(' '));
         string styles = ReadPresentationFile("Styles/FirmwareSlotExperienceStyles.axaml");
-        string controlStyles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
-        string selected = ExtractStyle(
-            styles,
-            "Border.fileDropZone.firmwareSlot.compactExperience.hasFile");
-        string required = ExtractStyle(
-            controlStyles,
-            "Label.slotBadge.firmwareSlotRequirement");
-        string pending = ExtractStyle(
-            styles,
-            "ToggleButton.slotStateAction.pendingInput /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains("NfcAccentSurfaceSubtleBrush", selected, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentBorderStrongBrush", selected, StringComparison.Ordinal);
-        Assert.Contains("NfcRequiredMissingBadgeSurfaceBrush", required, StringComparison.Ordinal);
-        Assert.Contains("NfcDangerBorderBrush", required, StringComparison.Ordinal);
-        Assert.Contains("NfcDangerTextBrush", required, StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "<Style Selector=\"Label.slotBadge.firmwareSlotRequirement.availableInput\">",
-            styles,
-            StringComparison.Ordinal);
-        Assert.Contains("NfcWarningSurfaceBrush", pending, StringComparison.Ordinal);
-        Assert.Contains("NfcWarningTextBrush", pending, StringComparison.Ordinal);
-        string pinned = ExtractStyle(styles, "ToggleButton.slotStateAction:checked /template/ ContentPresenter#PART_ContentPresenter");
-        string hover = ExtractStyle(styles, "ToggleButton.slotStateAction:pointerover");
-        string pressed = ExtractStyle(styles, "ToggleButton.slotStateAction:pressed");
-        string focus = ExtractStyle(styles, "ToggleButton.slotStateAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter");
-        string disabled = ExtractStyle(styles, "ToggleButton.slotStateAction:disabled");
-
-        Assert.Contains("BorderThickness", pinned, StringComparison.Ordinal);
-        Assert.DoesNotContain("Background", pinned, StringComparison.Ordinal);
-        Assert.Contains("Property=\"Opacity\"", hover, StringComparison.Ordinal);
-        Assert.Contains("0.72", pressed, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", focus, StringComparison.Ordinal);
-        Assert.Contains("Value=\"2\"", focus, StringComparison.Ordinal);
-        Assert.Contains("0.45", disabled, StringComparison.Ordinal);
-
-        foreach ((string state, string surface, string border, string text) in new[]
-                 {
-                     ("checking", "NfcAccentSurfaceBrush", "NfcAccentBorderLightBrush", "NfcAccentStrongBrush"),
-                     ("verified", "NfcSuccessSurfaceBrush", "NfcSuccessBorderBrush", "NfcSuccessEmphasisBrush"),
-                     ("warning", "NfcWarningSurfaceBrush", "NfcWarningBorderStrongBrush", "NfcWarningTextBrush"),
-                     ("error", "NfcCriticalSurfaceBrush", "NfcDangerBorderBrush", "NfcDangerTextBrush"),
-                     ("notApplicable", "NfcSurfaceSubtleBrush", "NfcBorderMutedBrush", "NfcTextSecondaryBrush"),
-                 })
+        foreach (string icon in new[] { "NfcAccentStrongBrush", "NfcSuccessEmphasisBrush", "NfcWarningTextBrush", "NfcDangerTextBrush" })
         {
-            string semantic = ExtractStyle(
-                styles,
-                $"ToggleButton.slotStateAction.{state} /template/ ContentPresenter#PART_ContentPresenter");
-            Assert.Contains(surface, semantic, StringComparison.Ordinal);
-            Assert.Contains(border, semantic, StringComparison.Ordinal);
-            Assert.Contains(text, semantic, StringComparison.Ordinal);
-            Assert.True(
-                styles.IndexOf(hover, StringComparison.Ordinal) > styles.IndexOf(semantic, StringComparison.Ordinal) &&
-                styles.IndexOf(focus, StringComparison.Ordinal) > styles.IndexOf(semantic, StringComparison.Ordinal),
-                "Hover and focus feedback must follow every semantic state without replacing its surface or text color.");
+            Assert.Contains(icon, styles, StringComparison.Ordinal);
         }
+        Assert.DoesNotContain("ToggleButton.slotStateAction /template/", styles, StringComparison.Ordinal);
+        Assert.DoesNotContain("ToggleButton.slotStateAction:checked", styles, StringComparison.Ordinal);
     }
 
     /// <summary>Current slot and workflow copy uses canonical LDC terminology rather than the legacy LD alias.</summary>

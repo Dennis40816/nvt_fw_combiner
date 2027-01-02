@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -35,25 +35,39 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal([SettingsSection.EventBufferFormat, SettingsSection.Scripts],
             parents.Select(parent => Assert.IsType<SettingsSection>(parent.CommandParameter)));
         Button[] children = VisibleChildren();
+        foreach (Button child in children) { child.Classes.Add("reducedMotion"); }
+        host.Render();
         Assert.Equal([vm.Text.Globals, vm.Text.Interpreters], children.Select(AutomationProperties.GetName));
         Assert.Contains("selected", children[0].Classes);
         Assert.DoesNotContain("selected", children[1].Classes);
-        // The base has no indented flat child rows or left selection bar.
-        Assert.Equal([true, false], children.Select(child => Assert.Single(
-            child.GetVisualDescendants().OfType<Border>(), bar => bar.Name == "PART_SelectionBar").IsVisible));
-        ContentPresenter selected = Assert.Single(children[0].GetVisualDescendants().OfType<ContentPresenter>(),
-            presenter => presenter.Name == "PART_ContentPresenter");
-        // Child text starts 30 px right of its parent's text, as it did before the rail restyle.
+        // A selected sub-item shows the accent fill and the left bar, so it differs from hover without colour.
+        Assert.Equal([true, false], children.Select(static child => ChildMark(child).IsVisible));
+        Assert.True(children[0].TryFindResource("NfcAccentSurfaceBrush", children[0].ActualThemeVariant, out object? selectedFill));
+        Color selectedColor = Assert.IsType<SolidColorBrush>(selectedFill).Color;
+        Assert.Equal([true, false], children.Select(child =>
+            Assert.IsType<ISolidColorBrush>(XamlControlStyleContractTests.CoreButtonFrame(child).Background, exactMatch: false).Color == selectedColor));
+        Border selected = XamlControlStyleContractTests.CoreButtonFrame(children[0]);
+        // Core's borderless child frame starts 28 px right of the framed parent's text.
         double parentText = host.Bounds(Assert.Single(parents[1].GetVisualDescendants().OfType<TextBlock>())).X;
-        Assert.Equal(parentText + 30, host.Bounds(ChildText(children[0])).X, 0.5);
+        Assert.Equal(parentText + 28, host.Bounds(ChildText(children[0])).X, 0.5);
+        // The fill starts where the other sidebar rows start, and the bar sits on that edge.
+        Assert.Equal(host.Bounds(parents[1]).X, host.Bounds(selected).X, 0.5);
+        Assert.Equal(host.Bounds(selected).X, host.Bounds(ChildMark(children[0])).X, 0.5);
+        Assert.Equal(2, ChildMark(children[0]).Bounds.Width);
         Assert.True(parents[1].Focus());
         Size resting = children[0].Bounds.Size;
         Point text = host.Bounds(ChildText(children[0])).Position;
         Press(Key.Tab, PhysicalKey.Tab);
         Assert.Same(children[0], host.Window.FocusManager.GetFocusedElement());
-        // A left bar alone looks like the selection, so keyboard focus needs the whole ring without moving text.
-        Assert.Equal(new Thickness(2), selected.BorderThickness);
-        Assert.NotEqual((byte)0, Assert.IsType<ISolidColorBrush>(selected.BorderBrush, exactMatch: false).Color.A);
+        // Core draws keyboard focus outside the flat frame without moving its text.
+        Assert.Equal(new Thickness(0), selected.BorderThickness);
+        Assert.NotNull(children[0].FocusAdorner);
+        Assert.True(children[0].TryFindResource("Nvt.Focus.RingBrush", children[0].ActualThemeVariant, out object? ringBrush));
+        Color ringColor = Assert.IsType<SolidColorBrush>(ringBrush).Color;
+        Assert.Contains(host.Window.GetVisualDescendants().OfType<Control>(), control =>
+            AdornerLayer.GetAdornedElement(control) is { } target && ReferenceEquals(target, children[0]) &&
+            control.GetVisualDescendants().Prepend(control).OfType<Border>().Any(border =>
+                border.BorderBrush is ISolidColorBrush brush && brush.Color == ringColor));
         Assert.Equal(resting, children[0].Bounds.Size);
         Assert.Equal(text, host.Bounds(ChildText(children[0])).Position);
         Press(Key.Tab, PhysicalKey.Tab);
@@ -66,6 +80,7 @@ public sealed partial class ScriptSettingsTests
         Assert.False(host.Shell.Settings.IsScriptsSelected);
         Assert.Contains("selected", children[1].Classes);
         Assert.DoesNotContain("selected", children[0].Classes);
+        Assert.Equal([false, true], children.Select(static child => ChildMark(child).IsVisible));
 
         parents[0].Command!.Execute(parents[0].CommandParameter);
         host.Render();
@@ -81,6 +96,11 @@ public sealed partial class ScriptSettingsTests
         host.Render();
         Assert.Empty(VisibleChildren());
 
+        static Border ChildMark(Button child)
+        {
+            return Assert.Single(child.GetVisualDescendants().OfType<Border>(),
+                static border => border.Classes.Contains("settingsChildMark"));
+        }
         static TextBlock ChildText(Button child)
         {
             return Assert.Single(child.GetVisualDescendants().OfType<TextBlock>());

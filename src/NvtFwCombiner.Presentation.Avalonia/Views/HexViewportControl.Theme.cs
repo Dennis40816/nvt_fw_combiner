@@ -75,7 +75,7 @@ public sealed partial class HexViewportControl
         HistoryFeedbackAccentBrush = Resource<IBrush>("NfcHexEditorAccentBrush");
 
         SelectedPen = new Pen(Resource<IBrush>("NfcAccentBrush"), 1);
-        ChangedPen = new Pen(Resource<IBrush>("NfcCautionBorderSoftBrush"), 1);
+        ChangedPen = new Pen(Resource<IBrush>("NfcToolCautionBorderSoftBrush"), 1);
         StructuralPen = new Pen(HistoryFeedbackAccentBrush, 1.5);
         HoverPen = new Pen(Resource<IBrush>("NfcInfoTextBrush"), 1.5);
         SearchMatchPen = new Pen(Resource<IBrush>("NfcSuccessAccentBrush"), 1);
@@ -89,7 +89,7 @@ public sealed partial class HexViewportControl
         _changed = CreateCellText(Resource<IBrush>("NfcCautionTextBrush"), StrongTypeface);
         _diagnosticError = CreateCellText(Resource<IBrush>("NfcDangerTextBrush"), StrongTypeface);
         DiagnosticErrorBrush = Resource<IBrush>("NfcDangerSurfaceBrush");
-        DiagnosticErrorPen = new Pen(Resource<IBrush>("NfcCriticalBorderBrush"), 2);
+        DiagnosticErrorPen = new Pen(Resource<IBrush>("NfcToolCriticalBorderBrush"), 2);
         _structural = CreateCellText(StructuralTextBrush, NormalTypeface);
         _reference = CreateCellText(ReferenceTextBrush, NormalTypeface);
         _referenceChanged = CreateCellText(ReferenceTextBrush, StrongTypeface);

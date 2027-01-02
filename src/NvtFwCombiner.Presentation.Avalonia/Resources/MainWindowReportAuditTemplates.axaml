@@ -97,7 +97,7 @@
                 IsVisible="{Binding LoadedReport.HexDiff.HasDifferenceWorkspace}">
               <Border Classes="reportHexDiffViewport">
                 <Grid RowDefinitions="Auto,*">
-                  <Border Padding="12,10" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
+                  <Border Padding="12,10" BorderBrush="{DynamicResource NfcToolBorderMutedBrush}" BorderThickness="0,0,0,1">
                     <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource NfcSpace4}">
                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                         <TextBlock Classes="panelTitle" Text="{Binding Text.HexDiffViewportTitle}" />
@@ -339,8 +339,8 @@
                   Text="{Binding LoadedReportJson, Mode=OneWay}" />
               <Button
                   x:Name="RawReportCopyButton"
-                  Classes="semanticAction secondary iconButton codeBlockCopy"
-                  Width="32" Height="32" BorderThickness="1"
+                  Classes="semanticAction secondary iconButton codeBlockCopy actionIconButton"
+                  Width="32"
                   HorizontalAlignment="Right" VerticalAlignment="Top"
                   Margin="0,12,32,0"
                   AutomationProperties.Name="{Binding Text.CopyRawReportTooltip}"
@@ -351,7 +351,7 @@
                 <Path
                     Width="14" Height="14"
                     Data="{StaticResource NfcCopyIconGeometry}"
-                    Stroke="{DynamicResource NfcTextBrush}"
+                    Stroke="{Binding $parent[Button].Foreground}"
                     StrokeJoin="Round" StrokeThickness="1.5" />
               </Button>
             </Grid>

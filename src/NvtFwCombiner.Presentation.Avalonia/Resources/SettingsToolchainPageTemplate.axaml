@@ -16,7 +16,7 @@
           AutomationProperties.HelpText="{Binding Text.ToolchainSubtitle}" />
       <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel>
-          <Border x:Name="ToolchainBundledRow" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,1" Padding="{StaticResource ToolchainSourceRowPadding}">
+          <Border x:Name="ToolchainBundledRow" BorderBrush="{DynamicResource NfcToolDividerBrush}" BorderThickness="0,1" Padding="{StaticResource ToolchainSourceRowPadding}">
             <Grid ColumnDefinitions="210,*" ColumnSpacing="{DynamicResource NfcSpace12}">
               <RadioButton GroupName="ToolchainSources" IsChecked="{Binding Settings.IsBundledToolchainSelected, Mode=OneWay}"
                   Command="{Binding Settings.SelectBundledToolchainCommand}" Content="{Binding Text.ToolchainBundledLabel}"
@@ -24,18 +24,18 @@
               <TextBlock Grid.Column="1" Classes="supportingText" VerticalAlignment="Center" Text="{Binding Text.ToolchainDefaultLabel}" />
             </Grid>
           </Border>
-          <Border x:Name="ToolchainUserRow" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,0,0,1" Padding="{StaticResource ToolchainSourceRowPadding}">
+          <Border x:Name="ToolchainUserRow" BorderBrush="{DynamicResource NfcToolDividerBrush}" BorderThickness="0,0,0,1" Padding="{StaticResource ToolchainSourceRowPadding}">
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="210,*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="{DynamicResource NfcSpace12}">
               <RadioButton GroupName="ToolchainSources" IsChecked="{Binding Settings.IsUserToolchainSelected, Mode=OneWay}"
                   Command="{Binding Settings.SelectUserToolchainCommand}" Content="{Binding Text.ToolchainUserLabel}"
                   AutomationProperties.Name="{Binding Text.ToolchainUserLabel}"
                   ToolTip.Tip="{Binding Text.ToolchainSelectHint}" AutomationProperties.HelpText="{Binding Text.ToolchainSelectHint}"
                   focus:FocusToolTipBehavior.IsEnabled="True" />
-              <Button x:Name="ToolchainDetectButton" Grid.Column="2" Classes="semanticAction secondary" Command="{Binding Settings.DetectToolchainCommand}"
+              <Button x:Name="ToolchainDetectButton" Grid.Column="2" Classes="semanticAction secondary actionPrimary" Command="{Binding Settings.DetectToolchainCommand}"
                   Content="{Binding Text.ToolchainDetectLabel}" AutomationProperties.Name="{Binding Text.ToolchainDetectLabel}"
                   ToolTip.Tip="{Binding Text.ToolchainHint}" AutomationProperties.HelpText="{Binding Text.ToolchainHint}"
                   focus:FocusToolTipBehavior.IsEnabled="True" />
-              <Button x:Name="ToolchainBrowseButton" Grid.Column="3" Classes="semanticAction secondary" Command="{Binding Settings.BrowseToolchainCommand}"
+              <Button x:Name="ToolchainBrowseButton" Grid.Column="3" Classes="semanticAction secondary actionPrimary" Command="{Binding Settings.BrowseToolchainCommand}"
                   Content="{Binding Text.ToolchainBrowseLabel}" AutomationProperties.Name="{Binding Text.ToolchainBrowseLabel}" />
               <StackPanel x:Name="ToolchainInlineIssue" Grid.Row="1" Grid.ColumnSpan="4" IsVisible="{Binding Settings.HasToolchainIssues}" Spacing="{DynamicResource NfcSpace4}">
                 <Grid ColumnDefinitions="24,*" ColumnSpacing="{DynamicResource NfcSpace12}">
@@ -50,12 +50,12 @@
           <ItemsControl ItemsSource="{Binding Settings.ToolchainCandidates}" Margin="0,8,0,0">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="config:ToolchainRuntimeCandidateInspection">
-                <Button Classes="semanticAction secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                <Button Classes="semanticAction secondary actionPrimary toolchainCandidate" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6"
                     Command="{Binding $parent[ItemsControl].DataContext.Settings.SelectToolchainCandidateCommand}" CommandParameter="{Binding}"
                     AutomationProperties.Name="{Binding Identity.Path}">
                   <StackPanel>
-                    <TextBlock Text="{Binding Identity.Path}" TextWrapping="Wrap" />
-                    <TextBlock Classes="captionText" Text="{Binding Identity.FileVersion}" />
+                    <TextBlock Text="{Binding Identity.Path}" TextWrapping="Wrap"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
+                    <TextBlock Classes="captionText" Text="{Binding Identity.FileVersion}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
                   </StackPanel>
                 </Button>
               </DataTemplate>
@@ -90,19 +90,19 @@
           <TextBlock Classes="sectionTitle" Text="{Binding Text.EventBufferFormatDiscardConfirmationTitle}" />
           <TextBlock Classes="supportingText" Text="{Binding Settings.DraftDiscardConfirmationDetail}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource NfcSpace8}">
-            <Button Classes="semanticAction secondary" Command="{Binding Settings.CancelToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatKeepEditingLabel}" />
-            <Button Classes="semanticAction secondary" Command="{Binding Settings.ConfirmToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
+            <Button Classes="semanticAction secondary actionNeutral" Command="{Binding Settings.CancelToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatKeepEditingLabel}" />
+            <Button Classes="semanticAction secondary actionDanger" Command="{Binding Settings.ConfirmToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
           </StackPanel>
         </StackPanel>
       </Border>
-      <Border x:Name="ToolchainFooter" Grid.Row="2" Padding="0,20,0,0" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,1,0,0">
+      <Border x:Name="ToolchainFooter" Grid.Row="2" Padding="0,20,0,0" BorderBrush="{DynamicResource NfcToolDividerBrush}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-          <Button Classes="semanticAction secondary" Height="48" Command="{Binding Settings.SelectBundledToolchainCommand}"
+          <Button Classes="semanticAction secondary actionDanger" Command="{Binding Settings.SelectBundledToolchainCommand}"
               Content="{Binding Text.EventBufferFormatRestoreDefaultsLabel}" AutomationProperties.Name="{Binding Text.EventBufferFormatRestoreDefaultsLabel}" />
           <TextBlock Grid.Column="1" Classes="captionText" Text="{Binding Settings.ToolchainDraftStatus}" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Right" />
-          <Button Grid.Column="2" Classes="semanticAction secondary" Height="48" Command="{Binding Settings.DiscardToolchainChangesCommand}"
+          <Button Grid.Column="2" Classes="semanticAction secondary actionDanger" Command="{Binding Settings.DiscardToolchainChangesCommand}"
               Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" AutomationProperties.Name="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
-          <Button Grid.Column="3" Classes="semanticAction primary" Height="48" Command="{Binding Settings.SaveToolchainCommand}"
+          <Button Grid.Column="3" Classes="semanticAction primary actionPrimary" Command="{Binding Settings.SaveToolchainCommand}"
               Content="{Binding Text.EventBufferFormatSaveApplyLabel}" AutomationProperties.Name="{Binding Text.EventBufferFormatSaveApplyLabel}" />
         </Grid>
       </Border>

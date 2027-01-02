@@ -23,15 +23,15 @@
         <Grid ColumnDefinitions="*,32,32" ColumnSpacing="{DynamicResource NfcSpace8}">
           <TextBox x:Name="PythonInterpreter" Classes="buildSettingInput editable" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
               Text="{Binding PythonPath, Mode=TwoWay}" PlaceholderText="{Binding Text.Automatic}" AutomationProperties.Name="Python" />
-          <Button x:Name="PythonBrowseAction" Grid.Column="1" Classes="semanticAction inlineEdit"
-              Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
+          <Button x:Name="PythonBrowseAction" Grid.Column="1" Classes="semanticAction inlineEdit actionIconButton"
+              Width="32" MinWidth="32" MaxWidth="32" VerticalAlignment="Center"
               Tag="python-main" Click="Browse_OnClick" ToolTip.Tip="{Binding Text.BrowseInterpreter}"
               AutomationProperties.Name="{Binding Text.BrowseInterpreter}" focus:FocusToolTipBehavior.IsEnabled="True">
             <views:FolderIcon />
           </Button>
-          <Button x:Name="PythonClearAction" Grid.Column="2" Classes="semanticAction inlineEdit"
+          <Button x:Name="PythonClearAction" Grid.Column="2" Classes="semanticAction inlineEdit actionDanger actionIconButton"
               IsEnabled="{Binding PythonPath, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
-              Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
+              Width="32" MinWidth="32" MaxWidth="32" VerticalAlignment="Center"
               Tag="python-main" Click="Clear_OnClick" ToolTip.Tip="{Binding Text.ClearInterpreter}"
               AutomationProperties.Name="{Binding Text.ClearInterpreter}" focus:FocusToolTipBehavior.IsEnabled="True">
             <views:TrashIcon FontSize="17" />
@@ -43,15 +43,15 @@
         <Grid ColumnDefinitions="*,32,32" ColumnSpacing="{DynamicResource NfcSpace8}">
           <TextBox x:Name="PowerShellInterpreter" Classes="buildSettingInput editable" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
               Text="{Binding PowerShellPath, Mode=TwoWay}" PlaceholderText="{Binding Text.Automatic}" AutomationProperties.Name="PowerShell" />
-          <Button x:Name="PowerShellBrowseAction" Grid.Column="1" Classes="semanticAction inlineEdit"
-              Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
+          <Button x:Name="PowerShellBrowseAction" Grid.Column="1" Classes="semanticAction inlineEdit actionIconButton"
+              Width="32" MinWidth="32" MaxWidth="32" VerticalAlignment="Center"
               Tag="powershell-main" Click="Browse_OnClick" ToolTip.Tip="{Binding Text.BrowseInterpreter}"
               AutomationProperties.Name="{Binding Text.BrowseInterpreter}" focus:FocusToolTipBehavior.IsEnabled="True">
             <views:FolderIcon />
           </Button>
-          <Button x:Name="PowerShellClearAction" Grid.Column="2" Classes="semanticAction inlineEdit"
+          <Button x:Name="PowerShellClearAction" Grid.Column="2" Classes="semanticAction inlineEdit actionDanger actionIconButton"
               IsEnabled="{Binding PowerShellPath, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
-              Width="32" Height="32" MinWidth="32" MaxWidth="32" MinHeight="32" MaxHeight="32" VerticalAlignment="Center"
+              Width="32" MinWidth="32" MaxWidth="32" VerticalAlignment="Center"
               Tag="powershell-main" Click="Clear_OnClick" ToolTip.Tip="{Binding Text.ClearInterpreter}"
               AutomationProperties.Name="{Binding Text.ClearInterpreter}" focus:FocusToolTipBehavior.IsEnabled="True">
             <views:TrashIcon FontSize="17" />
@@ -72,7 +72,7 @@
         <ItemsControl ItemsSource="{Binding Scripts.Interpreters}" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="vm:ScriptInterpreterRowViewModel">
-              <Border Height="56" BorderThickness="0,2,0,0" BorderBrush="{DynamicResource NfcBorderMutedBrush}" Padding="16,0">
+              <Border Height="56" BorderThickness="0,2,0,0" BorderBrush="{DynamicResource NfcToolBorderMutedBrush}" Padding="16,0">
                 <Grid ColumnDefinitions="200,*" ColumnSpacing="{DynamicResource NfcSpace12}">
                   <TextBlock Classes="strongText" Text="{Binding Name}" VerticalAlignment="Center"
                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
@@ -86,8 +86,8 @@
       </StackPanel>
     </Border>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource NfcSpace8}">
-      <Button Classes="semanticAction secondary" Content="{Binding Text.Cancel}" Command="{Binding CancelCommand}" />
-      <Button x:Name="SaveInterpretersAction" Classes="semanticAction primary" Content="{Binding Text.Save}"
+      <Button Classes="semanticAction secondary actionNeutral" Content="{Binding Text.Cancel}" Command="{Binding CancelCommand}" />
+      <Button x:Name="SaveInterpretersAction" Classes="semanticAction primary actionPrimary" Content="{Binding Text.Save}"
           IsVisible="{Binding HasSettings}" Command="{Binding SaveCommand}" />
     </StackPanel>
   </StackPanel>

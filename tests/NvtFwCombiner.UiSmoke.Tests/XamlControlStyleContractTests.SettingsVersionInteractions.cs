@@ -4,7 +4,6 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -168,7 +167,9 @@ public sealed partial class XamlControlStyleContractTests
                 AutomationProperties.GetName(toggle), StringComparison.Ordinal));
             Assert.All(toggles, toggle => Assert.Contains(vm.Settings.ViewReleaseNotesLabel,
                 AutomationProperties.GetName(toggle), StringComparison.Ordinal));
+            foreach (ToggleButton toggle in toggles) { toggle.Classes.Add("reducedMotion"); }
             PressSettingsControl(window, toggles[0]);
+            window.MouseMove(new Point(1, 1));
             RenderSettingsVersion(window);
             Assert.True(toggles[0].IsChecked);
             Assert.False(toggles[1].IsChecked);
@@ -176,8 +177,8 @@ public sealed partial class XamlControlStyleContractTests
             TextBlock notes = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(),
                 c => c.Classes.Contains("versionReleaseNotes") && c.IsEffectivelyVisible);
             Assert.Equal(vm.Settings.VersionRows[0].ReleaseNotes, notes.Text);
-            ContentPresenter presenter = Assert.Single(toggles[0].GetVisualDescendants().OfType<ContentPresenter>(), c => c.Name == "PART_ContentPresenter");
-            Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color);
+            Border presenter = CoreButtonFrame(toggles[0]);
+            AssertBrushMatchesThemeToken(presenter.Background, "NfcAccentSurfaceBrush", dark);
             await SaveSettingsVersionFrame(window, $"notes-{(compact ? "980x640-zh" : "1584x997-en")}-{(dark ? "dark" : "light")}");
             PressSettingsControl(window, toggles[0], enter: true);
             RenderSettingsVersion(window);

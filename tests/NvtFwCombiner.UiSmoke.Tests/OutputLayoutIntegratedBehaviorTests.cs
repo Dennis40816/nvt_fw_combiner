@@ -362,7 +362,7 @@ public sealed class OutputLayoutIntegratedBehaviorTests
         Assert.True(problem.Focus(NavigationMethod.Tab));
         host.Render();
         Assert.Equal(new Thickness(2), presenter.BorderThickness);
-        Assert.Same(problem.FindResource(problem.ActualThemeVariant, "NfcAccentBorderStrongBrush"), presenter.BorderBrush);
+        Assert.Same(problem.FindResource(problem.ActualThemeVariant, "NfcToolAccentBorderStrongBrush"), presenter.BorderBrush);
 
         _ = host.Window.FocusManager?.Focus(null);
         problem.BringIntoView();

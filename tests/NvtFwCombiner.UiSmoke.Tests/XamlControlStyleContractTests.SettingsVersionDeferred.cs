@@ -70,7 +70,7 @@ public sealed partial class XamlControlStyleContractTests
         Border editor = Assert.Single(modal.GetVisualDescendants().OfType<Border>(),
             control => control.Classes.Contains("versionSourceEditor"));
         Assert.Equal(new Thickness(2), editor.BorderThickness);
-        Assert.True(window.TryFindResource("NfcBorderBrush", window.ActualThemeVariant, out object? borderBrush));
+        Assert.True(window.TryFindResource("NfcToolBorderBrush", window.ActualThemeVariant, out object? borderBrush));
         Assert.Equal(Assert.IsType<ISolidColorBrush>(borderBrush, exactMatch: false).Color,
             Assert.IsType<ISolidColorBrush>(editor.BorderBrush, exactMatch: false).Color);
         TextBox path = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>());

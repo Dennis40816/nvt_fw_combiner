@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.DistributionLauncher;
 using NvtFwCombiner.TestSupport;
@@ -123,7 +124,11 @@ public sealed partial class DistributionLauncherLayoutTests
         Border path = Assert.IsType<Border>(window.FindControl<Border>("InstallLocationField"));
         Button pencil = Assert.IsType<Button>(window.FindControl<Button>("EditLocationButton"));
 
-        Assert.InRange(pencil.Bounds.Width, 33.5, 34.5);
+        Assert.InRange(pencil.Bounds.Width, 31.5, 32.5);
+        // The Core icon role has no padding, so each glyph declares the size it had before: pencil 16, close 18.
+        Button close = Assert.Single(window.GetVisualDescendants().OfType<Button>(), button => button.Classes.Contains("launcher-close"));
+        Assert.Equal(new Size(16, 16), Assert.IsType<Avalonia.Controls.Shapes.Path>(pencil.Content).Bounds.Size);
+        Assert.Equal(new Size(18, 18), Assert.IsType<Avalonia.Controls.Shapes.Path>(close.Content).Bounds.Size);
         Assert.True(
             pencil.Bounds.Left >= path.Bounds.Right,
             $"Expected external pencil after path field, got field {path.Bounds} and pencil {pencil.Bounds}.");

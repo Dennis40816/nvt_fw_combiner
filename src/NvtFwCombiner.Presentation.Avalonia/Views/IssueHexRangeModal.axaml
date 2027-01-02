@@ -1,6 +1,7 @@
 <UserControl
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.IssueHexRangeModal"
     xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:Nvt.Core.Avalonia.Theme"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     x:DataType="vm:IssueHexRangeViewModel"
@@ -11,15 +12,15 @@
     <Style Selector="Border.issueListChip.marked"><Setter Property="BorderThickness" Value="0" /><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" /></Style>
     <Style Selector="Grid.issueViewport"><Setter Property="MinHeight" Value="300" /></Style>
     <Style Selector="Grid.issueViewport.marked"><Setter Property="MinHeight" Value="70" /></Style>
-    <Style Selector="Border.issueMark.issueError"><Setter Property="BorderBrush" Value="{DynamicResource NfcCriticalBorderBrush}" /><Setter Property="Background" Value="{DynamicResource NfcDangerSurfaceBrush}" /></Style>
+    <Style Selector="Border.issueMark.issueError"><Setter Property="BorderBrush" Value="{DynamicResource NfcToolCriticalBorderBrush}" /><Setter Property="Background" Value="{DynamicResource NfcDangerSurfaceBrush}" /></Style>
     <StyleInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/IssueListStyles.axaml" />
   </UserControl.Styles>
   <Border Classes="modalSurface" Width="820" MaxWidth="1000" Margin="24"
           Padding="18,10,10,18" HorizontalAlignment="Center" VerticalAlignment="Center">
     <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="{DynamicResource NfcSpace8}">
       <TextBlock Classes="modalTitle" Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-      <Button x:Name="CloseButton" Grid.Column="1" Classes="semanticAction closeButton"
-              AutomationProperties.Name="{Binding Text.CloseLabel}" Command="{Binding CloseCommand}">
+      <Button x:Name="CloseButton" Grid.Column="1" Classes="semanticAction closeButton actionIconButton"
+              AutomationProperties.Name="{Binding Text.CloseLabel}" Command="{Binding CloseCommand}" theme:ButtonTone.Tone="Neutral">
         <Path Data="{StaticResource NfcCloseIconGeometry}" />
       </Button>
       <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace12}">

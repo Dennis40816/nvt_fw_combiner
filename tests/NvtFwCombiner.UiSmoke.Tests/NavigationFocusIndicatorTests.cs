@@ -147,15 +147,11 @@ public sealed class NavigationFocusIndicatorTests
             // assertions below, so the bug's before/after evidence exists whether or not they pass.
             Capture(window, "nav-focus-keyboard-home-unselected-merge-selected", dark);
 
-            ContentPresenter homePresenter = Assert.Single(
-                home.GetVisualDescendants().OfType<ContentPresenter>(), item => item.Name == "PART_ContentPresenter");
-            ContentPresenter mergePresenter = Assert.Single(
-                merge.GetVisualDescendants().OfType<ContentPresenter>(), item => item.Name == "PART_ContentPresenter");
+            Border homePresenter = XamlControlStyleContractTests.CoreButtonFrame(home);
+            Border mergePresenter = XamlControlStyleContractTests.CoreButtonFrame(merge);
 
             Assert.True(window.TryFindResource("NfcAccentBrush", window.ActualThemeVariant, out object? selectedBrushResource));
-            Assert.True(window.TryFindResource("NfcNavFocusRingShadow", window.ActualThemeVariant, out object? focusRingResource));
             Color selectedColor = Assert.IsType<ISolidColorBrush>(selectedBrushResource, exactMatch: false).Color;
-            BoxShadows focusRing = Assert.IsType<BoxShadows>(focusRingResource);
 
             // The selected page keeps its separate underline Border in the selected accent color; since
             // it is not focused, its ContentPresenter shows no focus ring. Home, unselected, shows none.
@@ -164,7 +160,7 @@ public sealed class NavigationFocusIndicatorTests
             Assert.Equal(
                 selectedColor,
                 Assert.IsType<ISolidColorBrush>(mergeUnderline.Background, exactMatch: false).Color);
-            Assert.Equal(default, mergePresenter.BoxShadow);
+            Assert.Null(merge.FocusAdorner);
             Assert.False(UnderlineFor(home).IsVisible);
 
             // The focused-but-unselected Home tab draws its focus ring as a separate BoxShadow layer
@@ -175,8 +171,8 @@ public sealed class NavigationFocusIndicatorTests
             Assert.Equal(
                 Colors.Transparent,
                 Assert.IsType<ISolidColorBrush>(homePresenter.BorderBrush, exactMatch: false).Color);
-            Assert.Equal(focusRing, homePresenter.BoxShadow);
-            Assert.NotEqual(default, homePresenter.BoxShadow);
+            Assert.NotNull(home.FocusAdorner);
+            Assert.Equal(default, homePresenter.BoxShadow);
 
             // F-3 (review of 91214ef81): assert the rendered pixels, not just the BoxShadow property
             // value, which can be set correctly yet never reach the screen. Home's ring must be visible
@@ -185,9 +181,9 @@ public sealed class NavigationFocusIndicatorTests
             // the underline's band), and separately confirm Merge's own gap band between its underline
             // and its bottom edge stays clear, proving the two indicators do not merge into one line.
             Assert.True(
-                window.TryFindResource("NfcAccentBorderStrongBrush", window.ActualThemeVariant, out object? focusColorResource));
+                window.TryFindResource("Nvt.Focus.RingBrush", window.ActualThemeVariant, out object? focusColorResource));
             Color focusColor = Assert.IsType<ISolidColorBrush>(focusColorResource, exactMatch: false).Color;
-            int homeRingPixels = CountColorPixels(window, RingHaloRegion(window, home, outset: 3), focusColor, tolerance: 24);
+            int homeRingPixels = CountColorPixels(window, RingHaloRegion(window, home, outset: 4), focusColor, tolerance: 24);
             int mergeUnderlinePixels = CountColorPixels(window, UnderlineRegion(window, merge), selectedColor, tolerance: 24);
             int mergeGapPixels = CountColorPixels(window, GapRegion(window, merge, outset: 3), selectedColor, tolerance: 24) +
                 CountColorPixels(window, GapRegion(window, merge, outset: 3), focusColor, tolerance: 24);
@@ -270,27 +266,24 @@ public sealed class NavigationFocusIndicatorTests
             // F-1 (review of 6dee964a0): a tab that is both selected and keyboard-focused (the normal
             // keyboard focus case here) must keep its blue underline *and* show a focus ring at the same time;
             // the ring is a separate BoxShadow layer, so it never hides the underline it is drawn over.
-            ContentPresenter expectedPresenter = Assert.Single(
-                expected.GetVisualDescendants().OfType<ContentPresenter>(), item => item.Name == "PART_ContentPresenter");
+            Border expectedPresenter = XamlControlStyleContractTests.CoreButtonFrame(expected);
             Assert.True(window.TryFindResource("NfcAccentBrush", window.ActualThemeVariant, out object? selectedBrushResource));
-            Assert.True(window.TryFindResource("NfcNavFocusRingShadow", window.ActualThemeVariant, out object? focusRingResource));
             Color selectedColor = Assert.IsType<ISolidColorBrush>(selectedBrushResource, exactMatch: false).Color;
-            BoxShadows focusRing = Assert.IsType<BoxShadows>(focusRingResource);
             Border expectedUnderline = UnderlineFor(expected);
             Assert.True(expectedUnderline.IsVisible);
             Assert.Equal(
                 selectedColor,
                 Assert.IsType<ISolidColorBrush>(expectedUnderline.Background, exactMatch: false).Color);
-            Assert.Equal(focusRing, expectedPresenter.BoxShadow);
-            Assert.NotEqual(default, expectedPresenter.BoxShadow);
+            Assert.NotNull(expected.FocusAdorner);
+            Assert.Equal(default, expectedPresenter.BoxShadow);
 
             // Neither of the other two tabs shows a focus ring or the selected underline; only the one
             // real focus/selection target does.
             Assert.All(others, other =>
             {
-                ContentPresenter otherPresenter = Assert.Single(
-                    other.GetVisualDescendants().OfType<ContentPresenter>(), item => item.Name == "PART_ContentPresenter");
+                Border otherPresenter = XamlControlStyleContractTests.CoreButtonFrame(other);
                 Assert.Equal(default, otherPresenter.BoxShadow);
+                Assert.Null(other.FocusAdorner);
                 Assert.False(UnderlineFor(other).IsVisible);
             });
 
@@ -305,9 +298,9 @@ public sealed class NavigationFocusIndicatorTests
             // is drawn (inset from the bottom edge by its own margin); GapRegion is the band between them,
             // which must stay clear in both themes for the two indicators to read as visibly separate.
             Assert.True(
-                window.TryFindResource("NfcAccentBorderStrongBrush", window.ActualThemeVariant, out object? focusColorResource));
+                window.TryFindResource("Nvt.Focus.RingBrush", window.ActualThemeVariant, out object? focusColorResource));
             Color focusColor = Assert.IsType<ISolidColorBrush>(focusColorResource, exactMatch: false).Color;
-            int expectedRingPixels = CountColorPixels(window, RingHaloRegion(window, expected, outset: 3), focusColor, tolerance: 24);
+            int expectedRingPixels = CountColorPixels(window, RingHaloRegion(window, expected, outset: 4), focusColor, tolerance: 24);
             int expectedUnderlinePixels = CountColorPixels(window, UnderlineRegion(window, expected), selectedColor, tolerance: 24);
             int expectedGapPixels = CountColorPixels(window, GapRegion(window, expected, outset: 3), selectedColor, tolerance: 24) +
                 CountColorPixels(window, GapRegion(window, expected, outset: 3), focusColor, tolerance: 24);
@@ -374,10 +367,9 @@ public sealed class NavigationFocusIndicatorTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(home.IsFocused);
             Assert.Contains(":focus-visible", home.Classes);
-            ContentPresenter homePresenter = Assert.Single(
-                home.GetVisualDescendants().OfType<ContentPresenter>(), item => item.Name == "PART_ContentPresenter");
-            Assert.True(window.TryFindResource("NfcNavFocusRingShadow", window.ActualThemeVariant, out object? focusRingResource));
-            Assert.Equal(Assert.IsType<BoxShadows>(focusRingResource), homePresenter.BoxShadow);
+            Border homePresenter = XamlControlStyleContractTests.CoreButtonFrame(home);
+            Assert.NotNull(home.FocusAdorner);
+            Assert.Equal(default, homePresenter.BoxShadow);
 
             // The two regions share the exact same boundary row by construction, at any scale; neither
             // collapses to an empty band, which would make that equality trivially true.
@@ -392,21 +384,21 @@ public sealed class NavigationFocusIndicatorTests
             // gap band between them stays clear, at this exact RenderScaling.
             Assert.True(window.TryFindResource("NfcAccentBrush", window.ActualThemeVariant, out object? selectedBrushResource));
             Assert.True(
-                window.TryFindResource("NfcAccentBorderStrongBrush", window.ActualThemeVariant, out object? focusColorResource));
+                window.TryFindResource("Nvt.Focus.RingBrush", window.ActualThemeVariant, out object? focusColorResource));
             Color selectedColor = Assert.IsType<ISolidColorBrush>(selectedBrushResource, exactMatch: false).Color;
             Color focusColor = Assert.IsType<ISolidColorBrush>(focusColorResource, exactMatch: false).Color;
             // The focus state above is final, but under load the last rendered frame can still be one
             // composed before the ring was painted; pump dispatcher/render work until its pixels show
             // or the time deadline expires.
             var renderWait = System.Diagnostics.Stopwatch.StartNew();
-            int ringPixels = CountColorPixels(window, RingHaloRegion(window, home, outset: 3), focusColor, tolerance: 24);
+            int ringPixels = CountColorPixels(window, RingHaloRegion(window, home, outset: 4), focusColor, tolerance: 24);
             while (ringPixels <= 20 && renderWait.Elapsed < TimeSpan.FromSeconds(10))
             {
                 await Task.Delay(16, TestContext.Current.CancellationToken);
                 Dispatcher.UIThread.RunJobs();
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 Dispatcher.UIThread.RunJobs();
-                ringPixels = CountColorPixels(window, RingHaloRegion(window, home, outset: 3), focusColor, tolerance: 24);
+                ringPixels = CountColorPixels(window, RingHaloRegion(window, home, outset: 4), focusColor, tolerance: 24);
             }
             int underlinePixels = CountColorPixels(window, underline, selectedColor, tolerance: 24);
             int gapPixels = CountColorPixels(window, gap, selectedColor, tolerance: 24) +

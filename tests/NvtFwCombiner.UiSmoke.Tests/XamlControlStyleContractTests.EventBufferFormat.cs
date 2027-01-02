@@ -136,7 +136,7 @@ public sealed partial class XamlControlStyleContractTests
                 Assert.Equal($"{viewModel.Text.EventBufferFormatRemoveValueLabel} {byteLabel}",
                     AutomationProperties.GetName(removeValue));
                 Assert.Equal(viewModel.Text.EventBufferFormatRemoveValueLabel, ToolTip.GetTip(removeValue));
-                Assert.Equal(new Size(24, 24), removeValue.Bounds.Size);
+                Assert.Equal(new Size(24, 32), removeValue.Bounds.Size);
                 AssertBrushMatchesThemeToken(Assert.Single(removeValue.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()).Stroke,
                     "NfcDangerTextBrush", useDarkTheme);
                 Assert.Equal(13, chipText.FontSize);

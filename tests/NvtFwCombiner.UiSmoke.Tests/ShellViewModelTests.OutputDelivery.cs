@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -180,9 +179,8 @@ public sealed partial class FirmwareInspectionSlotTests
             Assert.Same(outputName, window.FocusManager?.GetFocusedElement());
 
             confirm.ApplyTemplate();
-            ContentPresenter confirmSurface = Assert.Single(
-                confirm.GetVisualDescendants().OfType<ContentPresenter>(),
-                static candidate => candidate.Name == "PART_ContentPresenter");
+            confirm.Classes.Add("reducedMotion");
+            Border confirmSurface = XamlControlStyleContractTests.CoreButtonFrame(confirm);
             Color restingColor = Assert.IsType<ISolidColorBrush>(
                 confirmSurface.Background,
                 exactMatch: false).Color;

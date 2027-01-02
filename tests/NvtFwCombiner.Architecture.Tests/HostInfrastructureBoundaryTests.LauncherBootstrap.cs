@@ -165,7 +165,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             windowXaml,
             "x:Name=\"InstallLocationField\"",
             "x:Name=\"EditLocationButton\"",
-            "Classes=\"launcher-icon\"");
+            "Classes=\"launcher-icon actionIconButton\"");
         AssertContainsAll(
             host,
             "Environment.ProcessPath",

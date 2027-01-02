@@ -59,7 +59,7 @@ internal sealed partial class OutputLayoutPanelPresenter
         OutputLayoutVisuals.Resource(outline, global::Avalonia.Controls.Shapes.Shape.StrokeProperty,
             notice.Kind switch
             {
-                OutputLayoutNoticeKind.Blocked => "NfcCriticalBorderBrush",
+                OutputLayoutNoticeKind.Blocked => "NfcToolCriticalBorderBrush",
                 OutputLayoutNoticeKind.Unavailable => "NfcWarningAccentStrongBrush",
                 OutputLayoutNoticeKind.Waiting => "NfcMemoryPanelBorderBrush",
                 _ => throw new ArgumentOutOfRangeException(nameof(notice)),

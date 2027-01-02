@@ -55,7 +55,7 @@ public sealed class HexEditorBorderRoleTests
 
             Assert.Equal(theme, outline.ActualThemeVariant);
             Assert.Equal(enabled, outline.IsEffectivelyEnabled);
-            Assert.Same(outline.FindResource(theme, enabled ? "NfcBorderBrush" : "NfcTextDisabledBrush"),
+            Assert.Same(outline.FindResource(theme, enabled ? "NfcToolBorderBrush" : "NfcTextDisabledBrush"),
                 outline.BorderBrush);
             Assert.Equal(new Thickness(2), outline.BorderThickness);
             Assert.Equal(new Thickness(8), outline.Padding);
@@ -66,7 +66,7 @@ public sealed class HexEditorBorderRoleTests
             panel.IsEnabled = true;
             Dispatcher.UIThread.RunJobs();
             Assert.True(outline.IsEffectivelyEnabled);
-            Assert.Same(outline.FindResource(theme, "NfcBorderBrush"), outline.BorderBrush);
+            Assert.Same(outline.FindResource(theme, "NfcToolBorderBrush"), outline.BorderBrush);
             Assert.Equal(outlineBounds, outline.Bounds);
             Assert.Equal(documentBounds, document.Bounds);
         }

@@ -25,10 +25,10 @@
         </Grid>
       </Border>
       <StackPanel Grid.Row="2" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-        <Button x:Name="CancelButton" Classes="semanticAction secondary"
+        <Button x:Name="CancelButton" Classes="semanticAction secondary actionNeutral"
                 Command="{Binding CancelReportHistoryDeletionCommand}"
                 Content="{Binding Text.OutputDeliveryCancelLabel}" />
-        <Button x:Name="DeleteButton" Classes="semanticAction danger"
+        <Button x:Name="DeleteButton" Classes="semanticAction danger actionDanger"
                 Command="{Binding ConfirmReportHistoryDeletionCommand}"
                 Content="{Binding HistoryDeletionConfirmLabel}" />
       </StackPanel>

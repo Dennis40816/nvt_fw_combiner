@@ -16,21 +16,21 @@
             IsVisible="{Binding CurrentRuleName, Converter={x:Static converters:ObjectConverters.IsNotNull}}"
             ToolTip.Tip="{Binding CurrentRuleName}" TextTrimming="CharacterEllipsis" TextAlignment="Right"
             VerticalAlignment="Top" Margin="0,7,0,0" />
-        <Button Grid.Column="2" x:Name="OpenRuleButton" Classes="textAction" VerticalAlignment="Top"
+        <Button Grid.Column="2" x:Name="OpenRuleButton" Classes="textAction actionPrimary" VerticalAlignment="Top"
             Content="{Binding Text.OpenRule}" IsEnabled="{Binding CanOpenRule}" Click="RuleAction_OnClick">
           <FlyoutBase.AttachedFlyout>
             <Flyout>
               <StackPanel Spacing="{DynamicResource NfcSpace8}">
                 <TextBlock Text="{Binding Text.RuleReplacePrompt}" TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource NfcSpace4}">
-                  <Button Classes="textAction neutral" Content="{Binding Text.RuleCancelLabel}" Click="CancelOpen_OnClick" />
-                  <Button Classes="textAction danger" Content="{Binding Text.OpenRule}" Click="RuleAction_OnClick" />
+                  <Button Classes="textAction neutral actionNeutral" Content="{Binding Text.RuleCancelLabel}" Click="CancelOpen_OnClick" />
+                  <Button Classes="textAction danger actionDanger" Content="{Binding Text.OpenRule}" Click="RuleAction_OnClick" />
                 </StackPanel>
               </StackPanel>
             </Flyout>
           </FlyoutBase.AttachedFlyout>
         </Button>
-        <Button Grid.Column="3" x:Name="SaveRuleButton" Classes="textAction" VerticalAlignment="Top"
+        <Button Grid.Column="3" x:Name="SaveRuleButton" Classes="textAction actionPrimary" VerticalAlignment="Top"
             Content="{Binding Text.SaveRule}" IsEnabled="{Binding CanSaveRuleAs}"
             ToolTip.Tip="{Binding RuleSaveHint}" ToolTip.ServiceEnabled="{Binding !CanSaveRuleAs}"
             ToolTip.ShowOnDisabled="True">

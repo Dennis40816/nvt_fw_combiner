@@ -63,7 +63,6 @@ public sealed partial class XamlControlStyleContractTests
             ToggleButton state = Assert.Single(
                 card.GetVisualDescendants().OfType<ToggleButton>(),
                 candidate => candidate.Classes.Contains("slotStateAction"));
-            Assert.Contains("inspected", state.Classes);
             // Keep the exact label/facts and isolate the inspected color-class effect.
             // Comparing Checking with Base inspected would prohibit approved content wrapping.
             Assert.True(state.Classes.Remove("inspected"));
@@ -81,29 +80,19 @@ public sealed partial class XamlControlStyleContractTests
             host.Arrange(new Rect(0, 0, 940, 150));
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             string styles = ReadPresentationFile("Styles/FirmwareSlotExperienceStyles.axaml");
-            string inspected = ExtractStyle(styles, "ToggleButton.slotStateAction.inspected");
-            string inspectedPresenter = ExtractStyle(
-                styles,
-                "ToggleButton.slotStateAction.inspected /template/ ContentPresenter#PART_ContentPresenter");
+            Assert.Contains("actionGhost", state.Classes);
+            Assert.Contains("flat", state.Classes);
 
             Assert.Equal(FirmwareSlotSemanticState.Inspected, slot.SemanticState);
             Assert.Equal("Base inspected", slot.SemanticStateLabel);
-            Assert.Contains("inspected", state.Classes);
             Assert.Equal(selectorWithoutInspectedStyle, selector.Bounds);
             Assert.Equal(browseWithoutInspectedStyle, browse.Bounds);
             Assert.Equal(paddingWithoutInspectedStyle, state.Padding);
             Assert.Equal(32, browse.Bounds.Height, precision: 3);
-            Assert.Contains("NfcAccentSurfaceBrush", inspected, StringComparison.Ordinal);
-            Assert.Contains("NfcAccentStrongBrush", inspected, StringComparison.Ordinal);
-            Assert.Contains("NfcAccentSurfaceBrush", inspectedPresenter, StringComparison.Ordinal);
             Assert.Contains(
                 "ToggleButton.slotStateAction.inspected Path.slotStateIcon",
                 styles,
                 StringComparison.Ordinal);
-            Assert.DoesNotContain("Padding", inspected, StringComparison.Ordinal);
-            Assert.DoesNotContain("Width", inspected, StringComparison.Ordinal);
-            Assert.DoesNotContain("Height", inspected, StringComparison.Ordinal);
-            Assert.DoesNotContain("Margin", inspected, StringComparison.Ordinal);
 
             slot.ApplyExperienceText(ShellTextResources.For(ShellLanguage.ChineseTraditional));
             Assert.Equal("基底檔已檢查", slot.SemanticStateLabel);

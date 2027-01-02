@@ -18,7 +18,7 @@
             Grid.Column="1"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Settings.RunVersionSelfTestLabel}"
-            Classes="semanticAction secondary"
+            Classes="semanticAction secondary actionPrimary"
             Command="{Binding Settings.RunVersionSelfTestCommand}"
             IsEnabled="{Binding !Settings.IsVersionBusy}">
           <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
@@ -40,9 +40,9 @@
                   IndicatorBrush="{Binding $parent[Button].Foreground}"
                   IsReducedMotionEnabled="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}"
                   IsVisible="{Binding Settings.IsVersionSelfTestRunning}"
-                  TrackBrush="{DynamicResource NfcAccentBorderBrush}" />
+                  TrackBrush="{DynamicResource NfcToolAccentBorderBrush}" />
             </Grid>
-            <TextBlock VerticalAlignment="Center" Text="{Binding Settings.RunVersionSelfTestLabel}" />
+            <TextBlock VerticalAlignment="Center" Text="{Binding Settings.RunVersionSelfTestLabel}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
           </StackPanel>
         </Button>
       </Grid>
@@ -58,7 +58,7 @@
                    Text="{Binding Settings.PendingRecoveryMessage}" TextWrapping="Wrap" />
         <Button x:Name="RetryPendingActivationButton" Grid.Column="1" VerticalAlignment="Center"
                 AutomationProperties.Name="{Binding Settings.RetryPendingActivationLabel}"
-                Classes="semanticAction secondary"
+                Classes="semanticAction secondary actionPrimary"
                 Command="{Binding Settings.RetryPendingActivationCommand}"
                 IsEnabled="{Binding !Settings.IsVersionBusy}"
                 Content="{Binding Settings.RetryPendingActivationLabel}"
@@ -99,14 +99,14 @@
             Grid.Column="2"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Settings.ViewReleaseNotesLabel}"
-            Classes="semanticAction command versionReleaseNotesAction"
+            Classes="semanticAction command versionReleaseNotesAction actionPrimary"
             Command="{Binding Settings.ShowVerifiedReleaseNotesCommand}"
             Content="{Binding Settings.ViewReleaseNotesLabel}" />
         <Button
             Grid.Column="3"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Settings.InstallUpdateLabel}"
-            Classes="semanticAction versionInstallAction"
+            Classes="semanticAction versionInstallAction actionPrimary"
             Command="{Binding Settings.RequestVersionPrimaryActionCommand}"
             IsEnabled="{Binding !Settings.IsVersionBusy}"
             CommandParameter="{Binding Settings.VerifiedCandidateRow}"
@@ -129,7 +129,7 @@
         <Button
             Grid.Column="1"
             VerticalAlignment="Center"
-            Classes="semanticAction secondary"
+            Classes="semanticAction secondary actionPrimary"
             Command="{Binding Settings.KeepAllVersionsCommand}"
             IsEnabled="{Binding !Settings.IsVersionBusy}"
             Content="{Binding Settings.KeepAllVersionsLabel}" />
@@ -154,7 +154,7 @@
                   IndicatorBrush="{DynamicResource NfcAccentBrush}"
                   IsReducedMotionEnabled="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}"
                   IsVisible="{Binding Settings.IsSourceChecking}"
-                  TrackBrush="{DynamicResource NfcAccentBorderBrush}" />
+                  TrackBrush="{DynamicResource NfcToolAccentBorderBrush}" />
               <Grid IsVisible="{Binding Settings.IsSourceStatusIconVisible}">
                 <Path
                     Classes="versionSourceStatusIcon connected"
@@ -182,10 +182,9 @@
               PlaceholderText="\\server\share\NvtFwCombiner" />
           <Button
               Grid.Column="2"
-              MinHeight="40"
               MinWidth="40"
               AutomationProperties.Name="{Binding Settings.EditSourceLabel}"
-              Classes="semanticAction inlineEdit sourceEditButton"
+              Classes="semanticAction inlineEdit sourceEditButton actionIconButton"
               Command="{Binding Settings.BeginEditUpdateSourceCommand}"
               IsEnabled="{Binding !Settings.IsVersionBusy}"
               IsVisible="{Binding !Settings.IsUpdateSourceEditing}"
@@ -196,7 +195,7 @@
               Grid.Column="3"
               Margin="4"
               VerticalAlignment="Center"
-              Classes="semanticAction secondary"
+              Classes="semanticAction secondary actionPrimary"
               Command="{Binding Settings.BrowseUpdateSourceCommand}"
               AutomationProperties.Name="{Binding Settings.BrowseSourceLabel}"
               IsVisible="{Binding Settings.IsUpdateSourceEditing}">
@@ -205,7 +204,7 @@
                   Classes="versionSourceActionIcon"
                   Data="M2 5H7L9 7H16V9H7.5L5.5 16H2Z M7.8 10H16L14.2 16H6Z"
                   Stroke="{Binding $parent[Button].Foreground}" />
-              <TextBlock Text="{Binding Settings.BrowseSourceLabel}" />
+              <TextBlock Text="{Binding Settings.BrowseSourceLabel}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
             </StackPanel>
           </Button>
         </Grid>
@@ -213,8 +212,8 @@
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
         <TextBlock VerticalAlignment="Center" Classes="captionText" Text="{Binding Settings.SourceStatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" IsVisible="{Binding Settings.IsUpdateSourceEditing}">
-          <Button Classes="semanticAction secondary" Command="{Binding Settings.CancelEditUpdateSourceCommand}" Content="{Binding Settings.CancelLabel}" />
-          <Button Classes="semanticAction primary" Command="{Binding Settings.ConfirmUpdateSourceCommand}"
+          <Button Classes="semanticAction secondary actionNeutral" Command="{Binding Settings.CancelEditUpdateSourceCommand}" Content="{Binding Settings.CancelLabel}" />
+          <Button Classes="semanticAction primary actionPrimary" Command="{Binding Settings.ConfirmUpdateSourceCommand}"
                   IsEnabled="{Binding !Settings.IsVersionBusy}" Content="{Binding Settings.ConfirmLabel}" />
         </StackPanel>
       </Grid>
@@ -227,7 +226,7 @@
             Grid.Column="1"
             VerticalAlignment="Center"
             AutomationProperties.Name="{Binding Settings.CheckNowLabel}"
-            Classes="semanticAction secondary"
+            Classes="semanticAction secondary actionPrimary"
             Command="{Binding Settings.CheckNowCommand}"
             IsEnabled="{Binding !Settings.IsVersionBusy}">
           <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
@@ -235,7 +234,7 @@
                 Classes="versionSourceActionIcon"
                 Data="M14 5V1L12.5 2.5A6 6 0 1 0 14 11 M14 1V5H10"
                 Stroke="{Binding $parent[Button].Foreground}" />
-            <TextBlock Text="{Binding Settings.CheckNowLabel}" />
+            <TextBlock Text="{Binding Settings.CheckNowLabel}"  Foreground="{Binding $parent[Button].Foreground}"  FontWeight="{Binding $parent[Button].FontWeight}" />
           </StackPanel>
         </Button>
       </Grid>
@@ -263,8 +262,8 @@
           <TextBlock Classes="supportingText" Text="{Binding Settings.VersionConfirmationDetail}" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-          <Button Classes="semanticAction secondary" Command="{Binding Settings.CancelVersionConfirmationCommand}" Content="{Binding Settings.CancelLabel}" />
-          <Button Classes="semanticAction" Classes.primary="{Binding !Settings.IsVersionConfirmationDestructive}" Classes.danger="{Binding Settings.IsVersionConfirmationDestructive}" Command="{Binding Settings.ConfirmVersionActionCommand}"
+          <Button Classes="semanticAction secondary actionNeutral" Command="{Binding Settings.CancelVersionConfirmationCommand}" Content="{Binding Settings.CancelLabel}" />
+          <Button Classes="semanticAction" Classes.actionPrimary="{Binding !Settings.IsVersionConfirmationDestructive}" Classes.primary="{Binding !Settings.IsVersionConfirmationDestructive}" Classes.actionDanger="{Binding Settings.IsVersionConfirmationDestructive}" Classes.danger="{Binding Settings.IsVersionConfirmationDestructive}" Command="{Binding Settings.ConfirmVersionActionCommand}"
                   IsEnabled="{Binding !Settings.IsVersionBusy}" Content="{Binding Settings.VersionConfirmationActionLabel}" />
         </StackPanel>
       </Grid>
@@ -274,7 +273,7 @@
           IndicatorBrush="{DynamicResource NfcAccentBrush}"
           IsReducedMotionEnabled="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}"
           IsVisible="{Binding Settings.ConfirmVersionActionCommand.IsRunning}"
-          TrackBrush="{DynamicResource NfcAccentBorderBrush}" />
+          TrackBrush="{DynamicResource NfcToolAccentBorderBrush}" />
       <TextBlock Grid.Column="1" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
                  Classes="captionText" Text="{Binding Settings.VersionOperationStatus}" TextWrapping="Wrap" />
     </Grid>

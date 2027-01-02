@@ -49,7 +49,7 @@ public sealed class ReportToastLayerTests
         double scale = host.Window.RenderScaling;
         Point frame = new((Math.Ceiling(edge.X * scale) + 0.5) / scale, edge.Y);
         Assert.True(host.Bounds(modalHost).Contains(frame));
-        Assert.True(host.Window.TryFindResource("NfcAccentBorderStrongBrush", host.Window.ActualThemeVariant, out object? brush));
+        Assert.True(host.Window.TryFindResource("NfcToolAccentBorderStrongBrush", host.Window.ActualThemeVariant, out object? brush));
         Color expected = Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color;
 
         // Save the frame before the check, so a failing run still shows what the user would see.

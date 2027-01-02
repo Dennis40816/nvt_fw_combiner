@@ -186,14 +186,15 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("ToolTip.VerticalOffset=\"8\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("ToolTip.BetweenShowDelay=\"-1\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Tip=\"{Binding Display.DisplayDetail, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"fileRevealAction\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"fileRevealAction actionPrimary\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Command=\"{ReflectionBinding $parent[Window].DataContext.RevealFileCommand}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         XElement filename = Assert.Single(XDocument.Parse(slotCard).Descendants(),
             element => element.Name.LocalName == "TextBlock" &&
                 (string?)element.Attribute("Text") == "{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}");
         Assert.Equal("Wrap", (string?)filename.Attribute("TextWrapping"));
-        Assert.Null(filename.Attribute("TextTrimming"));
+        // Stated explicitly so the button role around the filename cannot trim it.
+        Assert.Equal("None", (string?)filename.Attribute("TextTrimming"));
         Assert.Equal("{Binding Display.DisplayDetail, ElementName=Root}", (string?)filename.Parent!.Attributes()
             .Single(attribute => attribute.Name.LocalName == "ToolTip.Tip").Value);
         Assert.Contains("IsVisible=\"{Binding Display.HasFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
@@ -353,7 +354,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("TextTrimming=\"CharacterEllipsis\"", homeTemplates, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Tip=\"{Binding Text.HexEditorDetail}\"", homeTemplates, StringComparison.Ordinal);
         Assert.Contains("Background\" Value=\"{DynamicResource NfcAccentSurfaceBrush}", openPill, StringComparison.Ordinal);
-        Assert.Contains("BorderBrush\" Value=\"{DynamicResource NfcAccentBorderLightBrush}", openPill, StringComparison.Ordinal);
+        Assert.Contains("BorderBrush\" Value=\"{DynamicResource NfcToolAccentBorderLightBrush}", openPill, StringComparison.Ordinal);
         Assert.Contains("NfcAccentStrongBrush", openText, StringComparison.Ordinal);
         Assert.Contains("Background\" Value=\"{DynamicResource NfcAccentBrush}", hoverPill, StringComparison.Ordinal);
         Assert.Contains("BorderBrush\" Value=\"{DynamicResource NfcAccentBrush}", hoverPill, StringComparison.Ordinal);
@@ -391,7 +392,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("SelectCtrlRamFirmwareVersionPreserveCommand", modal, StringComparison.Ordinal);
         Assert.Contains("SelectCtrlRamFirmwareVersionEditCommand", modal, StringComparison.Ordinal);
         // Standard has one preserve/edit pair; the AB editor template has its own pair. Fill byte uses the inline pen edit.
-        Assert.Equal(4, modal.Split("Classes=\"segment versionChoice\"", StringSplitOptions.None).Length - 1);
+        Assert.Equal(4, modal.Split("Classes=\"segment versionChoice actionGhost flat\"", StringSplitOptions.None).Length - 1);
         Assert.Contains("Command=\"{Binding PreserveCommand}\"", modal, StringComparison.Ordinal);
         Assert.Contains("Command=\"{Binding EditCommand}\"", modal, StringComparison.Ordinal);
         Assert.Contains("CtrlRamOptions.Text.CtrlRamFirmwareVersionKeepLabel", modal, StringComparison.Ordinal);
@@ -400,7 +401,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("CtrlRamOptions.Text.CtrlRamFirmwareVersionByteLabel", modal, StringComparison.Ordinal);
         Assert.Contains("CtrlRamOptions.Text.CtrlRamFirmwareSubVersionByteLabel", modal, StringComparison.Ordinal);
         Assert.Contains("Selector=\"TextBox.hexByteInput\"", styles, StringComparison.Ordinal);
-        Assert.Contains("Selector=\"ToggleButton.versionChoice\"", styles, StringComparison.Ordinal);
+        AssertCoreButtonIncludes();
         Assert.Contains("Classes=\"technicalCenteredInput hexByteInput\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CtrlRamBaseVersionValue\" Classes=\"versionValue\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CtrlRamVersionModeRow\"", modal, StringComparison.Ordinal);
@@ -544,10 +545,10 @@ public sealed partial class XamlControlStyleContractTests
         string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         foreach (string selector in new[]
         {
-            "Button.settingsNavItem",
-            "Button.settingsNavItem:pointerover /template/ ContentPresenter#PART_ContentPresenter",
-            "Button.settingsNavItem.selected /template/ ContentPresenter#PART_ContentPresenter",
-            "Button.settingsNavItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter",
+            "RadioButton.settingsNavItem",
+            "RadioButton.settingsNavItem:pointerover /template/ ContentPresenter#PART_ContentPresenter",
+            "RadioButton.settingsNavItem.selected /template/ ContentPresenter#PART_ContentPresenter",
+            "RadioButton.settingsNavItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter",
         })
         {
             _ = ExtractStyle(buttonStyles, selector);

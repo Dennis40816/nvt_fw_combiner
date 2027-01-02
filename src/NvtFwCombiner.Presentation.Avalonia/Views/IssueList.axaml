@@ -60,11 +60,11 @@
                     <TextBlock IsVisible="{Binding HasLine}" TextWrapping="Wrap">
                       <Run Text="{Binding LineStart}" /><Run Text="{Binding EmphasizedValue}" Foreground="{DynamicResource NfcDangerTextBrush}" FontWeight="SemiBold" /><Run Text="{Binding ValueSuffix}" />
                     </TextBlock>
-                    <Border Margin="0,10,0,0" Padding="10,0,0,0" Background="{DynamicResource NfcSurfaceBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="2" CornerRadius="{DynamicResource NfcCompactCornerRadius}"
+                    <Border Margin="0,10,0,0" Padding="10,0,0,0" Background="{DynamicResource NfcSurfaceBrush}" BorderBrush="{DynamicResource NfcToolBorderMutedBrush}" BorderThickness="2" CornerRadius="{DynamicResource NfcCompactCornerRadius}"
                             IsVisible="{Binding BoxText, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}">
                       <Grid ColumnDefinitions="*,Auto" MinHeight="34">
                         <TextBlock Classes="issueListTechnical" VerticalAlignment="Center" Text="{Binding BoxText}" />
-                        <Button Grid.Column="1" Tag="{Binding ViewInHex}" IsVisible="{Binding ViewInHex, Converter={x:Static converters:ObjectConverters.IsNotNull}}" Classes="command issueHexButton" Width="32" Height="32" Padding="0"
+                        <Button Grid.Column="1" Tag="{Binding ViewInHex}" IsVisible="{Binding ViewInHex, Converter={x:Static converters:ObjectConverters.IsNotNull}}" Classes="command issueHexButton actionIconButton" Width="32"
                                 Click="OpenHex" AutomationProperties.AutomationId="IssueList.ViewInHex" AutomationProperties.Name="{Binding ViewInHex.AccessibleName}" ToolTip.Tip="{Binding ViewInHex.Tooltip}">
                           <Path Classes="issueHexEye" Data="{StaticResource NfcEyeIconGeometry}" Width="18" Height="18" Stretch="Uniform" />
                         </Button>
@@ -72,10 +72,10 @@
                     </Border>
                     <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
                       <TextBlock Text="{Binding Action}" Foreground="{DynamicResource NfcTextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                      <Button Grid.Column="1" Classes="command issueHexButton" Width="32" Height="24" Padding="0"
+                      <Button Grid.Column="1" Classes="command issueHexButton actionIconButton" Width="32"
                               behaviors:ReportCopyAction.Text="{Binding Code}" AutomationProperties.Name="{ReflectionBinding $parent[Window].DataContext.Text.CopyCommandTooltip}"
                               ToolTip.Tip="{Binding Code}">
-                        <Path Data="{StaticResource NfcCopyIconGeometry}" Stroke="{DynamicResource NfcTextBrush}" StrokeThickness="1.5" Width="16" Height="16" />
+                        <Path Data="{StaticResource NfcCopyIconGeometry}" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Width="16" Height="16" />
                       </Button>
                     </Grid>
                   </StackPanel>
@@ -98,8 +98,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:IssueListHexLocation">
                       <Grid ColumnDefinitions="32,*">
-                        <Button Classes="command issueHexButton" Cursor="{x:Null}" Width="32" Height="32" MinWidth="32" MinHeight="32"
-                                Padding="0" Margin="-7,0,0,0" HorizontalAlignment="Left" Click="OpenHex"
+                        <Button Classes="command issueHexButton actionIconButton" Cursor="{x:Null}" Width="32" MinWidth="32" Margin="-7,0,0,0" HorizontalAlignment="Left" Click="OpenHex"
                                 AutomationProperties.AutomationId="IssueList.ViewInHex"
                                 AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Tooltip}">
                           <Path Classes="issueHexEye" Data="{StaticResource NfcEyeIconGeometry}" Width="18" Height="18"

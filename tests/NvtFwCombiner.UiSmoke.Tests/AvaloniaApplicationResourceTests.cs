@@ -31,15 +31,8 @@ public sealed class AvaloniaApplicationResourceTests
             IResourceDictionary palette = Assert.IsType<IResourceDictionary>(core.ThemeDictionaries[theme], exactMatch: false);
             string[] coreBrushes = [.. palette.Keys.OfType<string>()
                 .Where(key => key.StartsWith("Nfc", StringComparison.Ordinal))];
-            Assert.Equal(
-                [
-                    "NfcAccentBorderBrush", "NfcAccentBorderLightBrush", "NfcAccentBorderStrongBrush",
-                    "NfcBorderBrush", "NfcBorderMutedBrush", "NfcBorderSoftBrush",
-                    "NfcCautionBorderBrush", "NfcCautionBorderSoftBrush", "NfcCriticalBorderBrush",
-                    "NfcDangerBorderBrush", "NfcDangerBorderStrongBrush", "NfcDividerBrush",
-                    "NfcSuccessBorderBrush", "NfcWarningBorderBrush", "NfcWarningBorderStrongBrush",
-                ],
-                localBrushes.Intersect(coreBrushes, StringComparer.Ordinal).Order(StringComparer.Ordinal));
+            // Core owns control borders; the NFC Tool borders now have distinct names.
+            Assert.Empty(localBrushes.Intersect(coreBrushes, StringComparer.Ordinal));
             foreach (string key in localBrushes.Union(coreBrushes, StringComparer.Ordinal))
             {
                 IResourceProvider owner = localBrushes.Contains(key) ? nfc : core;

@@ -48,7 +48,7 @@
             <Grid Name="MergeIssueColumn" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource NfcSpace8}">
               <views:IssueList Name="MergeIssues" Source="{Binding Issues}" />
               <views:MergeIssueToggleButton x:Name="MergeIssueToggle" Grid.Row="1"
-                  Classes="semanticAction secondary" HorizontalAlignment="Left" IsVisible="False" />
+                  Classes="semanticAction secondary actionPrimary" HorizontalAlignment="Left" IsVisible="False" />
             </Grid>
           </ContentControl>
         </StackPanel>

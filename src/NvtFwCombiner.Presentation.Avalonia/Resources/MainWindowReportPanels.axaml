@@ -1,15 +1,16 @@
 <ResourceDictionary
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:theme="using:Nvt.Core.Avalonia.Theme"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
 
 <DataTemplate x:Key="ReportModalHeaderTemplate" DataType="vm:ReportPresentationViewModel">
-  <Border Padding="22,18" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
+  <Border Padding="22,18" BorderBrush="{DynamicResource NfcToolBorderMutedBrush}" BorderThickness="0,0,0,1">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
       <StackPanel Spacing="5">
         <Button
-            Classes="breadcrumb reportBackLink"
+            Classes="breadcrumb reportBackLink actionPrimary"
             HorizontalAlignment="Left"
             HorizontalContentAlignment="Left"
             AutomationProperties.Name="{Binding Text.BackToRunReportsLabel}"
@@ -22,11 +23,11 @@
                 VerticalAlignment="Center"
                 Data="M10 3L5 8L10 13"
                 Stretch="Uniform"
-                Stroke="{DynamicResource NfcTextSecondaryBrush}"
+                Stroke="{Binding $parent[Button].Foreground}"
                 StrokeLineCap="Round"
                 StrokeJoin="Round"
                 StrokeThickness="1.8" />
-            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Text.BackToRunReportsLabel}" />
+            <TextBlock VerticalAlignment="Center" FontWeight="{Binding $parent[Button].FontWeight}" Text="{Binding Text.BackToRunReportsLabel}"  Foreground="{Binding $parent[Button].Foreground}" />
           </StackPanel>
         </Button>
         <TextBlock Classes="modalTitle" Text="{Binding LoadedReport.Title}" TextWrapping="Wrap" />
@@ -38,10 +39,10 @@
                    Text="{Binding LoadedReport.VerificationSummary}" TextWrapping="Wrap"
                    AutomationProperties.Name="{Binding LoadedReport.VerificationSummary}" />
         <Button
-            Classes="semanticAction closeButton"
+            Classes="semanticAction closeButton actionIconButton"
             AutomationProperties.Name="{Binding Text.CloseReportTooltip}"
             Command="{Binding CloseReportCommand}"
-            ToolTip.Tip="{Binding Text.CloseReportTooltip}">
+            ToolTip.Tip="{Binding Text.CloseReportTooltip}" theme:ButtonTone.Tone="Neutral">
           <Path Width="16" Height="16" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
         </Button>
       </StackPanel>
@@ -60,7 +61,7 @@
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NfcToolBorderMutedBrush}" />
         <Setter Property="BorderThickness" Value="1" />
       </Style>
     </Border.Styles>
@@ -71,9 +72,9 @@
           <TextBlock Classes="supportingText" Text="{Binding RunReportSummary}" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
-          <Button Classes="semanticAction secondary" Command="{Binding CloseReportHistoryCommand}" Content="{Binding Text.BackToReportLabel}" />
+          <Button Classes="semanticAction secondary actionPrimary" Command="{Binding CloseReportHistoryCommand}" Content="{Binding Text.BackToReportLabel}" />
           <Button
-              Classes="semanticAction danger"
+              Classes="semanticAction danger actionDanger"
               Command="{Binding ClearReportHistoryCommand}"
               Content="{Binding Text.ClearAllLabel}"
               ToolTip.Tip="{Binding Text.ClearHistoryTooltip}" />
@@ -83,7 +84,7 @@
       <Border Grid.Row="1" Classes="warningSurface" Padding="10" IsVisible="{Binding HasReportHistoryStorageWarning}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
           <TextBlock FontSize="{DynamicResource NfcFontSize12}" Foreground="{DynamicResource NfcWarningTextBrush}" Text="{Binding ReportHistoryStorageWarning}" TextWrapping="Wrap" />
-          <Button Grid.Column="1" Classes="semanticAction danger" Command="{Binding ClearReportHistoryCommand}" Content="{Binding Text.ClearHistoryLabel}" />
+          <Button Grid.Column="1" Classes="semanticAction danger actionDanger" Command="{Binding ClearReportHistoryCommand}" Content="{Binding Text.ClearHistoryLabel}" />
         </Grid>
       </Border>
 
@@ -118,7 +119,7 @@
             <Border Background="{DynamicResource NfcSuccessAccentBrush}" CornerRadius="{DynamicResource NfcPillCornerRadius}" IsVisible="{Binding LoadedReport.IsClean}" />
             <Border Background="{DynamicResource NfcTextSecondaryBrush}" CornerRadius="{DynamicResource NfcPillCornerRadius}" IsVisible="{Binding LoadedReport.IsOutcomeUnknown}" />
             <Border Background="{DynamicResource NfcWarningAccentStrongBrush}" CornerRadius="{DynamicResource NfcPillCornerRadius}" IsVisible="{Binding LoadedReport.HasKnownWarningOutcome}" />
-            <Border Background="{DynamicResource NfcCriticalBorderBrush}" CornerRadius="{DynamicResource NfcPillCornerRadius}" IsVisible="{Binding LoadedReport.HasKnownBlockingOutcome}" />
+            <Border Background="{DynamicResource NfcToolCriticalBorderBrush}" CornerRadius="{DynamicResource NfcPillCornerRadius}" IsVisible="{Binding LoadedReport.HasKnownBlockingOutcome}" />
             <TextBlock
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"

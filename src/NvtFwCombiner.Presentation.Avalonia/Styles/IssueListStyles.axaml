@@ -9,14 +9,14 @@
   </Style>
   <Style Selector="Border.issueListCard">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolBorderMutedBrush}" />
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcSurfaceCornerRadius}" />
     <Setter Property="ClipToBounds" Value="True" />
   </Style>
   <Style Selector="Border.issueListHeader">
     <Setter Property="Padding" Value="14,12" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolBorderMutedBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
   </Style>
   <Style Selector="TextBlock.issueListTitle">
@@ -44,8 +44,8 @@
                             HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                             VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
           <Border Name="ErrorBar" Width="2" HorizontalAlignment="Left" IsVisible="False"
-                  Background="{DynamicResource NfcCriticalBorderBrush}" IsHitTestVisible="False" />
-          <Border Name="RowDivider" VerticalAlignment="Bottom" Height="1" Background="{DynamicResource NfcBorderMutedBrush}"
+                  Background="{DynamicResource NfcToolCriticalBorderBrush}" IsHitTestVisible="False" />
+          <Border Name="RowDivider" VerticalAlignment="Bottom" Height="1" Background="{DynamicResource NfcToolBorderMutedBrush}"
                   IsHitTestVisible="False" />
           <Border Name="FocusOutline" Margin="2" BorderThickness="2" IsVisible="False"
                   BorderBrush="{DynamicResource NfcTextStrongBrush}" IsHitTestVisible="False" />
@@ -71,7 +71,7 @@
   <Style Selector="Button.issueListRow:focus-visible /template/ Border#FocusOutline">
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="Button.issueListRow:disabled, Button.issueHexButton:disabled">
+  <Style Selector="Button.issueListRow:disabled">
     <Setter Property="Opacity" Value="0.5" />
   </Style>
   <Style Selector="TextBlock.issueListSentence">
@@ -90,7 +90,7 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Border.issueListChip, Border.issueListBadge, Border.issueListDetails">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcToolBorderMutedBrush}" />
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
     <Setter Property="CornerRadius" Value="4" />
@@ -116,7 +116,7 @@
     <Setter Property="StrokeLineCap" Value="Round" />
   </Style>
   <Style Selector="Path.issueListSeverity.error">
-    <Setter Property="Stroke" Value="{DynamicResource NfcCriticalBorderBrush}" />
+    <Setter Property="Stroke" Value="{DynamicResource NfcToolCriticalBorderBrush}" />
   </Style>
   <Style Selector="Path.issueListSeverity.warning">
     <Setter Property="Stroke" Value="{DynamicResource NfcWarningAccentStrongBrush}" />
@@ -126,7 +126,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="TextBlock.issueListCount.error">
-    <Setter Property="Foreground" Value="{DynamicResource NfcCriticalBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcToolCriticalBorderBrush}" />
   </Style>
   <Style Selector="TextBlock.issueListCount.warning">
     <Setter Property="Foreground" Value="{DynamicResource NfcIssueWarningCountBrush}" />
@@ -143,8 +143,6 @@
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
   </Style>
   <Style Selector="Button.issueHexButton">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
@@ -153,13 +151,5 @@
     <Setter Property="StrokeThickness" Value="1.5" />
     <Setter Property="StrokeLineCap" Value="Round" />
   </Style>
-  <Style Selector="Button.issueHexButton:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-  </Style>
-  <Style Selector="Button.issueHexButton:pointerover Path.issueHexEye">
-    <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
-  </Style>
-  <Style Selector="Button.issueHexButton:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NfcSecondaryActionPressedBrush}" />
-  </Style>
+
 </Styles>
