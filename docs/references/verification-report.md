@@ -23,14 +23,17 @@ Specification package version: `1.3.0`
 ## 1.3.0 candidate identity - 2027-01-02
 
 Source base: `f7dce4bcd4a08169c62fcaac4a6df081fbd53a4f` (`1.3.x`), plus the
-version change on this branch (`VERSION`, the `SPEC.md` header, this report,
-the `CHANGELOG.md` section heading and release note 24). No product source
-changed.
+version change on this branch: `VERSION`, the `SPEC.md` header, this report and,
+in `CHANGELOG.md`, the section heading, the `0xFF` sentence in the summary,
+release note 24 and the upgrade paragraph. No product source changed. Release
+note 24 names comparison records that nfc#1517 adds, so that pull request merges
+first.
 
 Run locally on Windows, on the merge of that base into this branch:
 
 - `python scripts/verify.py --structure-only`: passed.
-- `python scripts/render_release_notes.py --version 1.3.0`: rendered.
+- `python scripts/render_release_notes.py --version 1.3.0 --output <file>`:
+  rendered.
 - `python -m unittest` over the five `tests/scripts/test_*release*.py` files,
   `tests/scripts/test_build_version_identity.py` and
   `tests/scripts/test_locked_components.py`: 165 passed. Three modules did not
@@ -55,6 +58,14 @@ All 21 failures are tests that create a symbolic link. The account on this
 machine is not allowed to create one, and each failure reports that missing
 privilege.
 
+The 14 skips:
+
+- Infrastructure, 8: linked-file tests of the script host and the script store.
+- Bootstrap, 6: tests that need private data that is not on this machine. Three
+  are in `Nt51925CanonicalGoldenTests`, including the complete owner output for
+  Standard Merge. The other three are the NT51929 footer Golden case, the held
+  canonical provenance check and the NT51932 postbuild reference check.
+
 CI on the base commit (run `53236765069`) failed in `dotnet / test (core)` on
 the intermittent repository test failure recorded in
 `docs/handoff/bugs/BUG-20261225-repository-real-probe-cleanup-flake.md`.
@@ -62,7 +73,9 @@ the intermittent repository test failure recorded in
 Not run for this candidate, so this section claims nothing about them:
 
 - `python scripts/verify.py --all`, including its coverage gates.
-- Owner-certified Golden output cases.
+- The Golden comparisons that need private data (the 6 Bootstrap skips above).
+- The predecessor comparison with v1.2.1 that ADR 0078 requires. It runs on the
+  final head.
 - Release rehearsal, package build, SBOM, provenance and package smoke.
 - Manual GUI acceptance and clean-machine installation.
 
