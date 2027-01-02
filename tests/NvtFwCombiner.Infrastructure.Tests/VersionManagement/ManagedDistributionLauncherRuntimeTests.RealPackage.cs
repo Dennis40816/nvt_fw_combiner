@@ -1,4 +1,5 @@
 using Nvt.Core.Launcher.Setup;
+using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Activation;
@@ -195,7 +196,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         }
         Assert.Equal(
             [
-                FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
+                ManagedInstallationFileNames.BootstrapFileName,
                 FileSystemManagedFirstInstallationRootMaterializer.DistributionLauncherFileName,
                 FileSystemManagedFirstInstallationRootMaterializer.SeedFileName,
                 FileSystemManagedVersionRepository.VersionsDirectoryName,

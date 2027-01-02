@@ -132,7 +132,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             int nativeCount = route.NativeCount;
             if (plans.Values.Any(plan => plan.TopologyCount != nativeCount))
             {
-                return Failed("input.bank-reference.count",
+                return Failed(InputArtifactInspectionIssueCodes.BankReferenceCount,
                     $"AB native IC count Read {nativeCount} does not match the selected CtrlRAM topology.");
             }
             BuiltInFirmwareSourceResult<CompiledComposition> compilation = route.Compile(requests);

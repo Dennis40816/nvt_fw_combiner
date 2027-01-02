@@ -111,13 +111,13 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.DoesNotContain("IcNumberSelection", bootstrapSource, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies client slot aliases are Application-owned until compiler ids replace them.</summary>
+    /// <summary>Verifies client slot aliases are Domain-owned until compiler ids replace them.</summary>
     [Fact]
-    public void ApplicationOwnsCompositionSlotIds()
+    public void DomainOwnsCompositionSlotIds()
     {
         string bootstrapSource = ReadBootstrapSources();
         string slotIds = ReadText(
-            "src/NvtFwCombiner.Application/Composition/CompositionSlotIds.cs");
+            "src/NvtFwCombiner.Domain/Composition/CompositionSlotIds.cs");
 
         Assert.Contains("public const string MergeDp = \"merge-dp\"", slotIds, StringComparison.Ordinal);
         Assert.Contains("public const string MergeTp = \"merge-tp\"", slotIds, StringComparison.Ordinal);
@@ -172,13 +172,12 @@ public sealed partial class BootstrapCliBoundaryTests
             "src/NvtFwCombiner.Bootstrap/CompositionPlanningIssueCodes.cs")));
     }
 
-    /// <summary>Verifies v2 saved-rule validation codes stay centralized without restoring v1 codes.</summary>
+    /// <summary>Verifies Saved Rule issue codes stay centralized in Application without restoring v1 codes.</summary>
     [Fact]
-    public void BootstrapOwnsSavedRuleIssueCodes()
+    public void ApplicationOwnsSavedRuleIssueCodes()
     {
         string bootstrapSource = ReadBootstrapSources();
-        string issueCodes = ReadText("src/NvtFwCombiner.Infrastructure/Composition/SavedRuleIssueCodes.cs");
-        string bootstrapWithoutIssueCodes = bootstrapSource.Replace(issueCodes, string.Empty, StringComparison.Ordinal);
+        string issueCodes = ReadText("src/NvtFwCombiner.Application/Authoring/SavedRuleIssueCodes.cs");
 
         Assert.Contains(
             "public const string SchemaVersionUnsupported =",
@@ -190,7 +189,7 @@ public sealed partial class BootstrapCliBoundaryTests
             StringComparison.Ordinal);
         Assert.DoesNotContain("PropertyUnknown", issueCodes, StringComparison.Ordinal);
         Assert.DoesNotContain("OperationFragmentProcessorDependencyUnsupported", issueCodes, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"saved-rule.", bootstrapWithoutIssueCodes, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"saved-rule.", bootstrapSource, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies General mapping text parsing uses the Application codec without an adapter mirror.</summary>

@@ -22,7 +22,7 @@ public sealed partial class FirmwareInspectionSlotTests
         MainWindowViewModel viewModel = await SelectMergeInputsAsync(workspace, "NT51951",
             ChecksumFooter.AppendTo(dp), ChecksumFooter.AppendTo(tp));
 
-        foreach (string slotId in new[] { CompositionSlotIds.MergeDp, CompositionSlotIds.MergeTp })
+        foreach (string slotId in new[] { Domain.Composition.CompositionSlotIds.MergeDp, Domain.Composition.CompositionSlotIds.MergeTp })
         {
             FirmwareSlotViewModel slot = viewModel.Merge.MergeSlots.Single(slot => slot.SlotId == slotId);
             Assert.Equal(["0x0 checksum32", "2026-12-11", "15:30:00"], slot.FirmwareFacts
@@ -79,7 +79,7 @@ public sealed partial class FirmwareInspectionSlotTests
             File.ReadAllBytes(golden.ManifestPath(inputs.GetProperty("tp-input"))));
 
         Assert.False(viewModel.Merge.CanBuildMerge);
-        FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeDp);
+        FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(static slot => slot.SlotId == Domain.Composition.CompositionSlotIds.MergeDp);
         Assert.True(dpSlot.CurrentInspectionProjection?.InputSlotStatus?.BlocksBuild);
         Assert.Equal("The INX Footer value does not match the file.", dpSlot.InputInspectionStatus);
         IssueListItem issue = Assert.Single(viewModel.Merge.Issues.Projection.Model!.Issues);
@@ -108,7 +108,7 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51951";
         await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.ReplaceBase, workspace.Write("base.bin", flash), TestContext.Current.CancellationToken);
+            Domain.Composition.CompositionSlotIds.ReplaceBase, workspace.Write("base.bin", flash), TestContext.Current.CancellationToken);
 
         IssueListItem issue = Assert.Single(viewModel.Replace.Issues.Projection.Model!.Issues);
         Assert.Equal("The INX Footer value does not match the file.", issue.Sentence);
@@ -124,9 +124,9 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = icId;
         await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.MergeDp, workspace.Write("dp.bin", dp), TestContext.Current.CancellationToken);
+            Domain.Composition.CompositionSlotIds.MergeDp, workspace.Write("dp.bin", dp), TestContext.Current.CancellationToken);
         await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.MergeTp, workspace.Write("tp.bin", tp), TestContext.Current.CancellationToken);
+            Domain.Composition.CompositionSlotIds.MergeTp, workspace.Write("tp.bin", tp), TestContext.Current.CancellationToken);
         return viewModel;
     }
 }

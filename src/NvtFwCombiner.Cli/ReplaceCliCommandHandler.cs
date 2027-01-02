@@ -18,8 +18,8 @@ internal static partial class ReplaceCliCommandHandler
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(localFiles);
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.CtrlRamReplace, args, ["--ic-num", "--base", .. CtrlRamChoiceOptions],
-            ["--ctrlram"], [], output, error).ConfigureAwait(false);
+            ExperienceIds.CtrlRamReplace, args, CliCommands.CtrlRamPreview, CliCommands.CtrlRamBuild, output, error)
+            .ConfigureAwait(false);
         if (options is null)
         {
             return exitCode;

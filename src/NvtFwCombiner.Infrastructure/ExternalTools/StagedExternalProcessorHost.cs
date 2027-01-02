@@ -80,7 +80,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
         if (!ExternalCombinerToolResolver.IsInsideDirectory(_stagingRoot, runDirectory))
         {
             return Fail(
-                "external-tool.staging.path-escape",
+                ExternalToolIssueCodes.StagingPathEscape,
                 "External processor staging directory escapes the approved staging root.");
         }
 
@@ -92,7 +92,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
         if (!HasConfinedLayout(runDirectory, invocation!))
         {
             return Fail(
-                "external-tool.staging.path-escape",
+                ExternalToolIssueCodes.StagingPathEscape,
                 "External processor staging directory escapes the approved staging root.");
         }
 

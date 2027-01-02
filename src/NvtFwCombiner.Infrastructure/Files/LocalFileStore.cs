@@ -8,7 +8,6 @@ namespace NvtFwCombiner.Infrastructure.Files;
 public sealed class LocalFileStore : ILocalFileStore
 {
     private const int BufferBytes = 64 * 1024;
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
 
     /// <inheritdoc />
     public async ValueTask<T> ReadAsync<T>(
@@ -186,7 +185,7 @@ public sealed class LocalFileStore : ILocalFileStore
         long total = stream.Length;
         ReportProgress(observer, new(0, total));
         long reported = 0;
-        using var reader = new StreamReader(stream, StrictUtf8, true, BufferBytes, leaveOpen: true);
+        using var reader = new StreamReader(stream, Domain.TextEncodings.StrictUtf8, true, BufferBytes, leaveOpen: true);
         var text = new StringBuilder();
         char[] buffer = new char[BufferBytes];
         int read;

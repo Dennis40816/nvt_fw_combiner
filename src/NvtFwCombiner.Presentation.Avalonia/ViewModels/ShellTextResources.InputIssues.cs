@@ -19,7 +19,7 @@ internal sealed partial class ShellTextResources
     {
         bool error = status.InspectionLifecycle == AuthoringSlotLifecycle.Error;
         string code = status.InspectionIssueCode ?? string.Empty;
-        (string Title, string Detail)? help = GetInputIssueHelp(code, error ? "error" : "warning",
+        (string Title, string Detail)? help = GetInputIssueHelp(code, error ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning,
             status.Inspection?.DiagnosticEvidence, status.Inspection, cardSubject: subject);
         string? trailing = GetIgnoredTrailingInputDescription(status, fileName);
         string summary = trailing ?? help?.Title ?? GetInputSlotInspectionStatus(status, subject);
@@ -30,14 +30,14 @@ internal sealed partial class ShellTextResources
                 "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING") ? Get("InputIssueCheckBin")
             : help?.Detail ?? (error ? Get(status.FileStamp is null ? "InputIssueUnreadableDetail" : "InputErrorAction")
                 : Get("InputIssueCheckBin"));
-        if (error && code == "input.artifact.content-snapshot-mismatch" && status.FileStamp is { } stamp)
+        if (error && code == CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch && status.FileStamp is { } stamp)
         {
             detail = Format("InputIssueInspectedHash", stamp.Sha256[..16] + "…") + Environment.NewLine + detail;
         }
         bool hasLocation = code is InputArtifactInspectionIssueCodes.TpChipCountRequired or
-            InputArtifactInspectionIssueCodes.TpChipCountUnreadable or "input.inspection.extension-not-accepted" or
-            "input.inspection.source-unreadable" or "input.artifact.read-failed" or
-            "input.artifact.content-snapshot-mismatch" or CompositionIssueCodes.InputAddressSpaceLengthMismatch or
+            InputArtifactInspectionIssueCodes.TpChipCountUnreadable or InputArtifactInspectionIssueCodes.ExtensionNotAccepted or
+            InputArtifactInspectionIssueCodes.SourceUnreadable or CompositionPlanningIssueCodes.InputArtifactReadFailed or
+            CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch or CompositionIssueCodes.InputAddressSpaceLengthMismatch or
             "input.source-view.incomplete" or "DP_NONSTANDARD_SIZE_WARNING" or
             "DP_UNIFORM_CONTENT_WARNING" or "TP_UNIFORM_CONTENT_WARNING" or "LDC_UNIFORM_CONTENT_WARNING" ||
             (help is null && code != InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown);
@@ -87,14 +87,14 @@ internal sealed partial class ShellTextResources
             return null;
         }
 
-        string reason = issue.Arguments is [CommonFwVersionText.RequiredCode or CommonFwVersionText.BelowMinimumCode, ..]
+        string reason = issue.Arguments is [CompositionIssueCodes.CommonFwVersionRequired or CompositionIssueCodes.CommonFwVersionBelowMinimum, ..]
             ? issue.Arguments[0] : issue.Code;
         return reason switch
         {
-            CommonFwVersionText.BelowMinimumCode => new(Get("InputCommonFwTooOld"),
+            CompositionIssueCodes.CommonFwVersionBelowMinimum => new(Get("InputCommonFwTooOld"),
                 FileFacts(slot.FileName, Get("InputCommonFwMinimum")), null, null, null, null,
                 Format("InputCommonFwAction", slot.Title), issue.Code),
-            CommonFwVersionText.RequiredCode => new(Get("InputCommonFwUnreadable"), slot.FileName,
+            CompositionIssueCodes.CommonFwVersionRequired => new(Get("InputCommonFwUnreadable"), slot.FileName,
                 null, null, null, null, Get("InputActionSelectCompatibleInput"), issue.Code),
             InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable
                 when GetInputIssueHelp(reason, issue.Severity, cardSubject: slot.Title) is { } help =>
@@ -149,7 +149,7 @@ internal sealed partial class ShellTextResources
     {
         (string Title, string Detail)? help = severity.ToLowerInvariant() switch
         {
-            "warning" => code switch
+            CompositionIssueSeverity.Warning => code switch
             {
                 "DP_NONSTANDARD_SIZE_WARNING" => DpSizeWarningText.Get(Language,
                     inspection?.ActualLength ?? actualLength ?? evidence?.ActualLength,
@@ -159,12 +159,12 @@ internal sealed partial class ShellTextResources
                 "LDC_UNIFORM_CONTENT_WARNING" => UniformInputHelp("LDC", evidence, rangeLabel, cardSubject is not null),
                 _ => ExclusiveMergeWarningText.Find(Language, code),
             },
-            "error" => code switch
+            CompositionIssueSeverity.Error => code switch
             {
-                "composition.script.output-length-changed" => (
+                CompositionRunIssueCodes.ScriptOutputLengthChanged => (
                     Get("ScriptOutputLengthChanged"), Get("ScriptOutputLengthChangedDetail")),
-                "composition.script.preparation-required" or "composition.script.settings-changed" or
-                    "composition.script.sequence-refused" => (Get("ScriptRunRefused"), Get("ScriptRunRefusedDetail")),
+                CompositionRunIssueCodes.ScriptPreparationRequired or CompositionRunIssueCodes.ScriptSettingsChanged or
+                    CompositionRunIssueCodes.ScriptSequenceRefused => (Get("ScriptRunRefused"), Get("ScriptRunRefusedDetail")),
                 InputArtifactInspectionIssueCodes.TpChipCountRequired => (
                     Get("InputIssueTpChipCountRequired"),
                     (cardSubject is null ? Get("InputIssueTpChipCountRequiredFacts") + Environment.NewLine : string.Empty) +
@@ -173,20 +173,20 @@ internal sealed partial class ShellTextResources
                     Get("InputIssueTpChipCountUnreadable"),
                     (cardSubject is null ? Get("InputIssueTpChipCountUnreadableFacts") + Environment.NewLine : string.Empty) +
                     Get("InputIssueTpChipCountUnreadableDetail")),
-                "input.inspection.extension-not-accepted" => (
+                InputArtifactInspectionIssueCodes.ExtensionNotAccepted => (
                     Get("InputIssueExtensionRejected"),
                     Get("InputIssueExtensionRejectedDetail")),
                 InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable => (
                     Get("InputIssuePrerequisiteUnavailable"),
                     (cardSubject is null ? string.Empty : Format("InputIssuePrerequisiteInput", cardSubject) + Environment.NewLine) +
                     Get("InputIssuePrerequisiteUnavailableDetail")),
-                "input.inspection.source-unreadable" or "input.artifact.read-failed" => (
+                InputArtifactInspectionIssueCodes.SourceUnreadable or CompositionPlanningIssueCodes.InputArtifactReadFailed => (
                     Get("InputIssueUnreadable"),
                     Get("InputIssueUnreadableDetail")),
-                "input.artifact.content-snapshot-mismatch" => (
+                CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch => (
                     Get("InputIssueChanged"),
                     Get("InputIssueChangedDetail")),
-                "input.binding.missing" => (
+                CompositionRunIssueCodes.InputBindingMissing => (
                     Get("InputIssueMissing"),
                     Get("InputIssueMissingDetail")),
                 CompositionIssueCodes.InputAddressSpaceLengthMismatch => (
@@ -204,7 +204,7 @@ internal sealed partial class ShellTextResources
             _ => null,
         };
 
-        return severity.Equals("error", StringComparison.OrdinalIgnoreCase) && code == "input.source-view.incomplete" &&
+        return severity.Equals(CompositionIssueSeverity.Error, StringComparison.OrdinalIgnoreCase) && code == "input.source-view.incomplete" &&
             (evidence?.ActualLength ?? inspection?.ActualLength) is { } actual &&
             (evidence?.RequiredEndExclusive ?? inspection?.RequiredEndExclusive) is { } required && actual < required
             ? (InputTooShortStatus, FormatLengthFacts(actual, required, hex: false) +

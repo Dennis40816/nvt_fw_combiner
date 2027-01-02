@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -6,6 +5,7 @@ using Json.Schema;
 using Nvt.Core.Persistence;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Contracts.Configuration;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Bundles;
 
 namespace NvtFwCombiner.Infrastructure.Configuration;
@@ -18,7 +18,6 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
     private const int MaximumDepth = 8;
     private readonly ILocalFileStore _files = files ?? throw new ArgumentNullException(nameof(files));
     private readonly string _path = Path.GetFullPath(path);
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
     private static readonly Lazy<JsonSchema> Schema = new(() => ProfileBundleSchemaValidator.LoadEmbeddedSchema(
         typeof(EventBufferFormatConfigurationStorage),
         "NvtFwCombiner.Infrastructure.Contracts.Schemas.event-buffer-format-configuration-v1.schema.json",
@@ -31,7 +30,7 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
         {
             byte[] bytes = await _files.ReadAsync(_path, MaximumBytes,
                 ILocalFileStore.ReadSnapshotBytesAsync, cancellationToken).ConfigureAwait(false);
-            return new(Decode(bytes), Convert.ToHexStringLower(SHA256.HashData(bytes)));
+            return new(Decode(bytes), CanonicalSha256.Compute(bytes));
         }
         catch (LocalFileNotFoundException)
         {
@@ -56,7 +55,7 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
             throw new EventBufferFormatConfigurationFormatException(exception);
         }
 
-        string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        string hash = CanonicalSha256.Compute(bytes);
         await _files.WriteAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
         // The adapter has committed. A newly cancelled token must not turn success into a failure.
         return hash;
@@ -89,7 +88,7 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
             throw new EventBufferFormatConfigurationFormatException();
         }
 
-        _ = StrictUtf8.GetCharCount(bytes);
+        _ = Domain.TextEncodings.StrictUtf8.GetCharCount(bytes);
         var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { MaxDepth = MaximumDepth });
         while (reader.Read())
         {
@@ -132,7 +131,7 @@ internal sealed class EventBufferFormatConfigurationStorage(ILocalFileStore file
         if (value is not null)
         {
             // The default serializer replaces invalid raw UTF-16; never persist a different alias.
-            _ = StrictUtf8.GetByteCount(value);
+            _ = Domain.TextEncodings.StrictUtf8.GetByteCount(value);
         }
     }
 }

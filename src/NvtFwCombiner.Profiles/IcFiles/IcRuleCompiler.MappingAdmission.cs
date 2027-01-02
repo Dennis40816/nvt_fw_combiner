@@ -148,7 +148,7 @@ internal static partial class IcRuleCompiler
         {
             if (request.FirmwareVersionEdit is not null)
             {
-                throw selection.Error(IcFileErrorCode.InvalidCompilation, InvalidVersionEdit);
+                throw selection.Error(IcFileErrorCode.InvalidCompilation, FirmwareVersionLowering.RuntimeReferenceFirmwareVersionEditInvalid);
             }
             if (!selection.Layout.Banks.IsEmpty)
             {

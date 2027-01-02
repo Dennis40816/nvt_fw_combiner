@@ -147,7 +147,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 locationName, selectedIc, selectedTopology, inputForSpace);
             item.HexLocations = [.. refusal.Findings.Select(item => HexRange(item.Input.FileName, item.Finding.ToLocation(),
                 item.Input.Inspection!, text)).OfType<IssueHexRangeViewModel>().Select(HexLocation)];
-            if (issue.Code == "AB_FORMAT_PRIMARY_INVALID")
+            if (issue.Code == CompositionPlanningIssueCodes.AbFormatPrimaryInvalid)
             {
                 PreCompilationFinding? primary = refusal.Findings is [{ } first, ..] ? first : null;
                 CompiledInputArtifactInspectionFinding? finding = primary?.Finding;

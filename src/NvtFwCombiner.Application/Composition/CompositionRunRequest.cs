@@ -458,7 +458,7 @@ public sealed partial class CompositionRunRequest
         }
 
         TopologyRequirement requirement = (compiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.TopologyRequirement ??
-            throw new CompilationContextRefusalException("compilation.context.topology-requirement-missing",
+            throw new CompilationContextRefusalException(CapabilityCatalogIssueCodes.CompilationContextTopologyRequirementMissing,
                 "AB topology admission requires an explicitly declared topology requirement.");
         if (requirement.Kind == TopologyRequirementKind.None)
         {

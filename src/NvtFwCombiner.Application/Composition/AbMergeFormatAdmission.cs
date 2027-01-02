@@ -52,13 +52,13 @@ internal static partial class AbMergeFormatAdmission
         ArgumentException.ThrowIfNullOrWhiteSpace(memberId);
         if (family.AbFormatPolicy is not { } policy)
         {
-            return Blocked("AB_FORMAT_NOT_DECLARED", "The selected family declares no AB format policy.");
+            return Blocked(CompositionPlanningIssueCodes.AbFormatNotDeclared, "The selected family declares no AB format policy.");
         }
 
         EventBufferFormatConfiguration? configuration = AdmitCurrentConfiguration(policy, state);
         if (configuration is null)
         {
-            return Blocked("AB_FORMAT_CONFIGURATION_INVALID", "Save a valid Event Buffer Format configuration for this scope.");
+            return Blocked(CompositionPlanningIssueCodes.AbFormatConfigurationInvalid, "Save a valid Event Buffer Format configuration for this scope.");
         }
 
         FirmwareImageMap[] memberMaps = [.. policy.Variants
@@ -66,7 +66,7 @@ internal static partial class AbMergeFormatAdmission
             .Select(variant => family.ImageMaps.Single(map => map.MapId == variant.MapId))];
         if (memberMaps.Length == 0)
         {
-            return Blocked("AB_FORMAT_NOT_DECLARED", "The selected IC has no declared AB format variants.");
+            return Blocked(CompositionPlanningIssueCodes.AbFormatNotDeclared, "The selected IC has no declared AB format variants.");
         }
 
         FirmwareBinInspectionArtifact[] payloads = artifacts is null ? [] : [.. artifacts];
@@ -96,13 +96,13 @@ internal static partial class AbMergeFormatAdmission
         {
             if (selectedTopology is null)
             {
-                return Blocked("AB_FORMAT_TOPOLOGY_REQUIRED", "Complete the existing TPA/TPB topology admission first.");
+                return Blocked(CompositionPlanningIssueCodes.AbFormatTopologyRequired, "Complete the existing TPA/TPB topology admission first.");
             }
 
         }
         else if (selectedTopology is not null)
         {
-            return Blocked("AB_FORMAT_TOPOLOGY_UNEXPECTED", "This IC does not accept a topology selector.");
+            return Blocked(CompositionPlanningIssueCodes.AbFormatTopologyUnexpected, "This IC does not accept a topology selector.");
         }
 
         // Pair equality is independent of whether this family exposes a topology selector.
@@ -121,7 +121,7 @@ internal static partial class AbMergeFormatAdmission
         return AdmitCurrentConfiguration(family.AbFormatPolicy!, state) is { } configuration
             ? ResolveMap(family, memberId, state!, configuration, selectedTopology,
                 accepted.TpAPrimary, accepted.TpBPrimary, accepted.TpAFormatByte, accepted.TpBFormatByte, accepted.Topology!)
-            : Blocked("AB_FORMAT_CONFIGURATION_INVALID", "Save a valid Event Buffer Format configuration for this scope.");
+            : Blocked(CompositionPlanningIssueCodes.AbFormatConfigurationInvalid, "Save a valid Event Buffer Format configuration for this scope.");
     }
 
     private static AbMergeFormatAdmissionResult ResolveMap(
@@ -137,7 +137,7 @@ internal static partial class AbMergeFormatAdmission
                 rawA, rawB, state.Generation, state.SourceSha256!, family.FamilyId, family.FamilyVersion,
                 family.FamilyContentHash, primaryA, primaryB)
             { Topology = topologyAdmission }, [])
-            : new(null, resolved.Issues, resolved.Issues is [{ Code: "AB_FORMAT_MISMATCH" } issue]
+            : new(null, resolved.Issues, resolved.Issues is [{ Code: CompositionPlanningIssueCodes.AbFormatMismatch } issue]
                 ? [PrimaryFinding(issue, primaryA, family.AbFormatPolicy!.PrimaryBindings.FieldId),
                     PrimaryFinding(issue, primaryB, family.AbFormatPolicy!.PrimaryBindings.FieldId)] : []);
     }
@@ -190,7 +190,7 @@ internal static partial class AbMergeFormatAdmission
 
     private static AbMergeFormatAdmissionResult InvalidPrimary()
     {
-        return Blocked("AB_FORMAT_PRIMARY_INVALID", "Both TP inputs require valid primary FWConfig bound to these exact input bytes.");
+        return Blocked(CompositionPlanningIssueCodes.AbFormatPrimaryInvalid, "Both TP inputs require valid primary FWConfig bound to these exact input bytes.");
     }
 
     private static FirmwareBinInspectionArtifact? FindMatchingArtifact(

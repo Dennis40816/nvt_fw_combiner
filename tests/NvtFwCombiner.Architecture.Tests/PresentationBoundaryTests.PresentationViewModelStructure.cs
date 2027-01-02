@@ -400,8 +400,8 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("await Task.Run(", report, StringComparison.Ordinal);
         Assert.Contains("FromJson(json, sourceName, outputArtifactPath, language, cancellationToken: cancellationToken)", report, StringComparison.Ordinal);
         Assert.Contains("cancellationToken.ThrowIfCancellationRequested();", factory, StringComparison.Ordinal);
-        Assert.Contains("new UTF8Encoding(", factory, StringComparison.Ordinal);
-        Assert.Contains("throwOnInvalidBytes: true", factory, StringComparison.Ordinal);
+        Assert.Contains("Domain.TextEncodings.StrictUtf8.GetBytes(json)", factory, StringComparison.Ordinal);
+        Assert.Contains("new System.Text.UTF8Encoding(false, true)", ReadText("src/NvtFwCombiner.Domain/TextEncodings.cs"), StringComparison.Ordinal);
         Assert.Contains("using Nvt.Core.Avalonia.ReportList;", windowPager, StringComparison.Ordinal);
         Assert.Contains("public ReportWindowedListViewModel ChangedBlockPage", windowPager, StringComparison.Ordinal);
         Assert.Contains("ReportWindowedListViewModel.Create(rows, 64, Text.CreateReportListLabels())", windowPager, StringComparison.Ordinal);

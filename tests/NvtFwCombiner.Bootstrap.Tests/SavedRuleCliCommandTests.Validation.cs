@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using NvtFwCombiner.TestSupport;
-using static NvtFwCombiner.Infrastructure.Composition.SavedRuleIssueCodes;
+using static NvtFwCombiner.Application.Authoring.SavedRuleIssueCodes;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 

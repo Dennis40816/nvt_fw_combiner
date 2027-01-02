@@ -87,7 +87,7 @@ internal sealed partial class AbMergeAuthoringExperience :
         if (!retainedIsCurrent && retained?.CompiledComposition.V2Details.Provenance.IcIdentity is not null &&
             GetAbRoutes(icId, topology).Length == 0)
         {
-            throw new CompilationContextRefusalException("compilation.context.family-required",
+            throw new CompilationContextRefusalException(CapabilityCatalogIssueCodes.CompilationContextFamilyRequired,
                 "AB format authoring requires the canonical family declarations.", nameof(retainedSession));
         }
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, topology);

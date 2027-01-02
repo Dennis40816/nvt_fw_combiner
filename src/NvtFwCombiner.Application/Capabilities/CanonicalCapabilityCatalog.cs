@@ -13,6 +13,15 @@ public sealed record CapabilityCatalogIssue(
 /// <summary>Stable canonical capability issue codes shared by UI and CLI adapters.</summary>
 public static class CapabilityCatalogIssueCodes
 {
+    /// <summary>IC Customized Merge lacks its declared logical family binding.</summary>
+    public const string LogicalFamilyBindingMissing = "capability.logical-family-binding.missing";
+
+    /// <summary>The compilation or metadata requires its canonical firmware family identity.</summary>
+    public const string CompilationContextFamilyRequired = "compilation.context.family-required";
+
+    /// <summary>The compilation context lacks its declared topology requirement.</summary>
+    public const string CompilationContextTopologyRequirementMissing = "compilation.context.topology-requirement-missing";
+
     /// <summary>The trusted source could not be read.</summary>
     public const string SourceUnavailable = "capability.catalog.source-unavailable";
 

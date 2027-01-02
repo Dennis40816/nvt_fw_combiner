@@ -8,9 +8,7 @@ namespace NvtFwCombiner.Cli;
 internal static class CliOptionParser
 {
     internal static async Task<(ParsedCliOptions? Options, int ExitCode)> ParseCommandAsync(
-        string command, string[] args, IReadOnlyCollection<string> values,
-        IReadOnlyCollection<string> repeatable, IReadOnlyCollection<string> flags,
-        TextWriter output, TextWriter error)
+        string command, string[] args, CliSyntax preview, CliSyntax build, TextWriter output, TextWriter error)
     {
         if (args.Length == 0 || args[0] == "--help")
         {
@@ -25,16 +23,9 @@ internal static class CliOptionParser
             return (null, UsageError);
         }
 
-        bool general = command == ExperienceIds.GeneralMerge;
-        List<string> names = ["--profile", "--report", "--inx-footer", CliBundleOptions.ParentOption, CliBundleOptions.NameOption,
-            .. values, .. repeatable];
-        if (!general || action == "build")
-        {
-            names.Add("--output");
-        }
-
-        if (!TryParse(args[1..], names, repeatable, flags, error, out ParsedCliOptions options,
-                allowUnrecognizedOptionValues: general))
+        CliSyntax syntax = action == "build" ? build : preview;
+        if (!TryParse(args[1..], syntax.ValueOptions, syntax.RepeatableOptions, syntax.FlagOptions, error,
+                out ParsedCliOptions options, allowUnrecognizedOptionValues: command == ExperienceIds.GeneralMerge))
         {
             return (null, UsageError);
         }

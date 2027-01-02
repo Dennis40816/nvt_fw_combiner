@@ -18,7 +18,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         (IcPublishedRoute row, IcCatalogRouteFacts facts) = published;
         if (row.DynamicPublication is not IcLogicalPublication { FamilyId: { Length: > 0 } family })
         {
-            return IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>("capability.logical-family-binding.missing");
+            return IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>(CapabilityCatalogIssueCodes.LogicalFamilyBindingMissing);
         }
         if (identity.IcCountVariant != "not-applicable" || identity.MapVariant != "generic" ||
             row.Profiles is not [IcPublishedProfile profile] || facts.Selections is not [IcCatalogSelectedFacts selected])

@@ -32,7 +32,7 @@ internal static class FirmwareInspectionProjection
         FirmwareInspectionItemRequest[] failed = [.. request.Items.Where(item => sourceFailed
             ? result.FileStamps.GetValueOrDefault(item.Path) is null
             : result.InspectionsById[item.SlotId].InputSlotStatus?.BlocksBuild == true)];
-        return new(false, sourceFailed ? "input.artifact.read-failed" : blocked!.InspectionIssueCode,
+        return new(false, sourceFailed ? CompositionPlanningIssueCodes.InputArtifactReadFailed : blocked!.InspectionIssueCode,
             ShownOnInputs: failed.All(item => findSlot(item.SlotId)?.IsSemanticStateError == true),
             FileNames: string.Join(", ", failed.Select(static item => Path.GetFileName(item.Path))));
     }

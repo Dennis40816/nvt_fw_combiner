@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.DistributionLauncher;
 using NvtFwCombiner.TestSupport;
 
@@ -32,9 +33,9 @@ public sealed class ReleasePayloadExtractionTests
             File.ReadAllBytes(Path.Combine(output, ReleasePayloadExtraction.DescriptorFileName)));
         Assert.Equal(
             bootstrap,
-            File.ReadAllBytes(Path.Combine(output, ReleasePayloadExtraction.BootstrapFileName)));
+            File.ReadAllBytes(Path.Combine(output, ManagedInstallationFileNames.BootstrapFileName)));
         Assert.Equal(
-            [ReleasePayloadExtraction.BootstrapFileName, ReleasePayloadExtraction.DescriptorFileName],
+            [ManagedInstallationFileNames.BootstrapFileName, ReleasePayloadExtraction.DescriptorFileName],
             Directory.EnumerateFiles(output).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 

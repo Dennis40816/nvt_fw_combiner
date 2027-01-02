@@ -23,7 +23,7 @@ public sealed partial class IcContextReviewRegressionTests
 
         CompilationContextRefusalException refusal = Assert.Throws<CompilationContextRefusalException>(() => route.BindCompilation(foreign));
 
-        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, refusal.Code);
+        Assert.Equal(CompositionIssueCodes.CapabilityCompilationSourceMismatch, refusal.Code);
     }
 
     /// <summary>Static materialization checks its explicit source contract before fingerprint binding.</summary>
@@ -38,7 +38,7 @@ public sealed partial class IcContextReviewRegressionTests
             route.Identity, route.CapabilityFingerprint, foreign, route.Authoring, route.Publication, route.Evidence,
             compilationContract: route.CompilationContract));
 
-        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, refusal.Code);
+        Assert.Equal(CompositionIssueCodes.CapabilityCompilationSourceMismatch, refusal.Code);
     }
 
     /// <summary>Resolved materialization checks its explicit source contract before fingerprint binding.</summary>
@@ -53,6 +53,6 @@ public sealed partial class IcContextReviewRegressionTests
             route.Identity, route.CapabilityFingerprint, foreign, route.Authoring, route.Publication, route.Evidence,
             MetadataPlanDefinition.Empty.Resolve(route.ResolutionToken), route.ResolutionToken, route.CompilationContract));
 
-        Assert.Equal(CanonicalCapabilityCompilationContract.SourceMismatchIssueCode, refusal.Code);
+        Assert.Equal(CompositionIssueCodes.CapabilityCompilationSourceMismatch, refusal.Code);
     }
 }

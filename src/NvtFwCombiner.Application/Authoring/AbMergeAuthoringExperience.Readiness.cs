@@ -12,7 +12,7 @@ internal sealed partial class AbMergeAuthoringExperience
 {
     private static CapabilityActionBlocker ProjectFormatBlocker(CompositionIssue issue, string routeId)
     {
-        return issue.Code == "AB_FORMAT_CONFIGURATION_INVALID"
+        return issue.Code == CompositionPlanningIssueCodes.AbFormatConfigurationInvalid
             ? new(issue.Code, CapabilityReadinessDimension.Configuration, "event-buffer-format", issue.Message,
                 CapabilityReadinessNextAction.ReviewConfiguration)
             : new(issue.Code, CapabilityReadinessDimension.Input, routeId, issue.Message,
@@ -39,13 +39,13 @@ internal sealed partial class AbMergeAuthoringExperience
         if (accepted is null ||
             _catalog.ResolveCurrentCompilation(accepted.CompiledComposition, accepted) is null)
         {
-            return (null, [new CompositionIssue("AB_FORMAT_SESSION_STALE", "Inspect the current AB inputs before continuing.")]);
+            return (null, [new CompositionIssue(CompositionPlanningIssueCodes.AbFormatSessionStale, "Inspect the current AB inputs before continuing.")]);
         }
 
         CapabilityRouteResolutionResult currentRoute = _catalog.ResolveDynamicRoute(accepted.Identity.RouteId);
         if (currentRoute.Route is null)
         {
-            return (null, [new CompositionIssue("AB_FORMAT_SESSION_STALE", "The accepted AB route is no longer published.")]);
+            return (null, [new CompositionIssue(CompositionPlanningIssueCodes.AbFormatSessionStale, "The accepted AB route is no longer published.")]);
         }
         if (!_compiler.TryGetAbAuthoringDefinition(currentRoute.Route,
             out CanonicalAbAuthoringDefinition? definition, out IReadOnlyList<CompositionIssue> issues))

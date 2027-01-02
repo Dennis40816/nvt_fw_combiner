@@ -2,7 +2,6 @@
 
 using System.Collections.Immutable;
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Nvt.Core.Persistence;
@@ -21,7 +20,6 @@ internal sealed partial class BuiltInIcTreeSource
     internal const int MaximumFileBytes = 1024 * 1024;
     internal const int MaximumTreeBytes = 4 * 1024 * 1024;
     internal const int MaximumFileCount = 128;
-    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly BuiltInIcResourceAccess _access;
     // Lazy ExecutionAndPublication protects the sole capture, including refusals.
     private readonly Lazy<BuiltInIcTreeCaptureResult> _capture;
@@ -73,13 +71,13 @@ internal sealed partial class BuiltInIcTreeSource
                 }
 
                 string content = Decode(raw, path);
-                string rawHash = Convert.ToHexStringLower(SHA256.HashData(raw));
+                string rawHash = CanonicalSha256.Compute(raw);
                 text.Add(path, content);
                 rawFiles.Add(path, (raw.Length, rawHash));
                 // H1 is formatter-canonical UTF-8/LF text. Those are the release bytes unless a CRLF was replaced.
                 hashes.Add(path, raw.AsSpan().IndexOf("\r\n"u8) < 0
                     ? rawHash
-                    : Convert.ToHexStringLower(SHA256.HashData(StrictUtf8.GetBytes(content))));
+                    : CanonicalSha256.Compute(Domain.TextEncodings.StrictUtf8.GetBytes(content)));
             }
 
             VerifyReceiptFiles(receipt, rawFiles);
@@ -125,7 +123,7 @@ internal sealed partial class BuiltInIcTreeSource
             raw, MaximumFileBytes, 16, useOwnedSnapshot: true);
         BuiltInIcTreeReceipt receipt = document.RootElement.Deserialize(BuiltInIcTreeJsonContext.Default.BuiltInIcTreeReceipt)
             ?? throw Refuse(BuiltInIcTreeRefusalCode.InvalidReceipt, ReceiptName);
-        return (receipt, Convert.ToHexStringLower(SHA256.HashData(raw)));
+        return (receipt, CanonicalSha256.Compute(raw));
     }
 
     private static Dictionary<string, BuiltInIcTreeReceiptFile> AdmitReceipt(BuiltInIcTreeReceipt receipt)
@@ -234,7 +232,7 @@ internal sealed partial class BuiltInIcTreeSource
     {
         try
         {
-            return StrictUtf8.GetString(raw).Replace("\r\n", "\n", StringComparison.Ordinal);
+            return Domain.TextEncodings.StrictUtf8.GetString(raw).Replace("\r\n", "\n", StringComparison.Ordinal);
         }
         catch (DecoderFallbackException)
         {

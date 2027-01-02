@@ -118,13 +118,13 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
 
         FirmwareSlotViewModel mergeDp = Assert.Single(
             viewModel.Merge.MergeSlots,
-            slot => slot.SlotId == CompositionSlotIds.MergeDp);
+            slot => slot.SlotId == Domain.Composition.CompositionSlotIds.MergeDp);
         Assert.DoesNotContain("Initial Code + LDC", mergeDp.Description, StringComparison.Ordinal);
 
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         Assert.Equal(Domain.Composition.ExperienceIds.StandardMerge, viewModel.Merge.SelectedMergeMode);
         Assert.DoesNotContain("Initial Code + LDC", viewModel.Merge.MergeSlots.Single(
-            slot => slot.SlotId == CompositionSlotIds.MergeDp).Description, StringComparison.Ordinal);
+            slot => slot.SlotId == Domain.Composition.CompositionSlotIds.MergeDp).Description, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies Replace Build validates the current file set without a separate manual Preview.</summary>
