@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -49,7 +50,7 @@ internal sealed partial class IcBuiltInFirmwareSource
                 contract.SemanticBindingIds.Contains(CanonicalCapabilityCompilationContract.RuntimeSourceTreeBinding(runtimeTree), StringComparer.Ordinal);
         return !declared || kind is null || contract.IcSourceTree is not { } tree
             ? IcBuiltInFirmwareRouteCompilation.DynamicFailure<IcRuntimePlanAuthority>(new IcFileError(
-                IcFileErrorCode.RuntimeSpecializationNotDeclared, new SourceMark(1, 1), "profile.ic.runtime-specialization.not-declared"))
+                IcFileErrorCode.RuntimeSpecializationNotDeclared, new SourceMark(1, 1), ProfileCompilationIssueCodes.RuntimeSpecializationNotDeclared))
             : new BuiltInFirmwareSourceResult<IcRuntimePlanAuthority>.Available(
                 new IcRuntimePlanAuthority(kind.Value, tree.TreeDigest, definition.Identity.RouteId));
     }

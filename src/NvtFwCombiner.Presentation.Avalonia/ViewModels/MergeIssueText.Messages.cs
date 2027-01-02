@@ -33,7 +33,7 @@ internal static partial class MergeIssueText
         }
         if (VendorFooterMessage(issue.Code, headline, text) is { } footer) { return footer; }
 
-        string? key = issue.Code == "STANDARD_LDC_DP_TOO_SHORT" ? "StandardLdcDpTooShort" : AbMergeIssueText.Key(issue.Code);
+        string? key = issue.Code == CompositionIssueCodes.StandardLdcDpTooShort ? "StandardLdcDpTooShort" : AbMergeIssueText.Key(issue.Code);
         string action = inputMessage?.Action ?? (key is null ? null : text.Find(key + "Action")) ??
             text.Get(issue.Severity == CompositionIssueSeverity.Error ? "MergeIssueInputErrorAction" : "MergeIssueInputWarningAction");
         bool namesIc = key is "AbFormatMapUnavailable" or "AbFormatRouteUnavailable" or "AbFormatNotDeclared" or "AbFormatFeatureDisabled"
@@ -77,21 +77,21 @@ internal static partial class MergeIssueText
             byte value = capture.Bytes.Span[(int)range.Start];
             string? key = issue.Code switch
             {
-                "firmware-config.chip-count-required" => "AbCountFacts",
-                "AB_TP_TOPOLOGY_MISMATCH" or "AB_TP_TOPOLOGY_SELECTION_MISMATCH" => "AbPairCountFacts",
-                "AB_FORMAT_MISMATCH" => "AbFormatFacts",
+                InputArtifactInspectionIssueCodes.TpChipCountRequired => "AbCountFacts",
+                CompositionPlanningIssueCodes.AbTpTopologyMismatch or CompositionPlanningIssueCodes.AbTpTopologySelectionMismatch => "AbPairCountFacts",
+                CompositionPlanningIssueCodes.AbFormatMismatch => "AbFormatFacts",
                 _ => null,
             };
             if (key is null) { continue; }
             facts.Add(text.FormatInvariant("MergeIssueFileFacts", fileName, text.FormatInvariant(key, value)));
             places.Add(fileName + " · " + SourceRange(range, text));
         }
-        if (issue.Code == "AB_TP_TOPOLOGY_SELECTION_MISMATCH" && selectedTopology is not null && facts.Count > 0)
+        if (issue.Code == CompositionPlanningIssueCodes.AbTpTopologySelectionMismatch && selectedTopology is not null && facts.Count > 0)
         {
             facts.Add(text.FormatInvariant("AbSelectedTopologyFacts",
                 text.FormatOutputNumber(IcNumberSelection.FromToken(selectedTopology))));
         }
-        if (issue.Code == "STANDARD_LDC_DP_TOO_SHORT" && issue.Arguments is [{ } ic, { } end] &&
+        if (issue.Code == CompositionIssueCodes.StandardLdcDpTooShort && issue.Arguments is [{ } ic, { } end] &&
             issue.OperationId is { } space && inputForSpace?.Invoke(space) is { } dp &&
             dp.Inspection?.Capture is { } dpCapture && dpCapture.FileStamp == dp.Inspection.FileStamp)
         {

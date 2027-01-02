@@ -106,7 +106,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
             {
-                return CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
+                return CreateIntermediateRefusal(CompositionOutputIssueCodes.AbIntermediateDestinationRefused,
                     "The mandatory intermediate could not be published", exception);
             }
         }

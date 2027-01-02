@@ -30,18 +30,18 @@ public sealed class Nt51951LdcVersionTests
         byte[] ldc = new byte[0x5E000];
         ldc[0x4320A] = 0x80;
         ldc[0x4420A] = 0x9F;
-        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
+        await host.Shell.WorkflowSession.SetSlotFileAsync(Domain.Composition.CompositionSlotIds.MergeDp,
             workspace.Write("dp.bin", dp), TestContext.Current.CancellationToken);
-        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp,
+        await host.Shell.WorkflowSession.SetSlotFileAsync(Domain.Composition.CompositionSlotIds.MergeTp,
             workspace.Write("tp.bin", tp), TestContext.Current.CancellationToken);
-        FirmwareSlotViewModel empty = host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeLdc);
+        FirmwareSlotViewModel empty = host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == Domain.Composition.CompositionSlotIds.MergeLdc);
         Assert.Empty(empty.FirmwareFacts);
 
-        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeLdc,
+        await host.Shell.WorkflowSession.SetSlotFileAsync(Domain.Composition.CompositionSlotIds.MergeLdc,
             workspace.Write("ldc.bin", ldc), TestContext.Current.CancellationToken);
         await host.SettleAsync();
 
-        FirmwareSlotViewModel selected = host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeLdc);
+        FirmwareSlotViewModel selected = host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == Domain.Composition.CompositionSlotIds.MergeLdc);
         FirmwareSlotFactViewModel fact = Assert.Single(selected.PrimaryFirmwareFacts);
         Assert.Equal(chinese ? "LDC 版本" : "LDC version", fact.Label);
         Assert.Equal(expected, fact.Value);
@@ -52,8 +52,8 @@ public sealed class Nt51951LdcVersionTests
             text => text.IsEffectivelyVisible && text.Text == expected);
         host.Shell.SelectedLanguage = chinese ? "English" : "Traditional Chinese";
         Assert.Equal(chinese ? "LDC version" : "LDC 版本", Assert.Single(selected.PrimaryFirmwareFacts).Label);
-        await host.Shell.WorkflowSession.ClearSlotFileAsync(CompositionSlotIds.MergeLdc,
+        await host.Shell.WorkflowSession.ClearSlotFileAsync(Domain.Composition.CompositionSlotIds.MergeLdc,
             TestContext.Current.CancellationToken);
-        Assert.Empty(host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeLdc).FirmwareFacts);
+        Assert.Empty(host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == Domain.Composition.CompositionSlotIds.MergeLdc).FirmwareFacts);
     }
 }

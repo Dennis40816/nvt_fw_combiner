@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -40,7 +41,7 @@ internal sealed partial record BuiltInCtrlRamRoute
     {
         long[] capacities = [.. exactLengths];
         ImmutableArray<long> allowed = [.. capacities.Distinct().Order()];
-        string accepted = string.Join(" / ", allowed.Select(static length => $"0x{length:X}"));
+        string accepted = InputLengthText.FormatCapacities(allowed);
         CompositionIssue issue = new(CompositionIssueCodes.InputAddressSpaceLengthMismatch,
             $"Base firmware BIN length 0x{referenceLength:X} is unsupported for {plan.Profile.IcId} / {plan.Selector.Token} DP/CtrlRAM Replace; accepted exact reference lengths are {accepted}.",
             CompositionSlotIds.ReplaceBase);

@@ -3,6 +3,9 @@ namespace NvtFwCombiner.Domain.Composition;
 /// <summary>Stable issue codes emitted by the shared composition engine.</summary>
 public static class CompositionIssueCodes
 {
+    /// <summary>The compiled artifact and publication cross the firmware source or IC tree boundary.</summary>
+    public const string CapabilityCompilationSourceMismatch = "capability.compilation.source-mismatch";
+
     /// <summary>A footer execution has no captured run instant.</summary>
     public const string ExecutionVendorFooterTimestampRequired = "execution.vendor-footer.timestamp-required";
 
@@ -58,9 +61,20 @@ public static class CompositionIssueCodes
     public const string ExecutionScalarTransformOverflow = "execution.scalar-transform.overflow";
 
     internal const string BankReferenceInvalid = "input.bank-reference.invalid";
-    internal const string CommonFwVersionRequired = "profile.v2.compile.common-fw-version-required";
-    internal const string CommonFwVersionBelowMinimum = "profile.v2.compile.common-fw-version-below-minimum";
+    /// <summary>The selected map requires a readable Common FW version.</summary>
+    public const string CommonFwVersionRequired = "profile.v2.compile.common-fw-version-required";
+    /// <summary>The Common FW version is below the selected map minimum.</summary>
+    public const string CommonFwVersionBelowMinimum = "profile.v2.compile.common-fw-version-below-minimum";
 
     /// <summary>The requested map selection is invalid for the declared compilation.</summary>
     public const string MapSelectionInvalid = "profile.v2.compile.map-selection-invalid";
+
+    /// <summary>The compiled context does not provide the required authority.</summary>
+    public const string CompilationContextUnsupported = "compilation.context.unsupported";
+
+    /// <summary>The declared vendor footer calculation failed.</summary>
+    public const string InputVendorFooterCalculationFailed = "input.vendor-footer.calculation-failed";
+
+    /// <summary>The DP input ends before the LDC source view required by the compiled plan.</summary>
+    public const string StandardLdcDpTooShort = "STANDARD_LDC_DP_TOO_SHORT";
 }

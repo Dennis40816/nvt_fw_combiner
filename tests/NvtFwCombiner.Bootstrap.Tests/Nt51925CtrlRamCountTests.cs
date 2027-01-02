@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -91,7 +92,7 @@ public sealed class Nt51925CtrlRamCountTests
         Assert.False(prepared.Succeeded);
         Assert.Null(prepared.AcceptedSession);
         CompositionIssue required = Assert.Single(prepared.Issues, static issue =>
-            issue.Code == FirmwareConfigChipCountDiagnostics.RequiredIssueCode);
+            issue.Code == InputArtifactInspectionIssueCodes.TpChipCountRequired);
         Assert.Equal(CompositionSlotIds.ReplaceBase, required.OperationId);
         Assert.Equal(CompositionIssueSeverity.Error, required.Severity);
         Assert.DoesNotContain(prepared.Issues, static issue =>
@@ -110,7 +111,7 @@ public sealed class Nt51925CtrlRamCountTests
         Assert.False(prepared.Succeeded);
         Assert.Null(prepared.AcceptedSession);
         Assert.Contains(prepared.Issues, static issue =>
-            issue.Code == FirmwareConfigChipCountDiagnostics.UnreadableIssueCode &&
+            issue.Code == InputArtifactInspectionIssueCodes.TpChipCountUnreadable &&
             issue.Severity == CompositionIssueSeverity.Error);
     }
 
@@ -181,7 +182,7 @@ public sealed class Nt51925CtrlRamCountTests
 
         Assert.False(admitted);
         Assert.Null(plan);
-        Assert.Equal(FirmwareConfigChipCountDiagnostics.UnreadableIssueCode, issue!.Code);
+        Assert.Equal(InputArtifactInspectionIssueCodes.TpChipCountUnreadable, issue!.Code);
     }
 
     internal static byte[] CreateReference(byte major, byte count, int capacity)

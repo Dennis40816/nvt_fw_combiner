@@ -28,7 +28,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         {
             ExperienceIds.GeneralMerge => Publication.ReadLogicalDynamicPublication(identity, published),
             ExperienceIds.CtrlRamReplace => ReadCtrlRamDynamicPublication(identity, published),
-            ExperienceIds.StandardMerge or ExperienceIds.AbMerge when IcBuiltInFirmwareRouteCompilation.IsRuntimeDynamic(row, published.Facts) =>
+            _ when ExperienceIds.IsCompiledMerge(identity.WorkflowId) && IcBuiltInFirmwareRouteCompilation.IsRuntimeDynamic(row, published.Facts) =>
                 Publication.ReadMapBoundDynamicPublication(identity, published),
             _ => Missing<CanonicalDynamicRoute>("Dynamic.Publication.CompilationContract"),
         }, IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>);

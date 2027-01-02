@@ -3,6 +3,7 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
@@ -260,7 +261,7 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
         CompositionIssue issue = Assert.Single(
             issues,
             candidate => candidate.Code ==
-                FirmwareConfigChipCountDiagnostics.RequiredIssueCode);
+                InputArtifactInspectionIssueCodes.TpChipCountRequired);
         Assert.Contains("offset 0x17 is 0", issue.Message, StringComparison.Ordinal);
     }
 

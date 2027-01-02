@@ -7,7 +7,6 @@ namespace NvtFwCombiner.Profiles.Composition;
 
 internal static class RegionWriteAuthority
 {
-    internal const string InvalidView = "profile.v2.plan.invalid-view";
     private const string RegionAccessDenied = "profile.v2.plan.region-access-denied";
 
     internal static bool TryAuthorizeTargetWrite(
@@ -20,7 +19,7 @@ internal static class RegionWriteAuthority
         if (target.IsSourceOnly)
         {
             issues.Add(new CompositionIssue(
-                InvalidView,
+                ProfileCompilationIssueCodes.InvalidView,
                 $"Operation '{operationId}' cannot use source-only view '{targetViewId}' as a target.",
                 operationId));
             return false;
@@ -64,7 +63,7 @@ internal static class RegionWriteAuthority
 
     internal static CompositionIssue? ViewRangeIssue(string viewId, AddressSpace space, ByteRange range)
     {
-        return space.Contains(range) ? null : new CompositionIssue(RegionWriteAuthority.InvalidView,
+        return space.Contains(range) ? null : new CompositionIssue(ProfileCompilationIssueCodes.InvalidView,
             $"View '{viewId}' escapes address space '{space.AddressSpaceId}'.", viewId);
     }
 }

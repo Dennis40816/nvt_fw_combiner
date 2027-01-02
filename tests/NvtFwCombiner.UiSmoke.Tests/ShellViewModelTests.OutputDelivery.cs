@@ -535,11 +535,11 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.MergeDp,
+            Domain.Composition.CompositionSlotIds.MergeDp,
             golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input")),
             TestContext.Current.CancellationToken);
         await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.MergeTp,
+            Domain.Composition.CompositionSlotIds.MergeTp,
             golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input")),
             TestContext.Current.CancellationToken);
         Assert.True(viewModel.Merge.CanBuildMerge);

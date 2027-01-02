@@ -302,9 +302,6 @@
   <data name="BinInspectorRangeScrollAutomationName" xml:space="preserve">
     <value>捲動已解析結構位元組</value>
   </data>
-  <data name="BlockedInputDetail" xml:space="preserve">
-    <value>此輸入目前受阻擋，請在建置前查看其狀態。</value>
-  </data>
   <data name="BlockedLabel" xml:space="preserve">
     <value>已阻擋</value>
   </data>
@@ -768,9 +765,6 @@ IC：{0} · 模式：{1}
   </data>
   <data name="DiagnosticsJsonFileType" xml:space="preserve">
     <value>系統診斷 JSON</value>
-  </data>
-  <data name="DiffDlmDetailsLabel" xml:space="preserve">
-    <value>詳細資料</value>
   </data>
   <data name="DpReplacementBinTitle" xml:space="preserve">
     <value>DP 替換 BIN 檔案</value>
@@ -2010,14 +2004,8 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>有 {0} 個輸入問題阻擋建置</value>
   </data>
   <data name="MemoryReviewIssues" xml:space="preserve"><value>請查看「問題」。</value></data>
-  <data name="MemoryContext" xml:space="preserve">
-    <value>其他區域</value>
-  </data>
   <data name="MemoryContributingSourceSeparator" xml:space="preserve">
     <value>、</value>
-  </data>
-  <data name="MemoryDpImageContextDetail" xml:space="preserve">
-    <value>DP 映像中未被 TP FW 覆蓋的區域；替換範圍見下方局部圖。</value>
   </data>
   <data name="MemoryFocusHint" xml:space="preserve">
     <value>移到區塊上，查看確切位址與輸入來源。</value>
@@ -2049,9 +2037,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>{0} 未通過檢查。</value>
   </data>
   <data name="MemoryReselectInput" xml:space="preserve"><value>請重新選取 BIN。</value></data>
-  <data name="MemorySectionContextDetail" xml:space="preserve">
-    <value>僅標示位置；替換範圍見下方局部圖。</value>
-  </data>
   <data name="MemorySharedInputHint" xml:space="preserve">
     <value>{0}：共用輸入，各自保留獨立目標範圍。</value>
   </data>
@@ -2075,12 +2060,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MemoryTargetAddressLabel" xml:space="preserve">
     <value>目標位址</value>
-  </data>
-  <data name="MemoryTpOverlayContextDetail" xml:space="preserve">
-    <value>TP FW 覆蓋 DP 映像的此範圍；替換範圍見下方局部圖。</value>
-  </data>
-  <data name="MemoryUnmapped" xml:space="preserve">
-    <value>未映射</value>
   </data>
   <data name="MemoryWaitingCtrlRam" xml:space="preserve">
     <value>等待 CtrlRAM 替換輸入</value>

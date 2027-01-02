@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -161,7 +162,7 @@ public sealed class LegacyCombinerPostbuildProfile
         if (baseFirmwareConfig is not { IsFirmwareVersionBarValid: true } metadata)
         {
             issue = new CompositionIssue(
-                FirmwareConfigChipCountDiagnostics.UnreadableIssueCode,
+                InputArtifactInspectionIssueCodes.TpChipCountUnreadable,
                 "IC Count is unreadable; no unambiguous valid canonical base FWConfig Backup.",
                 CompositionSlotIds.ReplaceBase);
             return false;

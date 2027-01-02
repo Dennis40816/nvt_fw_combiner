@@ -180,7 +180,7 @@ internal static class AtomicBundlePathRules
     {
         return StringComparer.OrdinalIgnoreCase.Equals(intent.OutputFileName, intermediate) ||
             StringComparer.OrdinalIgnoreCase.Equals(intent.AdditionalDelivery?.FileName, intermediate)
-            ? new("ab-merge.intermediate.destination-refused", "The intermediate must have a distinct output filename.")
+            ? new(CompositionOutputIssueCodes.AbIntermediateDestinationRefused, "The intermediate must have a distinct output filename.")
             : null;
     }
 

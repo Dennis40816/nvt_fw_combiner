@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
@@ -114,9 +115,9 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.False(movedResult.Succeeded);
         Assert.False(missingResult.Succeeded);
         Assert.Contains(movedResult.Issues, issue =>
-            issue.Code == FirmwareConfigChipCountDiagnostics.UnreadableIssueCode && issue.OperationId == slot);
+            issue.Code == InputArtifactInspectionIssueCodes.TpChipCountUnreadable && issue.OperationId == slot);
         Assert.DoesNotContain(movedResult.Issues, issue =>
-            issue.Code == FirmwareConfigChipCountDiagnostics.UnreadableIssueCode && issue.OperationId == otherSlot);
+            issue.Code == InputArtifactInspectionIssueCodes.TpChipCountUnreadable && issue.OperationId == otherSlot);
         Assert.Equal(
             missingResult.Issues.Select(static issue => issue.Code).Order(StringComparer.Ordinal),
             movedResult.Issues.Select(static issue => issue.Code).Order(StringComparer.Ordinal));

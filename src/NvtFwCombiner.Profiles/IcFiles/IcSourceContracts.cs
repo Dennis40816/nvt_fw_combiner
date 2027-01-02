@@ -159,7 +159,7 @@ internal static class IcSourceContracts
         if (declaration is { Reference: false } && source.Length < capacity &&
             IcContractProjector.SourceEnvelopeViewIssues(selection, request.Inputs).Length > 0)
         {
-            throw selection.Error(IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view");
+            throw selection.Error(IcFileErrorCode.InvalidCompilation, ProfileCompilationIssueCodes.InvalidView);
         }
         // Fixed layouts retain their existing input-length admission. The
         // envelope here only records output growth caused by another input.

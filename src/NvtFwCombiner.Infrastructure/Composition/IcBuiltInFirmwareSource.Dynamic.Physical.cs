@@ -90,7 +90,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             FirmwareImageMap map = owner.ImageMaps.First(candidate => candidate.MapId == identity.MapVariant);
             topology ??= HeadlessRouteSelection.CreateTopologySelection(map.Applicability.TopologyRequirement, map.MapId);
         }
-        if (identity.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge &&
+        if (ExperienceIds.IsCompiledMerge(identity.WorkflowId) &&
             MapResolutionAdmission.MapTopologyAdmissionIssue(
             [owner.ImageMaps.First(map => map.MapId == identity.MapVariant)], topology) is { } topologyIssue)
         {
@@ -103,7 +103,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             ? [.. artifacts.Where(artifact => artifact.ArtifactId == envelope.Binding.SourceSlotId)] : [];
         if (envelopeSources.Length > 1)
         {
-            return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>("profile.v2.runtime-reference-replace.resolution-artifact-invalid");
+            return DynamicFailure<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap>(FirmwareSourceIssueCodes.RuntimeReferenceResolutionArtifactInvalid);
         }
         FirmwareMapResolutionResult result = declarationOnly || exactMapSelection || (envelopeSources is [FirmwareArtifactPayload source] && source.LengthBytes != capacity)
             ? owner.ResolveLayoutTemplateWithinForProfile(inputs, identity.MapVariant, candidates, required)

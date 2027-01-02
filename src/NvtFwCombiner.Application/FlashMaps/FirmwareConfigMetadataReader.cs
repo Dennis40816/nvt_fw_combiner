@@ -11,9 +11,6 @@ public static class FirmwareConfigMetadataReader
     /// <summary>Stable nonblocking diagnostic for read evidence found away from the declared flag.</summary>
     public const string FallbackNoticeCode = "firmware-config.end-flag-fallback";
 
-    /// <summary>A read fallback cannot relocate any declared Backup-derived write.</summary>
-    public const string FallbackWriteRefusalCode = FirmwareNvtEndFlag.FallbackWriteRefusalCode;
-
     /// <summary>Reports one bank-local fallback observation; a declared hit emits no notice.</summary>
     public static CompositionIssue? CreateFallbackNotice(FirmwareConfigMetadata metadata, string bank)
     {
@@ -35,7 +32,7 @@ public static class FirmwareConfigMetadataReader
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operationId);
         return metadata.UsesNvtEndFlagFallback
-            ? new CompositionIssue(FallbackWriteRefusalCode,
+            ? new CompositionIssue(FirmwareNvtEndFlag.FallbackWriteRefusalCode,
                 "A fallback NVT end flag supplies read evidence only; Backup-derived writes require an authorized layout and processor declaration.",
                 operationId)
             : null;

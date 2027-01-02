@@ -27,7 +27,7 @@ internal sealed partial class ReportReviewViewModel
         var text = ShellTextResources.For(language);
         IEnumerable<string> lines = issues.Take(summaryLimit).Select(issue =>
         {
-            string severity = string.Equals(issue.Severity, "info", StringComparison.OrdinalIgnoreCase)
+            string severity = string.Equals(issue.Severity, CompositionIssueSeverity.Info, StringComparison.OrdinalIgnoreCase)
                 ? text.Get("InfoLabel")
                 : IsWarning(issue) ? text.Get("WarningLabel") : text.Get("ErrorLabel");
             string description = issue.IssueSummary.Length > 0 ? issue.IssueSummary

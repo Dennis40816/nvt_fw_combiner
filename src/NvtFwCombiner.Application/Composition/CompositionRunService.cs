@@ -290,7 +290,7 @@ public sealed partial class CompositionRunService
             if (!confirmed)
             {
                 runStatus = CompositionExecutionStatus.Failed;
-                runIssues.Add(new CompositionIssue("composition.script.output-length-changed",
+                runIssues.Add(new CompositionIssue(CompositionRunIssueCodes.ScriptOutputLengthChanged,
                     $"Global scripts changed the output length from {mappingExecution.OutputBytes.Length} to {execution.OutputBytes.Length} bytes. Publication requires confirmation for this Build."));
             }
         }

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
@@ -90,7 +91,7 @@ public sealed partial class NvtEndFlagTpInputTests
         Assert.False(movedResult.Succeeded);
         Assert.False(missingResult.Succeeded);
         Assert.Contains(movedResult.Issues, static issue =>
-            issue.Code == FirmwareConfigChipCountDiagnostics.UnreadableIssueCode &&
+            issue.Code == InputArtifactInspectionIssueCodes.TpChipCountUnreadable &&
             issue.OperationId == CompositionAddressSpaceIds.TpInput);
         Assert.Equal(IssueCodes(missingResult.Issues), IssueCodes(movedResult.Issues));
     }

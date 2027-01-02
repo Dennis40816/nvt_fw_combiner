@@ -11,11 +11,14 @@ namespace NvtFwCombiner.Application.InputInspection;
 /// <summary>Stable generic issue codes emitted by compiled input inspection.</summary>
 public static class InputArtifactInspectionIssueCodes
 {
+    /// <summary>The AB bank-reference inputs declare incompatible IC counts.</summary>
+    public const string BankReferenceCount = "input.bank-reference.count";
+
     /// <summary>A canonical TP FWConfig declares a zero IC Count.</summary>
-    public const string TpChipCountRequired = FirmwareConfigChipCountDiagnostics.RequiredIssueCode;
+    public const string TpChipCountRequired = "firmware-config.chip-count-required";
 
     /// <summary>A canonical TP FWConfig IC Count cannot be read.</summary>
-    public const string TpChipCountUnreadable = FirmwareConfigChipCountDiagnostics.UnreadableIssueCode;
+    public const string TpChipCountUnreadable = "firmware-config.chip-count-unreadable";
 
     /// <summary>The source matches one compiler-owned expected outer length.</summary>
     public const string Ready = "input.inspection.ready";
@@ -195,7 +198,7 @@ public static class CompiledInputArtifactInspectionService
         };
         long ceiling = Math.Min(MaximumContentReadBytes, declaredMaximum);
         string experienceId = composition.V2Details.ExperienceId;
-        return experienceId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge ||
+        return ExperienceIds.IsCompiledMerge(experienceId) ||
             (addressSpaceId == CompositionAddressSpaceIds.ReferenceBase && experienceId == ExperienceIds.CtrlRamReplace)
                 ? Math.Min(MaximumContentReadBytes, checked(ceiling + VendorFooterReader.Length)) : ceiling;
     }

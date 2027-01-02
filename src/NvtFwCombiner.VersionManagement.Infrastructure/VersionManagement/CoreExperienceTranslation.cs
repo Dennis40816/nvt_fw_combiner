@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using NvtFwCombiner.Application.VersionManagement;
 using A = NvtFwCombiner.Application.VersionManagement;
 using C = Nvt.Core.Launcher.Contracts;
 using I = Nvt.Core.Launcher.Integration;
@@ -18,7 +19,7 @@ internal static class CoreExperienceTranslation
     internal static C.ProductDescriptor Product { get; } = new(
         "NVT FW Combiner", "win-x64", A.VersionManagementCoreLimits.ProductionRegistryId,
         "NvtFwCombiner.exe", LauncherExecutablePath,
-        FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
+        ManagedInstallationFileNames.BootstrapFileName,
         ArchiveRootName, InheritedManagedProcessLifetime.ProtocolNames);
 
     internal const int MaximumBootstrapIdentityCharacters = 128;

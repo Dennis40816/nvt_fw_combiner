@@ -1,14 +1,9 @@
-using System.Text;
 using System.Text.Json;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(
-        encoderShouldEmitUTF8Identifier: false,
-        throwOnInvalidBytes: true);
-
     internal static ReportReviewViewModel FromReportCancellable(
         CompositionRunReport report,
         string sourceName,
@@ -40,7 +35,7 @@ internal sealed partial class ReportReviewViewModel
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] utf8 = StrictUtf8.GetBytes(json);
+        byte[] utf8 = Domain.TextEncodings.StrictUtf8.GetBytes(json);
         using var document = JsonDocument.Parse(utf8.AsMemory());
         JsonElement root = document.RootElement;
         bool unknown = CompositionRunReportJson.AssessReadCompleteness(root, cancellationToken) == CompositionRunReportJson.ReadCompleteness.Unknown &&

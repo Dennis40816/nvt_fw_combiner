@@ -3,6 +3,7 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
@@ -94,7 +95,7 @@ public sealed class Nt51925CanonicalGoldenTests
             ExperienceIds.StandardMerge, RejectionCaseId, CaseRoot);
         JsonElement rejection = goldenCase.GetProperty("expectedRejection");
         Assert.Equal("expected-rejection", goldenCase.GetProperty("evidenceStatus").GetString());
-        Assert.Equal(FirmwareConfigChipCountDiagnostics.RequiredIssueCode,
+        Assert.Equal(InputArtifactInspectionIssueCodes.TpChipCountRequired,
             rejection.GetProperty("issueCode").GetString());
         Dictionary<string, string> slots = StandardMergeSlots(goldenCase);
         byte[] tp = ReadBytes(slots[CompositionAddressSpaceIds.TpInput]);

@@ -25,7 +25,7 @@ public static class LdcTpIcCountAdmission
         bool ab = workflowId == ExperienceIds.AbMerge;
         (string StructureId, string SlotId)[] sources = ab
             ? [("tp-a-fwconfig-backup", CompositionAddressSpaceIds.TpAInput), ("tp-b-fwconfig-backup", CompositionAddressSpaceIds.TpBInput)]
-            : [(FirmwareConfigGeneralParametersContract.StructureId, CompositionAddressSpaceIds.TpInput)];
+            : [(CommonFirmwareVersionMetadata.StructureId, CompositionAddressSpaceIds.TpInput)];
         count = 0;
         if (!sources.All(source => artifacts.Any(artifact => artifact.ArtifactId == source.SlotId)))
         {

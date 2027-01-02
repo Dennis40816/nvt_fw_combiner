@@ -93,7 +93,7 @@ public sealed partial class CtrlRamBlockingLocationTests
         BuiltInCtrlRamAuthoringAdapter.CtrlRamReplaceRunContext context = Context("NT51951", "cascade", reference,
             "replace-ctrlram-diff", new byte[0x1400]);
         CompiledInputArtifactInspectionFinding finding = Assert.Single(context.Findings);
-        Assert.Equal(FirmwareConfigChipCountDiagnostics.RequiredIssueCode, finding.Issue!.Code);
+        Assert.Equal(InputArtifactInspectionIssueCodes.TpChipCountRequired, finding.Issue!.Code);
         Assert.Equal(new ByteRange(metadata.StructureStart + FirmwareConfigLayout.ChipNumberOffset, 1), finding.ToLocation().SourceRange);
         Assert.Equal(CompositionAddressSpaceIds.ReferenceBase, finding.ToLocation().AddressSpaceId);
         Assert.Equal(CompositionSlotIds.ReplaceBase, finding.ToLocation().SlotId);

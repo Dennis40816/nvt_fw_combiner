@@ -110,7 +110,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
                             selection, baseFirmwareConfig, out commandPlan, out CompositionIssue? selectionIssue))
                     {
                         validationIssues.Add(selectionIssue!);
-                        if (selectionIssue!.Code == FirmwareConfigChipCountDiagnostics.RequiredIssueCode && baseFirmwareConfig is { } metadata)
+                        if (selectionIssue!.Code == InputArtifactInspectionIssueCodes.TpChipCountRequired && baseFirmwareConfig is { } metadata)
                         {
                             findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(selectionIssue, CompositionSlotIds.ReplaceBase,
                                 CompositionAddressSpaceIds.ReferenceBase, FirmwareConfigChipCountDiagnostics.ChipNumberEvidence(

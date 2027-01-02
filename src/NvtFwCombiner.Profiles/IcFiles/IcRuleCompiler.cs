@@ -12,8 +12,6 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcRuleCompiler
 {
-    private const string InvalidVersionEdit = "profile.v2.runtime-reference-replace.firmware-version-edit-invalid";
-
     internal static IcFileResult<IcCompiledRulePlan> Compile(
         IcRuleCatalog catalog, IcRuleSelection selection, IcRuleCompileRequest request)
     {
@@ -306,7 +304,7 @@ internal static partial class IcRuleCompiler
         // The refusal is the same; an LDC paste beyond the DP also gets a sentence that names the cause.
         private IcBindingException OutsideSource(IcStep? writer)
         {
-            IcFileError error = selection.Error(IcFileErrorCode.InvalidCompilation, "profile.v2.plan.invalid-view").Error;
+            IcFileError error = selection.Error(IcFileErrorCode.InvalidCompilation, ProfileCompilationIssueCodes.InvalidView).Error;
             if (writer?.From?.Space != CompositionAddressSpaceIds.LdcInput || Envelope!.SourceSlotId != CompositionAddressSpaceIds.DpInput)
             {
                 return new(error);
@@ -317,7 +315,7 @@ internal static partial class IcRuleCompiler
                 .Max(step => IcRuleRanges.Resolve(selection.Layout, step.To!).Range.EndExclusive):X}");
             return new(error with
             {
-                CompilationIssues = [new CompositionIssue("STANDARD_LDC_DP_TOO_SHORT",
+                CompilationIssues = [new CompositionIssue(CompositionIssueCodes.StandardLdcDpTooShort,
                     $"The DP file is too short to hold the LDC data for {ic}, which ends at {end}.", CompositionAddressSpaceIds.DpInput, arguments: [ic, end])],
             });
         }
@@ -378,7 +376,7 @@ internal static partial class IcRuleCompiler
             string? referenceSlotId = selection.Plan.Initial.Input;
             return !selection.Plan.Traits.IsCtrlRam || !selection.Layout.Banks.IsEmpty ||
                 request.FirmwareVersionMap is not { } map || referenceSlotId is null
-                ? throw selection.Error(IcFileErrorCode.InvalidCompilation, InvalidVersionEdit)
+                ? throw selection.Error(IcFileErrorCode.InvalidCompilation, FirmwareVersionLowering.RuntimeReferenceFirmwareVersionEditInvalid)
                 : FirmwareVersionLowering.LowerRuntimeFirmwareVersionEdit(
                     CompositionAddressSpaceIds.OutputImage, referenceSlotId, map, TruncatesSources, selection.ActiveIntegritySteps.Any(),
                     request.FirmwareVersionEdit,

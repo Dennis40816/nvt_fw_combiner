@@ -231,8 +231,6 @@ public static class SystemActivityCodes
     public const string UserNavigated = "activity.navigation.changed";
     /// <summary>The user opened Settings.</summary>
     public const string SettingsOpened = "activity.navigation.settings-opened";
-    /// <summary>The user opened Message Center.</summary>
-    public const string MessageCenterOpened = "activity.navigation.message-center-opened";
     /// <summary>The user selected a workflow mode.</summary>
     public const string ModeSelected = "activity.workflow.mode-selected";
     /// <summary>The user selected an IC.</summary>

@@ -46,7 +46,7 @@ internal static partial class IcContractProjector
         if (requested is not null && CompositionOperationAdmission.UnknownInputSelectionIssues(
             contract.Inputs.Select(static input => input.SlotId).ToHashSet(StringComparer.Ordinal), requested).Length > 0)
         {
-            code = "profile.v2.plan.input-selection-invalid";
+            code = ProfileCompilationIssueCodes.InputSelectionInvalid;
             return false;
         }
         foreach (IcInputGroup group in contract.Groups)
@@ -61,7 +61,7 @@ internal static partial class IcContractProjector
                 group.Definition.MinimumSelected, requested);
             if (selected.Length < group.Definition.MinimumSelected || selected.Length > Math.Min(group.Definition.MaximumSelected, group.Applicable.Length))
             {
-                code = "profile.v2.plan.input-selection-invalid";
+                code = ProfileCompilationIssueCodes.InputSelectionInvalid;
                 return false;
             }
             string[] declared = [.. group.Applicable.Where(selection.Facts.ContainsKey)];

@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.FirmwareFamilies;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.IcFiles;
@@ -97,14 +98,8 @@ internal static partial class IcFileTreeLoader
     {
         try
         {
-            return new FirmwareMetadataReferenceTarget(Text(node, "target-kind") switch
-            {
-                "span" => FirmwareMetadataReferenceTargetKind.Span,
-                "field" => FirmwareMetadataReferenceTargetKind.Field,
-                "series" => FirmwareMetadataReferenceTargetKind.Series,
-                "group" => FirmwareMetadataReferenceTargetKind.Group,
-                _ => throw Error(node, IcFileErrorCode.InvalidField, "target-kind"),
-            }, Text(node, "target-id"));
+            return new FirmwareMetadataReferenceTarget(FirmwareFamilyResolutionNormalizer.ParseMetadataTargetKind(Text(node, "target-kind")) ??
+                throw Error(node, IcFileErrorCode.InvalidField, "target-kind"), Text(node, "target-id"));
         }
         catch (ArgumentException)
         {

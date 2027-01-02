@@ -13,7 +13,6 @@ internal sealed class ToolchainRuntimeConfigurationStorage(ILocalFileStore files
 {
     private const int MaximumBytes = 64 * 1024;
     private const int MaximumDepth = 8;
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
     private readonly ILocalFileStore _files = files ?? throw new ArgumentNullException(nameof(files));
     private readonly string _path = Path.GetFullPath(path);
 
@@ -41,7 +40,7 @@ internal sealed class ToolchainRuntimeConfigurationStorage(ILocalFileStore files
             {
                 if (value is not null)
                 {
-                    _ = StrictUtf8.GetByteCount(value);
+                    _ = Domain.TextEncodings.StrictUtf8.GetByteCount(value);
                 }
             }
 
@@ -61,7 +60,7 @@ internal sealed class ToolchainRuntimeConfigurationStorage(ILocalFileStore files
     {
         try
         {
-            _ = StrictUtf8.GetCharCount(bytes);
+            _ = Domain.TextEncodings.StrictUtf8.GetCharCount(bytes);
             using JsonDocument json = LocalJsonDocument.DeserializeStrict(
                 bytes, MaximumBytes, MaximumDepth, useOwnedSnapshot: true);
             ToolchainRuntimeConfigurationDocument document = json.RootElement.Deserialize(

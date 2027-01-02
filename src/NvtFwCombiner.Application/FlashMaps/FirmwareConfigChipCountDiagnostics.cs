@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -11,9 +12,6 @@ namespace NvtFwCombiner.Application.FlashMaps;
 /// </summary>
 public static class FirmwareConfigChipCountDiagnostics
 {
-    /// <summary>A TP input has no unambiguous valid Backup from which to read IC Count.</summary>
-    public const string UnreadableIssueCode = "firmware-config.chip-count-unreadable";
-
     /// <summary>
     /// Assesses one canonical accepted TP prefix without inferring topology or a peer, reading its Backup at the
     /// NVT end flag its layout declares, if any (NVT-END-FLAG-1113-01).
@@ -27,7 +25,7 @@ public static class FirmwareConfigChipCountDiagnostics
         if (!FirmwareConfigMetadataReader.TryReadBackup(prefix, declaredEndFlag, out metadata, out _) ||
             !metadata.IsFirmwareVersionBarValid)
         {
-            return new CompositionIssue(UnreadableIssueCode,
+            return new CompositionIssue(InputArtifactInspectionIssueCodes.TpChipCountUnreadable,
                 $"{slot}: IC Count is unreadable; no unambiguous valid canonical NVT FWConfig Backup.", slot);
         }
         count = metadata.ChipNumber;
@@ -47,9 +45,6 @@ public static class FirmwareConfigChipCountDiagnostics
 
     /// <summary>Non-blocking issue code for a zero IC Count that is not consumed by the route.</summary>
     public const string ZeroWarningIssueCode = "firmware-config.chip-count-zero";
-
-    /// <summary>Blocking issue code for a zero IC Count consumed by topology-dependent planning.</summary>
-    public const string RequiredIssueCode = "firmware-config.chip-count-required";
 
     /// <summary>Creates no issue for a positive value, otherwise a warning or blocker from one policy.</summary>
     public static CompositionIssue? CreateZeroIssue(
@@ -83,7 +78,7 @@ public static class FirmwareConfigChipCountDiagnostics
 
         ArgumentException.ThrowIfNullOrWhiteSpace(dependencyReason);
         return new CompositionIssue(
-            RequiredIssueCode,
+            InputArtifactInspectionIssueCodes.TpChipCountRequired,
             $"IC Count Required: FWConfig Chip_Num at offset 0x17 is 0. {dependencyReason} Set Chip_Num correctly before Build.",
             operationId);
     }

@@ -20,7 +20,7 @@ internal static class AuthoringIssueText
     {
         return issue.Arguments switch
         {
-            [_, _] when issue.Code == "STANDARD_LDC_DP_TOO_SHORT" =>
+            [_, _] when issue.Code == CompositionIssueCodes.StandardLdcDpTooShort =>
                 ShellTextResources.For(language).Get("StandardLdcDpTooShort"),
             [{ } fill] when issue.Code == CompositionPlanningIssueCodes.MergeFillDisabled =>
                 ShellTextResources.For(language).FormatInvariant("MergeFillByteDisabled", fill),

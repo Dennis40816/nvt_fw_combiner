@@ -7,7 +7,6 @@ namespace NvtFwCombiner.Profiles.Composition;
 
 internal static class MapResolutionAdmission
 {
-    internal const string MapSelectionInvalid = CompositionIssueCodes.MapSelectionInvalid;
     private const string TopologyNotDeclared = "profile.v2.compile.topology-not-declared";
     private const string PreparationNotAdmitted = "profile.v2.compile.preparation-not-admitted";
 
@@ -23,7 +22,7 @@ internal static class MapResolutionAdmission
 
     internal static CompositionIssue CreateRuntimeReferenceEnvelopeMapSelectionIssue()
     {
-        return new CompositionIssue(MapSelectionInvalid,
+        return new CompositionIssue(CompositionIssueCodes.MapSelectionInvalid,
             "A runtime reference envelope must use the largest canonical map as the layout template of a longer reference.");
     }
 

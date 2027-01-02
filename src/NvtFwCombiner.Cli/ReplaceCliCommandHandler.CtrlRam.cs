@@ -17,8 +17,7 @@ internal static partial class ReplaceCliCommandHandler
         TextWriter error,
         CancellationToken cancellationToken)
     {
-        if (!build && CtrlRamChoiceOptions.Any(option =>
-                option != "--bank" && options.Values.ContainsKey(option)))
+        if (!build && CliCommands.FirmwareVersionOptions.Any(options.Values.ContainsKey))
         {
             await error.WriteLineAsync("error: firmware-version options are available only for ctrlram-replace build")
                 .ConfigureAwait(false);

@@ -44,7 +44,7 @@ internal static class AbFormatMapResolver
         string formatId = formatA?.UniqueId ?? policy.CommonFormatId;
         if (formatId != (formatB?.UniqueId ?? policy.CommonFormatId))
         {
-            return Blocked("AB_FORMAT_MISMATCH", "TPA and TPB resolve to different Event Buffer Formats.");
+            return Blocked(CompositionPlanningIssueCodes.AbFormatMismatch, "TPA and TPB resolve to different Event Buffer Formats.");
         }
 
         FirmwareImageMap[] variants = [.. policy.Variants
@@ -55,7 +55,7 @@ internal static class AbFormatMapResolver
             map.Applicability.TopologyRequirement.Matches(selectedTopology))];
         if (baselines.Length != 1)
         {
-            return Blocked("AB_FORMAT_MAP_UNAVAILABLE", "No unique AB baseline matches the selected format and topology.");
+            return Blocked(CompositionPlanningIssueCodes.AbFormatMapUnavailable, "No unique AB baseline matches the selected format and topology.");
         }
 
         FirmwareImageMap[] exact = [.. variants.Where(map =>
@@ -65,7 +65,7 @@ internal static class AbFormatMapResolver
             map.Applicability.TopologyRequirement.ExactChipCount == observedCountB)];
         if (exact.Length > 1)
         {
-            return Blocked("AB_FORMAT_MAP_UNAVAILABLE", "More than one exact-count AB map matches these TP inputs.");
+            return Blocked(CompositionPlanningIssueCodes.AbFormatMapUnavailable, "More than one exact-count AB map matches these TP inputs.");
         }
 
         FirmwareImageMap selected = exact.Length == 1 ? exact[0] : baselines[0];

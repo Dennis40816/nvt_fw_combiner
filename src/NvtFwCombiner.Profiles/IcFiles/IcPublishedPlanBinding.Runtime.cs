@@ -62,7 +62,7 @@ internal sealed partial class IcPublishedPlanBinding
         if (!catalog.PublishedRoutes.Any(candidate => ReferenceEquals(candidate, route)))
         {
             return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.DanglingReference,
-                new SourceMark(1, 1), "profile.v2.selection.stale"));
+                new SourceMark(1, 1), ProfileCompilationIssueCodes.SelectionStale));
         }
         if (!route.Publication.Selections.Contains(declaration))
         {
@@ -72,7 +72,7 @@ internal sealed partial class IcPublishedPlanBinding
         if (authority is null)
         {
             return new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.RuntimeSpecializationNotDeclared,
-                new SourceMark(1, 1, declaration.SourcePath), "profile.ic.runtime-specialization.not-declared"));
+                new SourceMark(1, 1, declaration.SourcePath), ProfileCompilationIssueCodes.RuntimeSpecializationNotDeclared));
         }
         IcRuntimePlanKind? declaredKind = route.Traits switch
         {
@@ -89,7 +89,7 @@ internal sealed partial class IcPublishedPlanBinding
             (false, _) => new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.UnsupportedPlan,
                 new SourceMark(1, 1, declaration.SourcePath), route.Publication.Axes.WorkflowId)),
             (true, false) => new IcFileResult<IcRuleSelection>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
-                new SourceMark(1, 1, declaration.SourcePath), "capability.compilation.source-mismatch")),
+                new SourceMark(1, 1, declaration.SourcePath), CompositionIssueCodes.CapabilityCompilationSourceMismatch)),
             (true, true) => IcRuleSelector.SelectPublished(catalog, route, declaration, requestFacts ?? []),
         };
     }

@@ -45,7 +45,7 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
 
         Assert.True(result.BlocksBuild);
         Assert.Equal(CompiledInputArtifactInspectionSeverity.Blocking, result.Severity);
-        Assert.Equal(FirmwareConfigChipCountDiagnostics.RequiredIssueCode, result.IssueCode);
+        Assert.Equal(InputArtifactInspectionIssueCodes.TpChipCountRequired, result.IssueCode);
         Assert.Equal(new InputDiagnosticEvidence("tp-input", null, null, new ByteRange(0x3017, 1), null), result.DiagnosticEvidence);
         CompiledInputArtifactInspectionFinding finding = Assert.Single(result.Findings);
         Assert.Same(result.AdmissionIssue, finding.Issue);

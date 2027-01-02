@@ -336,7 +336,7 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.False(resolved);
         Assert.Null(initializer);
-        Assert.Equal(GeneralMergeCapacityInvalid, issue?.Code);
+        Assert.Equal(GeneralMergeInitializerIssueCodes.CapacityInvalid, issue?.Code);
     }
 
     /// <summary>Atomically replaces an unrelated existing composition output.</summary>

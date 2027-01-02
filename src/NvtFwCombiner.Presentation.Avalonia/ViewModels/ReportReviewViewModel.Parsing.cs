@@ -111,16 +111,16 @@ internal sealed partial class ReportReviewViewModel
             rangeLabel: string.Empty);
         string badge = severity switch
         {
-            "error" => text.Get("ErrorLabel"),
-            "warning" => text.Get("WarningLabel"),
-            "info" => text.Get("InfoLabel"),
+            CompositionIssueSeverity.Error => text.Get("ErrorLabel"),
+            CompositionIssueSeverity.Warning => text.Get("WarningLabel"),
+            CompositionIssueSeverity.Info => text.Get("InfoLabel"),
             _ => severity,
         };
         string? title = help?.Title ?? CreateNextStepTitle(code, text);
         string summary = title ?? text.Get(severity switch
         {
-            "warning" => "ReportUnknownWarning",
-            "info" => "ReportUnknownInfo",
+            CompositionIssueSeverity.Warning => "ReportUnknownWarning",
+            CompositionIssueSeverity.Info => "ReportUnknownInfo",
             _ => "ReportUnknownIssue",
         });
         string detail = help?.Detail ?? (title is null ? text.Get("ReportUnknownIssueHint") : CreateIssueAction(code, severity, text));
@@ -145,11 +145,11 @@ internal sealed partial class ReportReviewViewModel
             string range = $"[0x{overlap.Start:X}, 0x{overlap.End:X})";
             location = names.Length > 0 ? text.Format("ReportInputSizeFacts", names, range) : range;
         }
-        else if (code == "composition.script.sequence-refused")
+        else if (code == CompositionRunIssueCodes.ScriptSequenceRefused)
         {
             location = report?.Scripts.FirstOrDefault(step => step.Disposition == ScriptDisposition.Failed).Name;
         }
-        else if (code == "composition.script.output-length-changed" && report is not null &&
+        else if (code == CompositionRunIssueCodes.ScriptOutputLengthChanged && report is not null &&
             report.Scripts.FirstOrDefault(step => step.Disposition == ScriptDisposition.Ran).Before is { } before &&
             report.Scripts.LastOrDefault(step => step.Disposition == ScriptDisposition.Ran).After is { } after)
         {
@@ -157,7 +157,7 @@ internal sealed partial class ReportReviewViewModel
         }
         else if (title is null)
         {
-            location = severity == "warning" ? sourceName : string.Join(", ", inputs.Select(input => input.FileName).OfType<string>());
+            location = severity == CompositionIssueSeverity.Warning ? sourceName : string.Join(", ", inputs.Select(input => input.FileName).OfType<string>());
         }
         if (!string.IsNullOrEmpty(location))
         {
@@ -223,8 +223,8 @@ internal sealed partial class ReportReviewViewModel
     private static string LegacySeverityForIssueCode(string code)
     {
         return string.Equals(code, CompositionIssueCodes.InputAddressSpaceTruncated, StringComparison.Ordinal)
-            ? "warning"
-            : "error";
+            ? CompositionIssueSeverity.Warning
+            : CompositionIssueSeverity.Error;
     }
 
     private static string ClassifyInput(string addressSpaceId)

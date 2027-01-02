@@ -39,11 +39,6 @@ internal sealed partial class ShellTextResources
         return Format("CtrlRamBaseReferenceRangeValue", range);
     }
 
-    public string FormatDiffDlmDetailsLabel()
-    {
-        return Get("DiffDlmDetailsLabel");
-    }
-
     public string GetReplaceModeDescription(string mode)
     {
         return mode switch
@@ -187,14 +182,14 @@ internal sealed partial class ShellTextResources
         {
             AuthoringSlotLifecycle.Error when status.InspectionIssueCode?.StartsWith("composition.script.", StringComparison.Ordinal) != true &&
                 GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
-                "error", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help => help.Title,
+                CompositionIssueSeverity.Error, status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help => help.Title,
             AuthoringSlotLifecycle.Error when status.FileStamp is null => Get("InputUnreadable"),
             AuthoringSlotLifecycle.Error => Format("InputIncompatible", subject ?? Get("InputWord")),
             AuthoringSlotLifecycle.Warning when StringComparer.Ordinal.Equals(
                 status.InspectionIssueCode,
                 InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown) => AbUnknownVersionWarning,
             AuthoringSlotLifecycle.Warning when GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
-                "warning", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help =>
+                CompositionIssueSeverity.Warning, status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help =>
                 help.Title,
             AuthoringSlotLifecycle.Warning => subject is null ? Get("InputHasWarning") : Format("InputCardWarning", subject),
             AuthoringSlotLifecycle.Verified => Get("InputReady"),

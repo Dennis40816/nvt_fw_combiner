@@ -6,9 +6,6 @@ namespace NvtFwCombiner.Profiles.Composition;
 
 internal static class CompositionOperationAdmission
 {
-    private const string InputSelectionInvalid = "profile.v2.plan.input-selection-invalid";
-    private const string OperationOverlap = "profile.v2.plan.operation-overlap";
-
     internal static void ValidateOperationOverlaps(
         IReadOnlyList<CompositionOperation> operations,
         List<CompositionIssue> issues)
@@ -20,7 +17,7 @@ internal static class CompositionOperationAdmission
             if (error is not null)
             {
                 issues.Add(new CompositionIssue(
-                    OperationOverlap,
+                    ProfileCompilationIssueCodes.OperationOverlap,
                     error,
                     operation.OperationId));
                 return;
@@ -67,7 +64,7 @@ internal static class CompositionOperationAdmission
         IEnumerable<string> requestedSlots)
     {
         return [.. requestedSlots.Where(slotId => !knownSlots.Contains(slotId)).Select(static slotId =>
-            new CompositionIssue(InputSelectionInvalid, $"Input selection names unknown slot '{slotId}'.", slotId))];
+            new CompositionIssue(ProfileCompilationIssueCodes.InputSelectionInvalid, $"Input selection names unknown slot '{slotId}'.", slotId))];
     }
 
     internal static string[] SelectApplicableInputSlots(IEnumerable<string> applicable, int minimum, IReadOnlySet<string>? requested)

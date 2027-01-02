@@ -55,14 +55,14 @@ internal static class AbMergeTopologyAdmission
         if (countA!.Value != countB!.Value)
         {
             issues.Add(new CompositionIssue(
-                "AB_TP_TOPOLOGY_MISMATCH",
+                CompositionPlanningIssueCodes.AbTpTopologyMismatch,
                 $"TPA declares {countA!.Value} IC but TPB declares {countB!.Value} IC; AB Merge requires identical TP IC Counts.",
                 CompositionAddressSpaceIds.TpBInput));
         }
         else if (selected is not null && selected.ChipCount == 1 != tpASingle)
         {
             issues.Add(new CompositionIssue(
-                "AB_TP_TOPOLOGY_SELECTION_MISMATCH",
+                CompositionPlanningIssueCodes.AbTpTopologySelectionMismatch,
                 $"The selected topology '{selected.Label}' does not match TPA/TPB FWConfig Backup topology {FormatTopology(countA!.Value)}.",
                 "ab-topology"));
         }
@@ -74,7 +74,7 @@ internal static class AbMergeTopologyAdmission
             List<CompiledInputArtifactInspectionFinding> findings = [];
             foreach (CompositionIssue issue in issues)
             {
-                if (issue.OperationId != CompositionAddressSpaceIds.TpBInput || issue.Code == "AB_TP_TOPOLOGY_MISMATCH")
+                if (issue.OperationId != CompositionAddressSpaceIds.TpBInput || issue.Code == CompositionPlanningIssueCodes.AbTpTopologyMismatch)
                 {
                     AddFinding(issue, CompositionAddressSpaceIds.TpAInput, tpA.Evidence);
                 }
@@ -133,7 +133,7 @@ internal static class AbMergeTopologyAdmission
 
     private static AbMergeTopologyAdmissionResult InvalidGeometry()
     {
-        return new(null, null, [new CompositionIssue("AB_TP_SOURCE_GEOMETRY_INVALID",
+        return new(null, null, [new CompositionIssue(CompositionPlanningIssueCodes.AbTpSourceGeometryInvalid,
             "TP inputs must satisfy one common accepted source range across all current AB format candidates.")]);
     }
 

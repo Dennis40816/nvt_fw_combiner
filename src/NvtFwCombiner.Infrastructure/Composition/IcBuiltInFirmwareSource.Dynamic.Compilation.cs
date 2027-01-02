@@ -57,7 +57,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         if (capturedReferences.Count > 1 ||
             (capturedReferences.Count == 1 && (capturedReferences[0].ArtifactId != reference.BindingId || capturedReferences[0].LengthBytes != reference.ExactLengthBytes)))
         {
-            return DynamicFailure<CompiledComposition>(new CompositionIssue("profile.v2.runtime-reference-replace.resolution-artifact-invalid",
+            return DynamicFailure<CompiledComposition>(new CompositionIssue(FirmwareSourceIssueCodes.RuntimeReferenceResolutionArtifactInvalid,
                 "Only a topology-disambiguating runtime reference-replace profile may supply one immutable map-resolution artifact matching the reference binding identity and length."));
         }
         if (request.SourceEnvelope is { } envelope &&
@@ -79,7 +79,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         }
         if (selection.Layout.Size.Length is { } templateCapacity && reference.ExactLengthBytes != templateCapacity && request.SourceEnvelope is null)
         {
-            return DynamicFailure<CompiledComposition>(new CompositionIssue("profile.v2.compile.map-selection-invalid",
+            return DynamicFailure<CompiledComposition>(new CompositionIssue(CompositionIssueCodes.MapSelectionInvalid,
                 "The selected trusted V2 profile must identify a canonical image map for the requested runtime reference-replace capacity and topology."));
         }
         BuiltInFirmwareSourceResult<FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap> factsResult =

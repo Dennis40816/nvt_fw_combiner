@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -23,7 +24,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(refused.Refusal);
         }
         if (_source.Publication.FindDynamicPublication(identity) is not { } published ||
-            identity.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge))
+            !ExperienceIds.IsCompiledMerge(identity.WorkflowId))
         {
             return DynamicFailure<CanonicalCompiledRoute>(CapabilityCatalogIssueCodes.RouteUnavailable);
         }
@@ -146,7 +147,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             }
             if (!IcContractProjector.MatchesMapInputSelection(selection, selectedSlots, out string? code))
             {
-                requestRefusal ??= DynamicFailure<CanonicalCompiledRoute>(code ?? "profile.v2.plan.input-selection-invalid").Refusal;
+                requestRefusal ??= DynamicFailure<CanonicalCompiledRoute>(code ?? ProfileCompilationIssueCodes.InputSelectionInvalid).Refusal;
                 continue;
             }
             candidates.Add((declaration, selection, physical.Require()));
@@ -202,7 +203,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 
         long? observedTpCount = null;
         if (!declarationOnly && selection.Plan.Traits.IsMapBound &&
-            selection.Facts.ContainsKey("ldc-input") && selection.Plan.Steps.Any(static step =>
+            selection.Facts.ContainsKey(CompositionAddressSpaceIds.LdcInput) && selection.Plan.Steps.Any(static step =>
                 step.When.Conditions.Any(static term => term.FactId == "tp-ic-count")))
         {
             CompositionIssue? issue = LdcTpIcCountAdmission.Assess(selection.Plan.Kind, physical, artifacts, out long count);
@@ -222,7 +223,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             IcPublishedPlanBinding.CompileMapBound(row, declaration, _source.Catalog.Require(), selection, request);
         if (compiled is IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Failure failure)
         {
-            CompositionIssue[] viewIssues = failure.Error.Subject == "profile.v2.plan.invalid-view"
+            CompositionIssue[] viewIssues = failure.Error.Subject == ProfileCompilationIssueCodes.InvalidView
                 ? IcContractProjector.SourceEnvelopeViewIssues(selection, request.Inputs)
                 : [];
             return viewIssues.Length > 0
@@ -232,7 +233,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     CompilationIssues = [.. viewIssues],
                 })
                 : identity.WorkflowId == ExperienceIds.AbMerge &&
-                    failure.Error.Subject is "profile.v2.plan.invalid-view" or CompositionIssueCodes.InputAddressSpaceLengthMismatch
+                    failure.Error.Subject is ProfileCompilationIssueCodes.InvalidView or CompositionIssueCodes.InputAddressSpaceLengthMismatch
                     ? DynamicFailure<CanonicalCompiledRoute>(failure.Error.Subject)
                     : DynamicFailure<CanonicalCompiledRoute>(failure.Error);
         }

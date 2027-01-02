@@ -28,7 +28,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         {
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].CompilationContract.SourceEnvelopeScope");
         }
-        if (identity.WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge) ||
+        if (!ExperienceIds.IsCompiledMerge(identity.WorkflowId) ||
             IcBuiltInFirmwareRouteCompilation.IsRuntimeDynamic(row, facts))
         {
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].StaticSelection");

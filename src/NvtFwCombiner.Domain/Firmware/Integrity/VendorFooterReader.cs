@@ -61,7 +61,7 @@ public static class VendorFooterReader
         VendorFooterBuildResult rebuilt = VendorFooterBuilder.Build(fileBytes[..payloadLength], methodCode, algorithm, timestamp);
         return rebuilt.Error is { } error
             ? new VendorFooterReadResult(null, null, new CompositionIssue(
-                "input.vendor-footer.calculation-failed", $"The declared INX footer calculation failed: {error}."))
+                CompositionIssueCodes.InputVendorFooterCalculationFailed, $"The declared INX footer calculation failed: {error}."))
             : rebuilt.Bytes.SequenceEqual(footer)
             ? new VendorFooterReadResult(payloadLength, (methodCode, algorithm), null,
                 (timestamp.Year, timestamp.Month, timestamp.Day), (timestamp.Hour, timestamp.Minute, timestamp.Second),

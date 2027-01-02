@@ -7,13 +7,13 @@ public sealed class CompilationContextRefusalException : ArgumentException
 {
     /// <summary>Creates a context refusal with the default stable code.</summary>
     public CompilationContextRefusalException()
-        : this("compilation.context.unsupported", "The compiled context does not provide the required authority.")
+        : this(CompositionIssueCodes.CompilationContextUnsupported, "The compiled context does not provide the required authority.")
     {
     }
 
     /// <summary>Creates a context refusal with a caller-provided message.</summary>
     public CompilationContextRefusalException(string message)
-        : this("compilation.context.unsupported", message)
+        : this(CompositionIssueCodes.CompilationContextUnsupported, message)
     {
     }
 
@@ -21,7 +21,7 @@ public sealed class CompilationContextRefusalException : ArgumentException
     public CompilationContextRefusalException(string message, Exception innerException)
         : base(message, innerException)
     {
-        Code = "compilation.context.unsupported";
+        Code = CompositionIssueCodes.CompilationContextUnsupported;
     }
 
     /// <summary>Creates one stable context-admission failure.</summary>

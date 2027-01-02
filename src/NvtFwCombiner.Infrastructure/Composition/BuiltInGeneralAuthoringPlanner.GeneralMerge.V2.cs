@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -10,8 +11,6 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
     private const string GeneralMergeV2CandidateCompilationUnexpected =
         "customized-merge.v2-candidate.compilation-unexpected";
     private const string GeneralMergeLegacyPlanInvalid = "profile.plan.invalid";
-    private const string GeneralMergeV2OperationOverlap =
-        "profile.v2.plan.operation-overlap";
 
     private static CompositionIssue GeneralMergeMemberNotAdmitted(string icId)
     {
@@ -113,7 +112,7 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         return
         [
             .. issues.Select(static issue =>
-                StringComparer.Ordinal.Equals(issue.Code, GeneralMergeV2OperationOverlap)
+                StringComparer.Ordinal.Equals(issue.Code, ProfileCompilationIssueCodes.OperationOverlap)
                     ? new CompositionIssue(
                         GeneralMergeLegacyPlanInvalid,
                         issue.Message,

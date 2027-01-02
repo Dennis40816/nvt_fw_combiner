@@ -29,7 +29,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider
             }
             catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
             {
-                return ([], AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
+                return ([], AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(CompositionOutputIssueCodes.AbIntermediateDestinationRefused,
                     "The mandatory intermediate destination failed protection checks", exception));
             }
         }

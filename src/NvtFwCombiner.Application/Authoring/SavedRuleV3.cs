@@ -58,7 +58,7 @@ public sealed record SavedRuleV3(
                 if (destination == path ||
                     await files.RefersToSameFileAsync(destination, path, cancellationToken).ConfigureAwait(false))
                 {
-                    return new("saved-rule.destination.input", "The destination is a selected BIN.", destination);
+                    return new(SavedRuleIssueCodes.DestinationInput, "The destination is a selected BIN.", destination);
                 }
             }
             await files.WriteAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
@@ -66,7 +66,7 @@ public sealed record SavedRuleV3(
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            return new("saved-rule.write.failed", error.Message, destination);
+            return new(SavedRuleIssueCodes.WriteFailed, error.Message, destination);
         }
     }
 
@@ -75,12 +75,12 @@ public sealed record SavedRuleV3(
     {
         if (string.IsNullOrWhiteSpace(Ic))
         {
-            return new("saved-rule.string.required", "An IC ID is required.", "$.ic");
+            return new(SavedRuleIssueCodes.StringRequired, "An IC ID is required.", "$.ic");
         }
 
         if (string.IsNullOrWhiteSpace(Name))
         {
-            return new("saved-rule.string.required", "A rule name is required.", "$.name");
+            return new(SavedRuleIssueCodes.StringRequired, "A rule name is required.", "$.name");
         }
 
         GeneralMappingDraftState mappings = Layout.Mappings;
@@ -131,7 +131,7 @@ public sealed record SavedRuleV3(
             string slot = row.SourceReference;
             if (!paths.TryGetValue(slot, out string? path) || string.IsNullOrWhiteSpace(path))
             {
-                return new("saved-rule.slot.missing", $"Missing binding for '{slot}'.", $"$.copies[{rows.Count}].from");
+                return new(SavedRuleIssueCodes.SlotMissing, $"Missing binding for '{slot}'.", $"$.copies[{rows.Count}].from");
             }
 
             rows.Add(row.RebindSelectedFile(path));

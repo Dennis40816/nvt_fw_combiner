@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -11,10 +12,10 @@ public sealed class FirmwareConfigChipCountDiagnosticsTests
     /// <summary>Single-input admission distinguishes unknown metadata, read zero and positive values.</summary>
     [Theory]
     [InlineData("positive", 3, null)]
-    [InlineData("zero", 0, FirmwareConfigChipCountDiagnostics.RequiredIssueCode)]
-    [InlineData("missing", null, FirmwareConfigChipCountDiagnostics.UnreadableIssueCode)]
-    [InlineData("duplicate", null, FirmwareConfigChipCountDiagnostics.UnreadableIssueCode)]
-    [InlineData("complement", null, FirmwareConfigChipCountDiagnostics.UnreadableIssueCode)]
+    [InlineData("zero", 0, InputArtifactInspectionIssueCodes.TpChipCountRequired)]
+    [InlineData("missing", null, InputArtifactInspectionIssueCodes.TpChipCountUnreadable)]
+    [InlineData("duplicate", null, InputArtifactInspectionIssueCodes.TpChipCountUnreadable)]
+    [InlineData("complement", null, InputArtifactInspectionIssueCodes.TpChipCountUnreadable)]
     public void PositiveAssessmentPreservesActualNullableCount(string defect, int? expectedCount, string? code)
     {
         byte[] bytes = new byte[0x3000];
@@ -75,7 +76,7 @@ public sealed class FirmwareConfigChipCountDiagnosticsTests
             "Dynamic DiffDLM uses IC Count to resolve active records.");
 
         Assert.NotNull(issue);
-        Assert.Equal(FirmwareConfigChipCountDiagnostics.RequiredIssueCode, issue.Code);
+        Assert.Equal(InputArtifactInspectionIssueCodes.TpChipCountRequired, issue.Code);
         Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
         Assert.Equal("resolve-dynamic-diffdlm", issue.OperationId);
         Assert.Contains("offset 0x17", issue.Message, StringComparison.Ordinal);
