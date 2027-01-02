@@ -1,3 +1,5 @@
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
@@ -13,9 +15,10 @@ using NvtFwCombiner.Presentation.Avalonia.Views;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Order of the local-state flush and late save failures around the close deadline.</summary>
+/// <summary>Order of the local-state flush and late failures around the close deadline.</summary>
+/// <remarks>Runs alone because one test observes the process-wide unobserved task event.</remarks>
 [Collection(UiProcessWideObservationCollection.Name)]
-public sealed partial class WindowLifetimeTests
+public sealed class WindowCloseOrderTests
 {
     /// <summary>Report history and preference writes finish, or their deadline expires, before the final Closing event.</summary>
     [AvaloniaTheory]
@@ -72,11 +75,16 @@ public sealed partial class WindowLifetimeTests
             }
             else
             {
-                (preferencesFirst ? persistence.ReleasePreferences : persistence.ReleaseHistory).SetResult();
+                // Releasing off the UI thread runs that store's whole write chain before the probe below.
+                await Task.Run(
+                        () => (preferencesFirst ? persistence.ReleasePreferences : persistence.ReleaseHistory)
+                            .SetResult(),
+                        TestContext.Current.CancellationToken)
+                    .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
                 await (preferencesFirst ? persistence.PreferencesFinished : persistence.HistoryFinished).Task
                     .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
                 window.Dispatcher.RunJobs();
-                // One finished write is not enough.
+                // One finished store is not enough.
                 Assert.Equal(WindowClosePhase.Sealing, window.ClosePhase);
                 Assert.False(window.CloseAttempt.IsCompleted);
                 (preferencesFirst ? persistence.ReleaseHistory : persistence.ReleasePreferences).SetResult();
@@ -91,6 +99,7 @@ public sealed partial class WindowLifetimeTests
             if (!expire)
             {
                 Assert.Equal(2, persistence.PreferenceWrites);
+                Assert.Contains("\"Light\"", persistence.LastPreferences, StringComparison.Ordinal);
                 Assert.Contains("close-order-late.json", persistence.LastHistory, StringComparison.Ordinal);
             }
         }
@@ -105,11 +114,11 @@ public sealed partial class WindowLifetimeTests
         }
     }
 
-    /// <summary>A save that fails after the close deadline publishes nothing, starts no run and stays observed.</summary>
+    /// <summary>A deadline releases close; work that fails later publishes nothing, starts no run and stays observed.</summary>
     [AvaloniaFact]
-    public async Task SaveFailureAfterCloseDeadlineStaysSilent()
+    public async Task FailureAfterCloseDeadlineStaysSilentAndObserved()
     {
-        const string fault = "Controlled late save failure.";
+        const string fault = "Controlled late failure.";
         var unobserved = new ConcurrentQueue<Exception>();
         void Capture(object? sender, UnobservedTaskExceptionEventArgs args)
         {
@@ -128,7 +137,7 @@ public sealed partial class WindowLifetimeTests
         Task collecting = Task.CompletedTask;
         try
         {
-            WeakReference[] retired = await CloseBeforeLateSaveFaultAsync(fault);
+            WeakReference[] retired = await CloseBeforeLateFailureAsync(fault);
             collecting = CollectRetiredTasksAsync(retired, stopCollect.Token);
             await collecting.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Assert.Empty(unobserved);
@@ -148,12 +157,30 @@ public sealed partial class WindowLifetimeTests
         }
     }
 
-    private static async Task<WeakReference[]> CloseBeforeLateSaveFaultAsync(string fault)
+    private static async Task<WeakReference[]> CloseBeforeLateFailureAsync(string fault)
     {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Inline on the UI thread when released so the admitted discovery task faults before the GC probe.
+        var discovery = new TaskCompletionSource<VersionManagementSnapshot>();
+        IVersionManagementExperience experience =
+            DispatchProxy.Create<IVersionManagementExperience, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)experience).Call = (name, _) =>
+        {
+            Assert.Equal(nameof(IVersionManagementExperience.CheckAsync), name);
+            entered.SetResult();
+            return new ValueTask<VersionManagementSnapshot>(discovery.Task);
+        };
+        PresentationHostServices original = PresentationTestHost.CreateServices("0.10.5");
+        var services = new PresentationHostServices(
+            original.Composition, original.FileReveal, original.SupportMatrix,
+            original.SystemInformation, original.SystemDiagnosticsExporter,
+            original.RawBinaryEditorFileSessions, original.CanonicalCatalogLoader,
+            original.ExternalEnvironmentLoader, original.LocalFiles, original.LocalStateDirectory,
+            experience, managedApplicationStartup: null, stableLauncherHandoff: null);
         using var window = new MainWindow(
-            UiLaunchOptions.Empty, StartupTraceSession.Disabled,
-            PresentationTestHost.CreateServices("0.10.5"), ShellPreferenceSnapshot.Default);
+            UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default);
         window.Show();
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await ReportControlTestHost.AwaitHistoryReadyAsync(window);
         await window.StartupWork.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
@@ -186,7 +213,10 @@ public sealed partial class WindowLifetimeTests
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Assert.False(saving.IsCompleted);
+            Assert.False(discovery.Task.IsCompleted);
 
+            discovery.SetException(new InvalidOperationException(fault));
+            Assert.True(discovery.Task.IsFaulted);
             selection.SetException(new InvalidOperationException(fault));
             await saving.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             await shell.Reports.WhenSavesIdleAsync()
@@ -205,11 +235,13 @@ public sealed partial class WindowLifetimeTests
                 }, (_, _) => { });
             Assert.Null(lateRun);
             Assert.False(started);
-            return [new WeakReference(selection.Task), new WeakReference(saving)];
+            // Do not await or inspect the discovery fault: the window must observe it itself.
+            return [new WeakReference(discovery.Task), new WeakReference(selection.Task), new WeakReference(saving)];
         }
         finally
         {
             _ = selection.TrySetResult(null);
+            _ = discovery.TrySetCanceled(TestContext.Current.CancellationToken);
             _ = deadline.TrySetResult();
         }
     }
@@ -270,10 +302,11 @@ public sealed partial class WindowLifetimeTests
 
     private sealed class HeldLocalStateWrites
     {
-        // Write callbacks can run off the UI thread, so counters and the snapshot use Interlocked and Volatile.
+        // Write callbacks can run off the UI thread, so counters and snapshots use Interlocked and Volatile.
         private int _historyWrites;
         private int _preferenceWrites;
         private string _lastHistory = "";
+        private string _lastPreferences = "";
 
         internal HeldLocalStateWrites()
         {
@@ -290,10 +323,9 @@ public sealed partial class WindowLifetimeTests
         internal TaskCompletionSource HistoryStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource PreferencesStarted { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
-        // The releases run on the default scheduler so the write chain settles before the UI probe.
-        internal TaskCompletionSource ReleaseHistory { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal TaskCompletionSource ReleasePreferences { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Synchronous continuations on purpose: the releasing thread finishes the write chain before it returns.
+        internal TaskCompletionSource ReleaseHistory { get; } = new();
+        internal TaskCompletionSource ReleasePreferences { get; } = new();
         internal TaskCompletionSource HistoryFinished { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource PreferencesFinished { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -301,6 +333,7 @@ public sealed partial class WindowLifetimeTests
         internal ILocalFileStore Files { get; }
         internal int PreferenceWrites => Volatile.Read(ref _preferenceWrites);
         internal string LastHistory => Volatile.Read(ref _lastHistory);
+        internal string LastPreferences => Volatile.Read(ref _lastPreferences);
 
         private async Task WriteAsync(string path, ReadOnlyMemory<byte> bytes)
         {
@@ -317,9 +350,14 @@ public sealed partial class WindowLifetimeTests
                 Order.Enqueue(history ? "history" : "preferences");
             }
 
+            string text = Encoding.UTF8.GetString(bytes.Span);
             if (history)
             {
-                Volatile.Write(ref _lastHistory, Encoding.UTF8.GetString(bytes.Span));
+                Volatile.Write(ref _lastHistory, text);
+            }
+            else
+            {
+                Volatile.Write(ref _lastPreferences, text);
             }
 
             _ = (history ? HistoryFinished : PreferencesFinished).TrySetResult();
