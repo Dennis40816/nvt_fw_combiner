@@ -29,10 +29,12 @@ release note 24 and the upgrade paragraph. No product source changed. Release
 note 24 names comparison records that nfc#1517 adds, so that pull request merges
 first.
 
-Run locally on Windows on commit `0cf1452069fbec63c87f014ce850c7503f312755`, the
-merge of that base into this branch. The commits after it change only this
-report. The logs stay on the build machine, outside the repository. CI on the
-pull request runs the tests again on the head of this branch.
+Run locally on Windows on local commit
+`e97488634239bee03aebddcd4e381146fba8d626`, the merge of that base into this
+branch. The push rewrote it as `0cf1452069fbec63c87f014ce850c7503f312755`,
+which has the same tree. The commits after it change only this report. The
+logs stay on the build machine, outside the repository. CI on the pull request
+runs the tests again on the head of this branch.
 
 Results:
 
