@@ -1,6 +1,6 @@
-using System.Security.Cryptography;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
@@ -75,7 +75,7 @@ internal sealed class ExternalRuntimeDeployment(
 
     private static bool HashMatches(byte[] bytes, string expected)
     {
-        return string.Equals(Convert.ToHexStringLower(SHA256.HashData(bytes)), expected, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(CanonicalSha256.Compute(bytes), expected, StringComparison.OrdinalIgnoreCase);
     }
 
     private static ExternalRuntimeDeploymentResult Failed(string code, string message)

@@ -1,6 +1,6 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.ExternalTools;
@@ -129,8 +129,7 @@ public static partial class LegacyCombinerPostbuildPlanCompiler
                     : string.Empty);
         }
 
-        return Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+        return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
     }
 
     private static void AppendFingerprintEnum<TEnum>(

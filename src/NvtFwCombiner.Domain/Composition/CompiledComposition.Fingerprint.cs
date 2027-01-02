@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using NvtFwCombiner.Domain.Firmware;
 using static NvtFwCombiner.Domain.Firmware.FirmwareFingerprintWriter;
@@ -108,8 +107,7 @@ public sealed partial class CompiledComposition
         }
         AppendPlan(builder, composition.Plan);
 
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())))
-            .ToLowerInvariant();
+        return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
     }
 
     private static void AppendAdditionalDelivery(

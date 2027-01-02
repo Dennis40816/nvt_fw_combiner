@@ -24,13 +24,14 @@ The test sees pasted and inline uses. It does not see a second implementation wr
 
 | Concept | Owner today | Inline uses today | What to do |
 |---|---|---|---|
-| SHA-256 of bytes | `CanonicalSha256.Compute` (Domain) | 81 in 52 files, including the shared owner | Reuse `Compute` for exact byte spans. Its allowance was transferred from `FirmwareMapResolutionResult.Fingerprint.cs`; other inline counts may only shrink. |
+| SHA-256 of bytes | `CanonicalSha256.Compute` (Domain) | 4 in 4 files, including the shared owner | Reuse `Compute` for exact byte spans, or for a stream from its current position. The three other uses return raw digest bytes or hash incrementally with their own checks. Inline counts may only shrink. |
 | Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain); `Nvt.Core.Launcher.Contracts.ContractValidation.IsLowerHex` (VersionManagement) | 2 file allowances: the Domain implementation and the retired catalog codec | Reuse `IsValid` for Domain consumers, including IC-tree receipts, and `ContractValidation.IsLowerHex(value, 64)` for VersionManagement SHA-256. Preserve boundary null handling and failures. |
-| Hex text of bytes | none yet | 85 in 55 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
+| Hex text of bytes | none yet | 9 in 9 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
 | Full path before a guard check | `ProtectedPathGuard` (Infrastructure); `ManagedPathSafety` (version management); `WindowsNoFollowPath` (Platform no-follow custody) | 177 in 86 files | Call a guard. Do not call `Path.GetFullPath` in new code. |
 | Region-kind string to `FirmwareRegionKind` | `FirmwareRegion.ParseKind` (Domain) | 12 arms in 1 file | Family and IC readers share the Domain parser and report errors at their own declaration sites. |
 
 "Inline uses" are matches of the pattern in `concept-owner-baselines.json`, measured on `1.3.0` at ca0968807.
+The SHA-256 and hex rows were measured again after the digest consolidation (item C13).
 
 The digest predicate row was measured after slice a4a. Its ratchet also recognizes case-insensitive and
 length-parameterized hex checks so a composed or inline copy cannot bypass the count. Those input sets

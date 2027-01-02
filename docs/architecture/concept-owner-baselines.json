@@ -14,25 +14,10 @@
       "pattern": "\\bSHA256\\.(?:HashData|HashDataAsync|Create)\\b|HashAlgorithmName\\.SHA256\\b",
       "owner": "CanonicalSha256.Compute in NvtFwCombiner.Domain (extend-owner). The owner allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; total counts may only shrink.",
       "files": {
-        "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
-        "src/NvtFwCombiner.Application/Capabilities/CapabilityDefinitionFingerprint.cs": 1,
-        "src/NvtFwCombiner.Application/Configuration/EventBufferFormatConfigurationSession.cs": 1,
-        "src/NvtFwCombiner.Application/ExternalTools/LegacyCombinerPostbuildPlanCompiler.Fingerprint.cs": 1,
-        "src/NvtFwCombiner.Application/InputInspection/CompiledInputArtifactInspectionService.cs": 2,
-        "src/NvtFwCombiner.Domain/Composition/CompiledComposition.Fingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/CompiledComposition.IcIdentityFingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/CompiledComposition.RulePlanFingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionInputs.cs": 1,
         "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/Integrity/VendorFooterCalculator.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/Configuration/EventBufferFormatConfigurationStorage.cs": 2,
         "src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerToolResolver.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalRuntimeDeployment.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/ExternalTools/ToolchainRuntimeCandidateInspector.cs": 2,
-        "src/NvtFwCombiner.Infrastructure/ExternalTools/WindowsRuntimeTrustProbe.cs": 2,
-        "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 3,
-        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 1
+        "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeCapture.cs": 1
       }
     },
     "hex": {
@@ -40,29 +25,15 @@
       "pattern": "\\bConvert\\.ToHexString(?:Lower)?\\(|\\.ToString\\(\"[xX]2\"\\)",
       "owner": "CanonicalSha256.Compute owns digest hex formatting. Its allowance was transferred from FirmwareMapResolutionResult.Fingerprint.cs; other formatting counts may only shrink.",
       "files": {
-        "src/NvtFwCombiner.Application/Authoring/FileStamp.cs": 1,
-        "src/NvtFwCombiner.Application/Capabilities/CapabilityDefinitionFingerprint.cs": 1,
         "src/NvtFwCombiner.Application/Composition/CompositionRunService.OutputDifferenceBytes.cs": 1,
-        "src/NvtFwCombiner.Application/Configuration/EventBufferFormatConfigurationSession.cs": 1,
-        "src/NvtFwCombiner.Application/ExternalTools/LegacyCombinerPostbuildPlanCompiler.Fingerprint.cs": 1,
-        "src/NvtFwCombiner.Application/InputInspection/CompiledInputArtifactInspectionService.cs": 2,
         "src/NvtFwCombiner.Application/Metadata/TpSvnMetadata.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/CompiledComposition.Fingerprint.cs": 2,
+        "src/NvtFwCombiner.Domain/Composition/CompiledComposition.Fingerprint.cs": 1,
         "src/NvtFwCombiner.Domain/Composition/CompiledComposition.Fingerprint.Processors.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/CompiledComposition.IcIdentityFingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Composition/CompiledComposition.RulePlanFingerprint.cs": 1,
-        "src/NvtFwCombiner.Domain/Firmware/FirmwareMapResolutionInputs.cs": 1,
         "src/NvtFwCombiner.Domain/CanonicalSha256.Hashing.cs": 1,
         "src/NvtFwCombiner.Domain/Firmware/FirmwareMetadataValue.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/Configuration/EventBufferFormatConfigurationStorage.cs": 2,
         "src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalCombinerToolResolver.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/ExternalTools/ExternalRuntimeDeployment.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/ExternalTools/ToolchainRuntimeCandidateInspector.cs": 2,
-        "src/NvtFwCombiner.Infrastructure/ExternalTools/WindowsRuntimeTrustProbe.cs": 2,
         "src/NvtFwCombiner.Infrastructure/Files/FileContentSnapshotInspector.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.cs": 3,
-        "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.Digest.cs": 1,
-        "src/NvtFwCombiner.Infrastructure/PinnedJsonCatalogLoader.cs": 1
+        "src/NvtFwCombiner.Infrastructure/IcFiles/BuiltInIcTreeSource.Digest.cs": 1
       }
     },
     "path-guard": {
