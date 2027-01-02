@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed class ReportLineViewModel(

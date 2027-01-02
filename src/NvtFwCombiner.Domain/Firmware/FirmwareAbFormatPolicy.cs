@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Domain.Firmware;
 
 /// <summary>One profile-declared A/B recognition format, independent of runtime selection.</summary>

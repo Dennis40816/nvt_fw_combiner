@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Localized wording for the typed TP FWConfig Common FW map-selection rejections.</summary>

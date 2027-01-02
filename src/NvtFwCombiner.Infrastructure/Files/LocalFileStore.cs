@@ -8,6 +8,7 @@ namespace NvtFwCombiner.Infrastructure.Files;
 public sealed class LocalFileStore : ILocalFileStore
 {
     private const int BufferBytes = 64 * 1024;
+
     /// <inheritdoc />
     public async ValueTask<T> ReadAsync<T>(
         string path,
