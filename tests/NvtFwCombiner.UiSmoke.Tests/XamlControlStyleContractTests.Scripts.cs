@@ -97,6 +97,7 @@ public sealed partial class XamlControlStyleContractTests
             AssertCoreRole(button, "actionGhost");
             Assert.Contains("flat", ((string?)button.Attribute("Classes") ?? "").Split(' '));
             Assert.NotNull(button.Attribute("Classes.active"));
+            Assert.Equal("{StaticResource SettingsChildItemTemplate}", (string?)button.Attribute("ContentTemplate"));
         });
         Assert.DoesNotContain("configSelected", ReadPresentationFile("Resources/MainWindowPageTemplates.axaml"), StringComparison.Ordinal);
         Assert.DoesNotContain("textAction", ReadPresentationFile("Views/ScriptInterpretersPage.axaml"), StringComparison.Ordinal);

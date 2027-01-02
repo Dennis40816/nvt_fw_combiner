@@ -40,7 +40,8 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal([vm.Text.Globals, vm.Text.Interpreters], children.Select(AutomationProperties.GetName));
         Assert.Contains("selected", children[0].Classes);
         Assert.DoesNotContain("selected", children[1].Classes);
-        // Core flat ghosts show selection with a fill instead of the retired left bar.
+        // A selected sub-item shows the accent fill and the left bar, so it differs from hover without colour.
+        Assert.Equal([true, false], children.Select(static child => ChildMark(child).IsVisible));
         Assert.True(children[0].TryFindResource("NfcAccentSurfaceBrush", children[0].ActualThemeVariant, out object? selectedFill));
         Color selectedColor = Assert.IsType<SolidColorBrush>(selectedFill).Color;
         Assert.Equal([true, false], children.Select(child =>
@@ -49,6 +50,10 @@ public sealed partial class ScriptSettingsTests
         // Core's borderless child frame starts 28 px right of the framed parent's text.
         double parentText = host.Bounds(Assert.Single(parents[1].GetVisualDescendants().OfType<TextBlock>())).X;
         Assert.Equal(parentText + 28, host.Bounds(ChildText(children[0])).X, 0.5);
+        // The fill starts where the other sidebar rows start, and the bar sits on that edge.
+        Assert.Equal(host.Bounds(parents[1]).X, host.Bounds(selected).X, 0.5);
+        Assert.Equal(host.Bounds(selected).X, host.Bounds(ChildMark(children[0])).X, 0.5);
+        Assert.Equal(2, ChildMark(children[0]).Bounds.Width);
         Assert.True(parents[1].Focus());
         Size resting = children[0].Bounds.Size;
         Point text = host.Bounds(ChildText(children[0])).Position;
@@ -75,6 +80,7 @@ public sealed partial class ScriptSettingsTests
         Assert.False(host.Shell.Settings.IsScriptsSelected);
         Assert.Contains("selected", children[1].Classes);
         Assert.DoesNotContain("selected", children[0].Classes);
+        Assert.Equal([false, true], children.Select(static child => ChildMark(child).IsVisible));
 
         parents[0].Command!.Execute(parents[0].CommandParameter);
         host.Render();
@@ -90,6 +96,11 @@ public sealed partial class ScriptSettingsTests
         host.Render();
         Assert.Empty(VisibleChildren());
 
+        static Border ChildMark(Button child)
+        {
+            return Assert.Single(child.GetVisualDescendants().OfType<Border>(),
+                static border => border.Classes.Contains("settingsChildMark"));
+        }
         static TextBlock ChildText(Button child)
         {
             return Assert.Single(child.GetVisualDescendants().OfType<TextBlock>());

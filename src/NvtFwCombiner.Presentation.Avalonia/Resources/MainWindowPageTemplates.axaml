@@ -336,6 +336,12 @@
         IsVisible="{Binding $parent[RadioButton].IsChecked}" />
   </Grid>
 </DataTemplate>
+<DataTemplate x:Key="SettingsChildItemTemplate" x:DataType="x:String">
+  <Grid>
+    <Border Classes="settingsChildMark" />
+    <TextBlock Classes="settingsChildLabel" Text="{Binding}" Foreground="{Binding $parent[Button].Foreground}" />
+  </Grid>
+</DataTemplate>
 <DataTemplate x:Key="SettingsModalContentTemplate" DataType="vm:MainWindowViewModel">
   <Grid ColumnDefinitions="296,*">
       <Border
@@ -388,11 +394,11 @@
             <Button Classes="semanticAction command settingsChildItem actionGhost flat"
                 Classes.active="{Binding Settings.IsEventBufferFormatSelected}" Classes.selected="{Binding Settings.IsEventBufferFormatSelected}" AutomationProperties.Name="{Binding Text.EventBufferFormatTitle}"
                 Command="{Binding Settings.SelectSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.EventBufferFormat}"
-                Content="{Binding Text.EventBufferFormatTitle}" />
+                Content="{Binding Text.EventBufferFormatTitle}" ContentTemplate="{StaticResource SettingsChildItemTemplate}" />
             <Button Classes="semanticAction command settingsChildItem actionGhost flat"
                 Classes.active="{Binding Settings.IsToolchainSelected}" Classes.selected="{Binding Settings.IsToolchainSelected}" AutomationProperties.Name="{Binding Text.ToolchainTitle}"
                 Command="{Binding Settings.SelectSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.Toolchain}"
-                Content="{Binding Text.ToolchainTitle}" />
+                Content="{Binding Text.ToolchainTitle}" ContentTemplate="{StaticResource SettingsChildItemTemplate}" />
           </StackPanel>
           <RadioButton
               AutomationProperties.Name="{Binding Settings.Scripts.Text.Navigation}"
@@ -410,11 +416,11 @@
             <Button Classes="semanticAction command settingsChildItem actionGhost flat"
                 Classes.active="{Binding Settings.IsScriptsSelected}" Classes.selected="{Binding Settings.IsScriptsSelected}" AutomationProperties.Name="{Binding Settings.Scripts.Text.Globals}"
                 Command="{Binding Settings.SelectSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.Scripts}"
-                Content="{Binding Settings.Scripts.Text.Globals}" />
+                Content="{Binding Settings.Scripts.Text.Globals}" ContentTemplate="{StaticResource SettingsChildItemTemplate}" />
             <Button Classes="semanticAction command settingsChildItem actionGhost flat"
                 Classes.active="{Binding Settings.IsInterpretersSelected}" Classes.selected="{Binding Settings.IsInterpretersSelected}" AutomationProperties.Name="{Binding Settings.Scripts.Text.Interpreters}"
                 Command="{Binding Settings.SelectSectionCommand}" CommandParameter="{x:Static vm:SettingsSection.Interpreters}"
-                Content="{Binding Settings.Scripts.Text.Interpreters}" />
+                Content="{Binding Settings.Scripts.Text.Interpreters}" ContentTemplate="{StaticResource SettingsChildItemTemplate}" />
           </StackPanel>
           <TextBlock Classes="settingsGroupLabel" Margin="14,16,0,4" Text="{Binding Text.SettingsAboutGroupLabel}"
               Focusable="False" KeyboardNavigation.IsTabStop="False" />

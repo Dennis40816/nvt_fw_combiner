@@ -70,7 +70,7 @@ public sealed partial class XamlControlStyleContractTests
         string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         AssertCoreButtonIncludes();
         var roleDocument = XDocument.Parse(actions);
-        AssertCoreRole(Assert.Single(roleDocument.Descendants(), element => element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" && attribute.Value == "BuildButton")), "actionPrimary");
+        AssertCoreRole(Assert.Single(roleDocument.Descendants(), element => element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" && attribute.Value == "BuildButton")), "actionNeutral");
         Assert.All(roleDocument.Descendants().Where(element => element.Name.LocalName == "Button"), button => Assert.Contains("floating", ((string?)button.Attribute("Classes") ?? "").Split(' ')));
         string railAction = ExtractStyle(styles, "Button.railAction");
         string actionLabel = ExtractStyle(styles, "TextBlock.railActionLabel");
@@ -110,7 +110,9 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("Margin", railIcon, StringComparison.Ordinal);
         Assert.Contains("Stretch\" Value=\"Uniform\"", railIcon, StringComparison.Ordinal);
         Assert.Contains("StrokeThickness\" Value=\"1.8\"", railIcon, StringComparison.Ordinal);
-        Assert.Equal(1, actions.Split("Classes=\"semanticAction primary railAction buildRailAction actionPrimary floating\"", StringSplitOptions.None).Length - 1);
+        Assert.Contains("NfcAccentStrongBrush", ExtractStyle(styles, "Button.buildRailAction:not(:disabled) Path.railActionIcon"),
+            StringComparison.Ordinal);
+        Assert.Equal(1, actions.Split("Classes=\"semanticAction primary railAction buildRailAction actionNeutral floating\"", StringSplitOptions.None).Length - 1);
         string inspection = ExtractDataTemplate(ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml"), "InspectionStatusTemplate");
         const string reducedMotion = "Classes.reducedMotion=\"{Binding IsReducedMotionEnabled}\"";
         Assert.Equal(2, CountOccurrences(actions, reducedMotion));
@@ -176,7 +178,7 @@ public sealed partial class XamlControlStyleContractTests
         XElement build = Assert.Single(
             actions.Descendants(),
             element => (string?)element.Attribute("Click") == "BuildButton_OnClick");
-        AssertLegacyButtonClasses("semanticAction primary railAction buildRailAction actionPrimary floating", (string?)build.Attribute("Classes"));
+        AssertLegacyButtonClasses("semanticAction primary railAction buildRailAction actionNeutral floating", (string?)build.Attribute("Classes"));
         Assert.Equal("{Binding CanBuild, ElementName=Root}", (string?)build.Attribute("IsEnabled"));
         Assert.NotNull(build.Attribute("AutomationProperties.HelpText"));
         Assert.Null(build.Attribute("ToolTip.Tip"));

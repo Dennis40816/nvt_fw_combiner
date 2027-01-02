@@ -13,7 +13,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Build and output confirmation render the primary palette without alias state overrides.</summary>
+    /// <summary>Output confirmation renders the accent text role; Build renders the neutral floating frame with an accent arrow.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(true, false)]
@@ -75,6 +75,19 @@ public sealed partial class XamlControlStyleContractTests
         Assert.All(rows, static button => Assert.Equal(88, button.MinWidth));
     }
 
+    private static Color Over(ISolidColorBrush brush, bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Assert.True(Avalonia.Application.Current!.TryGetResource("NfcSurfaceBrush", theme, out object? resource));
+        Color under = Assert.IsType<ISolidColorBrush>(resource, exactMatch: false).Color;
+        double alpha = brush.Color.A / 255.0 * brush.Opacity;
+        byte Mix(byte top, byte bottom)
+        {
+            return (byte)Math.Round((top * alpha) + (bottom * (1 - alpha)));
+        }
+        return Color.FromRgb(Mix(brush.Color.R, under.R), Mix(brush.Color.G, under.G), Mix(brush.Color.B, under.B));
+    }
+
     private static void AssertRenderedButtonRoleStates(
         MergeOutputLayoutTestHost host, Button[] buttons, bool dark, string screen)
     {
@@ -131,8 +144,9 @@ public sealed partial class XamlControlStyleContractTests
         {
             (string background, string border, string foreground) = (floating, sample.State) switch
             {
-                (true, "normal" or "focus") => ("NfcAccentBrush", "NfcAccentBrush", "Nvt.Button.PrimaryLabelBrush"),
-                (true, "hover" or "pressed") => ("NfcAccentStrongBrush", "NfcAccentStrongBrush", "Nvt.Button.PrimaryLabelBrush"),
+                (true, "normal" or "focus") => ("NfcSurfaceBrush", "NfcBorderBrush", "NfcTextBrush"),
+                (true, "hover") => ("Nvt.Interaction.HoverFillBrush", "NfcBorderBrush", "NfcTextBrush"),
+                (true, "pressed") => ("Nvt.Interaction.PressedFillBrush", "NfcBorderBrush", "NfcTextBrush"),
                 (true, "disabled") => ("NfcSurfaceSubtleBrush", "NfcBorderMutedBrush", "NfcTextDisabledBrush"),
                 (false, "normal" or "focus") => ("Nvt.Button.Accent.RestBrush", "Nvt.Button.Accent.RestBrush", "NfcAccentBrush"),
                 (false, "hover") => ("Nvt.Button.Accent.HoverFillBrush", "Nvt.Button.Accent.HoverBorderBrush", "NfcAccentStrongBrush"),
@@ -152,7 +166,16 @@ public sealed partial class XamlControlStyleContractTests
             }
             Assert.NotEmpty(sample.Text);
             Assert.All(sample.Text, brush => AssertOutputLayoutBrush(brush, foreground, dark));
-            Assert.All(sample.Icons, brush => AssertOutputLayoutBrush(brush, foreground, dark));
+            string arrow = floating && sample.State != "disabled" ? "NfcAccentStrongBrush" : foreground;
+            Assert.All(sample.Icons, brush => AssertOutputLayoutBrush(brush, arrow, dark));
+            if (floating && sample.State != "disabled")
+            {
+                // The arrow is the only mark of the main action, so it has to read on every fill the frame takes.
+                Color fill = Over(Assert.IsType<ISolidColorBrush>(sample.Background, exactMatch: false), dark);
+                Assert.All(sample.Icons, brush => AssertContrast(
+                    Assert.IsType<ISolidColorBrush>(brush, exactMatch: false).Color, fill, 3,
+                    $"{(dark ? "Dark" : "Light")} Build arrow, {sample.State}"));
+            }
         }
     }
 }

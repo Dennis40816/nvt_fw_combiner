@@ -42,7 +42,7 @@
       <Button
           x:Name="BuildButton"
           Grid.Row="1"
-          Classes="semanticAction primary railAction buildRailAction actionPrimary floating"
+          Classes="semanticAction primary railAction buildRailAction actionNeutral floating"
           Classes.reducedMotion="{Binding IsReducedMotionEnabled}"
           AutomationProperties.HelpText="{Binding ReadinessStatus, ElementName=Root}"
           AutomationProperties.Name="{Binding Text.BuildActionLabel}"

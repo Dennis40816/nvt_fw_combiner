@@ -420,3 +420,10 @@ These replace the statements above that they contradict.
 - The narrow Merge issue toggle is its own Button type and now uses `actionPrimary`.
 - The main window carries `reducedMotion` while the setting is on, so no role button fades.
 - The full UI test suite takes about 30 minutes on the laptop: 3785 passed.
+
+## Corrections before the owner review (2027-01-02, Claude)
+
+- The floating Build button uses the neutral floating role, not the filled primary one. Its arrow stays accent while enabled.
+- A selected Settings sub-item shows the same left bar as the other rows. Its row starts at the sidebar edge.
+- Open in Core: there is no unselected button role with an accent frame. The floating modifier ignores the button tone.
+- Bug ledger: BUG-20270102-core-button-filled-build, BUG-20270102-core-button-sidebar-mark.

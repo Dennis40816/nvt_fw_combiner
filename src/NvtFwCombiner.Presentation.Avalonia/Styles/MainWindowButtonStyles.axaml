@@ -283,6 +283,10 @@
     <Setter Property="Fill" Value="{Binding $parent[Button].Foreground}" />
     <Setter Property="Stroke" Value="Transparent" />
   </Style>
+  <!-- The Build arrow is accent on its neutral frame, so the main action stays recognisable. Disabled, it greys. -->
+  <Style Selector="Button.buildRailAction:not(:disabled) Path.railActionIcon">
+    <Setter Property="Fill" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
   <Style Selector="Button.outputLayoutProblem">
     <Setter Property="Height" Value="32" />
     <Setter Property="Padding" Value="8,0" />
@@ -328,9 +332,26 @@
     <Setter Property="Transitions" Value="{x:Null}" />
   </Style>
   <Style Selector="Button.settingsChildItem">
-    <Setter Property="Margin" Value="64,0,0,0" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <!-- A selected sub-item carries the same left bar as the other selected items of this sidebar. -->
+  <Style Selector="Border.settingsChildMark">
+    <Setter Property="Width" Value="2" />
+    <Setter Property="Margin" Value="0,6" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Button.settingsChildItem.selected Border.settingsChildMark">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <!-- The label stays 28 px right of its parent's label. -->
+  <Style Selector="TextBlock.settingsChildLabel">
+    <Setter Property="Margin" Value="78,0,10,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.versionInstallAction">
     <Setter Property="MinWidth" Value="150" />
