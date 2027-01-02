@@ -350,7 +350,8 @@ internal sealed partial class ReportPresentationViewModel
     private static ReportHistoryEntryViewModel CreateReportHistoryEntry(
         int sequence, ReportReviewViewModel report, string reportJson, ShellLanguage language)
     {
-        return new(sequence, CreateReportHistorySnapshot(report, reportJson), report.ReportJsonUtf8ByteCount, language);
+        return new(sequence, CreateReportHistorySnapshot(report, reportJson), report.ReportJsonUtf8ByteCount, language,
+            startedAt: report.StartedAt);
     }
 
     /// <summary>Adds the newest entry, then drops the oldest ones past the retention limits.</summary>

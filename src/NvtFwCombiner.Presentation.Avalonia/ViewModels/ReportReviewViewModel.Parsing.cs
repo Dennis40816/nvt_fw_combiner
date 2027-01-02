@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Domain.Composition;
+using ScriptDisposition = NvtFwCombiner.Application.UserScripts.UserScriptSequenceDisposition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -47,7 +48,7 @@ internal sealed partial class ReportReviewViewModel
                 static mutation => new ReportMutationRead(
                     GetString(mutation, "OperationId"),
                     GetString(mutation, "TargetSpaceId"),
-                    GetRangeOrNull(mutation, "TargetRange") ?? string.Empty,
+                    GetRangeOrNull(mutation, "TargetRange"),
                     GetLong(mutation, "ChangedByteCount"),
                     GetString(mutation, "BeforeSha256"),
                     GetString(mutation, "AfterSha256")),
@@ -58,7 +59,7 @@ internal sealed partial class ReportReviewViewModel
     {
         return new ReportLineViewModel(
             mutation.OperationId,
-            $"{mutation.TargetSpaceId} {mutation.TargetRange} changed={mutation.ChangedByteCount}",
+            $"{mutation.TargetSpaceId} {FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}",
             $"{mutation.BeforeSha256} -> {mutation.AfterSha256}");
     }
 
@@ -146,11 +147,11 @@ internal sealed partial class ReportReviewViewModel
         }
         else if (code == "composition.script.sequence-refused")
         {
-            location = report?.Scripts.FirstOrDefault(step => step.Disposition == "Failed").Name;
+            location = report?.Scripts.FirstOrDefault(step => step.Disposition == ScriptDisposition.Failed).Name;
         }
         else if (code == "composition.script.output-length-changed" && report is not null &&
-            report.Scripts.FirstOrDefault(step => step.Disposition == "Ran").Before is { } before &&
-            report.Scripts.LastOrDefault(step => step.Disposition == "Ran").After is { } after)
+            report.Scripts.FirstOrDefault(step => step.Disposition == ScriptDisposition.Ran).Before is { } before &&
+            report.Scripts.LastOrDefault(step => step.Disposition == ScriptDisposition.Ran).After is { } after)
         {
             location = text.FormatInvariant("ReportScriptLengths", before, after);
         }
@@ -169,13 +170,18 @@ internal sealed partial class ReportReviewViewModel
             diagnosticEvidence: evidence, inputFileName: fileName);
     }
 
-    private static List<(string Disposition, string? Name, long? Before, long? After)> ParseScripts(
+    private static List<(ScriptDisposition? Disposition, string? Name, long? Before, long? After)> ParseScripts(
         JsonElement root, CancellationToken cancellationToken)
     {
         return GetValueOrNull(root, "UserScripts") is { ValueKind: JsonValueKind.Object } scripts &&
             GetValueOrNull(scripts, "Audit") is { ValueKind: JsonValueKind.Array } audit
             ? ReportReadModel.Map(audit.EnumerateArray(), static step => (
-                GetString(step, "Disposition"),
+                GetString(step, "Disposition") switch
+                {
+                    nameof(ScriptDisposition.Ran) => ScriptDisposition.Ran,
+                    nameof(ScriptDisposition.Failed) => ScriptDisposition.Failed,
+                    _ => (ScriptDisposition?)null,
+                },
                 GetValueOrNull(step, "Script") is { ValueKind: JsonValueKind.Object } script
                     ? Path.GetFileName(GetStringOrNull(script, "Name")) : null,
                 DiagnosticLong(step, "OriginalLength"), DiagnosticLong(step, "ResultLength")), cancellationToken)

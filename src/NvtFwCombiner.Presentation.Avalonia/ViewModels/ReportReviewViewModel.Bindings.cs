@@ -1,3 +1,4 @@
+using System.Globalization;
 using CoreReportPagedListViewModel = Nvt.Core.Avalonia.ReportList.ReportPagedListViewModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -16,11 +17,14 @@ internal sealed partial class ReportReviewViewModel
 
     public string ExperienceId { get; }
 
-    public string CompositionKind { get; }
+    public string CompositionKind => _report?.RecordedIdentity?.Kind ?? _report?.Kind?.ToString() ?? string.Empty;
 
     public string RunId { get; }
 
-    public string StartedAtUtc { get; }
+    internal DateTimeOffset? StartedAt => _report?.StartedAt;
+
+    public string StartedAtUtc => _report?.RecordedIdentity?.StartedAtUtc ??
+        StartedAt?.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture) ?? string.Empty;
 
     public string Title { get; }
 

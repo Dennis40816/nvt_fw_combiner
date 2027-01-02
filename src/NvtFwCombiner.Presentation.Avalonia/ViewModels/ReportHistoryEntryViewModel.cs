@@ -15,7 +15,8 @@ internal sealed class ReportHistoryEntryViewModel
         ReportHistorySnapshot snapshot,
         long? reportJsonUtf8ByteCount,
         ShellLanguage language,
-        (int? Count, bool? Blocking, bool? Warnings) legacyIssues = default)
+        (int? Count, bool? Blocking, bool? Warnings) legacyIssues = default,
+        DateTimeOffset? startedAt = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sequence);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -30,6 +31,7 @@ internal sealed class ReportHistoryEntryViewModel
         _issues = snapshot.Metadata.IssueCount is null ? legacyIssues :
             (snapshot.Metadata.IssueCount, snapshot.Metadata.HasBlockingIssues, snapshot.Metadata.HasWarnings);
         Sequence = sequence;
+        StartedAt = startedAt ?? ParseStartedAt(snapshot.Metadata.StartedAtUtc);
         var text = ShellTextResources.For(language);
         Status = text.GetReportActionStatus(hasLoadedReport: true, snapshot.Metadata.Status);
         // The result column is narrow: a failed load shows a short label there and the full sentence in its tooltip.
@@ -50,7 +52,7 @@ internal sealed class ReportHistoryEntryViewModel
 
     internal ReportHistoryEntryViewModel WithLanguage(ShellLanguage language)
     {
-        return new(Sequence, snapshot, null, language, _issues);
+        return new(Sequence, snapshot, null, language, _issues, StartedAt);
     }
 
     public int Sequence { get; }
@@ -68,16 +70,16 @@ internal sealed class ReportHistoryEntryViewModel
 
     public string? ResultDetail { get; }
 
-    public DateTimeOffset? StartedAt => ParseStartedAt(snapshot.Metadata.StartedAtUtc);
+    public DateTimeOffset? StartedAt { get; }
 
-    public string RunDate => FormatRunDate(snapshot.Metadata.StartedAtUtc);
+    public string RunDate => FormatRunDate(StartedAt);
 
-    internal static string FormatRunDate(string startedAtUtc)
+    internal static string FormatRunDate(DateTimeOffset? startedAt)
     {
-        return ParseStartedAt(startedAtUtc)?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture) ?? "—";
+        return startedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture) ?? "—";
     }
 
-    private static DateTimeOffset? ParseStartedAt(string startedAtUtc)
+    internal static DateTimeOffset? ParseStartedAt(string startedAtUtc)
     {
         return DateTimeOffset.TryParse(startedAtUtc, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out DateTimeOffset date) ? date : null;

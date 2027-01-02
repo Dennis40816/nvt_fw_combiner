@@ -1,6 +1,6 @@
 # BUG-20261201-ic-dynamic-publication-declaration-projection: Dynamic publication requires unrelated runtime state
 
-Status: fixing (local patch; host verification pending)
+Status: fixed
 Severity: P1
 Found: 2026-12-01, primary Codex, during nfc-dynfacts at feature/1.3.0/ic-swdyn2@f35c50bff7552d4bb75b97ae4efd99467a7d9bd8
 Where: IcBuiltInFirmwareSource.Dynamic.Publication.cs; Dynamic.BankPublication.cs; Runtime.MapCompilation.cs
@@ -8,7 +8,7 @@ Observed: Counterpart publication calls static-only entry points or requires cap
 Expected: Resolve exact declared same-IC map and parent profile facts through their existing owners; publication must not invent captures or bypass current-plan admission (ADR 0087/0088).
 Evidence: ReadDynamicCounterpart, FindDynamicBankLayouts, ReadBankDynamicPublication and ReadDynamicPhysicalFacts source paths; 73-route publication matrix remains the executable gate.
 Owner: nfc-dynfacts
-Resolution: Reuse exact-map materialization, explicit envelope template, family common-format policy and canonical topology owner. Select counterpart metadata families by their declared family/version/content hash and retain the context-owned map instead of reselecting a duplicate map ID. Preserve runtime capture requirements and current-plan equality. Host build/matrix/review pending.
+Resolution: Fixed in #820: dynamic publication admits 85 of 95 routes and pins exactly 10 expected refusals (`NonSupportedDiagnosticPolicyPreservesAllDynamicEntryRefusals`). Checked 2027-01-02 at 347bb4f16, where CI run 53094918962 passed 43 of 43 jobs. Earlier note: Reuse exact-map materialization, explicit envelope template, family common-format policy and canonical topology owner. Select counterpart metadata families by their declared family/version/content hash and retain the context-owned map instead of reselecting a duplicate map ID. Preserve runtime capture requirements and current-plan equality. Host build/matrix/review pending.
 
 ## Host failure audit (2026-12-01, nfc-dyfix)
 

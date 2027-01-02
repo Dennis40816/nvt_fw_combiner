@@ -48,6 +48,10 @@ public sealed class CompositionOutputBundleProposal
     /// <summary>Exact mandatory TP-firmware filename; absent when the primary already fulfils that role.</summary>
     public string? TpFirmwareFileName => OutputPreparation.TpFirmwareFileName;
 
+    /// <summary>An unverified candidate keeps its marked primary output name, so the host must not replace it.</summary>
+    public bool PrimaryOutputNameIsFixed =>
+        UnverifiedCandidateOutputName.Applies(Admission.AcceptedCapability.CompiledComposition);
+
     /// <summary>The injected UTC instant retained by typed output naming, when that route uses one.</summary>
     public DateTimeOffset? ResolvedAtUtc { get; }
 

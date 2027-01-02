@@ -324,6 +324,9 @@ public sealed class TpSvnInputInspectionTests
         Assert.False(session.HasCurrentInputInspection);
         AuthoringInputSlotStatus retained = Assert.Single(session.InputSlotStatuses,
             static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.TpInput);
+        Assert.NotEqual(status.AuthoringRevision, retained.AuthoringRevision);
+        Assert.Same(status.InspectionFindings, retained.InspectionFindings);
+        Assert.Same(status.TpSvnObservations, retained.TpSvnObservations);
         Assert.Same(entry, Assert.Single(retained.TpSvnObservations));
         CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
             session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);

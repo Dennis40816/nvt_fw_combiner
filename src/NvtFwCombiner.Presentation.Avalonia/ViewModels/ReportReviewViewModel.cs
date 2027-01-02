@@ -39,9 +39,7 @@ internal sealed partial class ReportReviewViewModel
         IcId = report?.IcId ?? string.Empty;
         ModeId = report?.ModeId ?? string.Empty;
         ExperienceId = report?.ExperienceId ?? string.Empty;
-        CompositionKind = report?.CompositionKind ?? string.Empty;
         RunId = report?.RunId ?? string.Empty;
-        StartedAtUtc = report?.StartedAtUtc ?? string.Empty;
         Inputs = ReportReadModel.Map(report?.Inputs ?? [], CreateInputLine, cancellationToken);
         Mutations = ReportReadModel.Map(report?.Mutations ?? [], CreateMutationLine, cancellationToken);
         if (isEmpty)
@@ -81,7 +79,7 @@ internal sealed partial class ReportReviewViewModel
             Issues = ReportReadModel.Map(report?.Issues ?? [], issue => CreateIssueLine(issue, language, report, SourceName), cancellationToken);
             Title = IsOutcomeUnknown ? text.Get("ReportIncomplete") : $"{ProfileId} ({IcId})";
             Subtitle = IsOutcomeUnknown ? sourceName
-                : $"{CompositionKind} / {ExperienceId} / {Shorten(RunId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(StartedAtUtc)}";
+                : $"{CompositionKind} / {ExperienceId} / {Shorten(RunId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(StartedAt)}";
             RawStatus = IsOutcomeUnknown ? text.Get("UnknownLabel") : CreateStatus(Issues, language);
         }
 
@@ -137,8 +135,7 @@ internal sealed partial class ReportReviewViewModel
             ? Issues.First(IsWarning).Title == CompositionIssueCodes.InputAddressSpaceTruncated
                 ? text.Get("ReportTruncatedHint") : text.Get("ReportFirstWarningAction")
             : CreateCleanNextStepDetail(outputDifferences, Operations, language);
-        ByteDifferenceTitle = CreateByteDifferenceTitle(CompositionKind, outputDifferences, language);
-        ByteDifferenceDetail = CreateByteDifferenceDetail(CompositionKind, outputDifferences, language);
+        (ByteDifferenceTitle, ByteDifferenceDetail) = CreateByteDifferenceSummary(outputDifferences, text);
         ByteDifferenceMeta = CreateByteDifferenceMeta(outputDifferences, language);
         OutputDifferenceSummaryRows = outputDifferences.SummaryRows;
         Nvt.Core.Avalonia.ReportList.ReportListLabels reportListLabels = text.CreateReportListLabels();

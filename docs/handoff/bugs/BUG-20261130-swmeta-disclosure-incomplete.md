@@ -1,6 +1,6 @@
 # BUG-20261130-swmeta-disclosure-incomplete: IC disclosure still refuses the complete product
 
-Status: open
+Status: fixed
 Severity: P1
 Found: 2026-11-30, Codex (model identifier not exposed), while implementing nfc-swmeta,
   at feature/1.3.0/ic-swmeta@a5d1295f9fda4e2f0ff3c5115430e883b18bfb4d plus local patch.
@@ -12,8 +12,7 @@ Evidence: The method retains missing profile-summary declarations/compilation, n
   and DP-perspective declarations. V2 computes representative summary compilations; those observed results
   have not been copied as invented declarations. No C# test was executed.
 Owner: nfc-swmeta / host integration, feature/1.3.0/ic-swmeta
-Resolution: Unfinished task scope. Complete the missing IC declarations and summary product join through
-  existing owners, add complete disclosure equality evidence, then run the host gates. No V2 fallback is allowed.
+Resolution: Fixed in #820: the production catalog requires a complete disclosure and the formal route closure loads it; incomplete input still fails closed (`MissingDisclosureProductsCannotPublishPartialCatalog`). Checked 2027-01-02 at 347bb4f16, where CI run 53094918962 passed 43 of 43 jobs. Earlier note: Unfinished task scope. Complete the missing IC declarations and summary product join through existing owners, add complete disclosure equality evidence, then run the host gates. No V2 fallback is allowed.
 
 Current local disposition (nfc-swdisc, C# unverified): number-choice postbuild declarations,
 explicit DP perspective facts, representative route/selection references and summary kind

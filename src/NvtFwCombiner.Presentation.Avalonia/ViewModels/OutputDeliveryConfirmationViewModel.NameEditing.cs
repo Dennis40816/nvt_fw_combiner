@@ -78,7 +78,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
             OutputNameField.Folder => BundleFolderName,
             _ => throw new ArgumentOutOfRangeException(nameof(field)),
         };
-        if (_outputNaming.ValidateName(value) is not null) { return false; }
+        if (ChangesFixedName(field, OutputFileName) || _outputNaming.ValidateName(value) is not null) { return false; }
         if (!BundleEnabled || _request is null || string.IsNullOrWhiteSpace(ParentDirectory)) { return true; }
 
         // Commit one field against the other committed value, never its unrelated draft.
@@ -98,6 +98,27 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
             // Canonical intent admission can reject an override even when its component is legal.
             return false;
         }
+    }
+
+    /// <summary>A replaced primary name that the proposal does not allow, such as an unverified candidate's.</summary>
+    private bool ChangesFixedName(OutputNameField field, string name)
+    {
+        return field == OutputNameField.Primary && _request?.Proposal.PrimaryOutputNameIsFixed == true &&
+            !StringComparer.Ordinal.Equals(name, CanonicalOutputFileName);
+    }
+
+    /// <summary>The save dialog cannot replace a fixed name either: the window stays open and says why.</summary>
+    internal bool RefusesPickedName(string path)
+    {
+        if (_request?.Proposal.PrimaryOutputNameIsFixed != true ||
+            StringComparer.Ordinal.Equals(Path.GetFileName(path), DeliveryOutputFileName))
+        {
+            return false;
+        }
+
+        ValidationMessage = Text.Get("OutputDeliveryNameFixed");
+        NotifyValidation();
+        return true;
     }
 
     /// <summary>Compare edits with the original suggestions before the footer marks the delivery names.</summary>

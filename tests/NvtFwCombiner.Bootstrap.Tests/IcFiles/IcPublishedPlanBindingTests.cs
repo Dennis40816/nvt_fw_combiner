@@ -11,6 +11,19 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 /// <summary>Checks exact executable-plan admission without assigning support or changing integrity.</summary>
 public sealed partial class IcPublishedPlanBindingTests
 {
+    /// <summary>A failed catalog projection identifies the route at its declaration site.</summary>
+    [Fact]
+    public void RejectedCatalogSelectionReportsTheLocatedRoute()
+    {
+        IcRuleCatalog empty = new([], [], []);
+        IcPublishedRoute route = Route(string.Empty);
+        SourceMark mark = new(3, 5, "catalog/synthetic.yaml");
+
+        IcBindingException failure = Assert.Throws<IcBindingException>(() => new IcRuleCatalog(empty, [(route, mark)]));
+
+        Assert.Equal(new IcFileError(IcFileErrorCode.InvalidField, mark, route.RouteId), failure.Error);
+    }
+
     /// <summary>A required but ungenerated fingerprint refuses and retains both comparison values.</summary>
     [Fact]
     public void UngeneratedDeclarationRetainsExpectedAndActualInTypedRefusal()

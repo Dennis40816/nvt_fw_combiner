@@ -121,7 +121,6 @@ located `IcFileError` for it. Infrastructure names no binding exception.
 | --- | --- |
 | Static publication, map-bound publication, bank publication through `ReadDynamicRoute` | `StaticProjectionFailure` for static, `DynamicFailure` otherwise. |
 | `CompileCtrlRamBanks`, runtime reference replacement, `ReadCtrlRamCandidates`, `ResolveAbReferenceRoute`, `ReadAbCtrlRamRoute` | `DynamicFailure`. A bank firmware version lookup keeps its own entry so that bank-local issues are preserved. |
-| `ReadToolFacts` | `ProjectionRejected` tool refusal. |
 | `BuiltInTpFlashMapCatalog.Project` | `IcFileResult<Catalog>.Failure`. |
 | `BuiltInIcTreeSource` lock verification | `InvalidLock` on `ic-files.lock.yaml`. |
 

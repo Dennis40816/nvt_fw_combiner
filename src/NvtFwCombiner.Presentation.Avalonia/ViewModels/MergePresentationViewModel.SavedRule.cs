@@ -15,6 +15,12 @@ internal sealed partial class MergePresentationViewModel
     private int _saveRequests;
     private int _appliedSave;
     private readonly ScriptSkipChoice _scriptSkips = new();
+    private readonly PendingOperations _ruleSaves = new();
+
+    internal Task WhenRuleSavesIdleAsync()
+    {
+        return _ruleSaves.WhenIdleAsync();
+    }
 
     public string? CurrentRuleName { get; private set; }
     // The view pads empty addresses to the width of the output size, so compare values, not text.
@@ -114,6 +120,7 @@ internal sealed partial class MergePresentationViewModel
 
     private async Task<bool> SaveRuleCoreAsync(string path, string name)
     {
+        using IDisposable save = _ruleSaves.Begin();
         GeneralMergeDraftState draft = _saveDraft!;
         GeneralMergeMappingViewModel[] rows = [.. GeneralMergeMappings.Where(row => row.HasCopy)];
         HashSet<string> used = new(rows.Select(row => row.SlotName).OfType<string>(), StringComparer.Ordinal);

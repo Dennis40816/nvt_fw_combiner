@@ -2151,6 +2151,11 @@ Enter one folder name without / or \.</value>
 Entered: {2}
 Enter a plain name without folders or special characters.</value>
   </data>
+  <data name="OutputDeliveryNameFixed" xml:space="preserve">
+    <value>This output name cannot be changed.
+An unverified candidate output keeps _UNVERIFIED in its name.
+Keep the suggested name.</value>
+  </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
     <value>A file or folder name is reserved by Windows.
 Entered: {2}
